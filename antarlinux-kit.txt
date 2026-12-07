@@ -483,7 +483,7 @@ sed -i 's/ --no-chown//g' "$KIT/scripts/mkimage.sh"
 # mkimage يشغّل genapkovl بـ fakeroot، فلازم يكون قابل للتنفيذ.
 # التشفير في الحزمة قد يفقد صلاحية التنفيذ، فنضبطها هنا صراحةً.
 if [ "$MODE" = antarpro ]; then
-    apk add --no-progress alpine-conf e2fsprogs dosfstools sfdisk util-linux zenity
+    apk add --no-progress alpine-conf e2fsprogs dosfstools sfdisk util-linux zenity grub grub-efi
     chmod +x "$KIT/genapkovl-antarpro.sh" "$KIT/mkimg.antarpro.sh" "$KIT/overlay-pro/usr/local/bin/antarpro-installer" "$KIT/overlay-pro/etc/init.d/antarpro-setup"
     cp "$KIT/mkimg.antarpro.sh" "$KIT/genapkovl-antarpro.sh" "$HOME/.mkimage/"
     chmod +x "$HOME/.mkimage/genapkovl-antarpro.sh" "$HOME/.mkimage/mkimg.antarpro.sh"
