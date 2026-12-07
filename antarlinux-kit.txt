@@ -477,7 +477,11 @@ sed -i 's/ --no-chown//g' "$KIT/scripts/mkimage.sh"
 
 # ملف التعريف وسكربت الإعدادات يُقرآن من  ~/.mkimage  (يُحمّل بعد mkimg.base.sh
 # فيتغلب على دواله الافتراضية، مثل قائمة الإقلاع)
+# mkimage يشغّل genapkovl بـ fakeroot، فلازم يكون قابل للتنفيذ.
+# التشفير في الحزمة قد يفقد صلاحية التنفيذ، فنضبطها هنا صراحةً.
+chmod +x "$KIT/genapkovl-antar.sh" "$KIT/mkimg.antar.sh"
 cp "$KIT/mkimg.antar.sh" "$KIT/genapkovl-antar.sh" "$HOME/.mkimage/"
+chmod +x "$HOME/.mkimage/genapkovl-antar.sh" "$HOME/.mkimage/mkimg.antar.sh"
 export ANTAR_KIT=$KIT
 
 mkdir -p "$OUT" "$WORK"
@@ -637,16 +641,16 @@ LmI2NGVuY29kZShiKS5kZWNvZGUoImFzY2lpIikKICAgICAgICAgICAgZW5jID0gIlxuIi5qb2lu
 KGVuY1tqOmorNzZdIGZvciBqIGluIHJhbmdlKDAsIGxlbihlbmMpLCA3NikpCiAgICAgICAgICAg
 IG91dC5hcHBlbmQoImJhc2U2NCAtZCA+ICclcycgPDwnJXMnXG4lc1xuJXNcbiIgJSAocmVsLCBk
 ZWxpbSwgZW5jLCBkZWxpbSkpCiAgICBvdXQuYXBwZW5kKCJcbmNobW9kICt4IGJ1aWxkLnNoIG1h
-a2UtYnVuZGxlLnB5XG4iKQogICAgb3V0LmFwcGVuZCgiIiJjaG1vZCAreCBidWlsZC5zaCBtYWtl
-LWJ1bmRsZS5weSBnZW5hcGtvdmwtYW50YXIuc2ggb3ZlcmxheS9ldGMvaW5pdC5kL2FudGFyLXNl
-dHVwIG92ZXJsYXkvdXNyL2xvY2FsL2Jpbi9hbnRhci1zdG9yZSAyPi9kZXYvbnVsbCB8fCB0cnVl
-CgpwcmludGYgJ1xcbtiq2YUg2KXZhti02KfYoSDYp9mE2YXYrNmF2YjYudipINmB2Yog2YXYrNmE
-2K8gYW50YXJsaW51eC1raXRcXG4nCnByaW50ZiAn2KfZgtix2KMg2KfZhNii2YY6ICBhbnRhcmxp
-bnV4LWtpdC9SRUFETUUuYXIudHh0XFxuXFxuJwoiIiIpCiAgICB0eHQgPSAiIi5qb2luKG91dCkK
-ICAgIG9wZW4oT1VULCAidyIsIGVuY29kaW5nPSJ1dGYtOCIpLndyaXRlKHR4dCkKICAgIHByaW50
-KCJ3cm90ZSAlczogJWQgZmlsZXMsICUuMWYgS0IiICUgKE9VVCwgbGVuKGl0ZW1zKSwgbGVuKHR4
-dC5lbmNvZGUoKSkgLyAxMDI0LjApKQoKaWYgX19uYW1lX18gPT0gIl9fbWFpbl9fIjoKICAgIG1h
-aW4oKQo=
+a2UtYnVuZGxlLnB5IGdlbmFwa292bC1hbnRhci5zaCBta2ltZy5hbnRhci5zaCAyPi9kZXYvbnVs
+bCB8fCB0cnVlXG4iKQogICAgb3V0LmFwcGVuZCgiIiJjaG1vZCAreCBvdmVybGF5L2V0Yy9pbml0
+LmQvYW50YXItc2V0dXAgb3ZlcmxheS91c3IvbG9jYWwvYmluL2FudGFyLXN0b3JlIDI+L2Rldi9u
+dWxsIHx8IHRydWUKCnByaW50ZiAnXFxu2KrZhSDYpdmG2LTYp9ihINin2YTZhdis2YXZiNi52Kkg
+2YHZiiDZhdis2YTYryBhbnRhcmxpbnV4LWtpdFxcbicKcHJpbnRmICfYp9mC2LHYoyDYp9mE2KLZ
+hjogIGFudGFybGludXgta2l0L1JFQURNRS5hci50eHRcXG5cXG4nCiIiIikKICAgIHR4dCA9ICIi
+LmpvaW4ob3V0KQogICAgb3BlbihPVVQsICJ3IiwgZW5jb2Rpbmc9InV0Zi04Iikud3JpdGUodHh0
+KQogICAgcHJpbnQoIndyb3RlICVzOiAlZCBmaWxlcywgJS4xZiBLQiIgJSAoT1VULCBsZW4oaXRl
+bXMpLCBsZW4odHh0LmVuY29kZSgpKSAvIDEwMjQuMCkpCgppZiBfX25hbWVfXyA9PSAiX19tYWlu
+X18iOgogICAgbWFpbigpCg==
 ANTAR_B64_5
 
 mkdir -p '.'
@@ -4502,8 +4506,8 @@ e2fsprogs-extra
 dosfstools
 ANTAR_EOF_43
 
-chmod +x build.sh make-bundle.py
-chmod +x build.sh make-bundle.py genapkovl-antar.sh overlay/etc/init.d/antar-setup overlay/usr/local/bin/antar-store 2>/dev/null || true
+chmod +x build.sh make-bundle.py genapkovl-antar.sh mkimg.antar.sh 2>/dev/null || true
+chmod +x overlay/etc/init.d/antar-setup overlay/usr/local/bin/antar-store 2>/dev/null || true
 
 printf '\nتم إنشاء المجموعة في مجلد antarlinux-kit\n'
 printf 'اقرأ الآن:  antarlinux-kit/README.ar.txt\n\n'
