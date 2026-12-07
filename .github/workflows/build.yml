@@ -1,4 +1,4 @@
-# AntarLinuxOS ISO workflow. Builds light, full, or Pro images on manual dispatch.
+# AntarLinuxOS ISO workflow. Builds full or Pro images on manual dispatch.
 # Launch with GitHub Actions -> Run workflow; releases contain split ISO parts.
 name: بناء AntarLinuxOS
 
@@ -6,12 +6,11 @@ on:
   workflow_dispatch:
     inputs:
       build:
-        description: "اختر الناتج: light (أساسي سريع)، full (نسخة LXQt)، pro (نسخة KDE الحديثة)"
+        description: "اختر الناتج: full (نسخة LXQt)، pro (نسخة KDE الحديثة)"
         required: true
-        default: light
+        default: full
         type: choice
         options:
-          - light
           - full
           - pro
       arch:
@@ -60,7 +59,6 @@ jobs:
             -w /kit \
             -e ANTAR_ARCH="$BUILD_ARCH" \
             -e ANTAR_MODE="$([ "$BUILD_MODE" = pro ] && echo antarpro || echo antar)" \
-            -e ANTAR_LIGHT="$([ "$BUILD_MODE" = light ] && echo 1 || echo 0)" \
             alpine:3.25 sh -c 'apk add --no-progress bash && exec bash /kit/build.sh'
 
       - name: استعادة ملكية ملفات البناء
