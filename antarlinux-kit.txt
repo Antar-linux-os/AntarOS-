@@ -398,7 +398,7 @@ cat > 'build.sh' <<'ANTAR_EOF_3'
 set -e
 
 KIT=$(cd "$(dirname "$0")" && pwd)
-BRANCH=v3.25
+BRANCH=3.25-stable
 TAG=3.25
 OUT=$KIT/out
 WORK=$KIT/work
@@ -442,9 +442,14 @@ say "مفتاح التوقيع: $KEY"
 say "تنزيل سكربتات mkimage الرسمية من ألباين $BRANCH"
 mkdir -p "$KIT/scripts" "$HOME/.mkimage"
 for f in mkimage.sh mkimg.base.sh; do
-	curl -fsSL -o "$KIT/scripts/$f" \
-		"https://raw.githubusercontent.com/alpinelinux/aports/$BRANCH/scripts/$f" \
-		|| die "فشل تنزيل $f من GitHub. تأكد من الاتصال بالإنترنت."
+	ok=0
+	for b in "$BRANCH" master; do
+		if curl -fsSL -o "$KIT/scripts/$f" \
+			"https://raw.githubusercontent.com/alpinelinux/aports/$b/scripts/$f"; then
+			ok=1; break
+		fi
+	done
+	[ "$ok" = 1 ] || die "فشل تنزيل $f من GitHub. تأكد من الاتصال بالإنترنت."
 done
 grep -q 'build_profile' "$KIT/scripts/mkimage.sh" || die "الملف المنزّل mkimage.sh غير سليم"
 grep -q 'profile_base' "$KIT/scripts/mkimg.base.sh" || die "الملف المنزّل mkimg.base.sh غير سليم"
