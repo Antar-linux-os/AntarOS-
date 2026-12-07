@@ -10,6 +10,10 @@
 
 ---
 
+> **Untested pre-release.** None of these images has been booted or tested on real hardware yet. They are experimental builds made to be tried, not a finished system. Expect bugs, and try them in a virtual machine first if you can. Feedback and bug reports are welcome in the [Issues](../../issues) tab.
+>
+> **تحذير: إصدارات تجريبية لم تُختبر.** لم يُشغَّل أي من هذه الصور على جهاز حقيقي بعد. جرّبها في آلة افتراضية أولاً إن أمكن.
+
 <div align="center">
 
 <img src="docs/preview.jpg" alt="التصميم المتوقع لسطح المكتب" width="820">
