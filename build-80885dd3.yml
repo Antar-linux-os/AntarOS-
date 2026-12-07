@@ -1,0 +1,99 @@
+# ============================================================
+#  بناء صورة AntarLinuxOS على GitHub (بلا جهاز، بلا إنترنت عندك)
+#
+#  الطريقة: زر Run workflow، ثم انتظار النتيجة، ثم تحميل الأجزاء
+#  من صفحة Releases. لا يحتاج أي إعداد ولا أي كلمة سر.
+# ============================================================
+name: بناء AntarLinuxOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: "ماذا أبني؟ (light = تجربة سريعة، full = الصورة الكاملة)"
+        required: true
+        default: light
+        type: choice
+        options:
+          - light
+          - full
+      arch:
+        description: "المعمارية (x86 = 32 بت، وهو الأرجح لجهازك)"
+        required: true
+        default: x86
+        type: choice
+        options:
+          - x86
+          - x86_64
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: بناء الصورة
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: تنزيل ملفات المستودع
+        uses: actions/checkout@v7
+
+      - name: تحرير مساحة على القرص
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+                      /usr/local/share/boost /opt/hostedtoolcache/CodeQL || true
+          df -h /
+
+      - name: فكّ مجموعة البناء
+        run: |
+          sh antarlinux-kit.txt
+          ls -l antarlinux-kit
+
+      - name: تنزيل ألباين 3.25
+        run: docker pull alpine:3.25
+
+      - name: البناء داخل ألباين
+        env:
+          BUILD_MODE: ${{ inputs.build }}
+          BUILD_ARCH: ${{ inputs.arch }}
+        run: |
+          docker run --privileged --rm \
+            -v "$PWD/antarlinux-kit:/kit" \
+            -w /kit \
+            -e ANTAR_ARCH="$BUILD_ARCH" \
+            -e ANTAR_LIGHT="$([ "$BUILD_MODE" = light ] && echo 1 || echo 0)" \
+            alpine:3.25 sh -c 'apk add --no-progress bash && exec bash /kit/build.sh'
+
+      - name: إعادة ملكية الملفات
+        run: sudo chown -R "$(id -u):$(id -g)" antarlinux-kit
+
+      - name: عرض النتيجة
+        run: |
+          ls -lh antarlinux-kit/out
+          du -sh antarlinux-kit/out
+
+      - name: تجزئة الصورة إلى أجزاء أقل من 2 جيجا
+        run: |
+          cd antarlinux-kit/out
+          for iso in *.iso; do
+            size=$(stat -c %s "$iso")
+            if [ "$size" -gt 1900000000 ]; then
+              split -b 1900000000 -d -a 2 "$iso" "$iso.part-"
+              rm -f "$iso"
+            else
+              cp "$iso" "$iso.part-00"
+            fi
+          done
+          ls -lh
+
+      - name: نشر النتيجة في Releases
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: AntarLinuxOS ${{ inputs.build }} ${{ inputs.arch }} - رقم ${{ github.run_number }}
+          body: |
+            صورة AntarLinuxOS مبنية تلقائياً.
+            الوضع: ${{ inputs.build }} / المعمارية: ${{ inputs.arch }}
+            لتحميل الصورة: نزّل كل الأجزاء إلى نفس المجلد، ثم:
+            cat *.part-* > antarlinux.iso
+          files: antarlinux-kit/out/*.part-*
