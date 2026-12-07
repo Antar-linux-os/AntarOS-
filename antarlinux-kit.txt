@@ -400,6 +400,9 @@ set -e
 KIT=$(cd "$(dirname "$0")" && pwd)
 BRANCH=3.25-stable
 TAG=3.25
+# ملاحظة مهمة: فرع git اسمه 3.25-stable، لكن مسار المستودع على خادم
+# ألباين اسمه v3.25. لو استعملنا اسم الفرع في المسار يرجّع 404.
+REPO="https://dl-cdn.alpinelinux.org/alpine/v${TAG}"
 OUT=$KIT/out
 WORK=$KIT/work
 
@@ -486,8 +489,8 @@ say "بدء بناء الصورة. على بنتيوم 4 قد يأخذ هذا س
 	--profile antar \
 	--outdir "$OUT" \
 	--workdir "$WORK" \
-	--repository "https://dl-cdn.alpinelinux.org/alpine/$BRANCH/main" \
-	--repository "https://dl-cdn.alpinelinux.org/alpine/$BRANCH/community"
+	--repository "$REPO/main" \
+	--repository "$REPO/community"
 
 say "انتهى البناء. الملف الناتج:"
 ls -l "$OUT"/*.iso
