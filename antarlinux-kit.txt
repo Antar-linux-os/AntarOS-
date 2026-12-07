@@ -4381,19 +4381,21 @@ cat > 'overlay-pro/etc/xdg/autostart/antarpro-branding.desktop' <<'ANTAR_EOF_45'
 [Desktop Entry]
 Type=Application
 Name=AntarLinuxOS Pro branding
-Exec=/usr/local/bin/antarpro-branding
+Exec=sh -c "/usr/local/bin/antarpro-branding &"
 NoDisplay=true
 X-KDE-autostart-phase=2
 ANTAR_EOF_45
 
 mkdir -p 'overlay-pro/usr/local/bin'
 base64 -d > 'overlay-pro/usr/local/bin/antarpro-branding' <<'ANTAR_B64_46'
-IyEvYmluL3NoCiMgQXBwbHkgdGhlIEFudGFyIHdhbGxwYXBlciBvbmNlIFBsYXNtYSBpcyB1cC4g
-UmV0cmllcyBiZWNhdXNlIHBsYXNtYXNoZWxsIHN0YXJ0cyBsYXRlLgppbWc9L3Vzci9zaGFyZS9i
-YWNrZ3JvdW5kcy9hbnRhci8wMS13aW4xMC1waGFyYW9oLmpwZwpbIC1mICIkaW1nIiBdIHx8IGV4
-aXQgMApuPTAKd2hpbGUgWyAkbiAtbHQgMTUgXTsgZG8KICAgIGlmIHBsYXNtYS1hcHBseS13YWxs
-cGFwZXJpbWFnZSAiJGltZyIgPi9kZXYvbnVsbCAyPiYxOyB0aGVuIGV4aXQgMDsgZmkKICAgIG49
-JCgobisxKSk7IHNsZWVwIDIKZG9uZQpleGl0IDAK
+IyEvYmluL3NoCiMgQXBwbHkgdGhlIEFudGFyIHdhbGxwYXBlciBhZnRlciBQbGFzbWEgc3RhcnRz
+LiBOZXZlciBmYWlscyBhbmQgbmV2ZXIgaGFuZ3M6CiMgZXZlcnkgY2FsbCBoYXMgYSB0aW1lIGxp
+bWl0LCBhbmQgYSBtaXNzaW5nIGNvbW1hbmQgb3IgaW1hZ2UganVzdCBleGl0cyAwLgppbWc9L3Vz
+ci9zaGFyZS9iYWNrZ3JvdW5kcy9hbnRhci8wMS13aW4xMC1waGFyYW9oLmpwZwpbIC1mICIkaW1n
+IiBdIHx8IGV4aXQgMApjb21tYW5kIC12IHBsYXNtYS1hcHBseS13YWxscGFwZXJpbWFnZSA+L2Rl
+di9udWxsIDI+JjEgfHwgZXhpdCAwCm49MAp3aGlsZSBbICRuIC1sdCA4IF07IGRvCiAgICBpZiB0
+aW1lb3V0IDEwIHBsYXNtYS1hcHBseS13YWxscGFwZXJpbWFnZSAiJGltZyIgPi9kZXYvbnVsbCAy
+PiYxOyB0aGVuIGV4aXQgMDsgZmkKICAgIG49JCgobisxKSk7IHNsZWVwIDMKZG9uZQpleGl0IDAK
 ANTAR_B64_46
 
 mkdir -p 'overlay-pro/usr/local/bin'
