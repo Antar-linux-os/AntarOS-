@@ -173,6 +173,7 @@ if [ "$MODE" = antar ]; then
 	if [ "${ANTAR_CI_PROBE:-0}" = "1" ]; then
 		install -D -m 0755 "$KIT/ci/antar-ci-guest-probe" "$ROOTDIR/usr/local/bin/antar-ci-guest-probe"
 		install -D -m 0755 "$KIT/ci/antar-ci-open-app" "$ROOTDIR/usr/local/bin/antar-ci-open-app"
+		install -D -m 0755 "$KIT/ci/antar-ci-terminal" "$ROOTDIR/usr/local/bin/antar-ci-terminal"
 		install -D -m 0644 "$KIT/ci/antar-ci-open-app.desktop" "$ROOTDIR/etc/xdg/autostart/antar-ci-open-app.desktop"
 		printf '%s\n' 'ttyS0::respawn:/sbin/getty -n -l /usr/local/bin/antar-ci-guest-probe 115200 ttyS0 vt100' >> "$ROOTDIR/etc/inittab"
 	fi

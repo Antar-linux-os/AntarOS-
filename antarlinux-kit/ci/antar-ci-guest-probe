@@ -112,6 +112,13 @@ apk info -vv --no-network | grep -E '^xf86-video-' || true
 # CI only: booting the ISO as a CD makes the file manager open a window on the
 # mounted disc. That is an artefact of this test rig, not of the desktop the
 # user gets from a USB stick, so the frame is taken without it.
+echo '=== TERMINAL_OUTPUT ==='
+cat /tmp/antar-ci-terminal.out 2>/dev/null || echo 'the terminal command produced no file'
+echo '=== TERMINAL_PROCS ==='
+ps -o pid,ppid,args 2>/dev/null | grep -E 'fastfetch|antar-ci-terminal|sleep 900' | grep -v grep
+echo '=== TERMINAL_FONTS ==='
+ls -1 /usr/share/qtermwidget*/color-schemes 2>/dev/null | head -5
+fc-match monospace 2>/dev/null
 echo '=== WINDOW_CLEANUP ==='
 clients=$(xprop -root _NET_CLIENT_LIST 2>/dev/null | sed 's/.*# //' | tr ',' '\n' | tr -d ' ')
 for wid in $clients; do

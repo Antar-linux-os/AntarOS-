@@ -1,0 +1,7 @@
+#!/bin/sh
+# CI only: the system summary in the terminal, also written to a file so the
+# probe can tell a blank terminal from a terminal whose command never ran.
+fastfetch 2>&1 | tee /tmp/antar-ci-terminal.out
+echo | tee -a /tmp/antar-ci-terminal.out
+echo "AntarLinuxOS live session" | tee -a /tmp/antar-ci-terminal.out
+sleep 900
