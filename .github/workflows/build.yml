@@ -240,6 +240,7 @@ jobs:
           echo "QEMU RAM configured: 768 MiB" | tee evidence/vm-ram.txt
 
       - name: تثبيت النظام على قرص افتراضي وإقلاع النظام المثبَّت
+        if: ${{ inputs.boots == 'all' }}
         timeout-minutes: 70
         continue-on-error: true
         run: |
