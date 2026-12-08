@@ -32,23 +32,34 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v7
-      - name: Bootstrap Alpine x86 root and validate build prerequisites
+      - name: Bootstrap official Alpine x86 minirootfs and validate build prerequisites
         run: |
-          docker pull alpine:edge
-          docker run --rm alpine:edge sh -euxc '
-            REPO=https://dl-cdn.alpinelinux.org/alpine/v3.25
-            ROOT=/tmp/rootfs-x86
-            apk add --no-progress alpine-keys
-            mkdir -p "$ROOT/etc/apk/keys"
-            cp -a /etc/apk/keys/. "$ROOT/etc/apk/keys/"
-            printf "%s\n%s\n" "$REPO/main" "$REPO/community" > "$ROOT/etc/apk/repositories"
-            apk --root "$ROOT" --arch x86 --keys-dir /etc/apk/keys add --initdb --no-progress alpine-base alpine-keys
-            apk --root "$ROOT" --arch x86 --keys-dir /etc/apk/keys update
-            apk --root "$ROOT" --arch x86 --keys-dir /etc/apk/keys add --no-progress mkinitfs squashfs-tools linux-lts linux-firmware syslinux grub grub-efi xorriso mtools fakeroot abuild alpine-conf
-            apk --root "$ROOT" --arch x86 --keys-dir /etc/apk/keys search -x alpine-base linux-lts mkinitfs squashfs-tools syslinux grub grub-efi
+          set -eux
+          ROOT=/tmp/rootfs-x86
+          URL=https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/x86/alpine-minirootfs-3.25.0-x86.tar.gz
+          curl -fsSL "$URL" -o /tmp/alpine-minirootfs-3.25.0-x86.tar.gz
+          curl -fsSL "$URL.sha256" -o /tmp/alpine-minirootfs-3.25.0-x86.tar.gz.sha256
+          cd /tmp
+          sha256sum -c alpine-minirootfs-3.25.0-x86.tar.gz.sha256
+          sudo mkdir -p "$ROOT"
+          sudo tar -xzf /tmp/alpine-minirootfs-3.25.0-x86.tar.gz -C "$ROOT"
+          sudo cp /etc/resolv.conf "$ROOT/etc/resolv.conf"
+          sudo mount --bind /dev "$ROOT/dev"
+          sudo mount -t proc proc "$ROOT/proc"
+          sudo mount -t sysfs sysfs "$ROOT/sys"
+          sudo tee "$ROOT/etc/apk/repositories" <<'EOF'
+          https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+          https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+          EOF
+          sudo chroot "$ROOT" /bin/sh -euxc '
+            apk update
+            apk add --no-progress alpine-base alpine-keys mkinitfs squashfs-tools linux-lts linux-firmware syslinux grub grub-efi xorriso mtools fakeroot abuild alpine-conf
+            apk info -e alpine-base linux-lts mkinitfs squashfs-tools syslinux grub grub-efi
             mkinitfs -h 2>&1 | grep -E -- "-i|-P|-b"
-            echo "Preflight passed: x86 repository signature trust and build packages"
+            echo "Preflight passed: official x86 minirootfs, signed repositories and build packages"
           '
+          sudo umount "$ROOT/sys" "$ROOT/proc" "$ROOT/dev"
+
 
   build:
     if: ${{ inputs.build == 'full' && inputs.arch == 'x86' }}
