@@ -15,6 +15,26 @@ depend() {
 }
 
 start() {
+	# أجهزة /dev الأساسية: جذر النظام للقراءة فقط، وأي /dev/null خاطئ يمنع
+	# الجلسة كلها من البدء (كل برنامج يكتب إلى /dev/null يفشل).
+	if [ ! -c /dev/null ]; then
+		mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+	fi
+	for spec in null:1:3 zero:1:5 full:1:7 random:1:8 urandom:1:9; do
+		node="/dev/${spec%%:*}"; rest="${spec#*:}"
+		if [ ! -c "$node" ]; then
+			rm -f "$node"
+			mknod -m 666 "$node" c "${rest%%:*}" "${rest##*:}" 2>/dev/null || true
+		fi
+		chmod 666 "$node" 2>/dev/null || true
+	done
+	if [ ! -c /dev/tty ]; then
+		rm -f /dev/tty
+		mknod -m 666 /dev/tty c 5 0 2>/dev/null || true
+	fi
+	chmod 666 /dev/tty 2>/dev/null || true
+	mkdir -p /dev/pts /dev/shm 2>/dev/null || true
+
 	# قوالب إعدادات الشاشة تسكن خارج xorg.conf.d حتى لا يقرأها Xorg
 	# على الأجهزة التي لا تحتاجها. لا يبقى داخل xorg.conf.d إلا ملف واحد.
 	VIDEO_DIR=/usr/share/antarlinux/video
