@@ -27,6 +27,14 @@ on:
         options:
           - capture
           - all
+      publish:
+        description: "نشر إصدار جديد (true) أو عدم النشر (false)"
+        required: true
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
 
 permissions:
   contents: write
@@ -170,6 +178,29 @@ jobs:
             echo 'std VGA screenshot is black; retrying BIOS with cirrus VGA' | tee evidence/vga-retry.txt
             boot_vm bios-cirrus cirrus
           fi
+          python3 - >evidence/frame-check.txt <<'PY'
+          from pathlib import Path
+          p = Path("evidence/screen-bios.ppm")
+          raw = p.read_bytes() if p.exists() else b""
+          parts = raw.split(bytes([10]), 3)
+          pixels = parts[3] if len(parts) > 3 else b""
+          dims = parts[1].split() if len(parts) > 1 else [b"0", b"0"]
+          w, h = int(dims[0]), int(dims[1])
+
+          def bright(x0, y0, x1, y1, thr=60):
+              n = 0
+              for y in range(y0, min(y1, h)):
+                  base = y * w * 3
+                  for x in range(x0, min(x1, w)):
+                      i = base + x * 3
+                      if i + 2 < len(pixels) and max(pixels[i], pixels[i+1], pixels[i+2]) > thr:
+                          n += 1
+              return n
+
+          print("terminal_bright_pixels", bright(900, 300, 1560, 540))
+          print("panel_bright_pixels", bright(0, 1040, 1920, 1080))
+          print("screen_bright_pixels", bright(0, 0, w, h))
+          PY
           echo "QEMU RAM configured: 768 MiB" | tee evidence/vm-ram.txt
 
       - name: اختبار إقلاع Ventoy و UEFI (منفصل عن الصورة)
@@ -196,6 +227,35 @@ jobs:
           fi
           echo "QEMU RAM configured: 768 MiB" | tee evidence/vm-ram.txt
 
+      - name: نشر الإصدار على GitHub
+        if: ${{ inputs.publish == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eux
+          cat evidence/frame-check.txt
+          TERM_PX=$(awk '/^terminal_bright_pixels/ {print $2}' evidence/frame-check.txt)
+          if [ "${TERM_PX:-0}" -lt 500 ]; then
+            echo "الطرفية سوداء في اللقطة (${TERM_PX:-0} بكسل مضيء)؛ لا نشر." >&2
+            exit 1
+          fi
+          ISO=$(find antarlinux-kit/out -maxdepth 1 -name '*.iso' -print -quit)
+          NAME=$(basename "$ISO")
+          BYTES=$(stat -c %s "$ISO")
+          SHA=$(sha256sum "$ISO" | awk '{print $1}')
+          rm -rf dist && mkdir -p dist
+          cp "$ISO" "dist/$NAME"
+          split -b 1000000000 -d -a 2 "dist/$NAME" "dist/$NAME.part-"
+          rm -f "dist/$NAME"
+          ( cd dist && sha256sum ./*.part-* > SHA256SUMS.txt && printf '# %s  %s\n' "$SHA" "$NAME" >> SHA256SUMS.txt )
+          BODY=$(mktemp)
+          sed -e "s/@ISO_BYTES@/$BYTES/" -e "s/@ISO_SHA256@/$SHA/" antarlinux-kit/release/body-0.0.7.md > "$BODY"
+          gh release create build-23 \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "AntarLinuxOS beta 0.0.7 (full x86)" \
+            --notes-file "$BODY" \
+            dist/*.part-* dist/SHA256SUMS.txt
       - name: Upload x86 evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
