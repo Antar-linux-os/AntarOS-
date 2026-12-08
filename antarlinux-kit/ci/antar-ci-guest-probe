@@ -62,6 +62,7 @@ printf 'panel.conf read by the panel: '; grep -E '^(plugins|position|height|widt
 echo '=== WINDOWS ==='
 for wid in $(xdotool search --onlyvisible --name '.*' 2>/dev/null); do
 	printf '%s | ' "$wid"
+	printf '%s | ' "$(xprop -id "$wid" WM_CLASS 2>/dev/null | sed 's/^WM_CLASS(STRING) = //')"
 	xdotool getwindowname "$wid" 2>/dev/null
 	xdotool getwindowgeometry "$wid" 2>/dev/null | tr '\n' ' '
 	echo
@@ -108,5 +109,25 @@ for driver in xf86-video-sis xf86-video-vesa xf86-video-fbdev; do
 	apk info -e "$driver" >/dev/null 2>&1 && echo "$driver installed" || echo "$driver missing"
 done
 apk info -vv --no-network | grep -E '^xf86-video-' || true
+# CI only: booting the ISO as a CD makes the file manager open a window on the
+# mounted disc. That is an artefact of this test rig, not of the desktop the
+# user gets from a USB stick, so the frame is taken without it.
+echo '=== WINDOW_CLEANUP ==='
+for wid in $(xdotool search --class pcmanfm 2>/dev/null); do
+	name=$(xdotool getwindowname "$wid" 2>/dev/null)
+	case "$name" in
+	pcmanfm-desktop*) ;;
+	*) echo "closing media window $wid ($name)"; xdotool windowclose "$wid" 2>&1 ;;
+	esac
+done
+WID=$(xdotool search --class qterminal 2>/dev/null | head -n 1)
+if [ -n "$WID" ]; then
+	xdotool windowsize "$WID" 700 420 2>&1
+	xdotool windowmove "$WID" 880 140 2>&1
+	xdotool windowraise "$WID" 2>&1
+	xdotool windowactivate "$WID" 2>&1
+	echo "terminal $WID placed: $(xdotool getwindowgeometry "$WID" 2>&1 | tr '\n' ' ')"
+fi
+sleep 5
 echo '=== ANTAR_CI_GUEST_PROBE_END ==='
 exit 0
