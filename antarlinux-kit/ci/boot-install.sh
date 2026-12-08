@@ -6,26 +6,34 @@
 # mode plain     the same installed disk without the marker: nothing may run
 run_vm() {
 	MODE=$1; LIMIT=$2; WAIT=$3; shift 3
-	MON="/tmp/mon-$MODE.sock"; SER="/tmp/ser-$MODE.sock"
-	rm -f "$MON" "$SER" "/tmp/serial-$MODE.in"
+	MON="/tmp/mon-$MODE.sock"; SER="evidence/serial-$MODE.log"
+	rm -f "$MON"
+	: >"$SER"
 	MARKER="-smbios type=1,product=AntarCI"
 	[ "$MODE" = plain ] && MARKER=""
+	# The guest serial goes straight to a file. It used to go through a socket
+	# and a reader process, and when that reader died the whole boot record went
+	# with it: empty logs on a guest that had plainly booted.
 	timeout "$LIMIT" qemu-system-i386 -machine accel=tcg -m 768 $MARKER -nic none \
 		-display none -no-reboot -no-shutdown -vga std "$@" \
-		-monitor unix:"$MON",server,nowait -serial unix:"$SER",server,nowait \
+		-monitor unix:"$MON",server,nowait -serial "file:$SER" \
 		>"evidence/qemu-$MODE.stderr.log" 2>&1 &
 	QPID=$!
-	for n in $(seq 1 60); do [ -S "$SER" ] && break; sleep 1; done
-	if [ ! -S "$SER" ]; then
-		echo "serial socket unavailable for $MODE" >>"evidence/boot-$MODE.txt"
+	for n in $(seq 1 120); do [ -S "$MON" ] && break; sleep 1; done
+	if [ ! -S "$MON" ]; then
+		echo "monitor socket unavailable for $MODE" >>"evidence/boot-$MODE.txt"
+		cat "evidence/qemu-$MODE.stderr.log" >>"evidence/boot-$MODE.txt" 2>/dev/null || true
 		kill "$QPID" 2>/dev/null; wait "$QPID" 2>/dev/null
 		return 1
 	fi
-	socat - UNIX-CONNECT:"$SER" >"evidence/serial-$MODE.log" 2>&1 &
-	SPID=$!
 	END=$(( $(date +%s) + LIMIT - 45 ))
 	while [ "$(date +%s)" -lt "$END" ]; do
-		if [ -n "$WAIT" ] && grep -q "$WAIT" "evidence/serial-$MODE.log" 2>/dev/null; then
+		if [ -n "$WAIT" ] && grep -q "$WAIT" "$SER" 2>/dev/null; then
+			break
+		fi
+		# A guest that powered off is done, whatever it did or did not finish.
+		# Without this the step sits out its whole limit on a failed install.
+		if grep -q 'reboot: Power down' "$SER" 2>/dev/null; then
 			break
 		fi
 		sleep 5
@@ -34,6 +42,5 @@ run_vm() {
 	printf 'info status\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
 	printf 'quit\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
 	sleep 2
-	kill "$SPID" 2>/dev/null; wait "$SPID" 2>/dev/null
 	kill "$QPID" 2>/dev/null; wait "$QPID" 2>/dev/null
 }

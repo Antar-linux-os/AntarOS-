@@ -224,18 +224,37 @@ jobs:
           sudo apt-get update 2>&1 | tee evidence/apt-update.log
           sudo apt-get install -y qemu-system-x86 socat ovmf 2>&1 | tee evidence/apt-install.log
           sudo apt-get install -y ovmf-ia32 2>&1 | tee evidence/apt-install-ia32.log
-          find /usr/share /usr/lib -type f \( -iname '*ia32*code*.fd' -o -iname '*ovmf32*.fd' -o -iname '*ia32*.fd' -o -iname '*32*code*.fd' \) -print >evidence/ia32-ovmf-files.txt 2>/dev/null || true
+          # Ubuntu's current runner has no 32-bit UEFI package: the archive it
+          # ships no longer carries the edk2 IA32 builds. This ISO's EFI loader is
+          # 32-bit, so unpack the firmware package from the mirror pool instead of
+          # skipping the UEFI path without a word.
+          if ! find /usr/share /usr/lib -type f \( -iname '*ia32*code*.fd' -o -iname '*ovmf32*.fd' -o -iname '*ia32*.fd' -o -iname '*32*code*.fd' \) -print -quit 2>/dev/null | grep -q .; then
+            POOL=https://mirrors.edge.kernel.org/ubuntu/pool/universe/e/edk2
+            DEB=$(curl -fsSL "$POOL/" 2>/dev/null | grep -oE 'ovmf-ia32_[0-9][^"]*_all\.deb' | sort -uV | tail -n 1)
+            if [ -n "$DEB" ]; then
+              echo "fetching $DEB from the mirror pool" | tee -a evidence/apt-install-ia32.log
+              mkdir -p /tmp/ovmf32
+              curl -fsSL "$POOL/$DEB" -o /tmp/ovmf-ia32.deb \
+                && dpkg-deb -x /tmp/ovmf-ia32.deb /tmp/ovmf32 \
+                && echo "unpacked $DEB" | tee -a evidence/apt-install-ia32.log
+              find /tmp/ovmf32 -name '*.fd' | tee -a evidence/apt-install-ia32.log || true
+            else
+              echo 'no ovmf-ia32 package in the mirror listing' | tee -a evidence/apt-install-ia32.log
+            fi
+          fi
+          find /usr/share /usr/lib /tmp/ovmf32 -type f \( -iname '*ia32*code*.fd' -o -iname '*ovmf32*.fd' -o -iname '*ia32*.fd' -o -iname '*32*code*.fd' \) -print >evidence/ia32-ovmf-files.txt 2>/dev/null || true
           ISO=$(find antarlinux-kit/out -maxdepth 1 -name "*.iso" -print -quit)
           if [ -z "$ISO" ]; then echo 'ISO missing; cannot boot' | tee evidence/boot-status.txt; exit 0; fi
           export ISO
           . antarlinux-kit/ci/boot-vm.sh
-          boot_vm ventoy-file std -device qemu-xhci -drive if=none,id=stick,format=raw,file="$ISO" -device usb-storage,drive=stick,bootindex=1
-          OVMF_CODE=$(find /usr/share /usr/lib -type f \( -iname '*ia32*code*.fd' -o -iname '*ia32*.fd' -o -iname 'ovmf32_code*.fd' -o -iname '*32*code*.fd' \) -print -quit 2>/dev/null)
+          boot_vm ventoy-file std -device qemu-xhci -drive if=none,id=stick,format=raw,readonly=on,file="$ISO" -device usb-storage,drive=stick,bootindex=1
+          OVMF_CODE=$(find /tmp/ovmf32 /usr/share /usr/lib -type f \( -iname '*32*code*.fd' -o -iname '*ia32*code*.fd' \) ! -iname '*secboot*' -print -quit 2>/dev/null)
+          [ -n "$OVMF_CODE" ] || OVMF_CODE=$(find /tmp/ovmf32 /usr/share /usr/lib -type f \( -iname '*32*code*.fd' -o -iname '*ia32*code*.fd' \) -print -quit 2>/dev/null)
           if [ -n "$OVMF_CODE" ]; then
             echo "$OVMF_CODE" >evidence/uefi-firmware.txt
             boot_vm uefi std -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE"
           else
-            echo 'No IA32 OVMF firmware found under /usr/share/OVMF' | tee evidence/uefi-skip.txt
+            echo 'No 32-bit UEFI firmware could be found or fetched; UEFI not proven in this run' | tee evidence/uefi-skip.txt
           fi
           echo "QEMU RAM configured: 768 MiB" | tee evidence/vm-ram.txt
 
