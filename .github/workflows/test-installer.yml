@@ -23,3 +23,33 @@ jobs:
             -e ANTAR_ARCH="$ANTAR_ARCH" \
             -v "$PWD:/repo" -w /repo \
             alpine:3.25 sh antarlinux-kit/tests/ci-container-check.sh
+      - name: Install QEMU for BIOS boot attempt
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 xvfb netcat-openbsd
+      - name: Attempt 512 MiB ISO boot and capture framebuffer
+        env:
+          ANTAR_ARCH: ${{ matrix.arch }}
+        run: |
+          ISO=$(find antarlinux-kit/out -maxdepth 1 -name "*-${ANTAR_ARCH}.iso" -print -quit)
+          test -n "$ISO"
+          mkdir -p artifacts
+          timeout 120s xvfb-run -a qemu-system-x86_64 -machine accel=kvm:tcg -m 512 \
+            -cdrom "$ISO" -boot d -display sdl -no-reboot -no-shutdown \
+            -monitor unix:/tmp/qemu-monitor.sock,server,nowait \
+            -serial file:artifacts/serial-${ANTAR_ARCH}.log \
+            >artifacts/qemu-${ANTAR_ARCH}.log 2>&1 &
+          QEMU_PID=$!
+          sleep 75
+          { printf 'info status\n'; printf 'screendump artifacts/screenshot-%s.ppm\n' "$ANTAR_ARCH"; sleep 2; printf 'quit\n'; } | nc -U /tmp/qemu-monitor.sock >artifacts/monitor-${ANTAR_ARCH}.log 2>&1 || true
+          wait "$QEMU_PID" || true
+          stat -c 'ISO bytes: %s' "$ISO" | tee artifacts/iso-size-${ANTAR_ARCH}.txt
+          ls -lh "$ISO" artifacts
+      - name: Upload ISO and VM evidence
+        uses: actions/upload-artifact@v7
+        with:
+          name: antar-${{ matrix.arch }}-iso-and-vm-evidence
+          path: |
+            antarlinux-kit/out/*.iso
+            artifacts/*
+          if-no-files-found: error
