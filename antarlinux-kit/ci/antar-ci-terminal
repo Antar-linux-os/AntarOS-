@@ -1,4 +1,5 @@
 #!/bin/sh
+printf '\033]0;AntarLinuxOS live session\007'
 # CI only: the system summary in the terminal, also written to a file so the
 # probe can tell a blank terminal from a terminal whose command never ran.
 fastfetch 2>&1 | tee /tmp/antar-ci-terminal.out

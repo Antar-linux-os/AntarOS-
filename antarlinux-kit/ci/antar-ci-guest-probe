@@ -121,6 +121,14 @@ echo 'schemes on disk:'; ls -1 /usr/share/qtermwidget*/color-schemes 2>/dev/null
 echo 'user schemes:'; ls -1 /home/antar/.local/share/qterminal/color-schemes 2>/dev/null | tr '\n' ' '; echo
 echo 'qterminal.ini:'; cat /home/antar/.config/qterminal.org/qterminal.ini 2>/dev/null | grep -v '^#'
 fc-match monospace 2>/dev/null
+echo '=== DESKTOP_ICONS ==='
+for f in /home/antar/Desktop/*.desktop; do
+	[ -f "$f" ] || continue
+	icon=$(sed -n 's/^Icon=//p' "$f" | head -n 1)
+	path=$(find /usr/share/icons /usr/share/pixmaps -name "$icon.*" 2>/dev/null | head -n 1)
+	echo "$(basename "$f") Icon=$icon resolved=${path:-none}"
+done
+echo 'icon themes on disk:'; ls -1 /usr/share/icons 2>/dev/null | tr '\n' ' '; echo
 echo '=== WINDOW_CLEANUP ==='
 clients=$(xprop -root _NET_CLIENT_LIST 2>/dev/null | sed 's/.*# //' | tr ',' '\n' | tr -d ' ')
 for wid in $clients; do
