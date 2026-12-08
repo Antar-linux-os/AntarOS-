@@ -117,7 +117,9 @@ cat /tmp/antar-ci-terminal.out 2>/dev/null || echo 'the terminal command produce
 echo '=== TERMINAL_PROCS ==='
 ps -o pid,ppid,args 2>/dev/null | grep -E 'fastfetch|antar-ci-terminal|sleep 900' | grep -v grep
 echo '=== TERMINAL_FONTS ==='
-ls -1 /usr/share/qtermwidget*/color-schemes 2>/dev/null | head -5
+echo 'schemes on disk:'; ls -1 /usr/share/qtermwidget*/color-schemes 2>/dev/null | tr '\n' ' '; echo
+echo 'user schemes:'; ls -1 /home/antar/.local/share/qterminal/color-schemes 2>/dev/null | tr '\n' ' '; echo
+echo 'qterminal.ini:'; cat /home/antar/.config/qterminal.org/qterminal.ini 2>/dev/null | grep -v '^#'
 fc-match monospace 2>/dev/null
 echo '=== WINDOW_CLEANUP ==='
 clients=$(xprop -root _NET_CLIENT_LIST 2>/dev/null | sed 's/.*# //' | tr ',' '\n' | tr -d ' ')
