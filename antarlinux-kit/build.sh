@@ -138,6 +138,10 @@ if [ "$MODE" = antar ]; then
 	chroot "$ROOTDIR" /sbin/apk add --no-progress alpine-base
 	LIVE_PKGS=$(for f in milestone1 installer drivers target; do sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$KIT/packages/$f.list"; done | sort -u | tr '\n' ' ')
 	chroot "$ROOTDIR" /sbin/apk add --no-progress $LIVE_PKGS
+	# mkimage uses the host apk client for target-release repositories. Trust
+	# those signatures on the host by adding the matching official keyring.
+	mkdir -p /etc/apk/keys
+	cp -a "$ROOTDIR/etc/apk/keys/." /etc/apk/keys/
 	# Unmount virtual filesystems before the image is squashed.
 	cleanup_root_mounts
 	trap - EXIT HUP INT TERM

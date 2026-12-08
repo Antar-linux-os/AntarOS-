@@ -26,7 +26,7 @@ permissions:
 jobs:
   apk-bootstrap:
     if: ${{ inputs.build == 'preflight' && inputs.arch == 'x86' }}
-    name: Fast signed x86 apk bootstrap using current Alpine keys
+    name: Fast signed x86 apk bootstrap using official minirootfs
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
