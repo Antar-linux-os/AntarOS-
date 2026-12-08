@@ -1,5 +1,4 @@
-# AntarLinuxOS ISO workflow. Builds full or Pro images on manual dispatch.
-# Launch with GitHub Actions -> Run workflow; releases contain split ISO parts.
+# AntarLinuxOS x86 build for validation only. No release is published.
 name: بناء AntarLinuxOS
 
 on:
@@ -12,7 +11,6 @@ on:
         type: choice
         options:
           - full
-          - pro
       arch:
         description: "المعمارية (x86 = 32 بت، وهو الأرجح لجهازك)"
         required: true
@@ -20,14 +18,13 @@ on:
         type: choice
         options:
           - x86
-          - x86_64
 
 permissions:
   contents: write
 
 jobs:
   build:
-    if: ${{ inputs.build != 'pro' || inputs.arch == 'x86_64' }}
+    if: ${{ inputs.build == 'full' && inputs.arch == 'x86' }}
     name: بناء صورة النظام
     runs-on: ubuntu-latest
     timeout-minutes: 350
@@ -44,6 +41,9 @@ jobs:
       - name: فكّ مجموعة البناء
         run: |
           sh antarlinux-kit.txt
+          # CI-only guest workload marker: start LXQt's normal display manager,
+          # then Firefox and capture RAM. This edit never enters user artifacts.
+          sed -i 's/console=tty0 console=ttyS0,115200/console=tty0 console=ttyS0,115200 antar_ci=1/' antarlinux-kit/mkimg.antar.sh
           ls -l antarlinux-kit
 
       - name: تنزيل صورة ألباين 3.25
@@ -69,28 +69,56 @@ jobs:
           ls -lh antarlinux-kit/out
           du -sh antarlinux-kit/out
 
-      - name: تقسيم الصورة إلى أجزاء أقل من 2 جيجابايت
+      - name: قياس ISO وإقلاع QEMU دون نشر
         run: |
-          cd antarlinux-kit/out
-          for iso in *.iso; do
-            size=$(stat -c %s "$iso")
-            if [ "$size" -gt 1900000000 ]; then
-              split -b 1900000000 -d -a 2 "$iso" "$iso.part-"
-              rm -f "$iso"
-            else
-              cp "$iso" "$iso.part-00"
-            fi
-          done
-          ls -lh
-
-      - name: نشر الصورة في Releases
-        uses: softprops/action-gh-release@v3
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 socat ovmf
+          command -v qemu-system-i386
+          command -v socat
+          ISO=$(find antarlinux-kit/out -maxdepth 1 -name "*.iso" -print -quit)
+          test -n "$ISO"
+          BYTES=$(stat -c %s "$ISO")
+          echo "ISO bytes: $BYTES"
+          test "$BYTES" -lt 2000000000
+          mkdir -p evidence
+          boot_vm() {
+            MODE="$1"; shift
+            MON="/tmp/mon-$MODE.sock"; SER="/tmp/ser-$MODE.sock"
+            rm -f "$MON" "$SER"
+            qemu-system-i386 -machine accel=tcg -m 768 "$@" -cdrom "$ISO" -boot d \
+              -display none -no-reboot -no-shutdown -vga std \
+              -monitor unix:"$MON",server,nowait -serial unix:"$SER",server,nowait \
+              >"evidence/qemu-$MODE.stderr.log" 2>&1 &
+            QPID=$!
+            for n in $(seq 1 90); do [ -S "$MON" ] && [ -S "$SER" ] && break; sleep 1; done
+            mkfifo "/tmp/serial-$MODE.in"
+            socat - UNIX-CONNECT:"$SER" <"/tmp/serial-$MODE.in" >"evidence/serial-$MODE.log" 2>&1 &
+            SPID=$!
+            exec 3>"/tmp/serial-$MODE.in"
+            sleep 120
+            printf 'root\n' >&3; sleep 2
+            printf 'cat /proc/cmdline\n' >&3; sleep 1
+            printf 'ls -l /dev\n' >&3; sleep 2
+            printf 'rc-status\n' >&3; sleep 5
+            printf 'cat /var/log/antar-ci-evidence.txt\n' >&3; sleep 2
+            printf 'screendump evidence/screen-%s.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE.log" 2>&1 || true
+            printf 'info status\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
+            printf 'quit\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
+            exec 3>&-
+            wait "$SPID" || true
+            printf 'info status\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
+            printf 'quit\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
+            wait "$QPID" || true
+          }
+          boot_vm bios
+          boot_vm ventoy-file -drive file="$ISO",if=none,format=raw,id=stick -device usb-storage,drive=stick,bootindex=1
+          OVMF_CODE=$(find /usr/share/OVMF -type f \
+            \( -iname '*ia32*code*.fd' -o -iname '*32*code*.fd' -o -iname '*IA32*.fd' \) -print -quit)
+          if [ -n "$OVMF_CODE" ]; then echo "$OVMF_CODE" >evidence/uefi-firmware.txt; boot_vm uefi -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE"; else echo 'No IA32 OVMF firmware found under /usr/share/OVMF' >evidence/uefi-skip.txt; fi
+          echo "QEMU RAM configured: 768 MiB" | tee evidence/vm-ram.txt
+          echo "ISO bytes: $BYTES" | tee evidence/iso-size.txt
+      - name: Upload x86 evidence
+        uses: actions/upload-artifact@v7
         with:
-          tag_name: build-${{ github.run_number }}
-          name: ${{ inputs.build == 'pro' && 'AntarLinuxOS Pro' || 'AntarLinuxOS' }} ${{ inputs.build }} ${{ inputs.arch }} - رقم ${{ github.run_number }}
-          body: |
-            صورة AntarLinuxOS مبنية تلقائياً.
-            الوضع: ${{ inputs.build }} / المعمارية: ${{ inputs.arch }}
-            لتحميل الصورة: نزّل كل الأجزاء إلى نفس المجلد، ثم:
-            cat *.part-* > antarlinux.iso
-          files: antarlinux-kit/out/*.part-*
+          name: antar-x86-evidence
+          path: evidence/*
