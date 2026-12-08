@@ -23,7 +23,6 @@ alsa-utils
 
 # --- سيرفر الرسوميات ---
 xorg-server
-xterm
 xinit
 setxkbmap
 xf86-input-libinput
