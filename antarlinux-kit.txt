@@ -571,7 +571,7 @@ esac
 
 say "تثبيت أدوات البناء (يحتاج إنترنت أول مرة فقط)"
 apk add --no-progress abuild apk-tools alpine-conf busybox fakeroot mkinitfs \
-	openssl syslinux xorriso squashfs-tools mtools ca-certificates curl dnsmasq \
+	openssl syslinux grub grub-efi xorriso squashfs-tools mtools ca-certificates curl dnsmasq \
 	|| die "فشل تثبيت أدوات البناء"
 
 # مفتاح توقيع: النظام الحيّ يثبت حزمه من مستودع موجود على القرص نفسه،
