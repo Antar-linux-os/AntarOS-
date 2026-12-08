@@ -42,8 +42,8 @@ jobs:
         run: |
           sh antarlinux-kit.txt
           # CI-only correction of the known bypass and uncapped diskless root.
-          sed -i 's/rootflags=size=1000M //' antarlinux-kit/mkimg.antar.sh
-          sed -i 's/rdinit=\/sbin\/init //' antarlinux-kit/mkimg.antar.sh
+          sed -i 's/rootflags=size=1000M //g' antarlinux-kit/mkimg.antar.sh
+          sed -i 's/rdinit=\/sbin\/init //g' antarlinux-kit/mkimg.antar.sh
           ls -l antarlinux-kit
 
       - name: تنزيل صورة ألباين 3.25
@@ -95,7 +95,6 @@ jobs:
             socat - UNIX-CONNECT:"$SER" <"/tmp/serial-$MODE.in" >"evidence/serial-$MODE.log" 2>&1 &
             SPID=$!
             exec 3>"/tmp/serial-$MODE.in"
-            sleep 70
             { sleep 2; printf 'root\n'; sleep 2; printf 'cat /proc/cmdline\n'; sleep 1; printf 'ls -l /dev\n'; sleep 2; printf 'rc-status\n'; sleep 5; printf 'ps\n'; sleep 2; printf 'apk info -vv | grep -E "^(xorg-server|lxqt-session|lxdm|firefox|xf86-video|linux-firmware)"\n'; sleep 3; printf 'free -m\n'; sleep 2; } | socat - UNIX-CONNECT:"$SER" >"evidence/serial-$MODE.log" 2>&1 || true
             printf 'screendump evidence/screen-%s.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE.log" 2>&1 || true
             printf 'info status\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
