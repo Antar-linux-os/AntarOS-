@@ -22,6 +22,9 @@ done
 
 sleep 20
 AUTH=$(xorg_auth)
+[ -n "$AUTH" ] && chmod 0644 "$AUTH" 2>/dev/null
+export DISPLAY=:0
+[ -n "$AUTH" ] && export XAUTHORITY="$AUTH"
 if ! pgrep -x lxqt-session >/dev/null 2>&1; then
 	echo "No LXQt session after the autologin window; starting one as antar (auth=$AUTH)"
 	[ -n "$AUTH" ] && chmod 0644 "$AUTH" 2>/dev/null
@@ -52,11 +55,29 @@ printf 'LXQt processes: '; pgrep -a lxqt-session || echo none
 printf 'openbox processes: '; pgrep -a openbox || echo none
 printf 'panel processes: '; pgrep -a lxqt-panel || echo none
 printf 'pcmanfm processes: '; pgrep -a pcmanfm-qt || echo none
+printf 'tools: '; for t in xdotool wmctrl xwininfo xprop fastfetch; do printf '%s=%s ' "$t" "$(command -v $t || echo missing)"; done; echo
+printf 'autostart: '; ls -1 /etc/xdg/autostart/ 2>/dev/null | tr '\n' ' '; echo
+printf 'desktop dir: '; ls -1a /home/antar/Desktop 2>/dev/null | tr '\n' ' '; echo
+printf 'panel.conf read by the panel: '; grep -E '^(plugins|position|height|width)' /home/antar/.config/lxqt/panel.conf 2>/dev/null | tr '\n' ' '; echo
 echo '=== WINDOWS ==='
 for wid in $(xdotool search --onlyvisible --name '.*' 2>/dev/null); do
 	printf '%s | ' "$wid"
 	xdotool getwindowname "$wid" 2>/dev/null
 	xdotool getwindowgeometry "$wid" 2>/dev/null | tr '\n' ' '
+	echo
+done
+echo '=== XWININFO_TREE ==='
+xwininfo -root -tree 2>&1 | head -n 60
+echo '=== PANEL_WINDOW ==='
+for wid in $(xdotool search --class lxqt-panel 2>/dev/null); do
+	printf 'panel %s: ' "$wid"
+	xdotool getwindowgeometry "$wid" 2>&1 | tr '\n' ' '
+	echo
+done
+echo '=== QTERMINAL_WINDOW ==='
+for wid in $(xdotool search --class qterminal 2>/dev/null); do
+	printf 'qterminal %s: ' "$wid"
+	xdotool getwindowgeometry "$wid" 2>&1 | tr '\n' ' '
 	echo
 done
 echo '=== WALLPAPER ==='
@@ -76,6 +97,8 @@ echo '=== XORG_LOG_TAIL ==='
 tail -n 100 /var/log/Xorg.0.log 2>&1 || echo 'Xorg.0.log not found'
 echo '=== FALLBACK_LOG ==='
 tail -n 120 "$FLOG" 2>&1 || echo 'video fallback log not found'
+echo '=== PROC_TREE ==='
+ps -o pid,ppid,args 2>/dev/null | grep -E 'lxqt|pcmanfm|qterminal|openbox|lxdm|Xorg' | grep -v grep
 echo '=== FREE_MB ==='
 free -m
 echo '=== DRIVER_CHECK ==='
