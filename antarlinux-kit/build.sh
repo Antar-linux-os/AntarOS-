@@ -123,10 +123,10 @@ if [ "$MODE" = antar ]; then
 	esac
 	MINIROOTFS_URL="$REPO/releases/$ARCH/alpine-minirootfs-${TAG}.0-$ARCH.tar.gz"
 	MINIROOTFS_SHA="$MINIROOTFS_URL.sha256"
-	curl -fsSL "$MINIROOTFS_URL" -o "$WORK/minirootfs.tar.gz" || die "فشل تنزيل Alpine $ARCH minirootfs"
-	curl -fsSL "$MINIROOTFS_SHA" -o "$WORK/minirootfs.tar.gz.sha256" || die "فشل تنزيل بصمة minirootfs"
-	(cd "$WORK" && sha256sum -c minirootfs.tar.gz.sha256) || die "فشلت مطابقة بصمة minirootfs"
-	tar -xzf "$WORK/minirootfs.tar.gz" -C "$ROOTDIR"
+	curl -fsSL "$MINIROOTFS_URL" -o "$WORK/alpine-minirootfs-${TAG}.0-${ARCH}.tar.gz" || die "فشل تنزيل Alpine $ARCH minirootfs"
+	curl -fsSL "$MINIROOTFS_SHA" -o "$WORK/alpine-minirootfs-${TAG}.0-${ARCH}.tar.gz.sha256" || die "فشل تنزيل بصمة minirootfs"
+	(cd "$WORK" && sha256sum -c "alpine-minirootfs-${TAG}.0-${ARCH}.tar.gz.sha256") || die "فشلت مطابقة بصمة minirootfs"
+	tar -xzf "$WORK/alpine-minirootfs-${TAG}.0-${ARCH}.tar.gz" -C "$ROOTDIR"
 	cp /etc/resolv.conf "$ROOTDIR/etc/resolv.conf"
 	printf '%s\n' "$REPO/main" "$REPO/community" > "$ROOTDIR/etc/apk/repositories"
 	cleanup_root_mounts() { umount "$ROOTDIR/sys" 2>/dev/null || true; umount "$ROOTDIR/proc" 2>/dev/null || true; umount "$ROOTDIR/dev" 2>/dev/null || true; }
