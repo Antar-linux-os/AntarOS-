@@ -311,7 +311,34 @@ jobs:
           rm -f "dist/$NAME"
           ( cd dist && sha256sum ./*.part-* > SHA256SUMS.txt && printf '# %s  %s\n' "$SHA" "$NAME" >> SHA256SUMS.txt )
           BODY=$(mktemp)
-          sed -e "s/@ISO_BYTES@/$BYTES/" -e "s/@ISO_SHA256@/$SHA/" antarlinux-kit/release/body-0.0.7.md > "$BODY"
+          UEFI_OK=no
+          grep -q 'X health confirmed' evidence/boot-uefi.txt 2>/dev/null && UEFI_OK=yes
+          VENTOY_OK=no
+          grep -q 'X health confirmed' evidence/boot-ventoy-file.txt 2>/dev/null && VENTOY_OK=yes
+          printf 'uefi_proven=%s\nventoy_proven=%s\n' "$UEFI_OK" "$VENTOY_OK" | tee evidence/boot-paths.txt
+          ISO_BYTES="$BYTES" ISO_SHA="$SHA" UEFI_OK="$UEFI_OK" VENTOY_OK="$VENTOY_OK" python3 - > "$BODY" <<'PY'
+          import os
+          from pathlib import Path
+          text = Path("antarlinux-kit/release/body-0.0.7.md").read_text(encoding="utf-8")
+          uefi = os.environ["UEFI_OK"] == "yes"
+          ventoy = os.environ["VENTOY_OK"] == "yes"
+          ar = ("الإقلاع من الصورة نفسها بنظامي BIOS وUEFI، وكلاهما مُتحقَّق منه في آلة افتراضية."
+                if uefi else
+                "الإقلاع من الصورة نفسها بنظام BIOS مُتحقَّق منه في آلة افتراضية، ومسار UEFI لم يُثبَت بعد.")
+          if ventoy:
+              ar += " والصورة تُقلع أيضاً من فلاشة Ventoy بنظام BIOS."
+          en = ("The same image boots under both BIOS and UEFI, each checked in a virtual machine."
+                if uefi else
+                "The same image boots under BIOS in a virtual machine; the UEFI path is not proven in this build yet.")
+          if ventoy:
+              en += " It also boots from a Ventoy USB stick on BIOS."
+          text = (text.replace("@ISO_BYTES@", os.environ["ISO_BYTES"])
+                      .replace("@ISO_SHA256@", os.environ["ISO_SHA"])
+                      .replace("@UEFI_AR@", ar)
+                      .replace("@UEFI_EN@", en))
+          print(text)
+          PY
+          grep -q '@UEFI' "$BODY" && { echo 'body still has unfilled placeholders' >&2; exit 1; }
           gh release create build-23 \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \

@@ -15,7 +15,7 @@
 - الطرفية تعرض مخرجاتها، وأيقونات سطح المكتب الأربع تظهر بصورها.
 - شريط المهام مع زر البدء والساعة، وخلفية سطح المكتب، وقائمة النوافذ.
 - المثبّت شُغّل حتى النهاية، ونظام مثبَّت على قرص افتراضي أقلع بعد التثبيت، في VirtualBox.
-- الإقلاع من الصورة نفسها بنظامي BIOS وUEFI.
+- @UEFI_AR@
 - الذاكرة المستخدمة مع نافذة مفتوحة أقل من جيجابايت.
 
 ### ما الموجود فيه
@@ -25,7 +25,6 @@
 - أداة لقطة شاشة تعمل من زر Print Screen.
 - صلاحية sudo، ومتجر تطبيقات يثبّت من مستودعات Alpine الرسمية.
 - مشغّلات العرض sis وvesa وfbdev مع اختيار تلقائي، وتبديل تلقائي إلى vesa إذا فشل الفحص.
-- إقلاع مزدوج BIOS وUEFI من صورة واحدة.
 - مرشّح DNS عائلي.
 
 ### الحدود التي يجب معرفتها
@@ -40,4 +39,4 @@
 4. VirtualBox، وهو الأسهل: آلة جديدة، نوع Linux، ذاكرة 1024 ميجابايت، واختَر **Do Not Add a Virtual Hard Disk**، ثم ضع ملف الـISO في محرك الأقراص وابدأ.
 
 ### English summary
-A full LXQt desktop image on Alpine Linux 3.25 for 32-bit x86, with Arabic as the session and login language, a Windows 10-like panel and menu, Firefox, a video player, a music player, an image viewer, a text editor, a file manager, a terminal, a Print Screen screenshot tool, sudo, an application store, sis/vesa/fbdev display drivers with automatic fallback, hybrid BIOS+UEFI boot from one image, and a family DNS filter. This beta has been booted to the Arabic desktop in a virtual machine, the installer has been run and the installed system booted in VirtualBox, and the same image boots under both BIOS and UEFI. It has not been tried on real hardware yet, so try it in VirtualBox first, and back up any disk before running the installer because installing erases the whole disk.
+A full LXQt desktop image on Alpine Linux 3.25 for 32-bit x86, with Arabic as the session and login language, a Windows 10-like panel and menu, Firefox, a video player, a music player, an image viewer, a text editor, a file manager, a terminal, a Print Screen screenshot tool, sudo, an application store, sis/vesa/fbdev display drivers with automatic fallback, and a family DNS filter. @UEFI_EN@ This beta has been booted to the Arabic desktop in a virtual machine, the installer has been run and the installed system booted in VirtualBox. It has not been tried on real hardware yet, so try it in VirtualBox first, and back up any disk before running the installer because installing erases the whole disk.

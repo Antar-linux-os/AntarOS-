@@ -177,30 +177,6 @@ printf 'tty group members: '; grep '^tty:' /etc/group 2>&1
 echo '=== PANEL_TREE ==='
 PW=$(xdotool search --class lxqt-panel 2>/dev/null | head -n 1)
 [ -n "$PW" ] && xwininfo -id "$PW" -tree 2>&1 | head -n 40
-echo '=== SECOND_TERMINAL ==='
-mkdir -p /tmp/qt2/.config/qterminal.org
-cat > /tmp/qt2/.config/qterminal.org/qterminal.ini <<'INI'
-[General]
-colorScheme=Linux
-emulation=default
-fontFamily=DejaVu Sans Mono
-fontSize=12
-Term=xterm-256color
-HideTabBarWithOneTab=true
-ChangeWindowTitle=true
-MenuVisible=true
-INI
-chown -R antar /tmp/qt2 2>/dev/null
-su antar -c "HOME=/tmp/qt2 DISPLAY=:0 XAUTHORITY=$AUTH qterminal -e /bin/sh -c 'echo HELLO-FROM-DEFAULT-CONFIG; sleep 600'" >/tmp/antar-ci-qt2.log 2>&1 &
-sleep 8
-if command -v xterm >/dev/null 2>&1; then
-	su antar -c "DISPLAY=:0 XAUTHORITY=$AUTH xterm -fa 'DejaVu Sans Mono' -fs 12 -geometry 60x14+40+600 -e /bin/sh -c 'echo HELLO-FROM-XTERM; sleep 600'" >/tmp/antar-ci-xterm.log 2>&1 &
-	sleep 8
-fi
-echo "qterminal windows: $(xdotool search --class qterminal 2>/dev/null | tr '\n' ' ')"
-echo "xterm windows: $(xdotool search --class xterm 2>/dev/null | tr '\n' ' ')"
-echo 'qt2 log:'; head -n 5 /tmp/antar-ci-qt2.log 2>/dev/null
-echo 'xterm log:'; head -n 5 /tmp/antar-ci-xterm.log 2>/dev/null
 echo '=== DESKTOP_ICONS ==='
 for f in /home/antar/Desktop/*.desktop; do
 	[ -f "$f" ] || continue
