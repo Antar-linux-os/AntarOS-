@@ -17,13 +17,13 @@ depend() {
 start() {
 	# أجهزة /dev الأساسية: جذر النظام للقراءة فقط، وأي /dev/null خاطئ يمنع
 	# الجلسة كلها من البدء (كل برنامج يكتب إلى /dev/null يفشل).
-	# /dev may still be the minimal tree the initramfs built, which has no
-	# /dev/ptmx. Without it every terminal window opens empty: the shell cannot
-	# get a pty, so the terminal draws its background and no text at all.
-	if [ ! -c /dev/null ] || [ ! -c /dev/ptmx ]; then
+	if [ ! -c /dev/null ]; then
 		mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
 	fi
-	for spec in null:1:3 zero:1:5 full:1:7 random:1:8 urandom:1:9; do
+	# The live /dev may still be the minimal tree the initramfs built, which has
+	# no /dev/ptmx. Without it no terminal can get a pty: the shell runs with no
+	# terminal attached and the window draws a black body with no text.
+	for spec in null:1:3 zero:1:5 full:1:7 random:1:8 urandom:1:9 ptmx:5:2; do
 		node="/dev/${spec%%:*}"; rest="${spec#*:}"
 		if [ ! -c "$node" ]; then
 			rm -f "$node"
