@@ -7,6 +7,35 @@ OUT=/dev/ttyS0
 FLOG=/var/log/antar-video-fallback.log
 exec >>"$OUT" 2>&1
 
+# The runner marks itself through the DMI product name. Any other machine exits
+# here, so a user who installs this image never gets a probe process.
+if [ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" != "AntarCI" ]; then
+	exit 0
+fi
+
+# CI only: a live boot with a blank virtio disk attached installs to that disk
+# end to end instead of probing a desktop. The installed system boots the same
+# disk without a squashfs root, so this branch cannot run there.
+if [ -b /dev/vda ] && grep -q squashfs /proc/mounts 2>/dev/null; then
+	echo '=== ANTAR_CI_INSTALL_BEGIN ==='
+	date
+	lsblk -dnpo NAME,SIZE,TYPE 2>&1
+	printf 'live mounts: '; grep -E 'squashfs' /proc/mounts | tr '\n' ' '; echo
+	printf 'network: '; ip -o link 2>/dev/null | awk '{print $2}' | tr '\n' ' '; echo
+	ANTAR_NONINTERACTIVE=1 \
+	ANTAR_LANGUAGE=ar ANTAR_KEYBOARD=us,ara ANTAR_APPS= \
+	ANTAR_USER=antar ANTAR_PASSWORD=antar ANTAR_PASSWORD_CONFIRM=antar \
+	ANTAR_DISK=/dev/vda ANTAR_CONFIRM_ERASE=yes \
+		/usr/local/bin/antar-installer
+	rc=$?
+	echo "=== ANTAR_CI_INSTALL_END rc=$rc ==="
+	echo '=== INSTALL_LOG ==='
+	tail -n 60 /tmp/antar-install.log 2>&1
+	sync
+	poweroff -f
+	exit 0
+fi
+
 xorg_auth() {
 	pid=$(pgrep -xo Xorg 2>/dev/null || pgrep -xo X 2>/dev/null || true)
 	[ -n "$pid" ] || return 1

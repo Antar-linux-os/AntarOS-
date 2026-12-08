@@ -174,8 +174,9 @@ if [ "$MODE" = antar ]; then
 		install -D -m 0755 "$KIT/ci/antar-ci-guest-probe" "$ROOTDIR/usr/local/bin/antar-ci-guest-probe"
 		install -D -m 0755 "$KIT/ci/antar-ci-open-app" "$ROOTDIR/usr/local/bin/antar-ci-open-app"
 		install -D -m 0755 "$KIT/ci/antar-ci-terminal" "$ROOTDIR/usr/local/bin/antar-ci-terminal"
+		install -D -m 0755 "$KIT/ci/antar-ci-getty" "$ROOTDIR/usr/local/bin/antar-ci-getty"
 		install -D -m 0644 "$KIT/ci/antar-ci-open-app.desktop" "$ROOTDIR/etc/xdg/autostart/antar-ci-open-app.desktop"
-		printf '%s\n' 'ttyS0::respawn:/sbin/getty -n -l /usr/local/bin/antar-ci-guest-probe 115200 ttyS0 vt100' >> "$ROOTDIR/etc/inittab"
+		printf '%s\n' 'ttyS0::respawn:/usr/local/bin/antar-ci-getty' >> "$ROOTDIR/etc/inittab"
 	fi
 	# Remove package/index caches from the live root; the installed package
 	# database and trusted keys remain available for normal online updates.

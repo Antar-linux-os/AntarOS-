@@ -8,7 +8,11 @@ boot_vm() {
 	MODE="$1"; VGA="$2"; shift 2
 	MON="/tmp/mon-$MODE.sock"; SER="/tmp/ser-$MODE.sock"
 	rm -f "$MON" "$SER" "/tmp/serial-$MODE.in"
-	timeout 240 qemu-system-i386 -machine accel=tcg -m 768 "$@" -cdrom "$ISO" -boot d \
+	# The runner marks itself so the guest probe runs; without the marker the
+	# guest starts nothing. Set ANTAR_NO_MARKER=1 for the control boot.
+	MARKER="-smbios type=1,product=AntarCI"
+	[ "${ANTAR_NO_MARKER:-0}" = 1 ] && MARKER=""
+	timeout 240 qemu-system-i386 -machine accel=tcg -m 768 $MARKER "$@" -cdrom "$ISO" -boot d \
 		-display none -no-reboot -no-shutdown -vga "${VGA:-std}" \
 		-monitor unix:"$MON",server,nowait -serial unix:"$SER",server,nowait \
 		>"evidence/qemu-$MODE.stderr.log" 2>&1 &

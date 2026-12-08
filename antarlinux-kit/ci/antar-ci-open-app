@@ -1,6 +1,9 @@
 #!/bin/sh
 # CI only: show the system summary in a terminal on the right half of the
 # screen, clear of the desktop icons, and keep it open for the screenshot.
+# The runner marks itself through the DMI product name; every other machine
+# starts nothing at all.
+[ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" = "AntarCI" ] || exit 0
 (
 	LOG=/tmp/antar-ci-open-app.log
 	export DISPLAY="${DISPLAY:-:0}"

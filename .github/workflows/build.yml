@@ -212,13 +212,14 @@ jobs:
           mkdir -p evidence
           sudo apt-get update 2>&1 | tee evidence/apt-update.log
           sudo apt-get install -y qemu-system-x86 socat ovmf 2>&1 | tee evidence/apt-install.log
-          find /usr/share -type f \( -iname '*ia32*code*.fd' -o -iname '*ovmf32*.fd' -o -iname '*ia32*.fd' \) -print >evidence/ia32-ovmf-files.txt 2>/dev/null || true
+          sudo apt-get install -y ovmf-ia32 2>&1 | tee evidence/apt-install-ia32.log
+          find /usr/share /usr/lib -type f \( -iname '*ia32*code*.fd' -o -iname '*ovmf32*.fd' -o -iname '*ia32*.fd' -o -iname '*32*code*.fd' \) -print >evidence/ia32-ovmf-files.txt 2>/dev/null || true
           ISO=$(find antarlinux-kit/out -maxdepth 1 -name "*.iso" -print -quit)
           if [ -z "$ISO" ]; then echo 'ISO missing; cannot boot' | tee evidence/boot-status.txt; exit 0; fi
           export ISO
           . antarlinux-kit/ci/boot-vm.sh
           boot_vm ventoy-file std -device qemu-xhci -drive if=none,id=stick,format=raw,file="$ISO" -device usb-storage,drive=stick,bootindex=1
-          OVMF_CODE=$(find /usr/share/OVMF -type f \( -iname '*ia32*code*.fd' -o -iname '*ia32*.fd' -o -iname 'ovmf32_code*.fd' -o -iname '*32*code*.fd' \) -print -quit 2>/dev/null)
+          OVMF_CODE=$(find /usr/share /usr/lib -type f \( -iname '*ia32*code*.fd' -o -iname '*ia32*.fd' -o -iname 'ovmf32_code*.fd' -o -iname '*32*code*.fd' \) -print -quit 2>/dev/null)
           if [ -n "$OVMF_CODE" ]; then
             echo "$OVMF_CODE" >evidence/uefi-firmware.txt
             boot_vm uefi std -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE"
@@ -226,6 +227,48 @@ jobs:
             echo 'No IA32 OVMF firmware found under /usr/share/OVMF' | tee evidence/uefi-skip.txt
           fi
           echo "QEMU RAM configured: 768 MiB" | tee evidence/vm-ram.txt
+
+      - name: تثبيت النظام على قرص افتراضي وإقلاع النظام المثبَّت
+        timeout-minutes: 70
+        continue-on-error: true
+        run: |
+          set +e
+          mkdir -p evidence
+          sudo apt-get install -y qemu-system-x86 qemu-utils socat ovmf ovmf-ia32 2>&1 | tee evidence/apt-install-vm.log
+          ISO=$(find antarlinux-kit/out -maxdepth 1 -name "*.iso" -print -quit)
+          if [ -z "$ISO" ]; then echo 'ISO missing; install path untested' | tee evidence/install-proof.txt; exit 0; fi
+          export ISO
+          if ! command -v qemu-img >/dev/null || ! command -v qemu-system-i386 >/dev/null; then
+            echo 'qemu tools unavailable; install path untested' | tee evidence/install-proof.txt; exit 0
+          fi
+          qemu-img create -f qcow2 /tmp/antar-target.qcow2 10G >evidence/target-disk.txt 2>&1
+          . antarlinux-kit/ci/boot-install.sh
+          run_vm install 2400 'ANTAR_CI_INSTALL_END' \
+            -drive file=/tmp/antar-target.qcow2,if=virtio,format=qcow2,cache=unsafe -cdrom "$ISO" -boot d
+          INSTALL=FAIL
+          grep -q 'ANTAR_CI_INSTALL_END rc=0' evidence/serial-install.log && INSTALL=PASS
+          run_vm installed 900 'ANTAR_CI_GUEST_PROBE_END' \
+            -drive file=/tmp/antar-target.qcow2,if=virtio,format=qcow2 -boot c
+          BOOT=FAIL
+          grep -q 'ANTAR_CI_GUEST_PROBE_END' evidence/serial-installed.log && BOOT=PASS
+          XOK=no
+          grep -q 'ANTAR_X_VERDICT healthy' evidence/serial-installed.log && XOK=yes
+          if command -v convert >/dev/null; then
+            convert evidence/screen-installed.ppm evidence/antar-installed-desktop.png 2>/dev/null || true
+          fi
+          run_vm plain 240 'login:' \
+            -drive file=/tmp/antar-target.qcow2,if=virtio,format=qcow2 -boot c
+          GATE=PASS
+          grep -q 'ANTAR_CI_GUEST_PROBE' evidence/serial-plain.log && GATE=FAIL
+          LOGIN=no
+          grep -q 'login:' evidence/serial-plain.log && LOGIN=yes
+          {
+            echo "install_run=$INSTALL"
+            echo "installed_boot=$BOOT"
+            echo "installed_x_healthy=$XOK"
+            echo "marker_gate=$GATE"
+            echo "plain_boot_login_prompt=$LOGIN"
+          } | tee evidence/install-proof.txt
 
       - name: نشر الإصدار على GitHub
         if: ${{ inputs.publish == 'true' }}
@@ -239,6 +282,13 @@ jobs:
             echo "الطرفية سوداء في اللقطة (${TERM_PX:-0} بكسل مضيء)؛ لا نشر." >&2
             exit 1
           fi
+          for check in install_run installed_boot marker_gate; do
+            grep -qx "$check=PASS" evidence/install-proof.txt || {
+              echo "لم يُثبت مسار التثبيت ($check)؛ لا نشر." >&2
+              cat evidence/install-proof.txt >&2 || true
+              exit 1
+            }
+          done
           ISO=$(find antarlinux-kit/out -maxdepth 1 -name '*.iso' -print -quit)
           NAME=$(basename "$ISO")
           BYTES=$(stat -c %s "$ISO")
