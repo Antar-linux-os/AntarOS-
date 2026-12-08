@@ -12,7 +12,7 @@ while [ "$t" -lt 300 ]; do
 	sleep 2
 	t=$((t + 2))
 done
-sleep 25
+sleep 30
 
 echo '=== ANTAR_CI_GUEST_PROBE_BEGIN ==='
 date

@@ -31,7 +31,19 @@ x_healthy() {
 	pid2=$(pgrep -xo Xorg 2>/dev/null || pgrep -xo X 2>/dev/null || true)
 	[ -n "$pid2" ] || return 1
 	[ "$pid1" = "$pid2" ] || return 1
-	xdpyinfo -display :0 >/dev/null 2>&1
+	# Root has no display cookie of its own; the server names its cookie with
+	# -auth on its own command line, so query the display through that.
+	auth=$(tr '\0' ' ' < "/proc/$pid1/cmdline" 2>/dev/null | sed -n 's/.*-auth[[:space:]]\{1,\}\([^[:space:]]*\).*/\1/p')
+	if command -v xdpyinfo >/dev/null 2>&1; then
+		if [ -n "$auth" ] && [ -r "$auth" ]; then
+			XAUTHORITY="$auth" xdpyinfo -display :0 >/dev/null 2>&1 && return 0
+		fi
+		xdpyinfo -display :0 >/dev/null 2>&1 && return 0
+	fi
+	# No readable cookie: a server that survived 15 s with a live socket and no
+	# fatal termination in its log is running.
+	[ -S /tmp/.X11-unix/X0 ] || return 1
+	! tail -n 5 /var/log/Xorg.0.log 2>/dev/null | grep -q 'Server terminated with error'
 }
 
 report_xlog() {
