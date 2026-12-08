@@ -1879,7 +1879,7 @@ eG9yZ19hdXRoKCkgewoJcGlkPSQocGdyZXAgLXhvIFhvcmcgMj4vZGV2L251bGwgfHwgcGdyZXAg
 LXhvIFggMj4vZGV2L251bGwgfHwgdHJ1ZSkKCVsgLW4gIiRwaWQiIF0gfHwgcmV0dXJuIDEKCXRy
 ICdcMCcgJyAnIDwgIi9wcm9jLyRwaWQvY21kbGluZSIgMj4vZGV2L251bGwgfCBzZWQgLW4gJ3Mv
 LiotYXV0aFtbOnNwYWNlOl1dXHsxLFx9XChbXls6c3BhY2U6XV0qXCkuKi9cMS9wJwp9Cgp0PTAK
-d2hpbGUgWyAiJHQiIC1sdCAzMDAgXTsgZG8KCWdyZXAgLXEgJ0FOVEFSX1hfVkVSRElDVCcgIiRG
+d2hpbGUgWyAiJHQiIC1sdCAxMjAgXTsgZG8KCWdyZXAgLXEgJ0FOVEFSX1hfVkVSRElDVCcgIiRG
 TE9HIiAyPi9kZXYvbnVsbCAmJiBicmVhawoJc2xlZXAgMgoJdD0kKCh0ICsgMikpCmRvbmUKCnNs
 ZWVwIDIwCkFVVEg9JCh4b3JnX2F1dGgpClsgLW4gIiRBVVRIIiBdICYmIGNobW9kIDA2NDQgIiRB
 VVRIIiAyPi9kZXYvbnVsbApleHBvcnQgRElTUExBWT06MApbIC1uICIkQVVUSCIgXSAmJiBleHBv
@@ -1890,67 +1890,67 @@ IF0gJiYgY2htb2QgMDY0NCAiJEFVVEgiIDI+L2Rldi9udWxsCglzdSBhbnRhciAtYyAiRElTUExB
 WT06MCAke0FVVEg6K1hBVVRIT1JJVFk9JEFVVEh9IExBTkc9YXJfRUcuVVRGLTggc3RhcnRseHF0
 IiA+L3RtcC9hbnRhci1jaS1zZXNzaW9uLmxvZyAyPiYxICYKZmkKCiMgV2FpdCB1bnRpbCB0aGUg
 c2Vzc2lvbiBoYXMgYWN0dWFsbHkgZHJhd24gYSB3aW5kb3cgYmVmb3JlIHRoZSBob3N0IHNjcmVl
-bnNob3RzLgp0PTAKd2hpbGUgWyAiJHQiIC1sdCAxMjAgXTsgZG8KCXBncmVwIC14IHF0ZXJtaW5h
-bCA+L2Rldi9udWxsIDI+JjEgJiYgYnJlYWsKCXNsZWVwIDIKCXQ9JCgodCArIDIpKQpkb25lCnNs
-ZWVwIDIwCgplY2hvICc9PT0gQU5UQVJfQ0lfR1VFU1RfUFJPQkVfQkVHSU4gPT09JwpkYXRlCmVj
-aG8gIlggdmVyZGljdDogJChncmVwICdBTlRBUl9YX1ZFUkRJQ1QnICIkRkxPRyIgMj4vZGV2L251
-bGwgfCB0YWlsIC1uIDEpIgplY2hvICJ4b3JnIGF1dGg6ICRBVVRIIgpwcmludGYgJ3hvcmcuY29u
-Zi5kOiAnOyBscyAtMSAvZXRjL1gxMS94b3JnLmNvbmYuZC8gMj4vZGV2L251bGwgfCB0ciAnXG4n
-ICcgJzsgZWNobwpwcmludGYgJ2Rldi9udWxsOiAnOyBscyAtbCAvZGV2L251bGwgMj4mMTsgcHJp
-bnRmICdkZXYgbW91bnRzOiAnOyBncmVwIC13ICcvZGV2JyAvcHJvYy9tb3VudHMgMj4vZGV2L251
-bGwgfCB0ciAnXG4nICcgJzsgZWNobwpwcmludGYgJ3gxMSBzb2NrZXRzOiAnOyBscyAtMSAvdG1w
-Ly5YMTEtdW5peC8gMj4vZGV2L251bGwgfCB0ciAnXG4nICcgJzsgZWNobwpwcmludGYgJ3hkcHlp
-bmZvOiAnOyBYQVVUSE9SSVRZPSIkQVVUSCIgeGRweWluZm8gLWRpc3BsYXkgOjAgMj4mMSB8IGdy
-ZXAgLUUgJ2RpbWVuc2lvbnN8bmFtZSBvZiBkaXNwbGF5JyB8IHRyICdcbicgJyAnOyBlY2hvCnBy
-aW50ZiAnWG9yZyBwcm9jZXNzZXM6ICc7IHBncmVwIC1hIFhvcmcgfHwgZWNobyBub25lCnByaW50
-ZiAnTFhETSBwcm9jZXNzZXM6ICc7IHBncmVwIC1hIGx4ZG0gfHwgZWNobyBub25lCnByaW50ZiAn
-cXRlcm1pbmFsIHByb2Nlc3NlczogJzsgcGdyZXAgLWEgcXRlcm1pbmFsIHx8IGVjaG8gbm9uZQpw
-cmludGYgJ0xYUXQgcHJvY2Vzc2VzOiAnOyBwZ3JlcCAtYSBseHF0LXNlc3Npb24gfHwgZWNobyBu
-b25lCnByaW50ZiAnb3BlbmJveCBwcm9jZXNzZXM6ICc7IHBncmVwIC1hIG9wZW5ib3ggfHwgZWNo
-byBub25lCnByaW50ZiAncGFuZWwgcHJvY2Vzc2VzOiAnOyBwZ3JlcCAtYSBseHF0LXBhbmVsIHx8
-IGVjaG8gbm9uZQpwcmludGYgJ3BjbWFuZm0gcHJvY2Vzc2VzOiAnOyBwZ3JlcCAtYSBwY21hbmZt
-LXF0IHx8IGVjaG8gbm9uZQpwcmludGYgJ3Rvb2xzOiAnOyBmb3IgdCBpbiB4ZG90b29sIHdtY3Ry
-bCB4d2luaW5mbyB4cHJvcCBmYXN0ZmV0Y2g7IGRvIHByaW50ZiAnJXM9JXMgJyAiJHQiICIkKGNv
-bW1hbmQgLXYgJHQgfHwgZWNobyBtaXNzaW5nKSI7IGRvbmU7IGVjaG8KcHJpbnRmICdhdXRvc3Rh
-cnQ6ICc7IGxzIC0xIC9ldGMveGRnL2F1dG9zdGFydC8gMj4vZGV2L251bGwgfCB0ciAnXG4nICcg
-JzsgZWNobwpwcmludGYgJ2Rlc2t0b3AgZGlyOiAnOyBscyAtMWEgL2hvbWUvYW50YXIvRGVza3Rv
-cCAyPi9kZXYvbnVsbCB8IHRyICdcbicgJyAnOyBlY2hvCnByaW50ZiAncGFuZWwuY29uZiByZWFk
-IGJ5IHRoZSBwYW5lbDogJzsgZ3JlcCAtRSAnXihwbHVnaW5zfHBvc2l0aW9ufGhlaWdodHx3aWR0
-aCknIC9ob21lL2FudGFyLy5jb25maWcvbHhxdC9wYW5lbC5jb25mIDI+L2Rldi9udWxsIHwgdHIg
-J1xuJyAnICc7IGVjaG8KZWNobyAnPT09IFdJTkRPV1MgPT09Jwpmb3Igd2lkIGluICQoeGRvdG9v
-bCBzZWFyY2ggLS1vbmx5dmlzaWJsZSAtLW5hbWUgJy4qJyAyPi9kZXYvbnVsbCk7IGRvCglwcmlu
-dGYgJyVzIHwgJyAiJHdpZCIKCXhkb3Rvb2wgZ2V0d2luZG93bmFtZSAiJHdpZCIgMj4vZGV2L251
-bGwKCXhkb3Rvb2wgZ2V0d2luZG93Z2VvbWV0cnkgIiR3aWQiIDI+L2Rldi9udWxsIHwgdHIgJ1xu
-JyAnICcKCWVjaG8KZG9uZQplY2hvICc9PT0gWFdJTklORk9fVFJFRSA9PT0nCnh3aW5pbmZvIC1y
-b290IC10cmVlIDI+JjEgfCBoZWFkIC1uIDYwCmVjaG8gJz09PSBQQU5FTF9XSU5ET1cgPT09Jwpm
-b3Igd2lkIGluICQoeGRvdG9vbCBzZWFyY2ggLS1jbGFzcyBseHF0LXBhbmVsIDI+L2Rldi9udWxs
-KTsgZG8KCXByaW50ZiAncGFuZWwgJXM6ICcgIiR3aWQiCgl4ZG90b29sIGdldHdpbmRvd2dlb21l
-dHJ5ICIkd2lkIiAyPiYxIHwgdHIgJ1xuJyAnICcKCWVjaG8KZG9uZQplY2hvICc9PT0gUVRFUk1J
-TkFMX1dJTkRPVyA9PT0nCmZvciB3aWQgaW4gJCh4ZG90b29sIHNlYXJjaCAtLWNsYXNzIHF0ZXJt
-aW5hbCAyPi9kZXYvbnVsbCk7IGRvCglwcmludGYgJ3F0ZXJtaW5hbCAlczogJyAiJHdpZCIKCXhk
-b3Rvb2wgZ2V0d2luZG93Z2VvbWV0cnkgIiR3aWQiIDI+JjEgfCB0ciAnXG4nICcgJwoJZWNobwpk
-b25lCmVjaG8gJz09PSBXQUxMUEFQRVIgPT09JwpscyAtbCAvdXNyL3NoYXJlL2JhY2tncm91bmRz
-L2FudGFyL2RlZmF1bHQucG5nIDI+JjEKZWNobyAnPT09IFdJTkRPV19HRU9NRVRSWSA9PT0nCgpj
-YXQgL3RtcC9hbnRhci1jaS13aW5kb3ctZ2VvbWV0cnkudHh0IDI+L2Rldi9udWxsIHx8IGVjaG8g
-J25vIGdlb21ldHJ5IGZpbGUnCmVjaG8gJz09PSBTRVNTSU9OX0xPRyA9PT0nCnRhaWwgLW4gNDAg
-L3RtcC9hbnRhci1jaS1zZXNzaW9uLmxvZyAyPi9kZXYvbnVsbCB8fCBlY2hvICdubyBjaSBzZXNz
-aW9uIGxvZycKZWNobyAnPT09IExYRE1fTE9HID09PScKdGFpbCAtbiA0MCAvdmFyL2xvZy9seGRt
-LmxvZyAyPi9kZXYvbnVsbCB8fCBlY2hvICdubyBseGRtIGxvZycKZWNobyAnPT09IFhTRVNTSU9O
-X0VSUk9SUyA9PT0nCnRhaWwgLW4gNDAgL2hvbWUvYW50YXIvLnhzZXNzaW9uLWVycm9ycyAyPi9k
-ZXYvbnVsbCB8fCBlY2hvICdubyB4c2Vzc2lvbi1lcnJvcnMnCmVjaG8gJz09PSBTRVNTSU9OX0JJ
-TkFSSUVTID09PScKbHMgLWwgL3Vzci9iaW4vc3RhcnRseHF0IC91c3IvYmluL2x4cXQtc2Vzc2lv
-biAvdXNyL2Jpbi9vcGVuYm94IDI+JjEKZWNobyAnPT09IFhPUkdfTE9HX1RBSUwgPT09Jwp0YWls
-IC1uIDEwMCAvdmFyL2xvZy9Yb3JnLjAubG9nIDI+JjEgfHwgZWNobyAnWG9yZy4wLmxvZyBub3Qg
-Zm91bmQnCmVjaG8gJz09PSBGQUxMQkFDS19MT0cgPT09Jwp0YWlsIC1uIDEyMCAiJEZMT0ciIDI+
-JjEgfHwgZWNobyAndmlkZW8gZmFsbGJhY2sgbG9nIG5vdCBmb3VuZCcKZWNobyAnPT09IFBST0Nf
-VFJFRSA9PT0nCnBzIC1vIHBpZCxwcGlkLGFyZ3MgMj4vZGV2L251bGwgfCBncmVwIC1FICdseHF0
-fHBjbWFuZm18cXRlcm1pbmFsfG9wZW5ib3h8bHhkbXxYb3JnJyB8IGdyZXAgLXYgZ3JlcAplY2hv
-ICc9PT0gRlJFRV9NQiA9PT0nCmZyZWUgLW0KZWNobyAnPT09IERSSVZFUl9DSEVDSyA9PT0nCmZv
-ciBkcml2ZXIgaW4geGY4Ni12aWRlby1zaXMgeGY4Ni12aWRlby12ZXNhIHhmODYtdmlkZW8tZmJk
-ZXY7IGRvCglhcGsgaW5mbyAtZSAiJGRyaXZlciIgPi9kZXYvbnVsbCAyPiYxICYmIGVjaG8gIiRk
-cml2ZXIgaW5zdGFsbGVkIiB8fCBlY2hvICIkZHJpdmVyIG1pc3NpbmciCmRvbmUKYXBrIGluZm8g
-LXZ2IC0tbm8tbmV0d29yayB8IGdyZXAgLUUgJ154Zjg2LXZpZGVvLScgfHwgdHJ1ZQplY2hvICc9
-PT0gQU5UQVJfQ0lfR1VFU1RfUFJPQkVfRU5EID09PScKZXhpdCAwCg==
+bnNob3RzLgp0PTAKd2hpbGUgWyAiJHQiIC1sdCA2MCBdOyBkbwoJcGdyZXAgLXggcXRlcm1pbmFs
+ID4vZGV2L251bGwgMj4mMSAmJiBicmVhawoJc2xlZXAgMgoJdD0kKCh0ICsgMikpCmRvbmUKc2xl
+ZXAgMjAKCmVjaG8gJz09PSBBTlRBUl9DSV9HVUVTVF9QUk9CRV9CRUdJTiA9PT0nCmRhdGUKZWNo
+byAiWCB2ZXJkaWN0OiAkKGdyZXAgJ0FOVEFSX1hfVkVSRElDVCcgIiRGTE9HIiAyPi9kZXYvbnVs
+bCB8IHRhaWwgLW4gMSkiCmVjaG8gInhvcmcgYXV0aDogJEFVVEgiCnByaW50ZiAneG9yZy5jb25m
+LmQ6ICc7IGxzIC0xIC9ldGMvWDExL3hvcmcuY29uZi5kLyAyPi9kZXYvbnVsbCB8IHRyICdcbicg
+JyAnOyBlY2hvCnByaW50ZiAnZGV2L251bGw6ICc7IGxzIC1sIC9kZXYvbnVsbCAyPiYxOyBwcmlu
+dGYgJ2RldiBtb3VudHM6ICc7IGdyZXAgLXcgJy9kZXYnIC9wcm9jL21vdW50cyAyPi9kZXYvbnVs
+bCB8IHRyICdcbicgJyAnOyBlY2hvCnByaW50ZiAneDExIHNvY2tldHM6ICc7IGxzIC0xIC90bXAv
+LlgxMS11bml4LyAyPi9kZXYvbnVsbCB8IHRyICdcbicgJyAnOyBlY2hvCnByaW50ZiAneGRweWlu
+Zm86ICc7IFhBVVRIT1JJVFk9IiRBVVRIIiB4ZHB5aW5mbyAtZGlzcGxheSA6MCAyPiYxIHwgZ3Jl
+cCAtRSAnZGltZW5zaW9uc3xuYW1lIG9mIGRpc3BsYXknIHwgdHIgJ1xuJyAnICc7IGVjaG8KcHJp
+bnRmICdYb3JnIHByb2Nlc3NlczogJzsgcGdyZXAgLWEgWG9yZyB8fCBlY2hvIG5vbmUKcHJpbnRm
+ICdMWERNIHByb2Nlc3NlczogJzsgcGdyZXAgLWEgbHhkbSB8fCBlY2hvIG5vbmUKcHJpbnRmICdx
+dGVybWluYWwgcHJvY2Vzc2VzOiAnOyBwZ3JlcCAtYSBxdGVybWluYWwgfHwgZWNobyBub25lCnBy
+aW50ZiAnTFhRdCBwcm9jZXNzZXM6ICc7IHBncmVwIC1hIGx4cXQtc2Vzc2lvbiB8fCBlY2hvIG5v
+bmUKcHJpbnRmICdvcGVuYm94IHByb2Nlc3NlczogJzsgcGdyZXAgLWEgb3BlbmJveCB8fCBlY2hv
+IG5vbmUKcHJpbnRmICdwYW5lbCBwcm9jZXNzZXM6ICc7IHBncmVwIC1hIGx4cXQtcGFuZWwgfHwg
+ZWNobyBub25lCnByaW50ZiAncGNtYW5mbSBwcm9jZXNzZXM6ICc7IHBncmVwIC1hIHBjbWFuZm0t
+cXQgfHwgZWNobyBub25lCnByaW50ZiAndG9vbHM6ICc7IGZvciB0IGluIHhkb3Rvb2wgd21jdHJs
+IHh3aW5pbmZvIHhwcm9wIGZhc3RmZXRjaDsgZG8gcHJpbnRmICclcz0lcyAnICIkdCIgIiQoY29t
+bWFuZCAtdiAkdCB8fCBlY2hvIG1pc3NpbmcpIjsgZG9uZTsgZWNobwpwcmludGYgJ2F1dG9zdGFy
+dDogJzsgbHMgLTEgL2V0Yy94ZGcvYXV0b3N0YXJ0LyAyPi9kZXYvbnVsbCB8IHRyICdcbicgJyAn
+OyBlY2hvCnByaW50ZiAnZGVza3RvcCBkaXI6ICc7IGxzIC0xYSAvaG9tZS9hbnRhci9EZXNrdG9w
+IDI+L2Rldi9udWxsIHwgdHIgJ1xuJyAnICc7IGVjaG8KcHJpbnRmICdwYW5lbC5jb25mIHJlYWQg
+YnkgdGhlIHBhbmVsOiAnOyBncmVwIC1FICdeKHBsdWdpbnN8cG9zaXRpb258aGVpZ2h0fHdpZHRo
+KScgL2hvbWUvYW50YXIvLmNvbmZpZy9seHF0L3BhbmVsLmNvbmYgMj4vZGV2L251bGwgfCB0ciAn
+XG4nICcgJzsgZWNobwplY2hvICc9PT0gV0lORE9XUyA9PT0nCmZvciB3aWQgaW4gJCh4ZG90b29s
+IHNlYXJjaCAtLW9ubHl2aXNpYmxlIC0tbmFtZSAnLionIDI+L2Rldi9udWxsKTsgZG8KCXByaW50
+ZiAnJXMgfCAnICIkd2lkIgoJeGRvdG9vbCBnZXR3aW5kb3duYW1lICIkd2lkIiAyPi9kZXYvbnVs
+bAoJeGRvdG9vbCBnZXR3aW5kb3dnZW9tZXRyeSAiJHdpZCIgMj4vZGV2L251bGwgfCB0ciAnXG4n
+ICcgJwoJZWNobwpkb25lCmVjaG8gJz09PSBYV0lOSU5GT19UUkVFID09PScKeHdpbmluZm8gLXJv
+b3QgLXRyZWUgMj4mMSB8IGhlYWQgLW4gNjAKZWNobyAnPT09IFBBTkVMX1dJTkRPVyA9PT0nCmZv
+ciB3aWQgaW4gJCh4ZG90b29sIHNlYXJjaCAtLWNsYXNzIGx4cXQtcGFuZWwgMj4vZGV2L251bGwp
+OyBkbwoJcHJpbnRmICdwYW5lbCAlczogJyAiJHdpZCIKCXhkb3Rvb2wgZ2V0d2luZG93Z2VvbWV0
+cnkgIiR3aWQiIDI+JjEgfCB0ciAnXG4nICcgJwoJZWNobwpkb25lCmVjaG8gJz09PSBRVEVSTUlO
+QUxfV0lORE9XID09PScKZm9yIHdpZCBpbiAkKHhkb3Rvb2wgc2VhcmNoIC0tY2xhc3MgcXRlcm1p
+bmFsIDI+L2Rldi9udWxsKTsgZG8KCXByaW50ZiAncXRlcm1pbmFsICVzOiAnICIkd2lkIgoJeGRv
+dG9vbCBnZXR3aW5kb3dnZW9tZXRyeSAiJHdpZCIgMj4mMSB8IHRyICdcbicgJyAnCgllY2hvCmRv
+bmUKZWNobyAnPT09IFdBTExQQVBFUiA9PT0nCmxzIC1sIC91c3Ivc2hhcmUvYmFja2dyb3VuZHMv
+YW50YXIvZGVmYXVsdC5wbmcgMj4mMQplY2hvICc9PT0gV0lORE9XX0dFT01FVFJZID09PScKCmNh
+dCAvdG1wL2FudGFyLWNpLXdpbmRvdy1nZW9tZXRyeS50eHQgMj4vZGV2L251bGwgfHwgZWNobyAn
+bm8gZ2VvbWV0cnkgZmlsZScKZWNobyAnPT09IFNFU1NJT05fTE9HID09PScKdGFpbCAtbiA0MCAv
+dG1wL2FudGFyLWNpLXNlc3Npb24ubG9nIDI+L2Rldi9udWxsIHx8IGVjaG8gJ25vIGNpIHNlc3Np
+b24gbG9nJwplY2hvICc9PT0gTFhETV9MT0cgPT09Jwp0YWlsIC1uIDQwIC92YXIvbG9nL2x4ZG0u
+bG9nIDI+L2Rldi9udWxsIHx8IGVjaG8gJ25vIGx4ZG0gbG9nJwplY2hvICc9PT0gWFNFU1NJT05f
+RVJST1JTID09PScKdGFpbCAtbiA0MCAvaG9tZS9hbnRhci8ueHNlc3Npb24tZXJyb3JzIDI+L2Rl
+di9udWxsIHx8IGVjaG8gJ25vIHhzZXNzaW9uLWVycm9ycycKZWNobyAnPT09IFNFU1NJT05fQklO
+QVJJRVMgPT09JwpscyAtbCAvdXNyL2Jpbi9zdGFydGx4cXQgL3Vzci9iaW4vbHhxdC1zZXNzaW9u
+IC91c3IvYmluL29wZW5ib3ggMj4mMQplY2hvICc9PT0gWE9SR19MT0dfVEFJTCA9PT0nCnRhaWwg
+LW4gMTAwIC92YXIvbG9nL1hvcmcuMC5sb2cgMj4mMSB8fCBlY2hvICdYb3JnLjAubG9nIG5vdCBm
+b3VuZCcKZWNobyAnPT09IEZBTExCQUNLX0xPRyA9PT0nCnRhaWwgLW4gMTIwICIkRkxPRyIgMj4m
+MSB8fCBlY2hvICd2aWRlbyBmYWxsYmFjayBsb2cgbm90IGZvdW5kJwplY2hvICc9PT0gUFJPQ19U
+UkVFID09PScKcHMgLW8gcGlkLHBwaWQsYXJncyAyPi9kZXYvbnVsbCB8IGdyZXAgLUUgJ2x4cXR8
+cGNtYW5mbXxxdGVybWluYWx8b3BlbmJveHxseGRtfFhvcmcnIHwgZ3JlcCAtdiBncmVwCmVjaG8g
+Jz09PSBGUkVFX01CID09PScKZnJlZSAtbQplY2hvICc9PT0gRFJJVkVSX0NIRUNLID09PScKZm9y
+IGRyaXZlciBpbiB4Zjg2LXZpZGVvLXNpcyB4Zjg2LXZpZGVvLXZlc2EgeGY4Ni12aWRlby1mYmRl
+djsgZG8KCWFwayBpbmZvIC1lICIkZHJpdmVyIiA+L2Rldi9udWxsIDI+JjEgJiYgZWNobyAiJGRy
+aXZlciBpbnN0YWxsZWQiIHx8IGVjaG8gIiRkcml2ZXIgbWlzc2luZyIKZG9uZQphcGsgaW5mbyAt
+dnYgLS1uby1uZXR3b3JrIHwgZ3JlcCAtRSAnXnhmODYtdmlkZW8tJyB8fCB0cnVlCmVjaG8gJz09
+PSBBTlRBUl9DSV9HVUVTVF9QUk9CRV9FTkQgPT09JwpleGl0IDAK
 ANTAR_B64_14
 
 mkdir -p 'ci'
@@ -1991,8 +1991,66 @@ Exec=qterminal -e /bin/sh -c 'sleep 15; pgrep -a Xorg > /tmp/antar-xorg-processe
 X-GNOME-Autostart-enabled=true
 ANTAR_EOF_17
 
+mkdir -p 'ci'
+cat > 'ci/boot-vm.sh' <<'ANTAR_EOF_18'
+#!/bin/sh
+# CI only: one QEMU boot of the ISO, the guest serial probe captured, one
+# screendump. Sourced by the build workflow steps.
+#   usage: boot_vm <mode> <vga> [extra qemu arguments...]
+# The QEMU process is capped by timeout, so a boot that never hands back its
+# serial socket cannot hold the job.
+boot_vm() {
+	MODE="$1"; VGA="$2"; shift 2
+	MON="/tmp/mon-$MODE.sock"; SER="/tmp/ser-$MODE.sock"
+	rm -f "$MON" "$SER" "/tmp/serial-$MODE.in"
+	timeout 240 qemu-system-i386 -machine accel=tcg -m 768 "$@" -cdrom "$ISO" -boot d \
+		-display none -no-reboot -no-shutdown -vga "${VGA:-std}" \
+		-monitor unix:"$MON",server,nowait -serial unix:"$SER",server,nowait \
+		>"evidence/qemu-$MODE.stderr.log" 2>&1 &
+	QPID=$!
+	for n in $(seq 1 120); do [ -S "$MON" ] && break; sleep 1; done
+	for n in $(seq 1 120); do [ -S "$SER" ] && break; sleep 1; done
+	if [ ! -S "$SER" ]; then
+		echo "serial socket unavailable for $MODE" | tee "evidence/boot-$MODE.txt"
+		kill "$QPID" 2>/dev/null || true
+		wait "$QPID" || true
+		return 0
+	fi
+	mkfifo "/tmp/serial-$MODE.in"
+	socat - UNIX-CONNECT:"$SER" <"/tmp/serial-$MODE.in" >"evidence/serial-$MODE.log" 2>&1 &
+	SPID=$!
+	exec 3>"/tmp/serial-$MODE.in"
+	n=0
+	while [ "$n" -lt 150 ]; do
+		grep -q 'ANTAR_CI_GUEST_PROBE_END' "evidence/serial-$MODE.log" 2>/dev/null && break
+		sleep 2
+		n=$((n + 1))
+	done
+	if grep -q 'ANTAR_CI_GUEST_PROBE_BEGIN' "evidence/serial-$MODE.log"; then
+		echo 'Guest diagnostics captured on serial output' >>"evidence/boot-$MODE.txt"
+	else
+		echo 'Guest diagnostic getty output missing' >>"evidence/boot-$MODE.txt"
+	fi
+	if grep -q 'ANTAR_X_VERDICT healthy' "evidence/serial-$MODE.log"; then
+		echo 'X health confirmed before screenshot' >>"evidence/boot-$MODE.txt"
+	else
+		echo 'X health not confirmed before screenshot' >>"evidence/boot-$MODE.txt"
+	fi
+	grep 'ANTAR_X_VERDICT' "evidence/serial-$MODE.log" | tail -n 1 >>"evidence/boot-$MODE.txt" 2>/dev/null || true
+	printf 'screendump evidence/screen-%s.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE.log" 2>&1 || true
+	printf 'info status\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
+	printf 'quit\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
+	exec 3>&-
+	sleep 2
+	kill "$SPID" 2>/dev/null || true
+	wait "$SPID" || true
+	kill "$QPID" 2>/dev/null || true
+	wait "$QPID" || true
+}
+ANTAR_EOF_18
+
 mkdir -p 'config'
-cat > 'config/README.ar.txt' <<'ANTAR_EOF_18'
+cat > 'config/README.ar.txt' <<'ANTAR_EOF_19'
 ============================================================
   أين تُغيَّر كل الأشياء
   كل شكل أو لون أو سلوك في مكان واحد واضح. عدّل الملف،
@@ -2066,40 +2124,40 @@ cat > 'config/README.ar.txt' <<'ANTAR_EOF_18'
 ملاحظة: لو غيّرت شيئاً من داخل النظام نفسه (بعد التثبيت) وارتحت
 للنتيجة، انسخ الملف من  ~/.config/  إلى  overlay/home/antar/.config/
 في المجموعة ليصبح هو الافتراضي في البناء القادم.
-ANTAR_EOF_18
+ANTAR_EOF_19
 
 mkdir -p 'config/mkinitfs/features.d'
-base64 -d > 'config/mkinitfs/features.d/antar.modules' <<'ANTAR_B64_19'
+base64 -d > 'config/mkinitfs/features.d/antar.modules' <<'ANTAR_B64_20'
 a2VybmVsL2ZzL292ZXJsYXlmcwo=
-ANTAR_B64_19
+ANTAR_B64_20
 
 mkdir -p 'overlay/etc'
-cat > 'overlay/etc/doas.conf' <<'ANTAR_EOF_20'
+cat > 'overlay/etc/doas.conf' <<'ANTAR_EOF_21'
 # Permit the live user to start the installer as root.
 permit nopass :wheel as root cmd /usr/local/bin/antar-installer
 permit nopass :wheel as root cmd /usr/local/bin/antar-installer-legacy
-ANTAR_EOF_20
+ANTAR_EOF_21
 
 mkdir -p 'overlay/etc'
-base64 -d > 'overlay/etc/fstab' <<'ANTAR_B64_21'
+base64 -d > 'overlay/etc/fstab' <<'ANTAR_B64_22'
 IyBBbnRhckxpbnV4T1MgLSDZhti42KfZhSDYrdmK2ZEKIyDYp9mE2KzYsNixINmH2YbYpyDYsNin
 2YPYsdipINmF2KTZgtiq2KkgKHRtcGZzKSDYqtmP2KjZhtmJINi52YbYryDZg9mEINil2YLZhNin
 2LnYjCDZgdmE2Kcg2LTZitihINmK2Y/YrdmB2LguCiMg2YTYpyDZhti22Lkg2YXYr9iu2YTYp9iq
 INmH2YbYpzogaW5pdHJhbWZzINmK2KrZiNmE2ZHZiSAvcHJvYyDZiCAvc3lzINmIIC9kZXYuCg==
-ANTAR_B64_21
-
-mkdir -p 'overlay/etc'
-base64 -d > 'overlay/etc/hostname' <<'ANTAR_B64_22'
-YW50YXIK
 ANTAR_B64_22
 
 mkdir -p 'overlay/etc'
-base64 -d > 'overlay/etc/hosts' <<'ANTAR_B64_23'
-MTI3LjAuMC4xCWxvY2FsaG9zdAo6OjEJCWxvY2FsaG9zdAoxMjcuMC4xLjEJYW50YXIK
+base64 -d > 'overlay/etc/hostname' <<'ANTAR_B64_23'
+YW50YXIK
 ANTAR_B64_23
 
 mkdir -p 'overlay/etc'
-base64 -d > 'overlay/etc/motd' <<'ANTAR_B64_24'
+base64 -d > 'overlay/etc/hosts' <<'ANTAR_B64_24'
+MTI3LjAuMC4xCWxvY2FsaG9zdAo6OjEJCWxvY2FsaG9zdAoxMjcuMC4xLjEJYW50YXIK
+ANTAR_B64_24
+
+mkdir -p 'overlay/etc'
+base64 -d > 'overlay/etc/motd' <<'ANTAR_B64_25'
 CiAgIEFudGFyTGludXhPUyAgLSAg2KrZiNiy2YrYudipINi52LHYqNmK2Kkg2K7ZgdmK2YHYqSDZ
 hdio2YbZitipINi52YTZiSDYo9mE2KjYp9mK2YYKICAgPT09PT09PT09PT09PT09PT09PT09PT09
 PT09PT09PT09PT09PT09PT09PT09PT09PT09PQoKICAg2YfYsNmHINmG2LPYrtipINiq2KzYsdmK
@@ -2111,18 +2169,18 @@ iiDZh9iw2Ycg2KfZhNi12YjYsdipINin2YTYqtis2LHZitio2YrYqSkKCiAgINil2YYg2YTZhSDY
 qti42YfYsSDYp9mE2LTYp9i02Kkg2KfZhNix2LPZiNmF2YrYqdiMINij2LnYryDYp9mE2KXZgtmE
 2KfYuSDZiNin2K7YqtixINmF2YYg2KfZhNmC2KfYptmF2Kk6CiAgIEFudGFyTGludXhPUyAxLjAg
 KHNhZmUgZ3JhcGhpY3MgLSBWRVNBKQo=
-ANTAR_B64_24
+ANTAR_B64_25
 
 mkdir -p 'overlay/etc'
-base64 -d > 'overlay/etc/xprofile' <<'ANTAR_B64_25'
+base64 -d > 'overlay/etc/xprofile' <<'ANTAR_B64_26'
 IyBBcmFiaWMtZmlyc3QgbGl2ZSBMWFF0IHNlc3Npb24uCmV4cG9ydCBMQU5HPWFyX0VHLlVURi04
 CmV4cG9ydCBMQU5HVUFHRT1hcgpleHBvcnQgWERHX0NVUlJFTlRfREVTS1RPUD1MWFF0CnNldHhr
 Ym1hcCAtbGF5b3V0IHVzLGFyYSAtb3B0aW9uIGdycDphbHRfc2hpZnRfdG9nZ2xlIDI+L2Rldi9u
 dWxsIHx8IHRydWUK
-ANTAR_B64_25
+ANTAR_B64_26
 
 mkdir -p 'overlay/etc/X11/xorg.conf.d'
-cat > 'overlay/etc/X11/xorg.conf.d/00-keyboard.conf' <<'ANTAR_EOF_26'
+cat > 'overlay/etc/X11/xorg.conf.d/00-keyboard.conf' <<'ANTAR_EOF_27'
 # AntarLinuxOS - لوحة المفاتيح: عربي أولاً ثم إنجليزي، والتبديل بـ Alt+Shift.
 Section "InputClass"
 	Identifier "system-keyboard"
@@ -2130,10 +2188,10 @@ Section "InputClass"
 	Option "XkbLayout" "ara,us"
 	Option "XkbOptions" "grp:alt_shift_toggle"
 EndSection
-ANTAR_EOF_26
+ANTAR_EOF_27
 
 mkdir -p 'overlay/etc/init.d'
-base64 -d > 'overlay/etc/init.d/antar-setup' <<'ANTAR_B64_27'
+base64 -d > 'overlay/etc/init.d/antar-setup' <<'ANTAR_B64_28'
 IyEvc2Jpbi9vcGVucmMtcnVuCiMgPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09
 PT09PT09PT09PT09PT09PT09PT09PT09CiMgINiq2KzZh9mK2LLYp9iqINin2YTZhti42KfZhSDY
 p9mE2K3ZitmRINmC2KjZhCDYqNiv2KEg2LPYt9itINin2YTZhdmD2KrYqDoKIyAgIDEpINin2K7Y
@@ -2189,20 +2247,20 @@ diBhbnRhciAyPi9kZXYvbnVsbCBcCgkJCXx8IGFkZHVzZXIgLUQgLUggLWggL2hvbWUvYW50YXIg
 LXMgL2Jpbi9zaCBhbnRhcgoJCWVlbmQgJD8KCWZpCgoJdWlkPSQoaWQgLXUgYW50YXIgMj4vZGV2
 L251bGwpCglpZiBbIC1uICIkdWlkIiBdOyB0aGVuCgkJY2hvd24gLVIgIiR1aWQ6JHVpZCIgL2hv
 bWUvYW50YXIKCWZpCglyZXR1cm4gMAp9Cg==
-ANTAR_B64_27
+ANTAR_B64_28
 
 mkdir -p 'overlay/etc/init.d'
-base64 -d > 'overlay/etc/init.d/antar-x-fallback' <<'ANTAR_B64_28'
+base64 -d > 'overlay/etc/init.d/antar-x-fallback' <<'ANTAR_B64_29'
 IyEvc2Jpbi9vcGVucmMtcnVuCiMgV2F0Y2ggdGhlIExYRE0gWCBzZXJ2ZXIuIElmIFggbmV2ZXIg
 cmVtYWlucyB1cCwgcmV0cnkgZ2VuZXJpYyBkcml2ZXJzLgpkZXBlbmQoKSB7CiAgICBhZnRlciBs
 eGRtCn0KCnN0YXJ0KCkgewogICAgZWJlZ2luICJTdGFydGluZyB2aWRlbyBmYWxsYmFjayBtb25p
 dG9yIgogICAgL3Vzci9sb2NhbC9iaW4vYW50YXIteC1mYWxsYmFjay1tb25pdG9yIDwvZGV2L251
 bGwgPi92YXIvbG9nL2FudGFyLXZpZGVvLWZhbGxiYWNrLW1vbml0b3IubG9nIDI+JjEgJgogICAg
 ZWVuZCAwCn0K
-ANTAR_B64_28
+ANTAR_B64_29
 
 mkdir -p 'overlay/etc/init.d'
-base64 -d > 'overlay/etc/init.d/lxdm' <<'ANTAR_B64_29'
+base64 -d > 'overlay/etc/init.d/lxdm' <<'ANTAR_B64_30'
 IyEvc2Jpbi9vcGVucmMtcnVuCiMgQW50YXJMaW51eE9TOiDZhdiv2YrYsSDYp9mE2K/YrtmI2YQg
 2YrYqNiv2KMg2KjYp9mE2LnYsdio2YrYqdiMINmB2KrYuNmH2LEg2LTYp9i02Kkg2KfZhNiv2K7Z
 iNmEINmI2KfZhNis2YTYs9ipINio2KfZhNi52LHYqNmK2KkuCiMg2KfZhNmE2LrYqSDYqtmP2YXY
@@ -2213,10 +2271,10 @@ YW5hZ2VyIGZyb20gTFhETSIKCmNvbW1hbmQ9L3Vzci9iaW4vZW52CmNvbW1hbmRfYXJncz0iTEFO
 Rz1hcl9FRy5VVEYtOCBMQ19BTEw9YXJfRUcuVVRGLTggTEFOR1VBR0U9YXIgL3Vzci9zYmluL2x4
 ZG0iCgpkZXBlbmQoKSB7Cglwcm92aWRlIGRpc3BsYXktbWFuYWdlcgoJbmVlZCBsb2NhbG1vdW50
 Cn0K
-ANTAR_B64_29
+ANTAR_B64_30
 
 mkdir -p 'overlay/etc/lxdm'
-cat > 'overlay/etc/lxdm/lxdm.conf' <<'ANTAR_EOF_30'
+cat > 'overlay/etc/lxdm/lxdm.conf' <<'ANTAR_EOF_31'
 [base]
 ## خيار تسجيل الدخول - لم يُحسم بعد.
 ## الوضع الحالي: دخول تلقائي بلا كلمة سر، لأن هذه صورة تجريبية.
@@ -2259,10 +2317,10 @@ theme=Alpine
 disable=0
 white=antar
 black=
-ANTAR_EOF_30
+ANTAR_EOF_31
 
 mkdir -p 'overlay/etc/profile.d'
-cat > 'overlay/etc/profile.d/00-antar-lang.sh' <<'ANTAR_EOF_31'
+cat > 'overlay/etc/profile.d/00-antar-lang.sh' <<'ANTAR_EOF_32'
 # AntarLinuxOS: العربية هي اللغة الأساسية.
 # الإنجليزية والفرنسية والألمانية مثبّتة أيضاً.
 export LANG=ar_EG.UTF-8
@@ -2270,17 +2328,17 @@ export LC_ALL=ar_EG.UTF-8
 # LANGUAGE تُجبر برامج GTK على استعمال الترجمة العربية حتى لو لم تعترف
 # مكتبة النظام باسم اللغة. لإظهار الواجهة بالإنجليزية: ضع # أمام السطر التالي.
 export LANGUAGE=ar
-ANTAR_EOF_31
+ANTAR_EOF_32
 
 mkdir -p 'overlay/etc/sudoers.d'
-base64 -d > 'overlay/etc/sudoers.d/antar' <<'ANTAR_B64_32'
+base64 -d > 'overlay/etc/sudoers.d/antar' <<'ANTAR_B64_33'
 IyBMb2NhbCBsaXZlIHNlc3Npb24gcmVxdWlyZXMgbm8gcGFzc3dvcmQ7IGluc3RhbGxlZCBhY2Nv
 dW50cyB1c2UgdGhlaXIgcGFzc3dvcmQuCiV3aGVlbCBBTEw9KEFMTDpBTEwpIE5PUEFTU1dEOiBB
 TEwK
-ANTAR_B64_32
+ANTAR_B64_33
 
 mkdir -p 'overlay/home/antar/.config/lxqt'
-cat > 'overlay/home/antar/.config/lxqt/lxqt.conf' <<'ANTAR_EOF_33'
+cat > 'overlay/home/antar/.config/lxqt/lxqt.conf' <<'ANTAR_EOF_34'
 # ============================================================
 #  شكل سطح المكتب: الأيقونات، النمط، الخط
 #  الألوان التفصيلية من: الإعدادات > المظهر
@@ -2291,10 +2349,10 @@ theme=dark
 icon_theme=Adwaita
 style=Fusion
 font="Noto Sans Arabic,10,-1,5,50,0,0,0,0,0"
-ANTAR_EOF_33
+ANTAR_EOF_34
 
 mkdir -p 'overlay/home/antar/.config/lxqt'
-cat > 'overlay/home/antar/.config/lxqt/panel.conf' <<'ANTAR_EOF_34'
+cat > 'overlay/home/antar/.config/lxqt/panel.conf' <<'ANTAR_EOF_35'
 # ============================================================
 #  شريط المهام (لوحة LXQt)
 #  الأسماء في plugins= هي أسماء ملفات الإضافات في lxqt-panel
@@ -2361,10 +2419,10 @@ type=clock
 alignment=Right
 timeFormat=hh:mm
 dateFormat=dd/MM/yyyy
-ANTAR_EOF_34
+ANTAR_EOF_35
 
 mkdir -p 'overlay/home/antar/.config/lxqt'
-cat > 'overlay/home/antar/.config/lxqt/session.conf' <<'ANTAR_EOF_35'
+cat > 'overlay/home/antar/.config/lxqt/session.conf' <<'ANTAR_EOF_36'
 # ============================================================
 #  إعدادات جلسة LXQt: مدير النوافذ openbox.
 #  (ملف openbox الخاص بالثيم والاختصارات مكانه
@@ -2372,10 +2430,10 @@ cat > 'overlay/home/antar/.config/lxqt/session.conf' <<'ANTAR_EOF_35'
 # ============================================================
 [General]
 window_manager=openbox
-ANTAR_EOF_35
+ANTAR_EOF_36
 
 mkdir -p 'overlay/home/antar/.config/openbox'
-cat > 'overlay/home/antar/.config/openbox/rc.xml' <<'ANTAR_EOF_36'
+cat > 'overlay/home/antar/.config/openbox/rc.xml' <<'ANTAR_EOF_37'
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- إعدادات openbox: الثيم والاختصارات -->
 <openbox_config xmlns="http://openbox.org/3.4/rc">
@@ -2407,10 +2465,10 @@ cat > 'overlay/home/antar/.config/openbox/rc.xml' <<'ANTAR_EOF_36'
     <keybind key="Print"><action name="Execute"><command>sh -c 'mkdir -p "$HOME/Pictures" &amp;&amp; scrot "$HOME/Pictures/Screenshot-%Y%m%d-%H%M%S.png"'</command></action></keybind>
   </keyboard>
 </openbox_config>
-ANTAR_EOF_36
+ANTAR_EOF_37
 
 mkdir -p 'overlay/home/antar/.config/pcmanfm-qt/lxqt'
-cat > 'overlay/home/antar/.config/pcmanfm-qt/lxqt/settings.conf' <<'ANTAR_EOF_37'
+cat > 'overlay/home/antar/.config/pcmanfm-qt/lxqt/settings.conf' <<'ANTAR_EOF_38'
 # ============================================================
 #  سطح المكتب: الخلفية والأيقونات
 #  سطر Wallpaper يكتبه سكربت البناء تلقائياً بأول صورة
@@ -2431,10 +2489,10 @@ Terminal=qterminal
 auto_mount=false
 mount_on_startup=false
 autorun_on_mount=false
-ANTAR_EOF_37
+ANTAR_EOF_38
 
 mkdir -p 'overlay/home/antar/Desktop'
-cat > 'overlay/home/antar/Desktop/files.desktop' <<'ANTAR_EOF_38'
+cat > 'overlay/home/antar/Desktop/files.desktop' <<'ANTAR_EOF_39'
 [Desktop Entry]
 Type=Application
 Version=1.0
@@ -2444,10 +2502,10 @@ Exec=pcmanfm-qt
 Icon=system-file-manager
 Terminal=false
 Categories=System;FileManager;
-ANTAR_EOF_38
+ANTAR_EOF_39
 
 mkdir -p 'overlay/home/antar/Desktop'
-cat > 'overlay/home/antar/Desktop/firefox.desktop' <<'ANTAR_EOF_39'
+cat > 'overlay/home/antar/Desktop/firefox.desktop' <<'ANTAR_EOF_40'
 [Desktop Entry]
 Type=Application
 Version=1.0
@@ -2457,10 +2515,10 @@ Exec=firefox
 Icon=firefox
 Terminal=false
 Categories=Network;WebBrowser;
-ANTAR_EOF_39
+ANTAR_EOF_40
 
 mkdir -p 'overlay/home/antar/Desktop'
-cat > 'overlay/home/antar/Desktop/store.desktop' <<'ANTAR_EOF_40'
+cat > 'overlay/home/antar/Desktop/store.desktop' <<'ANTAR_EOF_41'
 [Desktop Entry]
 Type=Application
 Version=1.0
@@ -2470,10 +2528,10 @@ Exec=antar-store
 Icon=system-software-install
 Terminal=true
 Categories=System;PackageManager;
-ANTAR_EOF_40
+ANTAR_EOF_41
 
 mkdir -p 'overlay/home/antar/Desktop'
-cat > 'overlay/home/antar/Desktop/terminal.desktop' <<'ANTAR_EOF_41'
+cat > 'overlay/home/antar/Desktop/terminal.desktop' <<'ANTAR_EOF_42'
 [Desktop Entry]
 Type=Application
 Version=1.0
@@ -2483,10 +2541,10 @@ Exec=qterminal
 Icon=utilities-terminal
 Terminal=false
 Categories=System;TerminalEmulator;
-ANTAR_EOF_41
+ANTAR_EOF_42
 
 mkdir -p 'overlay/usr/local/bin'
-base64 -d > 'overlay/usr/local/bin/antar-installer' <<'ANTAR_B64_42'
+base64 -d > 'overlay/usr/local/bin/antar-installer' <<'ANTAR_B64_43'
 IyEvYmluL3NoCiMgQW50YXJMaW51eE9TIGdyYXBoaWNhbCBpbnN0YWxsZXIuIFVzZXMgQWxwaW5l
 IHNldHVwLWRpc2sgb25seSBhZnRlciBwcmVmbGlnaHQuCnNldCAtdQoKTE9HPS90bXAvYW50YXIt
 aW5zdGFsbC5sb2cKQ0Q9L21lZGlhL2Nkcm9tCkFSQ0g9JChhcGsgLS1wcmludC1hcmNoKQpSRVBP
@@ -2723,10 +2781,10 @@ dHkgLS1lcnJvciAtLXRpdGxlPSLZgdi02YQg2KfZhNiq2KvYqNmK2KoiIC0td2lkdGg9NjUwIFwK
 CQktLXRleHQ9ItmB2LTZhCDYp9mE2KrYq9io2YrYqiDYo9mIINmB2K3YtSDYpdit2K/ZiSDYp9mE
 2K3YstmFLiDYsdin2KzYuSDYp9mE2LPYrNmEINmC2KjZhCDYo9mKINmF2K3Yp9mI2YTYqSDYo9iu
 2LHZiTpcblxuJCh0YWlsIC1uIDE2ICIkTE9HIilcblxu2KfZhNiz2KzZhDogJExPRyIKZmkK
-ANTAR_B64_42
+ANTAR_B64_43
 
 mkdir -p 'overlay/usr/local/bin'
-base64 -d > 'overlay/usr/local/bin/antar-installer-legacy' <<'ANTAR_B64_43'
+base64 -d > 'overlay/usr/local/bin/antar-installer-legacy' <<'ANTAR_B64_44'
 IyEvYmluL3NoCiMgPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09
 PT09PT09PT09PT09PT09CiMgINmF2Y/Yq9io2ZDZkdiqIEFudGFyTGludXhPUyAtINmK2LnZhdmE
 INmF2YYg2KfZhNmG2LPYrtipINin2YTYrdmK2ZHYqSDYqNmE2Kcg2KXZhtiq2LHZhtiqLgojCiMg
@@ -2928,10 +2986,10 @@ p9mE2KXZgtmE2KfYuSDZhdmGINin2YTZgtix2LUg2KfZhNi12YTYqC5cblxu2KfZhNiz2KzZhDog
 JExPRyIKZWxzZQoJemVuaXR5IC0tZXJyb3IgLS10aXRsZT0i2YHYtNmEIiAtLXdpZHRoPTU2MCBc
 CgkJLS10ZXh0PSLYqtmI2YLZkdmBINin2YTYqtir2KjZitiqLiDYotiu2LEg2KfZhNiz2LfZiNix
 OlxuXG4kKHRhaWwgLW4gOCAiJExPRyIpIgpmaQo=
-ANTAR_B64_43
+ANTAR_B64_44
 
 mkdir -p 'overlay/usr/local/bin'
-base64 -d > 'overlay/usr/local/bin/antar-preflight' <<'ANTAR_B64_44'
+base64 -d > 'overlay/usr/local/bin/antar-preflight' <<'ANTAR_B64_45'
 IyEvYmluL3NoCiMgUmVhZC1vbmx5IGdhdGUgc2hhcmVkIGJ5IHRoZSBpbnN0YWxsZXIgYW5kIGRp
 cmVjdCBDSSBjaGVja3MuCnNldCAtZXUKZmFpbCgpIHsgcHJpbnRmICdFUlJPUjogJXNcbicgIiQq
 IiA+JjI7IGV4aXQgMTsgfQpbICIkKGlkIC11KSIgPSAwIF0gfHwgZmFpbCAnUnVuIGFzIHJvb3Qu
@@ -2989,10 +3047,10 @@ dHkiICIkQCI7IHRoZW4KIGZhaWwgIlBhY2thZ2UgdHJhbnNhY3Rpb24gY291bGQgbm90IGJlIHJl
 c29sdmVkIGZyb20gdGhlIHNpZ25lZCBkaXNjIHJlcG9zaXRvcnkuIgpmaQpwcmludGYgJ1BBU1M6
 IHByZWZsaWdodCBzdWNjZWVkZWQgZm9yICVzIHdpdGggJXMgc2VsZWN0ZWQgcGFja2FnZXM7IHNp
 Z25lZCBzb3VyY2UgJXMuXG4nICIkRElTSyIgIiRzZWxlY3RlZF9jb3VudCIgIiRJTkRFWCIK
-ANTAR_B64_44
+ANTAR_B64_45
 
 mkdir -p 'overlay/usr/local/bin'
-base64 -d > 'overlay/usr/local/bin/antar-store' <<'ANTAR_B64_45'
+base64 -d > 'overlay/usr/local/bin/antar-store' <<'ANTAR_B64_46'
 IyEvYmluL3NoCiMgTGlnaHR3ZWlnaHQgR1VJIGZvciBwYWNrYWdlcyBpbiBBbHBpbmUncyBvZmZp
 Y2lhbCByZXBvc2l0b3JpZXMuCnNldCAtdQpMT0c9L3RtcC9hbnRhci1zdG9yZS5sb2cKQVNLUEFT
 Uz0vdG1wL2FudGFyLWFza3Bhc3MtJCQKY2xlYW51cCgpIHsgcm0gLWYgIiRBU0tQQVNTIjsgfQp0
@@ -3077,10 +3135,10 @@ LS10aXRsZT0i2YHYtNmEINin2YTYqtir2KjZitiqIC8gSW5zdGFsbCBmYWlsZWQiIC0td2lkdGg9
 NjAwIFwKCQkJLS10ZXh0PSLYqti52LDZkdixINiq2KvYqNmK2KogJFBJQ0sg2KPZiCDYp9mE2KrY
 rdmC2YIg2YXZhtmHLiDYsdin2KzYuSAkTE9HLlxuQ291bGQgbm90IGluc3RhbGwgb3IgdmVyaWZ5
 ICRQSUNLLiIKCWZpCmZpCg==
-ANTAR_B64_45
+ANTAR_B64_46
 
 mkdir -p 'overlay/usr/local/bin'
-base64 -d > 'overlay/usr/local/bin/antar-x-fallback-monitor' <<'ANTAR_B64_46'
+base64 -d > 'overlay/usr/local/bin/antar-x-fallback-monitor' <<'ANTAR_B64_47'
 IyEvYmluL3NoCiMgUmVxdWlyZSBhIHBlcnNpc3RlbnQgWCBzZXJ2ZXIgYW5kIGEgd29ya2luZyBk
 aXNwbGF5IGJlZm9yZSBjYWxsaW5nIFggaGVhbHRoeS4KIyBJZiB0aGUgYXV0b2RldGVjdGVkIGNv
 bmZpZ3VyYXRpb24gaXMgdW5oZWFsdGh5LCByZXRyeSBWRVNBLCB0aGVuIGZiZGV2LCBhbmQKIyBy
@@ -3135,10 +3193,10 @@ YWx0aHkgZHJpdmVyPSRkcml2ZXIgKHBlcnNpc3RlbnQgWG9yZyBQSUQgYW5kIHhkcHlpbmZvIDow
 IHN1Y2NlZWRlZCkiCgkJZXhpdCAwCglmaQoJcmVwb3J0X3hsb2cgIiRkcml2ZXIgZmFsbGJhY2sg
 ZmFpbGVkIGhlYWx0aCBjaGVjayIKZG9uZQoKbG9nICdBTlRBUl9YX1ZFUkRJQ1QgZmFpbGVkIGRy
 aXZlcnM9aW5pdGlhbCx2ZXNhLGZiZGV2JwpleGl0IDAK
-ANTAR_B64_46
+ANTAR_B64_47
 
 mkdir -p 'overlay/usr/share/antarlinux/branding'
-cat > 'overlay/usr/share/antarlinux/branding/README.txt' <<'ANTAR_EOF_47'
+cat > 'overlay/usr/share/antarlinux/branding/README.txt' <<'ANTAR_EOF_48'
 ملفات الهوية البصرية لـ AntarLinuxOS
 =====================================
 
@@ -3158,10 +3216,10 @@ cat > 'overlay/usr/share/antarlinux/branding/README.txt' <<'ANTAR_EOF_47'
 بعد وضع الشعار:
   - أيقونة القائمة: overlay/home/antar/.config/lxqt/panel.conf
   - خلفية شاشة الدخول: /usr/share/backgrounds/antar/
-ANTAR_EOF_47
+ANTAR_EOF_48
 
 mkdir -p 'overlay/usr/share/antarlinux/branding'
-cat > 'overlay/usr/share/antarlinux/branding/logo.svg' <<'ANTAR_EOF_48'
+cat > 'overlay/usr/share/antarlinux/branding/logo.svg' <<'ANTAR_EOF_49'
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- شعار مؤقت: درع بسيط بلون ذهبي على أسود. ليس الشعار النهائي. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
@@ -3171,20 +3229,20 @@ cat > 'overlay/usr/share/antarlinux/branding/logo.svg' <<'ANTAR_EOF_48'
   <text x="128" y="146" font-family="sans-serif" font-size="56" fill="#FFFFFF"
         text-anchor="middle">A</text>
 </svg>
-ANTAR_EOF_48
+ANTAR_EOF_49
 
 mkdir -p 'overlay/usr/share/antarlinux/video'
-cat > 'overlay/usr/share/antarlinux/video/20-sis.conf' <<'ANTAR_EOF_49'
+cat > 'overlay/usr/share/antarlinux/video/20-sis.conf' <<'ANTAR_EOF_50'
 # AntarLinuxOS - شاشة SiS 330 (المدخل العادي)
 # درايفر xf86-video-sis يدعم SiS 300/315/330/340 و SiS 661/760.
 Section "Device"
 	Identifier "AntarGraphics"
 	Driver "sis"
 EndSection
-ANTAR_EOF_49
+ANTAR_EOF_50
 
 mkdir -p 'overlay/usr/share/antarlinux/video'
-cat > 'overlay/usr/share/antarlinux/video/20-vesa.conf' <<'ANTAR_EOF_50'
+cat > 'overlay/usr/share/antarlinux/video/20-vesa.conf' <<'ANTAR_EOF_51'
 # AntarLinuxOS - المدخل الآمن: درايفر VESA العام
 # يُستعمل عند اختيار "safe graphics" في قائمة الإقلاع.
 # يعمل على أي كرت شاشة تقريباً، بدقة أقل وبلا تسريع.
@@ -3201,10 +3259,10 @@ Section "Screen"
 		Modes "1024x768" "800x600"
 	EndSubSection
 EndSection
-ANTAR_EOF_50
+ANTAR_EOF_51
 
 mkdir -p 'overlay/usr/share/applications'
-cat > 'overlay/usr/share/applications/antar-installer.desktop' <<'ANTAR_EOF_51'
+cat > 'overlay/usr/share/applications/antar-installer.desktop' <<'ANTAR_EOF_52'
 [Desktop Entry]
 Type=Application
 Name=تثبيت النظام
@@ -3215,10 +3273,10 @@ Exec=doas /usr/local/bin/antar-installer
 Icon=drive-harddisk
 Terminal=false
 Categories=System;
-ANTAR_EOF_51
+ANTAR_EOF_52
 
 mkdir -p 'overlay/usr/share/applications'
-cat > 'overlay/usr/share/applications/antar-screenshot.desktop' <<'ANTAR_EOF_52'
+cat > 'overlay/usr/share/applications/antar-screenshot.desktop' <<'ANTAR_EOF_53'
 [Desktop Entry]
 Type=Application
 Name=التقاط لقطة شاشة
@@ -3229,10 +3287,10 @@ Exec=sh -c 'mkdir -p "$HOME/Pictures" && scrot "$HOME/Pictures/Screenshot-%Y%m%d
 Icon=camera-photo
 Terminal=false
 Categories=Utility;
-ANTAR_EOF_52
+ANTAR_EOF_53
 
 mkdir -p 'overlay/usr/share/applications'
-cat > 'overlay/usr/share/applications/antar-store.desktop' <<'ANTAR_EOF_53'
+cat > 'overlay/usr/share/applications/antar-store.desktop' <<'ANTAR_EOF_54'
 [Desktop Entry]
 Type=Application
 Version=1.0
@@ -3246,10 +3304,10 @@ Terminal=false
 Categories=System;PackageManager;
 # The store searches official Alpine repositories and needs network access.
 NoDisplay=false
-ANTAR_EOF_53
+ANTAR_EOF_54
 
 mkdir -p 'overlay/usr/share/backgrounds/antar'
-base64 -d > 'overlay/usr/share/backgrounds/antar/01-win10-pharaoh.jpg' <<'ANTAR_B64_54'
+base64 -d > 'overlay/usr/share/backgrounds/antar/01-win10-pharaoh.jpg' <<'ANTAR_B64_55'
 /9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAYGBgYHBgcICAcKCwoLCg8ODAwODxYQERAREBYiFRkV
 FRkVIh4kHhweJB42KiYmKjY+NDI0PkxERExfWl98fKcBBgYGBgcGBwgIBwoLCgsKDw4MDA4PFhAR
 EBEQFiIVGRUVGRUiHiQeHB4kHjYqJiYqNj40MjQ+TERETF9aX3x8p//CABEIA1YFAAMBIgACEQED
@@ -4102,10 +4160,10 @@ HF8wl6Hmnp759y5eLzeLg4fXGhxfLv1r629F/wABeq8suXpvTfoHk3L03yjTcv0B6W/Rj6U5l6r5
 d+oYOSGXBi9LpvXfor1D/MXzrzfJvVfIvk1qND/+GvlH8JfPvDL03i/R3DeLgdby7l/xl889GYM1
 6+9Bh1XLl6XS8q+QMvN+ofQHKPSXzDQ5uXH1F6nkXgy6zRf8Aeqvm3/B3zr5bL0GTUYuPKIwcXyL
 0s//2Q==
-ANTAR_B64_54
+ANTAR_B64_55
 
 mkdir -p 'overlay/usr/share/backgrounds/antar'
-base64 -d > 'overlay/usr/share/backgrounds/antar/02-winxp-pharaoh.jpg' <<'ANTAR_B64_55'
+base64 -d > 'overlay/usr/share/backgrounds/antar/02-winxp-pharaoh.jpg' <<'ANTAR_B64_56'
 /9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAYGBgYHBgcICAcKCwoLCg8ODAwODxYQERAREBYiFRkV
 FRkVIh4kHhweJB42KiYmKjY+NDI0PkxERExfWl98fKcBBgYGBgcGBwgIBwoLCgsKDw4MDA4PFhAR
 EBEQFiIVGRUVGRUiHiQeHB4kHjYqJiYqNj40MjQ+TERETF9aX3x8p//CABEIAu4EZQMBIgACEQED
@@ -5900,10 +5958,10 @@ BQe0bRE2l4VL+yGR5iiq5iV5JQNxZzKPIii3OYD0MtiwW6ZOWLzAA9iFFeZV7aMS7WC6eMTDBxM5
 UHC94K5l3AhdS3Vg7JqUUqDItM0WFg94MHNx2IPct+REgwIIdka/CWAzxAEEoezD7ZcHFTaswRmT
 6kYoOcMCXUsFVxUsUGUjQWbWI78wZPaMaSr3GqnMzHeo1q6YW2do0SqqZAyyF79MgNriEE8kyyWw
 ObmEqmWBbwRNDU//2Q==
-ANTAR_B64_55
+ANTAR_B64_56
 
 mkdir -p 'overlay/usr/share/backgrounds/antar'
-base64 -d > 'overlay/usr/share/backgrounds/antar/04-glyphs.jpg' <<'ANTAR_B64_56'
+base64 -d > 'overlay/usr/share/backgrounds/antar/04-glyphs.jpg' <<'ANTAR_B64_57'
 /9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkI
 CQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQ
 EBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAQ4B4ADASIA
@@ -7157,10 +7215,10 @@ FAgooooAKKKKm5VgooopDCiiigAooooAKKKKYBRRRVAGcU0k0UUEtiUUUUCCiiikxoKKKKkoKKKK
 ACiiigAooooACcU2iiqRLCiiimIKKKKACiiigAoooqWUgooopDCiiigliU0nNFFUhBRRRTAKKKKA
 CiiigAooooAKKKKACiiigBpOaSiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAEJpK
 KKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooA//2Q==
-ANTAR_B64_56
+ANTAR_B64_57
 
 mkdir -p 'overlay/usr/share/backgrounds/antar'
-base64 -d > 'overlay/usr/share/backgrounds/antar/05-desert-camels.jpg' <<'ANTAR_B64_57'
+base64 -d > 'overlay/usr/share/backgrounds/antar/05-desert-camels.jpg' <<'ANTAR_B64_58'
 /9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAICAgICAQICAgIDAgIDAwYEAwMDAwcFBQQGCAcJCAgH
 CAgJCg0LCQoMCggICw8LDA0ODg8OCQsQERAOEQ0ODg7/2wBDAQIDAwMDAwcEBAcOCQgJDg4ODg4O
 Dg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg7/wAARCAQ4B4ADASIA
@@ -9985,10 +10043,10 @@ bAFFFX0EydfmPpU4GKKKwYxJI99MEHNFFCbAeIAD0pwtwQDiiirE9h6QbXqUoMdaKKtbGTIWUc1C
 V/edaKKaJA8GiiiqZrEKKKKzZYh6GoD1NFFJASVKv9KKKhgTDoKYepooqQFH3hUg+8KKKAH0UUUA
 FFFFABTl70UUADdqbRRQBGepooooAKKKKACnL9+iipYE1FFFYmgUUUUAFFFFABRRRQAUUUUAFFFF
 ABRRRQAUUUUANbtTaKKCGFFFFAgooooAKKKKACiiiqQBRRRVAA6ipKKKAEJwajJxRRQB/9k=
-ANTAR_B64_57
+ANTAR_B64_58
 
 mkdir -p 'overlay/usr/share/backgrounds/antar'
-base64 -d > 'overlay/usr/share/backgrounds/antar/06-desert-stars.jpg' <<'ANTAR_B64_58'
+base64 -d > 'overlay/usr/share/backgrounds/antar/06-desert-stars.jpg' <<'ANTAR_B64_59'
 /9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAICAgICAQICAgIDAgIDAwYEAwMDAwcFBQQGCAcJCAgH
 CAgJCg0LCQoMCggICw8LDA0ODg8OCQsQERAOEQ0ODg7/2wBDAQIDAwMDAwcEBAcOCQgJDg4ODg4O
 Dg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg7/wAARCAQ4B4ADASIA
@@ -16550,10 +16608,10 @@ iYZ8miijdBDc14PEUkZVJcE+9bCava3Me14UJPfFFFRJJI2IJdLtrw5VQue2Kx7jw+IXbaaKKiLa
 JkkZT2k1u3yyMKlhvLiPhnJoora5iaEWvNEwjcZHvWzBq0Ew/eRKc0UU5GtPqyZoLO4OfLAHtWdP
 4dhldpE4FFFYq6Z1P4TBuNCmilLRyMBVB1vLcEeaaKK3UnezOOS1LkWqXMcAUtkd60INcB4kUN9a
 KK0siFuXzeWs6BvKUHrxVW40qG4hE6DGewoorJ6ao0qL3Ef/2Q==
-ANTAR_B64_58
+ANTAR_B64_59
 
 mkdir -p 'overlay/usr/share/backgrounds/antar'
-base64 -d > 'overlay/usr/share/backgrounds/antar/07-calligraphy-teal.jpg' <<'ANTAR_B64_59'
+base64 -d > 'overlay/usr/share/backgrounds/antar/07-calligraphy-teal.jpg' <<'ANTAR_B64_60'
 /9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAICAgICAQICAgIDAgIDAwYEAwMDAwcFBQQGCAcJCAgH
 CAgJCg0LCQoMCggICw8LDA0ODg8OCQsQERAOEQ0ODg7/2wBDAQIDAwMDAwcEBAcOCQgJDg4ODg4O
 Dg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg7/wAARCAQ4B4ADASIA
@@ -22498,10 +22556,10 @@ crFJLYtQAeTcRHoTVaWFEj9sUUU2clJXK8EiJPntWlIRIBIOgooqTolCNhqXOxCMVg6hMXkaiipe
 xFKKUjPiUmEjtVMphzRRWa2O+Ld7EYPzsDSxRF5AM0UUzoeiLxUpHzSE5jBoooMY7lWTpUanEwNF
 FBsiVm3Uwx59qKKDVIiZdr4oB4AoooLsibtTMEDNFFBm0Pjlwwx1q9HMWVge1FFBjJaCPJ8tVWfO
 aKKCUitn5jTwePaiig2HE4Wm59hRRVoD/9k=
-ANTAR_B64_59
+ANTAR_B64_60
 
 mkdir -p 'overlay/usr/share/backgrounds/antar'
-base64 -d > 'overlay/usr/share/backgrounds/antar/08-calligraphy-gold.jpg' <<'ANTAR_B64_60'
+base64 -d > 'overlay/usr/share/backgrounds/antar/08-calligraphy-gold.jpg' <<'ANTAR_B64_61'
 /9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAICAgICAQICAgIDAgIDAwYEAwMDAwcFBQQGCAcJCAgH
 CAgJCg0LCQoMCggICw8LDA0ODg8OCQsQERAOEQ0ODg7/2wBDAQIDAwMDAwcEBAcOCQgJDg4ODg4O
 Dg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg7/wAARCAQ4B4ADASIA
@@ -24618,10 +24676,10 @@ CiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAK
 KKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAoo
 ooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKUfeFFFAEg+8KQ9TRRQAUUUUA
 FFFFAH//2Q==
-ANTAR_B64_60
+ANTAR_B64_61
 
 mkdir -p 'overlay/usr/share/backgrounds/antar'
-base64 -d > 'overlay/usr/share/backgrounds/antar/default.png' <<'ANTAR_B64_61'
+base64 -d > 'overlay/usr/share/backgrounds/antar/default.png' <<'ANTAR_B64_62'
 iVBORw0KGgoAAAANSUhEUgAAB4AAAAQ4CAIAAABnsVYUAAEAAElEQVR42ux9abLrOpNjgrodvYfe
 RO9/Zx1Rz0T/4KyRsmkd2Qaq4nu8x7YGjplgEgn7P//XzAywBCzKJG0PMPP2eJj3Ztj7HppP68tW
 5YcdAc7tPw4NZs7gyp+w8hhH79WL2XvtfGfjlc1CueM6o57HOOZeNOa79jT0S8886t173gvTmOt4
@@ -35665,10 +35723,10 @@ cWZqhp6JoF83079qHYeDP11qIuhtDY77+9MPyPOaZl73ctr6c9IftLaw2j78Zjnc7SbvVkNVCNfo
 aqFH46H+5MpEyN8n2/ORwQH9hdzTBfX/zff7eIgtW3/pyoH/hL7Sp+ZPNGOP3Wk80VtJ4vdyQBME
 QRAEQRAEQRCXoOGIrEjt4lFf8MAlkcNeSMtDEHfQmb/+6vi+IT1Lz/u6p9+bYPF/sp0v/9fbn0YA
 AAAASUVORK5CYII=
-ANTAR_B64_61
+ANTAR_B64_62
 
 mkdir -p 'overlay/usr/share/themes/Antar10/openbox-3'
-base64 -d > 'overlay/usr/share/themes/Antar10/openbox-3/themerc' <<'ANTAR_B64_62'
+base64 -d > 'overlay/usr/share/themes/Antar10/openbox-3/themerc' <<'ANTAR_B64_63'
 IyA9PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09
 PT09PT0KIyAg2KvZitmFIEFudGFyMTA6INmF2LPYt9mR2K3YjCDZhdix2KjYudiMINio2YTYpyDY
 tNmB2KfZgdmK2Kkg2YjZhNinINiq2K/YsdmR2KwKIyAg2KfZhNij2YTZiNin2YY6INij2LPZiNiv
@@ -35697,34 +35755,34 @@ Y3RpdmUuYmcuY29sb3I6ICNiMDhkNTcKbWVudS5pdGVtcy5hY3RpdmUudGV4dC5jb2xvcjogIzEw
 MTAxMAptZW51LnRpdGxlLmJnOiBGbGF0IFNvbGlkCm1lbnUudGl0bGUuYmcuY29sb3I6ICMxMDEw
 MTAKbWVudS50aXRsZS50ZXh0LmNvbG9yOiAjZmZmZmZmCm1lbnUuc2VwYXJhdG9yLmNvbG9yOiAj
 M2EzYTNhCm1lbnUuYm9yZGVyLmNvbG9yOiAjMTAxMDEwCg==
-ANTAR_B64_62
+ANTAR_B64_63
 
 mkdir -p 'overlay-pro/etc'
-cat > 'overlay-pro/etc/doas.conf' <<'ANTAR_EOF_63'
+cat > 'overlay-pro/etc/doas.conf' <<'ANTAR_EOF_64'
 # Passwordless wheel access is only for the disposable live session.
 permit nopass :wheel
-ANTAR_EOF_63
+ANTAR_EOF_64
 
 mkdir -p 'overlay-pro/etc'
-base64 -d > 'overlay-pro/etc/fstab' <<'ANTAR_B64_64'
+base64 -d > 'overlay-pro/etc/fstab' <<'ANTAR_B64_65'
 L2Rldi9jZHJvbSAvbWVkaWEvY2Ryb20gaXNvOTY2MCBub2F1dG8scm8gMCAwCi9kZXYvdXNiZGlz
 ayAvbWVkaWEvdXNiIHZmYXQgbm9hdXRvIDAgMAo=
-ANTAR_B64_64
-
-mkdir -p 'overlay-pro/etc'
-base64 -d > 'overlay-pro/etc/hostname' <<'ANTAR_B64_65'
-YW50YXJwcm8K
 ANTAR_B64_65
 
+mkdir -p 'overlay-pro/etc'
+base64 -d > 'overlay-pro/etc/hostname' <<'ANTAR_B64_66'
+YW50YXJwcm8K
+ANTAR_B64_66
+
 mkdir -p 'overlay-pro/etc/apk'
-base64 -d > 'overlay-pro/etc/apk/repositories' <<'ANTAR_B64_66'
+base64 -d > 'overlay-pro/etc/apk/repositories' <<'ANTAR_B64_67'
 L21lZGlhL2Nkcm9tL2Fwa3MveDg2XzY0Cmh0dHBzOi8vZGwtY2RuLmFscGluZWxpbnV4Lm9yZy9h
 bHBpbmUvdjMuMjUvbWFpbgpodHRwczovL2RsLWNkbi5hbHBpbmVsaW51eC5vcmcvYWxwaW5lL3Yz
 LjI1L2NvbW11bml0eQo=
-ANTAR_B64_66
+ANTAR_B64_67
 
 mkdir -p 'overlay-pro/etc/init.d'
-base64 -d > 'overlay-pro/etc/init.d/antarpro-setup' <<'ANTAR_B64_67'
+base64 -d > 'overlay-pro/etc/init.d/antarpro-setup' <<'ANTAR_B64_68'
 IyEvc2Jpbi9vcGVucmMtcnVuCiMgQ3JlYXRlIHRoZSBkaXNwb3NhYmxlIGxpdmUtc2Vzc2lvbiBh
 Y2NvdW50IGJlZm9yZSBQbGFzbWEgc3RhcnRzLgpkZXNjcmlwdGlvbj0iQW50YXJMaW51eE9TIFBy
 byBsaXZlIHNlc3Npb24gc2V0dXAiCmRlcGVuZCgpIHsgbmVlZCBsb2NhbG1vdW50OyBiZWZvcmUg
@@ -35734,16 +35792,16 @@ MCAtaCAvaG9tZS9hbnRhciAtcyAvYmluL2FzaCAtRyB3aGVlbCxhdWRpbyx2aWRlbyxpbnB1dCxu
 ZXRkZXYgYW50YXIgMj4vZGV2L251bGwgfHwgYWRkdXNlciAtRCAtSCAtaCAvaG9tZS9hbnRhciAt
 cyAvYmluL2FzaCBhbnRhcgogICAgZmkKICAgIG1rZGlyIC1wIC9ob21lL2FudGFyCiAgICBjaG93
 biAtUiBhbnRhcjphbnRhciAvaG9tZS9hbnRhcgogICAgcmV0dXJuIDAKfQo=
-ANTAR_B64_67
+ANTAR_B64_68
 
 mkdir -p 'overlay-pro/etc/profile.d'
-cat > 'overlay-pro/etc/profile.d/00-antarpro-lang.sh' <<'ANTAR_EOF_68'
+cat > 'overlay-pro/etc/profile.d/00-antarpro-lang.sh' <<'ANTAR_EOF_69'
 export LANG=ar_EG.UTF-8
 export LANGUAGE=ar:en
-ANTAR_EOF_68
+ANTAR_EOF_69
 
 mkdir -p 'overlay-pro/etc/sddm.conf.d'
-cat > 'overlay-pro/etc/sddm.conf.d/10-antarpro-live.conf' <<'ANTAR_EOF_69'
+cat > 'overlay-pro/etc/sddm.conf.d/10-antarpro-live.conf' <<'ANTAR_EOF_70'
 [Autologin]
 User=antar
 Session=plasma.desktop
@@ -35752,20 +35810,20 @@ Relogin=false
 [General]
 DisplayServer=wayland
 GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell
-ANTAR_EOF_69
+ANTAR_EOF_70
 
 mkdir -p 'overlay-pro/etc/xdg/autostart'
-cat > 'overlay-pro/etc/xdg/autostart/antarpro-branding.desktop' <<'ANTAR_EOF_70'
+cat > 'overlay-pro/etc/xdg/autostart/antarpro-branding.desktop' <<'ANTAR_EOF_71'
 [Desktop Entry]
 Type=Application
 Name=AntarLinuxOS Pro branding
 Exec=sh -c "/usr/local/bin/antarpro-branding &"
 NoDisplay=true
 X-KDE-autostart-phase=2
-ANTAR_EOF_70
+ANTAR_EOF_71
 
 mkdir -p 'overlay-pro/usr/local/bin'
-base64 -d > 'overlay-pro/usr/local/bin/antarpro-branding' <<'ANTAR_B64_71'
+base64 -d > 'overlay-pro/usr/local/bin/antarpro-branding' <<'ANTAR_B64_72'
 IyEvYmluL3NoCiMgQXBwbHkgdGhlIEFudGFyIHdhbGxwYXBlciBhZnRlciBQbGFzbWEgc3RhcnRz
 LiBOZXZlciBmYWlscyBhbmQgbmV2ZXIgaGFuZ3M6CiMgZXZlcnkgY2FsbCBoYXMgYSB0aW1lIGxp
 bWl0LCBhbmQgYSBtaXNzaW5nIGNvbW1hbmQgb3IgaW1hZ2UganVzdCBleGl0cyAwLgppbWc9L3Vz
@@ -35774,10 +35832,10 @@ IiBdIHx8IGV4aXQgMApjb21tYW5kIC12IHBsYXNtYS1hcHBseS13YWxscGFwZXJpbWFnZSA+L2Rl
 di9udWxsIDI+JjEgfHwgZXhpdCAwCm49MAp3aGlsZSBbICRuIC1sdCA4IF07IGRvCiAgICBpZiB0
 aW1lb3V0IDEwIHBsYXNtYS1hcHBseS13YWxscGFwZXJpbWFnZSAiJGltZyIgPi9kZXYvbnVsbCAy
 PiYxOyB0aGVuIGV4aXQgMDsgZmkKICAgIG49JCgobisxKSk7IHNsZWVwIDMKZG9uZQpleGl0IDAK
-ANTAR_B64_71
+ANTAR_B64_72
 
 mkdir -p 'overlay-pro/usr/local/bin'
-base64 -d > 'overlay-pro/usr/local/bin/antarpro-installer' <<'ANTAR_B64_72'
+base64 -d > 'overlay-pro/usr/local/bin/antarpro-installer' <<'ANTAR_B64_73'
 IyEvYmluL3NoCiMgR3VpZGVkIHdob2xlLWRpc2sgaW5zdGFsbGVyIHVzaW5nIEFscGluZSdzIHN1
 cHBvcnRlZCBzZXR1cC1kaXNrIHV0aWxpdHkuCnNldCAtZXUKTE9HPS90bXAvYW50YXJwcm8taW5z
 dGFsbC5sb2cKVEFSR0VUPS9tbnQvYW50YXJwcm8tdGFyZ2V0CnNheSgpIHsgcHJpbnRmICclc1xu
@@ -35894,15 +35952,15 @@ TUUgaXMgcmVhZHkuIFJlbW92ZSB0aGUgVVNCIGRyaXZlIGFuZCByZWJvb3QuIgp6ZW5pdHkgLS1p
 bmZvIC0tdGl0bGU9IkFudGFyTGludXhPUyBQcm8iIC0td2lkdGg9NTIwIFwKICAgIC0tdGV4dD0i
 QW50YXJMaW51eE9TIFBybyBpcyBpbnN0YWxsZWQuIFRoZSBmaXJzdCBhY2NvdW50IGlzIHJlYWR5
 LiBSZW1vdmUgdGhlIFVTQiBkcml2ZSBhbmQgcmVib290LlxuXG5Mb2c6ICRMT0ciCg==
-ANTAR_B64_72
+ANTAR_B64_73
 
 mkdir -p 'overlay-pro/usr/share/antarlinux/branding'
-cat > 'overlay-pro/usr/share/antarlinux/branding/README.txt' <<'ANTAR_EOF_73'
+cat > 'overlay-pro/usr/share/antarlinux/branding/README.txt' <<'ANTAR_EOF_74'
 AntarLinuxOS Pro: wallpaper from /usr/share/backgrounds/antar, applied at login by antarpro-branding.
-ANTAR_EOF_73
+ANTAR_EOF_74
 
 mkdir -p 'overlay-pro/usr/share/antarlinux/branding'
-cat > 'overlay-pro/usr/share/antarlinux/branding/logo.svg' <<'ANTAR_EOF_74'
+cat > 'overlay-pro/usr/share/antarlinux/branding/logo.svg' <<'ANTAR_EOF_75'
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- شعار مؤقت: درع بسيط بلون ذهبي على أسود. ليس الشعار النهائي. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
@@ -35912,10 +35970,10 @@ cat > 'overlay-pro/usr/share/antarlinux/branding/logo.svg' <<'ANTAR_EOF_74'
   <text x="128" y="146" font-family="sans-serif" font-size="56" fill="#FFFFFF"
         text-anchor="middle">A</text>
 </svg>
-ANTAR_EOF_74
+ANTAR_EOF_75
 
 mkdir -p 'overlay-pro/usr/share/applications'
-cat > 'overlay-pro/usr/share/applications/antarpro-installer.desktop' <<'ANTAR_EOF_75'
+cat > 'overlay-pro/usr/share/applications/antarpro-installer.desktop' <<'ANTAR_EOF_76'
 [Desktop Entry]
 Type=Application
 Name=Install AntarLinuxOS Pro
@@ -35926,10 +35984,10 @@ Exec=konsole -e doas /usr/local/bin/antarpro-installer
 Icon=drive-harddisk
 Terminal=false
 Categories=System;
-ANTAR_EOF_75
+ANTAR_EOF_76
 
 mkdir -p 'overlay-pro/usr/share/backgrounds/antar'
-base64 -d > 'overlay-pro/usr/share/backgrounds/antar/01-win10-pharaoh.jpg' <<'ANTAR_B64_76'
+base64 -d > 'overlay-pro/usr/share/backgrounds/antar/01-win10-pharaoh.jpg' <<'ANTAR_B64_77'
 /9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAYGBgYHBgcICAcKCwoLCg8ODAwODxYQERAREBYiFRkV
 FRkVIh4kHhweJB42KiYmKjY+NDI0PkxERExfWl98fKcBBgYGBgcGBwgIBwoLCgsKDw4MDA4PFhAR
 EBEQFiIVGRUVGRUiHiQeHB4kHjYqJiYqNj40MjQ+TERETF9aX3x8p//CABEIA1YFAAMBIgACEQED
@@ -36782,10 +36840,10 @@ HF8wl6Hmnp759y5eLzeLg4fXGhxfLv1r629F/wABeq8suXpvTfoHk3L03yjTcv0B6W/Rj6U5l6r5
 d+oYOSGXBi9LpvXfor1D/MXzrzfJvVfIvk1qND/+GvlH8JfPvDL03i/R3DeLgdby7l/xl889GYM1
 6+9Bh1XLl6XS8q+QMvN+ofQHKPSXzDQ5uXH1F6nkXgy6zRf8Aeqvm3/B3zr5bL0GTUYuPKIwcXyL
 0s//2Q==
-ANTAR_B64_76
+ANTAR_B64_77
 
 mkdir -p 'overlay-pro/usr/share/backgrounds/antar'
-base64 -d > 'overlay-pro/usr/share/backgrounds/antar/02-winxp-pharaoh.jpg' <<'ANTAR_B64_77'
+base64 -d > 'overlay-pro/usr/share/backgrounds/antar/02-winxp-pharaoh.jpg' <<'ANTAR_B64_78'
 /9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAYGBgYHBgcICAcKCwoLCg8ODAwODxYQERAREBYiFRkV
 FRkVIh4kHhweJB42KiYmKjY+NDI0PkxERExfWl98fKcBBgYGBgcGBwgIBwoLCgsKDw4MDA4PFhAR
 EBEQFiIVGRUVGRUiHiQeHB4kHjYqJiYqNj40MjQ+TERETF9aX3x8p//CABEIAu4EZQMBIgACEQED
@@ -38580,10 +38638,10 @@ BQe0bRE2l4VL+yGR5iiq5iV5JQNxZzKPIii3OYD0MtiwW6ZOWLzAA9iFFeZV7aMS7WC6eMTDBxM5
 UHC94K5l3AhdS3Vg7JqUUqDItM0WFg94MHNx2IPct+REgwIIdka/CWAzxAEEoezD7ZcHFTaswRmT
 6kYoOcMCXUsFVxUsUGUjQWbWI78wZPaMaSr3GqnMzHeo1q6YW2do0SqqZAyyF79MgNriEE8kyyWw
 ObmEqmWBbwRNDU//2Q==
-ANTAR_B64_77
+ANTAR_B64_78
 
 mkdir -p 'overlay-pro/usr/share/backgrounds/antar'
-base64 -d > 'overlay-pro/usr/share/backgrounds/antar/04-glyphs.jpg' <<'ANTAR_B64_78'
+base64 -d > 'overlay-pro/usr/share/backgrounds/antar/04-glyphs.jpg' <<'ANTAR_B64_79'
 /9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkI
 CQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQ
 EBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAQ4B4ADASIA
@@ -39837,10 +39895,10 @@ FAgooooAKKKKm5VgooopDCiiigAooooAKKKKYBRRRVAGcU0k0UUEtiUUUUCCiiikxoKKKKkoKKKK
 ACiiigAooooACcU2iiqRLCiiimIKKKKACiiigAoooqWUgooopDCiiigliU0nNFFUhBRRRTAKKKKA
 CiiigAooooAKKKKACiiigBpOaSiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAEJpK
 KKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooA//2Q==
-ANTAR_B64_78
+ANTAR_B64_79
 
 mkdir -p 'overlay-pro/usr/share/backgrounds/antar'
-base64 -d > 'overlay-pro/usr/share/backgrounds/antar/05-desert-camels.jpg' <<'ANTAR_B64_79'
+base64 -d > 'overlay-pro/usr/share/backgrounds/antar/05-desert-camels.jpg' <<'ANTAR_B64_80'
 /9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAICAgICAQICAgIDAgIDAwYEAwMDAwcFBQQGCAcJCAgH
 CAgJCg0LCQoMCggICw8LDA0ODg8OCQsQERAOEQ0ODg7/2wBDAQIDAwMDAwcEBAcOCQgJDg4ODg4O
 Dg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg7/wAARCAQ4B4ADASIA
@@ -42665,10 +42723,10 @@ bAFFFX0EydfmPpU4GKKKwYxJI99MEHNFFCbAeIAD0pwtwQDiiirE9h6QbXqUoMdaKKtbGTIWUc1C
 V/edaKKaJA8GiiiqZrEKKKKzZYh6GoD1NFFJASVKv9KKKhgTDoKYepooqQFH3hUg+8KKKAH0UUUA
 FFFFABTl70UUADdqbRRQBGepooooAKKKKACnL9+iipYE1FFFYmgUUUUAFFFFABRRRQAUUUUAFFFF
 ABRRRQAUUUUANbtTaKKCGFFFFAgooooAKKKKACiiiqQBRRRVAA6ipKKKAEJwajJxRRQB/9k=
-ANTAR_B64_79
+ANTAR_B64_80
 
 mkdir -p 'overlay-pro/usr/share/backgrounds/antar'
-base64 -d > 'overlay-pro/usr/share/backgrounds/antar/06-desert-stars.jpg' <<'ANTAR_B64_80'
+base64 -d > 'overlay-pro/usr/share/backgrounds/antar/06-desert-stars.jpg' <<'ANTAR_B64_81'
 /9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAICAgICAQICAgIDAgIDAwYEAwMDAwcFBQQGCAcJCAgH
 CAgJCg0LCQoMCggICw8LDA0ODg8OCQsQERAOEQ0ODg7/2wBDAQIDAwMDAwcEBAcOCQgJDg4ODg4O
 Dg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg7/wAARCAQ4B4ADASIA
@@ -49230,10 +49288,10 @@ iYZ8miijdBDc14PEUkZVJcE+9bCava3Me14UJPfFFFRJJI2IJdLtrw5VQue2Kx7jw+IXbaaKKiLa
 JkkZT2k1u3yyMKlhvLiPhnJoora5iaEWvNEwjcZHvWzBq0Ew/eRKc0UU5GtPqyZoLO4OfLAHtWdP
 4dhldpE4FFFYq6Z1P4TBuNCmilLRyMBVB1vLcEeaaKK3UnezOOS1LkWqXMcAUtkd60INcB4kUN9a
 KK0siFuXzeWs6BvKUHrxVW40qG4hE6DGewoorJ6ao0qL3Ef/2Q==
-ANTAR_B64_80
+ANTAR_B64_81
 
 mkdir -p 'overlay-pro/usr/share/backgrounds/antar'
-base64 -d > 'overlay-pro/usr/share/backgrounds/antar/07-calligraphy-teal.jpg' <<'ANTAR_B64_81'
+base64 -d > 'overlay-pro/usr/share/backgrounds/antar/07-calligraphy-teal.jpg' <<'ANTAR_B64_82'
 /9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAICAgICAQICAgIDAgIDAwYEAwMDAwcFBQQGCAcJCAgH
 CAgJCg0LCQoMCggICw8LDA0ODg8OCQsQERAOEQ0ODg7/2wBDAQIDAwMDAwcEBAcOCQgJDg4ODg4O
 Dg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg7/wAARCAQ4B4ADASIA
@@ -55178,10 +55236,10 @@ crFJLYtQAeTcRHoTVaWFEj9sUUU2clJXK8EiJPntWlIRIBIOgooqTolCNhqXOxCMVg6hMXkaiipe
 xFKKUjPiUmEjtVMphzRRWa2O+Ld7EYPzsDSxRF5AM0UUzoeiLxUpHzSE5jBoooMY7lWTpUanEwNF
 FBsiVm3Uwx59qKKDVIiZdr4oB4AoooLsibtTMEDNFFBm0Pjlwwx1q9HMWVge1FFBjJaCPJ8tVWfO
 aKKCUitn5jTwePaiig2HE4Wm59hRRVoD/9k=
-ANTAR_B64_81
+ANTAR_B64_82
 
 mkdir -p 'overlay-pro/usr/share/backgrounds/antar'
-base64 -d > 'overlay-pro/usr/share/backgrounds/antar/08-calligraphy-gold.jpg' <<'ANTAR_B64_82'
+base64 -d > 'overlay-pro/usr/share/backgrounds/antar/08-calligraphy-gold.jpg' <<'ANTAR_B64_83'
 /9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAICAgICAQICAgIDAgIDAwYEAwMDAwcFBQQGCAcJCAgH
 CAgJCg0LCQoMCggICw8LDA0ODg8OCQsQERAOEQ0ODg7/2wBDAQIDAwMDAwcEBAcOCQgJDg4ODg4O
 Dg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg7/wAARCAQ4B4ADASIA
@@ -57298,10 +57356,10 @@ CiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAK
 KKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAoo
 ooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKUfeFFFAEg+8KQ9TRRQAUUUUA
 FFFFAH//2Q==
-ANTAR_B64_82
+ANTAR_B64_83
 
 mkdir -p 'overlay-pro/usr/share/backgrounds/antar'
-base64 -d > 'overlay-pro/usr/share/backgrounds/antar/default.png' <<'ANTAR_B64_83'
+base64 -d > 'overlay-pro/usr/share/backgrounds/antar/default.png' <<'ANTAR_B64_84'
 iVBORw0KGgoAAAANSUhEUgAABkAAAAOECAIAAAB2L2r1AAAZNElEQVR42u3dwQ3DMBADQV3A/mt2
 GxtgpoR7Lmj5PQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/tmdGwAAAAAQ9nMCAAAAAMoELAAAAADSBCwAAAAA
@@ -57417,16 +57475,16 @@ AEgTsAAAAABIE7AAAAAASNs7RwAAAACgywILAAAAgDQBCwAAAIA0AQsAAACAtHkCCwAAAIAyCywA
 AAAA0gQsAAAAANIELAAAAADSBCwAAAAA0gQsAAAAANIELAAAAADSBCwAAAAA0gQsAAAAANIELAAA
 AADSBCwAAAAA0gQsAAAAANIELAAAAADSBCwAAAAA0gQsAAAAANJ2d64AAAAAQNYHLXcIQ6Uq/5QA
 AAAASUVORK5CYII=
-ANTAR_B64_83
-
-mkdir -p 'overlay-pro/usr/share/sddm/themes/breeze'
-base64 -d > 'overlay-pro/usr/share/sddm/themes/breeze/theme.conf.user' <<'ANTAR_B64_84'
-W0dlbmVyYWxdCmJhY2tncm91bmQ9L3Vzci9zaGFyZS9iYWNrZ3JvdW5kcy9hbnRhci8wMS13aW4x
-MC1waGFyYW9oLmpwZwp0eXBlPWltYWdlCg==
 ANTAR_B64_84
 
+mkdir -p 'overlay-pro/usr/share/sddm/themes/breeze'
+base64 -d > 'overlay-pro/usr/share/sddm/themes/breeze/theme.conf.user' <<'ANTAR_B64_85'
+W0dlbmVyYWxdCmJhY2tncm91bmQ9L3Vzci9zaGFyZS9iYWNrZ3JvdW5kcy9hbnRhci8wMS13aW4x
+MC1waGFyYW9oLmpwZwp0eXBlPWltYWdlCg==
+ANTAR_B64_85
+
 mkdir -p 'packages'
-cat > 'packages/browser-options.list' <<'ANTAR_EOF_85'
+cat > 'packages/browser-options.list' <<'ANTAR_EOF_86'
 # ============================================================
 #  خيارات المتصفح - تُوضع في مستودع القرص فقط،
 #  والمُثبِّت هو الذي يقرّر أيها يُثبَّت (أو لا شيء).
@@ -57446,10 +57504,10 @@ netsurf
 badwolf
 luakit
 epiphany
-ANTAR_EOF_85
+ANTAR_EOF_86
 
 mkdir -p 'packages'
-cat > 'packages/drivers.list' <<'ANTAR_EOF_86'
+cat > 'packages/drivers.list' <<'ANTAR_EOF_87'
 # ============================================================
 #  درايفرات العرض والإدخال + فيرموير أجهزة العرض والشبكات في ألباين 3.25
 #
@@ -57512,10 +57570,10 @@ sof-firmware
 linux-firmware-brcm
 linux-firmware-rtlwifi
 linux-firmware-rtw88
-ANTAR_EOF_86
+ANTAR_EOF_87
 
 mkdir -p 'packages'
-cat > 'packages/everyday.list' <<'ANTAR_EOF_87'
+cat > 'packages/everyday.list' <<'ANTAR_EOF_88'
 # ============================================================
 #  الأدوات اليومية: تُثبَّت تلقائياً على القرص من الوسائط
 #  (بلا إنترنت)، ولا تدخل النظام الحيّ (الذي يعمل في الرام).
@@ -57537,19 +57595,19 @@ network-manager-applet
 blueman
 hplip
 system-config-printer
-ANTAR_EOF_87
+ANTAR_EOF_88
 
 mkdir -p 'packages'
-cat > 'packages/extras.list' <<'ANTAR_EOF_88'
+cat > 'packages/extras.list' <<'ANTAR_EOF_89'
 # Offline LibreOffice applications retained in the signed media repository.
 # The app store uses official Alpine repositories for other applications.
 libreoffice-writer
 libreoffice-calc
 libreoffice-impress
-ANTAR_EOF_88
+ANTAR_EOF_89
 
 mkdir -p 'packages'
-cat > 'packages/heavy.list' <<'ANTAR_EOF_89'
+cat > 'packages/heavy.list' <<'ANTAR_EOF_90'
 # ============================================================
 #  برامج ثقيلة: تُوضع في مستودع القرص فقط، ولا تدخل النظام
 #  الحيّ أبداً (النظام الحيّ يعمل في الرام). المُثبِّت ينقلها
@@ -57563,10 +57621,10 @@ wine
 
 #libreoffice
 #vlc
-ANTAR_EOF_89
+ANTAR_EOF_90
 
 mkdir -p 'packages'
-cat > 'packages/installer.list' <<'ANTAR_EOF_90'
+cat > 'packages/installer.list' <<'ANTAR_EOF_91'
 # ============================================================
 #  ما يحتاجه المُثبِّت وهو يعمل في النظام الحيّ.
 #  صغيرة الحجم، تُثبَّت في الرام مع الأساس.
@@ -57581,10 +57639,10 @@ blkid
 lsblk
 dosfstools
 alpine-conf
-ANTAR_EOF_90
+ANTAR_EOF_91
 
 mkdir -p 'packages'
-cat > 'packages/milestone1.list' <<'ANTAR_EOF_91'
+cat > 'packages/milestone1.list' <<'ANTAR_EOF_92'
 # ============================================================
 #  AntarLinuxOS - المرحلة الأولى
 #  الأساس + LXQt + العربية + الخطوط
@@ -57708,10 +57766,10 @@ mpv
 audacious
 firefox
 mousepad
-ANTAR_EOF_91
+ANTAR_EOF_92
 
 mkdir -p 'packages'
-cat > 'packages/target.list' <<'ANTAR_EOF_92'
+cat > 'packages/target.list' <<'ANTAR_EOF_93'
 # ============================================================
 #  ما يحتاجه المُثبِّت ليبني نظاماً على القرص (مستودع القرص فقط):
 #  النواة وحزمها، وأدوات بناء الـ initramfs والتقسيم والإقلاع.
@@ -57723,10 +57781,10 @@ syslinux
 e2fsprogs
 e2fsprogs-extra
 dosfstools
-ANTAR_EOF_92
+ANTAR_EOF_93
 
 mkdir -p 'packages-pro'
-cat > 'packages-pro/apps.list' <<'ANTAR_EOF_93'
+cat > 'packages-pro/apps.list' <<'ANTAR_EOF_94'
 # Applications in the first Pro beta.
 ark
 okular
@@ -57743,10 +57801,10 @@ libreoffice-lang-ar
 vlc
 gimp
 evince
-ANTAR_EOF_93
+ANTAR_EOF_94
 
 mkdir -p 'packages-pro'
-cat > 'packages-pro/extra.list' <<'ANTAR_EOF_94'
+cat > 'packages-pro/extra.list' <<'ANTAR_EOF_95'
 # Wider KDE Plasma utility set.
 plasma-workspace-wallpapers
 plasma-browser-integration
@@ -57800,10 +57858,10 @@ cups
 cups-openrc
 hplip
 system-config-printer
-ANTAR_EOF_94
+ANTAR_EOF_95
 
 mkdir -p 'packages-pro'
-cat > 'packages-pro/live.list' <<'ANTAR_EOF_95'
+cat > 'packages-pro/live.list' <<'ANTAR_EOF_96'
 # Pro live system and offline installer dependencies, Alpine 3.25 x86_64.
 alpine-base
 apk-tools
@@ -57918,10 +57976,10 @@ xkeyboard-config
 xorg-server-common
 dnsmasq
 dnsmasq-openrc
-ANTAR_EOF_95
+ANTAR_EOF_96
 
 mkdir -p 'tests'
-cat > 'tests/ci-container-check.sh' <<'ANTAR_EOF_96'
+cat > 'tests/ci-container-check.sh' <<'ANTAR_EOF_97'
 #!/bin/sh
 set -eux
 # Runs inside a privileged Alpine CI container with /repo mounted at /repo.
@@ -58007,7 +58065,7 @@ chroot /tmp/rootfs apk --root /mnt/test-root info -e htop
 umount /tmp/rootfs/mnt/test-root
 echo 'PASS: htop installed and verified in loopback target from signed disc repository.'
 echo "Four requested CI checks passed for ${ANTAR_ARCH:-x86_64} using the local signed disc package index. Official-network repo query, live VM boot, and peak RAM measurement were not exercised."
-ANTAR_EOF_96
+ANTAR_EOF_97
 
 chmod +x build.sh make-bundle.py genapkovl-antar.sh mkimg.antar.sh genapkovl-antarpro.sh mkimg.antarpro.sh overlay-pro/usr/local/bin/antarpro-installer overlay-pro/etc/init.d/antarpro-setup overlay/usr/local/bin/antar-installer overlay/usr/local/bin/antar-installer-legacy overlay/usr/local/bin/antar-preflight overlay/usr/local/bin/antar-store overlay/etc/init.d/antar-setup 2>/dev/null || true
 # Set source-kit executable bits once; the command above includes all live tools.

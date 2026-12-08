@@ -14,7 +14,7 @@ xorg_auth() {
 }
 
 t=0
-while [ "$t" -lt 300 ]; do
+while [ "$t" -lt 120 ]; do
 	grep -q 'ANTAR_X_VERDICT' "$FLOG" 2>/dev/null && break
 	sleep 2
 	t=$((t + 2))
@@ -33,7 +33,7 @@ fi
 
 # Wait until the session has actually drawn a window before the host screenshots.
 t=0
-while [ "$t" -lt 120 ]; do
+while [ "$t" -lt 60 ]; do
 	pgrep -x qterminal >/dev/null 2>&1 && break
 	sleep 2
 	t=$((t + 2))
