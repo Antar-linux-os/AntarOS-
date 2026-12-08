@@ -149,17 +149,29 @@ if [ "$MODE" = antar ]; then
 	# Apply the live config as an overlay on the installed root, without producing an apkovl.
 	cp -a "$KIT/overlay/." "$LIVE_OVL/"
 	chown -R 0:0 "$LIVE_OVL"
-	chmod 0755 "$LIVE_OVL/etc/init.d/antar-setup" "$LIVE_OVL/usr/local/bin/antar-store" "$LIVE_OVL/usr/local/bin/antar-installer" "$LIVE_OVL/usr/local/bin/antar-installer-legacy" "$LIVE_OVL/usr/local/bin/antar-preflight"
+	chmod 0755 "$LIVE_OVL/etc/init.d/antar-setup" "$LIVE_OVL/etc/init.d/antar-x-fallback" "$LIVE_OVL/usr/local/bin/antar-x-fallback-monitor" "$LIVE_OVL/usr/local/bin/antar-store" "$LIVE_OVL/usr/local/bin/antar-installer" "$LIVE_OVL/usr/local/bin/antar-installer-legacy" "$LIVE_OVL/usr/local/bin/antar-preflight"
+	chmod 0755 "$KIT/overlay/etc/init.d/antar-x-fallback" "$KIT/overlay/usr/local/bin/antar-x-fallback-monitor"
 	chmod 0440 "$LIVE_OVL/etc/sudoers.d/antar" 2>/dev/null || true
 	chmod 0640 "$LIVE_OVL/etc/doas.conf" 2>/dev/null || true
 	mkdir -p "$LIVE_OVL/etc/runlevels/boot" "$LIVE_OVL/etc/runlevels/default"
 	for svc in loopback cgroups elogind; do ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/boot/$svc"; done
-	for svc in antar-setup dnsmasq dbus lxdm; do ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/default/$svc"; done
+	for svc in antar-setup dnsmasq dbus lxdm antar-x-fallback; do ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/default/$svc"; done
+	# CI-only Xorg fallback monitor retries vesa, then fbdev when X will not stay up.
+	# CI-only serial getty is injected into ROOTDIR below before SquashFS; it
+	# must not be appended after the root image has already been packed.
 	cp -a "$LIVE_OVL/." "$ROOTDIR/"
 	mkdir -p "$ROOTDIR/home/antar" "$ROOTDIR/root"
 	chown -R 1000:1000 "$ROOTDIR/home/antar"
 	chmod 700 "$ROOTDIR/root"
 	chown -R 0:0 "$ROOTDIR/etc" "$ROOTDIR/usr" "$ROOTDIR/var" "$ROOTDIR/bin" "$ROOTDIR/sbin" 2>/dev/null || true
+	# Install CI-only diagnostics before making SquashFS. They do not enter
+	# normal builds because ANTAR_CI_PROBE is only set by the validation workflow.
+	if [ "${ANTAR_CI_PROBE:-0}" = "1" ]; then
+		install -D -m 0755 "$KIT/ci/antar-ci-guest-probe" "$ROOTDIR/usr/local/bin/antar-ci-guest-probe"
+		install -D -m 0755 "$KIT/ci/antar-ci-open-app" "$ROOTDIR/usr/local/bin/antar-ci-open-app"
+		install -D -m 0644 "$KIT/ci/antar-ci-open-app.desktop" "$ROOTDIR/etc/xdg/autostart/antar-ci-open-app.desktop"
+		printf '%s\n' 'ttyS0::respawn:/sbin/getty -n -l /usr/local/bin/antar-ci-guest-probe 115200 ttyS0 vt100' >> "$ROOTDIR/etc/inittab"
+	fi
 	# Remove package/index caches from the live root; the installed package
 	# database and trusted keys remain available for normal online updates.
 	rm -rf "$ROOTDIR/var/cache/apk"/* "$ROOTDIR/etc/apk/cache"/* 2>/dev/null || true
@@ -207,9 +219,8 @@ SHIM
 	# Remove the stale symlink from the rootfs overlay source, then copy the corrected config.
 	rm -f "$ROOTDIR/etc/runlevels/default/dhcpcd" "$LIVE_OVL/etc/runlevels/default/dhcpcd"
 	cp -a "$LIVE_OVL/etc/runlevels/." "$ROOTDIR/etc/runlevels/"
-	# Give the headless CI guest a serial shell for resource and package checks.
-	mkdir -p "$ROOTDIR/etc"
-	printf '%s\n' 'ttyS0::respawn:/sbin/getty -n -l /bin/sh 115200 ttyS0 vt100' >> "$ROOTDIR/etc/inittab"
+	# No serial shell is added after SquashFS creation. CI-only instrumentation
+	# has already been injected above, before mksquashfs.
 
 fi
 

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Keep a visible app open during the CI screenshot and memory sample.
+exec qterminal -e /bin/sh -c 'printf "AntarLinuxOS CI test application\n"; sleep 180'

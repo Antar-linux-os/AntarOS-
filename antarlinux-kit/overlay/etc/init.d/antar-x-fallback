@@ -1,0 +1,9 @@
+#!/sbin/openrc-run
+# Watch the LXDM X server. If X never remains up, retry generic drivers.
+description="AntarLinuxOS automatic Xorg video fallback"
+
+start() {
+    ebegin "Starting video fallback monitor"
+    /usr/local/bin/antar-x-fallback-monitor </dev/null >/var/log/antar-video-fallback-monitor.log 2>&1 &
+    eend 0
+}

@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Antar CI QTerminal Probe
+Exec=qterminal -e /bin/sh -c 'sleep 15; pgrep -a Xorg > /tmp/antar-xorg-processes.txt; tail -n 80 /var/log/Xorg.0.log > /tmp/antar-xorg-tail.txt 2>&1; free -m > /tmp/antar-free.txt; apk info -vv | grep -E "^xf86-video-" > /tmp/antar-drivers.txt; sleep 120'
+X-GNOME-Autostart-enabled=true
