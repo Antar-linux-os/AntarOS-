@@ -11,6 +11,7 @@ on:
         type: choice
         options:
           - full
+          - preflight
       arch:
         description: "المعمارية (x86 = 32 بت، وهو الأرجح لجهازك)"
         required: true
@@ -23,6 +24,32 @@ permissions:
   contents: write
 
 jobs:
+  apk-bootstrap:
+    if: ${{ inputs.build == 'preflight' && inputs.arch == 'x86' }}
+    name: Fast signed x86 apk bootstrap
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+      - name: Bootstrap Alpine x86 root and validate build prerequisites
+        run: |
+          docker pull alpine:3.25
+          docker run --rm alpine:3.25 sh -euxc '
+            REPO=https://dl-cdn.alpinelinux.org/alpine/v3.25
+            ROOT=/tmp/rootfs-x86
+            apk add --no-progress alpine-keys
+            mkdir -p "$ROOT/etc/apk/keys"
+            cp -a /etc/apk/keys/. "$ROOT/etc/apk/keys/"
+            printf "%s\n%s\n" "$REPO/main" "$REPO/community" > "$ROOT/etc/apk/repositories"
+            apk --root "$ROOT" --arch x86 add --initdb --no-progress alpine-base alpine-keys
+            apk --root "$ROOT" --arch x86 update
+            apk --root "$ROOT" --arch x86 add --no-progress mkinitfs squashfs-tools linux-lts linux-firmware syslinux grub grub-efi xorriso mtools fakeroot abuild alpine-conf
+            apk --root "$ROOT" --arch x86 search -x alpine-base linux-lts mkinitfs squashfs-tools syslinux grub grub-efi
+            mkinitfs -h 2>&1 | grep -E -- "-i|-P|-b"
+            echo "Preflight passed: x86 repository signature trust and build packages"
+          '
+
   build:
     if: ${{ inputs.build == 'full' && inputs.arch == 'x86' }}
     name: بناء صورة النظام
