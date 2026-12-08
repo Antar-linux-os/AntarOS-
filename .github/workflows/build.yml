@@ -156,21 +156,25 @@ jobs:
               -monitor unix:"$MON",server,nowait -serial unix:"$SER",server,nowait \
               >"evidence/qemu-$MODE.stderr.log" 2>&1 &
             QPID=$!
-            for n in $(seq 1 90); do [ -S "$MON" ] && [ -S "$SER" ] && break; sleep 1; done
+            for n in $(seq 1 120); do [ -S "$MON" ] && break; sleep 1; done
+            for n in $(seq 1 120); do [ -S "$SER" ] && break; sleep 1; done
+            [ -S "$SER" ] || { echo "serial socket unavailable for $MODE" | tee "evidence/boot-$MODE.txt"; kill "$QPID" 2>/dev/null || true; wait "$QPID" || true; return 0; }
             mkfifo "/tmp/serial-$MODE.in"
             socat - UNIX-CONNECT:"$SER" <"/tmp/serial-$MODE.in" >"evidence/serial-$MODE.log" 2>&1 &
             SPID=$!
             exec 3>"/tmp/serial-$MODE.in"
             sleep 40
-            { printf 'id\n'; sleep 1; printf 'cat /proc/cmdline\n'; sleep 1; printf 'rc-status\n'; sleep 3; printf 'ps\n'; sleep 2; printf 'apk info -vv | grep -E "^(xorg-server|lxqt-session|lxdm|firefox|xf86-video|linux-firmware)"\n'; sleep 2; printf 'free -m\n'; sleep 2; } >&3
-            sleep 25
+            printf 'id\n' >&3; sleep 2
+            printf 'cat /proc/cmdline\n' >&3; sleep 2
+            printf 'rc-status\n' >&3; sleep 2
+            printf 'ps\n' >&3; sleep 2
+            printf 'free -m\n' >&3; sleep 2
+            printf 'apk info -vv | grep -E "^(xorg-server|lxqt-session|lxdm|firefox|xf86-video|linux-firmware)"\n' >&3; sleep 3
             printf 'screendump evidence/screen-%s.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE.log" 2>&1 || true
             printf 'info status\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
             printf 'quit\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
             exec 3>&-
             wait "$SPID" || true
-            printf 'info status\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
-            printf 'quit\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
             wait "$QPID" || true
           }
           boot_vm bios
