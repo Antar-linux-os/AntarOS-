@@ -1,0 +1,100 @@
+#!/bin/sh
+# Guided whole-disk installer using Alpine's supported setup-disk utility.
+set -eu
+LOG=/tmp/antarpro-install.log
+TARGET=/mnt/antarpro-target
+say() { printf '%s\n' "$*" | tee -a "$LOG"; }
+fail() {
+    say "Error: $*"
+    zenity --error --title="AntarLinuxOS Pro installer" --width=560 \
+        --text="$*\n\nLog: $LOG" || true
+    exit 1
+}
+[ "$(id -u)" -eq 0 ] || fail "Open this installer with administrator privileges."
+command -v setup-disk >/dev/null 2>&1 || fail "Alpine setup-disk is unavailable."
+: > "$LOG"
+
+# Ask for the first account before any disk operation, so cancelling never leaves a half-installed system.
+CRED=$(zenity --forms --title="Create your installed account" --text="Create the first administrator account for the installed system." \
+    --add-entry="Username (letters and numbers)" --add-password="Password" --add-password="Confirm password" --width=520) || exit 0
+[ -n "$CRED" ] || exit 0
+USER_NAME=$(printf '%s' "$CRED" | cut -d'|' -f1)
+USER_PASS=$(printf '%s' "$CRED" | cut -d'|' -f2)
+PASS_CONFIRM=$(printf '%s' "$CRED" | cut -d'|' -f3)
+printf '%s' "$USER_NAME" | grep -Eq '^[a-z_][a-z0-9_-]{0,30}$' || fail "Username must start with a letter or underscore and contain only letters, digits, underscore or hyphen."
+[ -n "$USER_PASS" ] && [ "$USER_PASS" = "$PASS_CONFIRM" ] || fail "Passwords are empty or do not match."
+case "$USER_PASS" in *:*) fail "The password cannot contain a colon.";; esac
+
+LIVE_SRC=$(findmnt -n -o SOURCE /media/cdrom 2>/dev/null || true)
+LIVE_DISK=$(lsblk -no PKNAME "$LIVE_SRC" 2>/dev/null | head -n1 || true)
+[ -n "$LIVE_DISK" ] && LIVE_DISK="/dev/$LIVE_DISK" || LIVE_DISK=$(printf '%s' "$LIVE_SRC" | sed 's/[0-9]*$//')
+DISK=$(lsblk -dpno NAME,SIZE,MODEL,TYPE 2>/dev/null | awk '$4=="disk" {printf "%s|%s|%s\n",$1,$2,$3}' | while IFS='|' read -r dev size model; do
+    [ -n "$dev" ] || continue
+    [ "$dev" = "$LIVE_DISK" ] && continue
+    printf '%s\n%s\n%s\n' "$dev" "$size" "$model"
+done | zenity --list --title="Install AntarLinuxOS Pro" \
+    --text="Select the whole disk to erase and install to. The USB boot disk is excluded." \
+    --column="Device" --column="Size" --column="Model" --print-column=1 \
+    --height=360 --width=680)
+[ -n "${DISK:-}" ] || exit 0
+[ -b "$DISK" ] || fail "Selected disk is not available: $DISK"
+zenity --question --title="Erase selected disk?" --width=620 \
+    --text="This guided install will repartition and format $DISK, install the system, and configure GRUB. All data on that disk will be erased. Back up important files first." \
+    --ok-label="Erase disk and install" --cancel-label="Cancel" || exit 0
+say "Starting Alpine guided whole-disk system install on $DISK. The selected disk will be erased."
+zenity --info --title="Internet connection" --width=520 --text="Keep an internet connection active during the install. The image includes a local package repository; Internet is used only if additional packages are needed." || true
+# setup-disk uses apk to bootstrap a system; provide the ISO's local repository and signing key.
+if [ -d /media/cdrom/apks/x86_64 ]; then
+    printf '%s\n' '/media/cdrom/apks/x86_64' 'https://dl-cdn.alpinelinux.org/alpine/v3.25/main' 'https://dl-cdn.alpinelinux.org/alpine/v3.25/community' > /etc/apk/repositories
+    mkdir -p /etc/apk/keys
+    cp /media/cdrom/apks/x86_64/*.rsa.pub /etc/apk/keys/ 2>/dev/null || true
+fi
+# setup-disk owns disk selection, confirmation, partitioning, formatting, rootfs copy, and bootloader install.
+set +e
+# Use stdbuf so setup-disk prompt text is fully written to the terminal transcript.
+( setup-disk -m sys -B grub "$DISK"; echo $? > /tmp/antarpro-setup-disk.rc ) 2>&1 | tee -a "$LOG"
+RC=$(cat /tmp/antarpro-setup-disk.rc 2>/dev/null || echo 1)
+rm -f /tmp/antarpro-setup-disk.rc
+[ "$RC" -eq 0 ] || fail "Alpine setup-disk reported failure (exit $RC). Review the log."
+
+# Find and mount the installed root to create a non-root account and remove live-session defaults.
+mkdir -p "$TARGET"
+ROOT_PART=
+for part in $(lsblk -lnpo NAME,TYPE "$DISK" 2>/dev/null | awk '$2=="part" {print $1}'); do
+    mount -o ro "$part" "$TARGET" 2>/dev/null || continue
+    if [ -f "$TARGET/etc/alpine-release" ] && [ -f "$TARGET/etc/apk/world" ]; then
+        ROOT_PART=$part
+        umount "$TARGET" || true
+        break
+    fi
+    umount "$TARGET" 2>/dev/null || true
+done
+[ -n "$ROOT_PART" ] || fail "setup-disk finished, but the installed root partition was not found. Check the log before rebooting."
+mount "$ROOT_PART" "$TARGET" || fail "Could not mount installed root partition $ROOT_PART."
+# The installed system must use only persistent network repositories, never the
+# live ISO mount path, which disappears after reboot.
+mkdir -p "$TARGET/etc/apk" "$TARGET/usr/share/antarlinux-pro"
+printf '%s\n' 'https://dl-cdn.alpinelinux.org/alpine/v3.25/main' \
+    'https://dl-cdn.alpinelinux.org/alpine/v3.25/community' > "$TARGET/etc/apk/repositories"
+printf '%s\n' 'AntarLinuxOS Pro' 'Guided whole-disk edition, KDE Plasma on Alpine 3.25.' > "$TARGET/usr/share/antarlinux-pro/EDITION"
+mkdir -p "$TARGET/dev" "$TARGET/proc" "$TARGET/sys"
+mount --bind /dev "$TARGET/dev"
+mount -t proc proc "$TARGET/proc"
+mount -t sysfs sys "$TARGET/sys"
+if ! chroot "$TARGET" id "$USER_NAME" >/dev/null 2>&1; then
+    chroot "$TARGET" adduser -D -h "/home/$USER_NAME" -s /bin/ash -G wheel,audio,video,input,netdev "$USER_NAME" >>"$LOG" 2>&1 || fail "Could not create account $USER_NAME."
+fi
+printf '%s:%s\n' "$USER_NAME" "$USER_PASS" | chroot "$TARGET" chpasswd >>"$LOG" 2>&1 || fail "Could not set the account password."
+# No passwordless root/admin and no live autologin on the installed system.
+rm -f "$TARGET/etc/sddm.conf.d/10-antarpro-live.conf" "$TARGET/etc/doas.conf"
+printf '%s\n' 'permit persist :wheel' > "$TARGET/etc/doas.conf"
+chmod 0640 "$TARGET/etc/doas.conf"
+chroot "$TARGET" passwd -l root >>"$LOG" 2>&1 || true
+mkdir -p "$TARGET/etc/dnsmasq.d" "$TARGET/etc/NetworkManager/conf.d"
+for p in etc/dnsmasq.conf etc/dnsmasq.d/antar-blocklist.conf etc/resolv.conf etc/NetworkManager/conf.d/10-antar-dns.conf; do [ -f "/$p" ] && cp -a "/$p" "$TARGET/$p"; done
+for s in dbus elogind networkmanager dnsmasq sddm; do mkdir -p "$TARGET/etc/runlevels/default"; ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/default/$s"; done
+sync
+umount -R "$TARGET" 2>/dev/null || true
+say "Installation completed on $ROOT_PART. Account $USER_NAME is ready. Remove the USB drive and reboot."
+zenity --info --title="AntarLinuxOS Pro" --width=520 \
+    --text="AntarLinuxOS Pro is installed. The first account is ready. Remove the USB drive and reboot.\n\nLog: $LOG"

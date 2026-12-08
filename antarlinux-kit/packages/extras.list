@@ -1,0 +1,34 @@
+# ============================================================
+#  البرامج الثقيلة: تُوضع في مستودع القرص فقط، ويُثبّتها
+#  المستعمل بضغطة واحدة من المتجر أو من المُثبِّت، بلا إنترنت.
+#  ليست في النظام الحيّ ولا تُثبَّت تلقائياً.
+# ============================================================
+libreoffice-writer
+libreoffice-calc
+libreoffice-impress
+gimp
+inkscape
+vlc
+telegram-desktop
+audacity
+obs-studio
+kdenlive
+gwenview
+okular
+kdeconnect
+kate
+gnome-text-editor
+gnome-calculator
+gnome-calendar
+gnome-clocks
+simple-scan
+firefox
+flatpak
+lxqt-themes
+
+# Additional browser choices stay in store; do not install all at once.
+dillo
+netsurf
+badwolf
+luakit
+epiphany

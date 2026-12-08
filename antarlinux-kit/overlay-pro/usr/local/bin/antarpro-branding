@@ -1,0 +1,12 @@
+#!/bin/sh
+# Apply the Antar wallpaper after Plasma starts. Never fails and never hangs:
+# every call has a time limit, and a missing command or image just exits 0.
+img=/usr/share/backgrounds/antar/01-win10-pharaoh.jpg
+[ -f "$img" ] || exit 0
+command -v plasma-apply-wallpaperimage >/dev/null 2>&1 || exit 0
+n=0
+while [ $n -lt 8 ]; do
+    if timeout 10 plasma-apply-wallpaperimage "$img" >/dev/null 2>&1; then exit 0; fi
+    n=$((n+1)); sleep 3
+done
+exit 0

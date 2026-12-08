@@ -1,0 +1,84 @@
+#!/bin/sh
+# Lightweight GUI for packages in Alpine's official repositories.
+set -u
+LOG=/tmp/antar-store.log
+ASKPASS=/tmp/antar-askpass-$$
+cleanup() { rm -f "$ASKPASS"; }
+trap cleanup EXIT HUP INT TERM
+
+cat >"$ASKPASS" <<'EOF'
+#!/bin/sh
+exec zenity --password --title="مصادقة بصلاحية الجذر / Administrator authentication" --text="أدخل كلمة سر حسابك للسماح بتثبيت البرنامج. / Enter your account password to install this package."
+EOF
+chmod 700 "$ASKPASS"
+export SUDO_ASKPASS="$ASKPASS"
+
+if ! command -v apk >/dev/null 2>&1; then
+	zenity --error --title="متجر التطبيقات / App store" --text="أداة apk غير موجودة."
+	exit 1
+fi
+# CLI search mode is also used by automated checks. Offline mode reuses apk's
+# currently configured indexes; the normal GUI always refreshes official repos.
+if [ "${1:-}" = "--search" ]; then
+	QUERY=${2:-}
+	[ -n "$QUERY" ] || { echo 'Usage: antar-store --search QUERY' >&2; exit 2; }
+	if [ "${ANTAR_STORE_OFFLINE:-0}" = 1 ]; then
+		REPO=${ANTAR_REPO:-/media/cdrom/apks}
+		apk search -v --repository "$REPO" "$QUERY"
+	else
+		sudo -A apk update >>"$LOG" 2>&1 || { echo 'ERROR: official Alpine repository update failed.' >&2; exit 1; }
+		apk search -v "$QUERY"
+	fi
+	exit $?
+fi
+QUERY=$(zenity --entry --title="متجر التطبيقات / App store" \
+	--text="ابحث باسم الحزمة أو جزء منه. يبحث المتجر في مستودعات Alpine الرسمية ويحتاج إلى الإنترنت.\nSearch official Alpine repositories by package name or substring. Internet is required." \
+	--entry-text="" --width=640) || exit 0
+[ -n "${QUERY:-}" ] || exit 0
+
+# Refresh the official repositories with a visible password dialog only if needed.
+if ! sudo -A apk update >>"$LOG" 2>&1; then
+	zenity --error --title="فشل الاتصال / Connection failed" --width=560 \
+		--text="تعذّر تحديث فهارس مستودعات Alpine الرسمية. يحتاج المتجر إلى الإنترنت.\nCould not refresh Alpine's official indexes. This store requires a network connection."
+	exit 1
+fi
+TMP=$(mktemp)
+if ! apk search --available --all-matches -v "$QUERY" >"$TMP" 2>>"$LOG"; then
+	rm -f "$TMP"
+	zenity --error --title="فشل البحث / Search failed" --width=560 \
+		--text="تعذّر قراءة نتائج الحزم. راجع $LOG."
+	exit 1
+fi
+ROWS=$(python3 - "$TMP" <<'PYROWS'
+import re,sys
+for line in open(sys.argv[1],encoding='utf-8',errors='replace'):
+ line=line.strip()
+ if not line: continue
+ spec,sep,desc=line.partition(' - ')
+ m=re.match(r'^(.*?)-([0-9][A-Za-z0-9.+_~-]*)$',spec)
+ name=m.group(1) if m else spec
+ print(f'{name}\t{desc.strip()}\t0')
+PYROWS
+)
+rm -f "$TMP"
+if [ -z "$ROWS" ]; then
+	zenity --info --title="نتائج البحث / Search results" --width=560 \
+		--text="لم توجد حزم مطابقة بالاسم في المستودعات الرسمية.\nNo matching package names were found in the official repositories."
+	exit 0
+fi
+
+PICK=$(printf '%s\n' "$ROWS" | zenity --list --title="حزم Alpine / Alpine packages" \
+	--text="اختر حزمة لتثبيتها. الحجم هو الحجم المثبّت من فهرس Alpine.\nSelect a package to install. Size is the installed size in Alpine's index." \
+	--column="Package" --column="Description" --column="Installed size (bytes)" \
+	--print-column=1 --height=620 --width=1000) || exit 0
+[ -n "${PICK:-}" ] || exit 0
+
+if zenity --question --title="تأكيد التثبيت / Confirm installation" --width=600 \
+	--text="سيُثبَّت $PICK باستخدام apk من مستودعات Alpine الرسمية. يلزم اتصال بالإنترنت.\nInstall $PICK from Alpine's official repositories with apk? Network required."; then
+	if sudo -A apk add "$PICK" >>"$LOG" 2>&1 && apk info -e "$PICK" >/dev/null 2>&1; then
+		zenity --info --title="تم التثبيت / Installed" --text="تم تثبيت $PICK والتحقق من وجوده.\n$PICK installed and verified."
+	else
+		zenity --error --title="فشل التثبيت / Install failed" --width=600 \
+			--text="تعذّر تثبيت $PICK أو التحقق منه. راجع $LOG.\nCould not install or verify $PICK."
+	fi
+fi

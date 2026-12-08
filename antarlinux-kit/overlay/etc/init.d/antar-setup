@@ -1,0 +1,45 @@
+#!/sbin/openrc-run
+# ============================================================
+#  تجهيزات النظام الحيّ قبل بدء سطح المكتب:
+#   1) اختيار درايفر الشاشة حسب مدخل الإقلاع (عادي أو آمن/VESA)
+#   2) إنشاء حساب المستخدم الحيّ  antar
+# ============================================================
+
+description="AntarLinuxOS live setup (video driver + live user)"
+
+depend() {
+	need localmount
+	before lxdm dbus elogind
+}
+
+start() {
+	# Safe graphics is an explicit VESA fallback. Normally Xorg auto-detects;
+	# only a detected SiS PCI device gets the SiS configuration.
+	if grep -qw 'antar_safe=1' /proc/cmdline 2>/dev/null; then
+		cp -f /etc/X11/xorg.conf.d/20-vesa.conf /etc/X11/xorg.conf.d/20-video.conf
+	elif lspci -nn 2>/dev/null | grep -qiE 'VGA.*\[1039:|Display.*\[1039:|3D.*\[1039:|SiS'; then
+		cp -f /etc/X11/xorg.conf.d/20-sis.conf /etc/X11/xorg.conf.d/20-video.conf
+	else
+		rm -f /etc/X11/xorg.conf.d/20-video.conf
+	fi
+
+	# Arabic/English keyboard toggle, Arabic first.
+	if command -v setxkbmap >/dev/null 2>&1; then
+		setxkbmap -layout us,ara -option grp:alt_shift_toggle 2>/dev/null || true
+	fi
+
+	# 2) المستخدم الحيّ
+	if ! id antar >/dev/null 2>&1; then
+		ebegin "Creating the live user"
+		adduser -D -H -u 1000 -h /home/antar -s /bin/sh \
+			-G wheel,audio,video,input,netdev antar 2>/dev/null \
+			|| adduser -D -H -h /home/antar -s /bin/sh antar
+		eend $?
+	fi
+
+	uid=$(id -u antar 2>/dev/null)
+	if [ -n "$uid" ]; then
+		chown -R "$uid:$uid" /home/antar
+	fi
+	return 0
+}

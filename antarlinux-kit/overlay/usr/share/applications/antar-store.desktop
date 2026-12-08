@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=متجر التطبيقات
+Name[en]=Application Store
+Comment=ابحث عن البرامج وثبّتها
+Comment[en]=Search and install applications
+Exec=/usr/local/bin/antar-store
+Icon=system-software-install
+Terminal=false
+Categories=System;PackageManager;
+# The store searches official Alpine repositories and needs network access.
+NoDisplay=false

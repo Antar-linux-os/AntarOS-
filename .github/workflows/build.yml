@@ -38,13 +38,15 @@ jobs:
                       /usr/local/share/boost /opt/hostedtoolcache/CodeQL || true
           df -h /
 
-      - name: فكّ مجموعة البناء
+      - name: التحقق من مصدر البناء المباشر
         run: |
-          sh antarlinux-kit.txt
-          sed -i 's/rootflags=size=1000M //g' antarlinux-kit/mkimg.antar.sh
-          sed -i 's/rdinit=\/sbin\/init //g' antarlinux-kit/mkimg.antar.sh
-          echo "CI workflow commit: $GITHUB_SHA"
-          ls -l antarlinux-kit
+          test -f antarlinux-kit/build.sh
+          test -f antarlinux-kit/initramfs-init-antar.in
+          grep -q 'ANTAR_LIVE_SQUASHFS_INIT_V1' antarlinux-kit/initramfs-init-antar.in
+          grep -q 'antar_squashfs_root' antarlinux-kit/initramfs-init-antar.in
+          echo "Building committed source directly at $GITHUB_SHA"
+          git status --short
+          find antarlinux-kit -maxdepth 2 -type f | sort | head -100
 
       - name: تنزيل صورة ألباين 3.25
         run: docker pull alpine:3.25
@@ -64,67 +66,30 @@ jobs:
       - name: استعادة ملكية ملفات البناء
         run: sudo chown -R "$(id -u):$(id -g)" antarlinux-kit
 
-      - name: تشخيص ملفات صورة النظام (غير مانع)
-        continue-on-error: true
+      - name: التحقق الإلزامي من SquashFS و initramfs قبل QEMU
         run: |
-          set +e
-          mkdir -p evidence
-          ls -lah antarlinux-kit/out 2>&1 | tee evidence/output-tree.txt
+          set -eu
           ISO=$(find antarlinux-kit/out -maxdepth 1 -name '*.iso' -print -quit)
-          if [ -z "$ISO" ]; then echo 'ISO not found for initramfs diagnostic' | tee evidence/initramfs-check.txt; exit 0; fi
-          sudo mkdir -p /mnt/antar-initrd-iso
-          sudo mount -o loop,ro "$ISO" /mnt/antar-initrd-iso 2>&1 | tee evidence/iso-mount-initrd.log
-          echo 'Mounted ISO top-level listing:' | tee evidence/iso-mounted-tree.txt
-          sudo ls -lah /mnt/antar-initrd-iso 2>&1 | tee -a evidence/iso-mounted-tree.txt
-          sudo find -L /mnt/antar-initrd-iso -maxdepth 5 -print 2>&1 | tee -a evidence/iso-mounted-tree.txt
-          INITRD=$(sudo find -L /mnt/antar-initrd-iso -name 'initramfs-lts' -print -quit 2>/dev/null)
-          if [ -n "$INITRD" ]; then
-            mkdir -p /tmp/antar-initrd-check
-            (cd /tmp/antar-initrd-check && gzip -dc "$INITRD" | cpio -id --quiet) 2>&1 | tee evidence/initramfs-extract.log
-            grep -q 'AntarLinuxOS live root' /tmp/antar-initrd-check/init && grep -q 'antar_squashfs_root' /tmp/antar-initrd-check/init
-            echo "initramfs found at $INITRD; custom-init check exit=$?" | tee evidence/initramfs-check.txt
-          else
-            echo 'initramfs-lts not located in mounted ISO; diagnostic only' | tee evidence/initramfs-check.txt
-          fi
-          sudo umount /mnt/antar-initrd-iso 2>&1 | tee -a evidence/iso-mount-initrd.log
-          exit 0
+          test -n "$ISO" || { echo 'ISO is missing' >&2; exit 1; }
+          sudo mkdir -p /mnt/antar-gate
+          sudo mount -o loop,ro "$ISO" /mnt/antar-gate
+          trap 'sudo umount /mnt/antar-gate' EXIT
+          ROOT=/mnt/antar-gate/antar-rootfs.squashfs
+          INITRD=/mnt/antar-gate/boot/initramfs-lts
+          test -s "$ROOT" || { echo 'antar-rootfs.squashfs missing or empty' >&2; exit 1; }
+          test -s "$INITRD" || { echo 'boot/initramfs-lts missing or empty' >&2; exit 1; }
+          mkdir -p /tmp/antar-gate-initrd
+          gzip -dc "$INITRD" | (cd /tmp/antar-gate-initrd && cpio -id --quiet)
+          grep -q 'ANTAR_LIVE_SQUASHFS_INIT_V1' /tmp/antar-gate-initrd/init || { echo 'custom initramfs marker missing' >&2; exit 1; }
+          grep -q 'antar_squashfs_root' /tmp/antar-gate-initrd/init || { echo 'SquashFS boot branch missing in initramfs' >&2; exit 1; }
+          echo "PASS: ISO has custom init marker; antar-rootfs.squashfs size=$(stat -c %s "$ROOT") bytes"
 
-      - name: جرد ISO وقياس الحجم قبل بوابة الحجم
-        id: inventory
-        continue-on-error: true
+      - name: عرض ملفات الصورة الناتجة
         run: |
-          set +e
-          mkdir -p evidence inventory
-          ISO=$(find antarlinux-kit/out -maxdepth 1 -name '*.iso' -print -quit)
-          if [ -z "$ISO" ]; then
-            echo 'ISO not found; build output listing follows' | tee evidence/iso-inventory-error.txt
-            find antarlinux-kit/out -maxdepth 3 -print | tee -a evidence/iso-inventory-error.txt
-            exit 0
-          fi
-          BYTES=$(stat -c %s "$ISO")
-          echo "ISO bytes: $BYTES"
-          echo "$BYTES" > evidence/iso-size.txt
-          # Mount the ISO read-only and capture an inventory before enforcing the size gate.
-          sudo mkdir -p /mnt/antar-iso
-          sudo mount -o loop,ro "$ISO" /mnt/antar-iso 2>&1 | tee evidence/inventory-mount.log
-          echo 'Inventory ISO top-level listing:' | tee evidence/inventory-mounted-tree.txt
-          sudo ls -lah /mnt/antar-iso 2>&1 | tee -a evidence/inventory-mounted-tree.txt
-          sudo find -L /mnt/antar-iso -maxdepth 5 -print 2>&1 | tee -a evidence/inventory-mounted-tree.txt
-          sudo du -ah /mnt/antar-iso | sort -h | tail -30 > inventory/biggest-files.txt
-          sudo du -sh /mnt/antar-iso/* > inventory/top-level.txt
-          sudo find /mnt/antar-iso -type d -name apks -print0 | xargs -0 -r sudo du -sh > inventory/package-repo-size.txt
-          find /mnt/antar-iso -maxdepth 5 -print 2>/dev/null | grep -Ei '(apks|modloop|initramfs)' > inventory/key-paths.txt || true
-          while IFS= read -r path; do [ -e "$path" ] && sudo du -sh "$path"; done < inventory/key-paths.txt > inventory/key-sizes.txt
-          sudo umount /mnt/antar-iso
-          cp inventory/* evidence/
-          echo 'Inventory captured before ISO size gate.' > evidence/inventory-status.txt
-      - name: رفع جرد ISO قبل بوابة الحجم
-        if: success() || failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: antar-x86-inventory
-          path: inventory/*
-      - name: قياس الصورة وإقلاع QEMU
+          ls -lh antarlinux-kit/out
+          du -sh antarlinux-kit/out
+
+      - name: قياس ISO وإقلاع QEMU دون نشر
         run: |
           set +e
           mkdir -p evidence
@@ -132,12 +97,11 @@ jobs:
           sudo apt-get install -y qemu-system-x86 socat ovmf 2>&1 | tee evidence/apt-install.log
           command -v qemu-system-i386 || echo 'qemu-system-i386 unavailable' | tee evidence/qemu-unavailable.txt
           command -v socat || echo 'socat unavailable' | tee evidence/socat-unavailable.txt
-          ISO=$(find antarlinux-kit/out -maxdepth 1 -name '*.iso' -print -quit)
-          if [ -z "$ISO" ]; then echo 'ISO missing, cannot boot' | tee evidence/boot-status.txt; exit 1; fi
+          ISO=$(find antarlinux-kit/out -maxdepth 1 -name "*.iso" -print -quit)
+          if [ -z "$ISO" ]; then echo 'ISO missing; cannot boot' | tee evidence/boot-status.txt; exit 1; fi
           BYTES=$(stat -c %s "$ISO")
           echo "ISO bytes: $BYTES" | tee evidence/iso-size.txt
           if [ "$BYTES" -ge 2000000000 ]; then echo 'ISO exceeds 2,000,000,000 bytes' | tee evidence/size-failure.txt; exit 1; fi
-          mkdir -p evidence
           if ! command -v qemu-system-i386 >/dev/null || ! command -v socat >/dev/null; then echo 'QEMU/socat unavailable; boot test cannot be verified' | tee evidence/boot-status.txt; exit 1; fi
           boot_vm() {
             MODE="$1"; shift
@@ -153,7 +117,7 @@ jobs:
             socat - UNIX-CONNECT:"$SER" <"/tmp/serial-$MODE.in" >"evidence/serial-$MODE.log" 2>&1 &
             SPID=$!
             exec 3>"/tmp/serial-$MODE.in"
-            sleep 35
+            sleep 40
             { printf 'id\n'; sleep 1; printf 'cat /proc/cmdline\n'; sleep 1; printf 'rc-status\n'; sleep 3; printf 'ps\n'; sleep 2; printf 'apk info -vv | grep -E "^(xorg-server|lxqt-session|lxdm|firefox|xf86-video|linux-firmware)"\n'; sleep 2; printf 'free -m\n'; sleep 2; } >&3
             sleep 25
             printf 'screendump evidence/screen-%s.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE.log" 2>&1 || true
@@ -161,13 +125,15 @@ jobs:
             printf 'quit\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
             exec 3>&-
             wait "$SPID" || true
+            printf 'info status\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
+            printf 'quit\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
             wait "$QPID" || true
           }
           boot_vm bios
           boot_vm ventoy-file -device qemu-xhci -drive if=none,id=stick,format=raw,file="$ISO" -device usb-storage,drive=stick,bootindex=1
           OVMF_CODE=$(find /usr/share/OVMF -type f \
             \( -iname '*ia32*code*.fd' -o -iname '*ia32*.fd' -o -iname 'ovmf32_code*.fd' -o -iname '*32*code*.fd' \) -print -quit 2>/dev/null)
-          if [ -n "$OVMF_CODE" ]; then echo "$OVMF_CODE" >evidence/uefi-firmware.txt; boot_vm uefi -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE"; else echo 'IA32 UEFI firmware not available on runner; UEFI boot not validated' | tee evidence/uefi-skip.txt; fi
+          if [ -n "$OVMF_CODE" ]; then echo "$OVMF_CODE" >evidence/uefi-firmware.txt; boot_vm uefi -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE"; else echo 'No IA32 OVMF firmware found under /usr/share/OVMF' >evidence/uefi-skip.txt; fi
           echo "QEMU RAM configured: 768 MiB" | tee evidence/vm-ram.txt
           echo "ISO bytes: $BYTES" | tee evidence/iso-size.txt
       - name: Upload x86 evidence

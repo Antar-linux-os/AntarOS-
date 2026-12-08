@@ -22,18 +22,18 @@ profile_antar() {
 	# Hybrid BIOS + UEFI boot support for x86 PCs.
 	grub_mod="all_video disk part_gpt part_msdos linux normal configfile search search_label efi_gop fat iso9660 cat echo ls test true help gzio"
 
-	initfs_cmdline="modules=loop,squashfs,sd-mod,usb-storage,iso9660,sr_mod,ahci,libahci,ata_piix"
+	initfs_cmdline="modules=loop,squashfs,overlayfs,sd-mod,usb-storage,iso9660,sr_mod,ahci,libahci,ata_piix"
 
 	# ميزات initramfs: بدونها لا يجد النواة قرص الإقلاع ولا يركّب squashfs
-	initfs_features="ata base ide scsi usb virtio squashfs cdrom ext4 mmc nvme raid dhcp bootchart"
+	initfs_features="ata base ide scsi usb virtio squashfs cdrom ext4 mmc nvme raid dhcp bootchart antar"
 
 	# توقيع modloop وبصمة مفتاح مستودع الإقلاع داخل initramfs:
 	# بدونها يرفض النظام الحيّ تثبيت الحزم من القرص.
 	modloop_sign="yes"
 
 	# nomodeset: نترك ضبط الشاشة لدرايفر X (xf86-video-sis) بدل درايفر النواة.
-	# Keep live root small so a 768 MiB VM remains a meaningful test.
-	kernel_cmdline="nomodeset console=tty0 console=ttyS0,115200"
+	# Mount the prebuilt read-only SquashFS live root from the ISO.
+	kernel_cmdline="nomodeset console=tty0 console=ttyS0,115200 antar_squashfs_root=1"
 
 	# 10 ثوانٍ في قائمة الإقلاع، تكفي لاختيار المدخل الآمن
 	syslinux_timeout="100"
@@ -74,6 +74,18 @@ syslinux_gen_config() {
 	MENU LABEL AntarLinuxOS 1.0 (safe graphics - VESA)
 	KERNEL /boot/vmlinuz-lts
 	INITRD /boot/initramfs-lts
-	APPEND $initfs_cmdline nomodeset console=tty0 console=ttyS0,115200 antar_safe=1
+	APPEND $initfs_cmdline nomodeset console=tty0 console=ttyS0,115200 antar_safe=1 antar_squashfs_root=1
 	EOF
+}
+
+
+# Add the prebuilt installed system as a read-only SquashFS file on the ISO.
+build_antar_rootfs() {
+	cp "$ANTAR_ROOTFS" "$DESTDIR/antar-rootfs.squashfs"
+	: > "$DESTDIR/.boot_repository"
+}
+
+section_antar_rootfs() {
+	[ -n "${ANTAR_ROOTFS:-}" ] || return 0
+	build_section antar_rootfs "$ARCH" "$(sha256sum "$ANTAR_ROOTFS" | cut -d' ' -f1)"
 }

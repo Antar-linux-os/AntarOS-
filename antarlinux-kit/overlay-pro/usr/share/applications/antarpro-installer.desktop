@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Install AntarLinuxOS Pro
+Name[ar]=تثبيت AntarLinuxOS Pro
+Comment=Guided whole-disk installation. The chosen disk will be erased.
+Comment[ar]=تثبيت موجّه على القرص بالكامل. سيتم مسح القرص المختار.
+Exec=konsole -e doas /usr/local/bin/antarpro-installer
+Icon=drive-harddisk
+Terminal=false
+Categories=System;

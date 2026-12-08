@@ -108,6 +108,85 @@ export ANTAR_KIT=$KIT
 
 mkdir -p "$OUT" "$WORK"
 
+# Build the ordinary live system once into an installed root, then squash it.
+# At boot mkinitfs mounts this read-only root from the ISO; it does not install
+# packages into RAM. Runtime writes use a tmpfs overlay only.
+if [ "$MODE" = antar ]; then
+	ROOTFS="$WORK/antar-rootfs.squashfs"
+	ROOTDIR="$WORK/antar-rootfs"
+	LIVE_OVL="$WORK/live-overlay"
+	rm -rf "$ROOTDIR" "$LIVE_OVL"
+	mkdir -p "$ROOTDIR/etc/apk/keys" "$ROOTDIR/usr/share/antarlinux/packages" "$LIVE_OVL"
+	cp -a /etc/apk/keys/. "$ROOTDIR/etc/apk/keys/" 2>/dev/null || true
+	printf '%s\n' "$REPO/main" "$REPO/community" > "$ROOTDIR/etc/apk/repositories"
+	apk --root "$ROOTDIR" --arch "$ARCH" add --initdb --no-network --no-progress alpine-base
+	cp -a /etc/apk/keys/. "$ROOTDIR/etc/apk/keys/" 2>/dev/null || true
+	apk --root "$ROOTDIR" --arch "$ARCH" update
+	LIVE_PKGS=$(for f in milestone1 installer drivers target; do sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$KIT/packages/$f.list"; done | sort -u | tr '\n' ' ')
+	apk --root "$ROOTDIR" --arch "$ARCH" add --no-progress $LIVE_PKGS
+	cp "$KIT"/packages/*.list "$ROOTDIR/usr/share/antarlinux/packages/"
+	# Apply the live config as an overlay on the installed root, without producing an apkovl.
+	cp -a "$KIT/overlay/." "$LIVE_OVL/"
+	chown -R 0:0 "$LIVE_OVL"
+	chmod 0755 "$LIVE_OVL/etc/init.d/antar-setup" "$LIVE_OVL/usr/local/bin/antar-store" "$LIVE_OVL/usr/local/bin/antar-installer" "$LIVE_OVL/usr/local/bin/antar-installer-legacy" "$LIVE_OVL/usr/local/bin/antar-preflight"
+	chmod 0440 "$LIVE_OVL/etc/sudoers.d/antar" 2>/dev/null || true
+	chmod 0640 "$LIVE_OVL/etc/doas.conf" 2>/dev/null || true
+	mkdir -p "$LIVE_OVL/etc/runlevels/boot" "$LIVE_OVL/etc/runlevels/default"
+	for svc in loopback cgroups elogind; do ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/boot/$svc"; done
+	for svc in antar-setup dnsmasq dbus lxdm; do ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/default/$svc"; done
+	cp -a "$LIVE_OVL/." "$ROOTDIR/"
+	mkdir -p "$ROOTDIR/home/antar" "$ROOTDIR/root"
+	chown -R 1000:1000 "$ROOTDIR/home/antar"
+	chmod 700 "$ROOTDIR/root"
+	chown -R 0:0 "$ROOTDIR/etc" "$ROOTDIR/usr" "$ROOTDIR/var" "$ROOTDIR/bin" "$ROOTDIR/sbin" 2>/dev/null || true
+	# Keep installed system able to access official repositories after boot.
+	printf '%s\n' "$REPO/main" "$REPO/community" > "$ROOTDIR/etc/apk/repositories"
+	mksquashfs "$ROOTDIR" "$ROOTFS" -noappend -comp xz -b 128K
+	export ANTAR_ROOTFS="$ROOTFS"
+	# Intercept the mkinitfs invocation used by update-kernel. It always passes
+	# -b ROOTFS, so install the custom init at mkinitfs's compiled datadir path
+	# inside that exact temporary root before its initfs_base copies /init.
+	REAL_MKINITFS=$(command -v mkinitfs)
+	[ -n "$REAL_MKINITFS" ] || { echo "mkinitfs missing" >&2; exit 1; }
+	mkdir -p "$KIT/bin"
+	cat > "$KIT/bin/mkinitfs" <<'SHIM'
+#!/bin/sh
+set -e
+REAL_MKINITFS="__REAL_MKINITFS__"
+BASEDIR=
+PREV=
+for arg do
+  if [ "$PREV" = basedir ]; then BASEDIR=$arg; PREV=; continue; fi
+  case "$arg" in -b) PREV=basedir;; esac
+done
+if [ -n "$BASEDIR" ] && [ -n "$ANTAR_INIT" ]; then
+  mkdir -p "$BASEDIR/usr/share/mkinitfs"
+  sed "s/@VERSION@/3.15.0-r0/g" "$ANTAR_INIT" > "$BASEDIR/usr/share/mkinitfs/initramfs-init"
+  grep -q 'ANTAR_LIVE_SQUASHFS_INIT_V1' "$BASEDIR/usr/share/mkinitfs/initramfs-init"
+  exec "$REAL_MKINITFS" -i "$BASEDIR/usr/share/mkinitfs/initramfs-init" -P "$ANTAR_KIT/config/mkinitfs/features.d" "$@"
+fi
+exec "$REAL_MKINITFS" "$@"
+SHIM
+	sed -i "s|__REAL_MKINITFS__|$REAL_MKINITFS|" "$KIT/bin/mkinitfs"
+	chmod +x "$KIT/bin/mkinitfs"
+	export ANTAR_INIT="$KIT/initramfs-init-antar.in"
+	export ANTAR_KIT="$KIT"
+	export PATH="$KIT/bin:$PATH"
+	# The initramfs is built against update-kernel's temporary ROOTFS, not ROOTDIR.
+	# The wrapper adds our feature directory explicitly with mkinitfs -P.
+	grep -q 'ANTAR_LIVE_SQUASHFS_INIT_V1' "$ANTAR_INIT" || die "custom init marker missing from source"
+	# The committed workflow verifies the finished ISO by mounting it, extracting
+	# its initramfs, and checking the marker plus root image before QEMU.
+	# Ensure live network comes up without emitting a failing dhcpcd service.
+	# Remove the stale symlink from the rootfs overlay source, then copy the corrected config.
+	rm -f "$ROOTDIR/etc/runlevels/default/dhcpcd" "$LIVE_OVL/etc/runlevels/default/dhcpcd"
+	cp -a "$LIVE_OVL/etc/runlevels/." "$ROOTDIR/etc/runlevels/"
+	# Give the headless CI guest a serial shell for resource and package checks.
+	mkdir -p "$ROOTDIR/etc"
+	printf '%s\n' 'ttyS0::respawn:/sbin/getty -n -l /bin/sh 115200 ttyS0 vt100' >> "$ROOTDIR/etc/inittab"
+
+fi
+
 say "بدء بناء الصورة. على بنتيوم 4 قد يأخذ هذا ساعات. اتركه يعمل ولا تقطعه."
 "$KIT/scripts/mkimage.sh" \
 	--tag "$TAG" \
@@ -117,6 +196,23 @@ say "بدء بناء الصورة. على بنتيوم 4 قد يأخذ هذا س
 	--workdir "$WORK" \
 	--repository "$REPO/main" \
 	--repository "$REPO/community"
+
+# Re-read the completed ISO and independently verify both critical payloads.
+ISO=$(find "$OUT" -maxdepth 1 -name '*.iso' -print -quit)
+[ -n "$ISO" ] || die "لم يتم إنشاء ملف ISO"
+ISO_MNT="$WORK/iso-check"
+mkdir -p "$ISO_MNT"
+mount -o loop,ro "$ISO" "$ISO_MNT"
+[ -f "$ISO_MNT/antar-rootfs.squashfs" ] || die "ملف antar-rootfs.squashfs مفقود من ISO"
+initramfs_check="$WORK/initramfs-check"
+mkdir -p "$initramfs_check"
+initrd="$ISO_MNT/boot/initramfs-lts"
+[ -f "$initrd" ] || die "initramfs-lts مفقود من ISO"
+rm -rf "$initramfs_check"/*
+gzip -dc "$initrd" | (cd "$initramfs_check" && cpio -id --quiet)
+grep -q 'ANTAR_LIVE_SQUASHFS_INIT_V1' "$initramfs_check/init" || die "الـ initramfs لا يحتوي تهيئة Antar المخصصة"
+say "تحقق ISO: SquashFS $(stat -c %s "$ISO_MNT/antar-rootfs.squashfs") bytes, وعلامة initramfs موجودة"
+umount "$ISO_MNT"
 
 say "انتهى البناء. الملف الناتج:"
 ls -l "$OUT"/*.iso

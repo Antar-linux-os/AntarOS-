@@ -1,0 +1,240 @@
+#!/bin/sh
+# AntarLinuxOS graphical installer. Uses Alpine setup-disk only after preflight.
+set -u
+
+LOG=/tmp/antar-install.log
+CD=/media/cdrom
+ARCH=$(apk --print-arch)
+REPO="$CD/apks"
+TARGET=/mnt
+PKGDIR=/usr/share/antarlinux/packages
+: > "$LOG"
+
+say() { printf '%s\n' "$*" | tee -a "$LOG"; }
+fail() {
+	msg=$1
+	say "ERROR: $msg"
+	zenity --error --title="توقّف التثبيت / توقّف التثبيت" --width=560 \
+		--text="$msg\n\nلم يُمحَ أي قرص. / لم يُمحَ أي قرص.\n\nالسجل / Log: $LOG"
+	exit 1
+}
+
+[ "$(id -u)" = 0 ] || fail "شغّل المثبّت بصلاحية الجذر / شغّل المثبّت بصلاحية الجذر."
+command -v setup-disk >/dev/null 2>&1 || fail "أداة Alpine setup-disk غير موجودة."
+
+# Test hook for deterministic CI. It supplies answers only; the validation,
+# package resolution, consent and disk checks below are shared with the GUI path.
+if [ "${ANTAR_NONINTERACTIVE:-0}" = 1 ]; then
+	LANG_CODE=${ANTAR_LANGUAGE:-}
+	KEYMAP=${ANTAR_KEYBOARD:-}
+	APP_CHOICES=${ANTAR_APPS:-}
+	USER_NAME=${ANTAR_USER:-}
+	USER_PASS=${ANTAR_PASSWORD:-}
+	PASS2=${ANTAR_PASSWORD_CONFIRM:-}
+	CHOICE=${ANTAR_DISK:-}
+	[ -n "$LANG_CODE" ] && [ -n "$KEYMAP" ] && [ -n "$USER_NAME" ] && [ -n "$USER_PASS" ] && [ -n "$PASS2" ] && [ -n "$CHOICE" ] || fail "Non-interactive answers are incomplete."
+else
+	LANG_CODE=$(zenity --list --title="تثبيت AntarLinuxOS" --text="أولاً، اختر لغة النظام:" \
+		--column="الرمز" --column="اللغة" --hide-column=1 --print-column=1 \
+		ar "العربية (مقترحة)" en "English" fr "Français" de "Deutsch" --height=280 --width=430) || exit 0
+	[ -n "$LANG_CODE" ] || exit 0
+	KEYMAP=$(zenity --list --title="لوحة المفاتيح" --text="اختر تخطيط لوحة المفاتيح:" \
+		--column="القيمة" --column="التخطيط" --hide-column=1 --print-column=1 \
+		us,ara "العربية والإنجليزية (تبديل Alt+Shift)" ar "العربية" us "English (US)" --height=260 --width=500) || exit 0
+	[ -n "$KEYMAP" ] || exit 0
+	APP_CHOICES=$(zenity --list --checklist --title="برامج إضافية عبر الإنترنت" \
+		--text="هذه البرامج تُنزّل أثناء التثبيت من مستودعات Alpine الرسمية. يلزم اتصال بالإنترنت. البرامج الأساسية ودرايفرات العرض والفيرموير تُثبَّت من القرص بلا إنترنت." \
+		--column="تثبيت" --column="المجموعة" --column="حزم من مستودعات Alpine الرسمية (تتطلب الإنترنت)" \
+		FALSE "الرسم والتصميم" "gimp" FALSE "المراسلة" "telegram-desktop" \
+		FALSE "أدوات النظام" "qps gparted htop" FALSE "برامج إضافية" "7zip ffmpeg evince file-roller pavucontrol qbittorrent" \
+		--print-column=3 --separator=' ' --height=430 --width=920) || exit 0
+	CRED=$(zenity --forms --title="حساب المستخدم" \
+		--text="أدخل اسم المستخدم وكلمة السر:" \
+		--add-entry="اسم المستخدم (بالإنجليزية)" --add-password="كلمة السر" --add-password="تأكيد كلمة السر" --width=560) || exit 0
+	USER_NAME=$(printf '%s' "$CRED" | cut -d'|' -f1)
+	USER_PASS=$(printf '%s' "$CRED" | cut -d'|' -f2)
+	PASS2=$(printf '%s' "$CRED" | cut -d'|' -f3)
+fi
+
+case "$USER_NAME" in [a-zA-Z_]* ) ;; *) fail "اسم المستخدم غير صالح. / Invalid username.";; esac
+case "$USER_NAME" in *[!a-zA-Z0-9_-]*) fail "اسم المستخدم غير صالح. استخدم أحرفاً لاتينية وأرقاماً فقط. / Invalid username.";; esac
+[ -n "$USER_PASS" ] || fail "كلمة السر مطلوبة. / A password is required."
+[ "$USER_PASS" = "$PASS2" ] || fail "كلمتا السر غير متطابقتين. / Passwords do not match."
+
+# Parse package choices into a strict word list.
+PKGS=""
+for p in $APP_CHOICES; do
+	case "$p" in
+		gimp|telegram-desktop|qps|gparted|htop|7zip|ffmpeg|evince|file-roller|pavucontrol|qbittorrent)
+			PKGS="$PKGS $p";;
+		*) fail "اختيار حزمة غير معروف: $p";;
+	esac
+done
+PKGS=$(printf '%s\n' $PKGS | sed '/^$/d' | sort -u | tr '\n' ' ')
+
+# Include all display drivers and firmware in the installed-system profile.
+# The ISO carries their signed packages so setup-disk can install them offline.
+DRIVER_PKGS=$(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$PKGDIR/drivers.list" | tr '\n' ' ')
+
+# Step 5: select and validate target disk. Do not accept the live medium or mounted disks.
+LIVE_SOURCE=$(awk -v mountpoint="$CD" '$2 == mountpoint {print $1; exit}' /proc/mounts)
+LIVE_REAL=$(readlink -f "$LIVE_SOURCE" 2>/dev/null || printf '%s' "$LIVE_SOURCE")
+DISK_ROWS=$(lsblk -dnpo NAME,SIZE,TYPE 2>/dev/null | awk '$3 == "disk" {print $1 "\t" $2 "\t" $3}')
+if [ "${ANTAR_NONINTERACTIVE:-0}" != 1 ]; then
+	CHOICE=$(printf '%s\n' "$DISK_ROWS" | zenity --list --title="اختيار قرص التثبيت" \
+		--text="تحذير: سيُمحى القرص المحدد بالكامل. اختر قرصاً لا تحتاج بياناته." \
+		--column="Device" --column="Size" --column="Type" --print-column=1 --height=360 --width=820) || exit 0
+	[ -n "${CHOICE:-}" ] || exit 0
+fi
+DISK=$(readlink -f "$CHOICE" 2>/dev/null || printf '%s' "$CHOICE")
+[ -b "$DISK" ] || fail "القرص غير موجود أو ليس جهازاً صالحاً: $DISK"
+[ "$DISK" != "$LIVE_REAL" ] || fail "لا يمكن التثبيت على وسيط الإقلاع. لم يُمحَ أي شيء."
+
+# One shared read-only gate validates the target disk, signed index, tools and full transaction.
+# Selected optional apps are fetched only from official Alpine repos; core and drivers
+# remain available from the signed on-disc repository.
+set -- $PKGS $DRIVER_PKGS
+if ! /usr/local/bin/antar-preflight "$DISK" "$@" >>"$LOG" 2>&1; then
+	fail "فشل فحص القرص أو الحزم. لم يُمحَ أي شيء. / Disk or package preflight failed."
+fi
+
+# Summary confirmation is the only point after which setup-disk may erase.
+if [ "${ANTAR_NONINTERACTIVE:-0}" = 1 ]; then
+	[ "${ANTAR_CONFIRM_ERASE:-}" = yes ] || { say "Erase not confirmed; setup-disk was not started."; exit 0; }
+else
+	zenity --question --title="تأكيد نهائي / Final confirmation" --width=700 \
+		--ok-label="أوافق على محو القرص وتثبيت النظام / Erase and install" \
+		--cancel-label="إلغاء / Cancel" \
+		--text="تحذير: سيتم محو القرص التالي بالكامل الآن:\n\n$DISK\n\nالمستخدم: $USER_NAME\nاللغة: $LANG_CODE\nلوحة المفاتيح: $KEYMAP\nالبرامج الإضافية: ${PKGS:-لا شيء}\n\nكل البيانات على هذا القرص ستُفقد نهائياً. هل تريد المتابعة؟" || exit 0
+fi
+# Preserve configured official repos and add the signed media repository for setup-disk.
+# This same official repo list makes online optional apps available during install.
+LIVE_REPOS=/etc/apk/repositories
+REPOS_BACKUP=/tmp/antar-repositories.backup
+cp "$LIVE_REPOS" "$REPOS_BACKUP" || fail "تعذّر حفظ إعدادات مستودعات Alpine. لم يُمحَ أي شيء."
+grep -Fxq "$REPO" "$LIVE_REPOS" || printf '%s\n' "$REPO" >> "$LIVE_REPOS"
+printf '%s\n' "https://dl-cdn.alpinelinux.org/alpine/v3.25/main" "https://dl-cdn.alpinelinux.org/alpine/v3.25/community" >> "$LIVE_REPOS"
+restore_repos() { cp "$REPOS_BACKUP" "$LIVE_REPOS" 2>/dev/null || true; rm -f "$REPOS_BACKUP"; }
+trap restore_repos EXIT HUP INT TERM
+
+# setup-disk owns partitioning, filesystems, package bootstrap and bootloader setup.
+# ERASE_DISKS is used only after all preflight checks and the explicit confirmation.
+run_install() {
+	set -e
+	say "== Alpine setup-disk: $DISK"
+	ERASE_DISKS="$DISK" setup-disk -m sys "$DISK" >>"$LOG" 2>&1
+	mkdir -p "$TARGET"
+
+	# setup-disk unmounts the installed root on success. Identify the new root by its
+	# Alpine marker instead of assuming that /mnt remains mounted.
+	ROOT_PART=
+	for part in $(lsblk -lnpo NAME,TYPE "$DISK" 2>/dev/null | awk '$2=="part" {print $1}'); do
+		mount -o ro "$part" "$TARGET" 2>/dev/null || continue
+		if [ -f "$TARGET/etc/alpine-release" ] && [ -f "$TARGET/etc/apk/world" ]; then
+			ROOT_PART=$part
+			umount "$TARGET" || true
+			break
+		fi
+		umount "$TARGET" 2>/dev/null || true
+	done
+	[ -n "$ROOT_PART" ] || { say "setup-disk completed but installed root was not found"; return 1; }
+	mount "$ROOT_PART" "$TARGET"
+
+	if [ -n "$PKGS $DRIVER_PKGS" ]; then
+		say "== تثبيت البرامج والدرايفرات والفيرموير المختارة"
+		apk --root "$TARGET" add --no-progress \
+			--repository "$REPO" \
+			--repository "https://dl-cdn.alpinelinux.org/alpine/v3.25/main" \
+			--repository "https://dl-cdn.alpinelinux.org/alpine/v3.25/community" $PKGS $DRIVER_PKGS >>"$LOG" 2>&1
+	fi
+
+	say "== Copying Antar configuration and package lists"
+	for p in etc/hostname etc/hosts etc/motd etc/lxdm etc/sudoers.d etc/doas.conf \
+		etc/profile.d etc/xprofile etc/X11 etc/init.d/antar-setup etc/dnsmasq.conf \
+		etc/dnsmasq.d etc/udhcpc \
+		usr/share/applications/antar-store.desktop usr/share/applications/antar-installer.desktop \
+		usr/local/bin/antar-store usr/local/bin/antar-preflight \
+		usr/share/antarlinux usr/share/backgrounds usr/share/themes/Antar10; do
+		[ -e "/$p" ] || continue
+		mkdir -p "$TARGET/$(dirname "$p")"
+		cp -a "/$p" "$TARGET/$(dirname "$p")/"
+	done
+	cat > "$TARGET/etc/apk/repositories" <<EOF
+https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+EOF
+	mkdir -p "$TARGET/usr/local/bin"
+	cp -a /usr/local/bin/antar-installer /usr/local/bin/antar-preflight "$TARGET/usr/local/bin/"
+	cp -a /usr/local/bin/antar-installer-legacy "$TARGET/usr/local/bin/" 2>/dev/null || true
+	# Core system, installer, and all display drivers remain available offline; only selected optional apps use official online repos.
+	mkdir -p "$TARGET/usr/share/antarlinux/packages"
+	cp -a "$PKGDIR"/*.list "$TARGET/usr/share/antarlinux/packages/"
+
+	# Configure account, locale and keyboard in the installed root.
+	mount --bind /dev "$TARGET/dev"
+	mount -t proc proc "$TARGET/proc"
+	mount -t sysfs sys "$TARGET/sys"
+	mkdir -p "$TARGET/home/$USER_NAME"
+	# Transfer the live desktop defaults to the chosen account, not a hard-coded
+	# /home/antar path. Keep the preconfigured Antar files and ownership.
+	if [ -d /home/antar ]; then cp -a /home/antar/. "$TARGET/home/$USER_NAME/"; fi
+	if ! chroot "$TARGET" id "$USER_NAME" >/dev/null 2>&1; then
+		chroot "$TARGET" adduser -D -h "/home/$USER_NAME" -s /bin/sh \
+			-G wheel,audio,video,input,netdev "$USER_NAME" >>"$LOG" 2>&1 || \
+			chroot "$TARGET" adduser -D -h "/home/$USER_NAME" -s /bin/sh "$USER_NAME" >>"$LOG" 2>&1
+	fi
+	printf '%s:%s\n' "$USER_NAME" "$USER_PASS" | chroot "$TARGET" chpasswd >>"$LOG" 2>&1
+	printf '%%wheel ALL=(ALL:ALL) ALL\n' > "$TARGET/etc/sudoers.d/antar"
+	chmod 0440 "$TARGET/etc/sudoers.d/antar"
+	printf 'export LANG=%s.UTF-8\nexport LANGUAGE=%s\n' "$LANG_CODE" "$LANG_CODE" >"$TARGET/etc/profile.d/00-antar-lang.sh"
+	if [ -f "$TARGET/etc/lxdm/lxdm.conf" ]; then
+		sed -i '/^autologin=/d;/^skip_password=/d' "$TARGET/etc/lxdm/lxdm.conf"
+		grep -q '^white=' "$TARGET/etc/lxdm/lxdm.conf" && sed -i "s/^white=.*/white=$USER_NAME/" "$TARGET/etc/lxdm/lxdm.conf" || true
+	fi
+	cat >"$TARGET/etc/X11/xorg.conf.d/00-keyboard.conf" <<EOF
+Section "InputClass"
+    Identifier "Antar keyboard layout"
+    MatchIsKeyboard "on"
+    Option "XkbLayout" "$KEYMAP"
+    Option "XkbOptions" "grp:alt_shift_toggle"
+EndSection
+EOF
+	mkdir -p "$TARGET/etc/runlevels/boot" "$TARGET/etc/runlevels/default"
+	for s in loopback cgroups elogind; do ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/boot/$s"; done
+	for s in antar-setup dhcpcd dnsmasq dbus lxdm; do ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/default/$s"; done
+	chroot "$TARGET" mkinitfs >>"$LOG" 2>&1
+	chown -R "$(chroot "$TARGET" id -u "$USER_NAME"):$(chroot "$TARGET" id -g "$USER_NAME")" "$TARGET/home/$USER_NAME"
+	umount "$TARGET/sys" "$TARGET/proc" "$TARGET/dev" 2>/dev/null || true
+
+	# Verify every selected package through the installed-root apk database.
+	for p in $PKGS $DRIVER_PKGS; do
+		apk --root "$TARGET" info -e "$p" >/dev/null 2>&1 || { say "MISSING AFTER INSTALL: $p"; return 1; }
+		say "VERIFIED INSTALLED: $p"
+	done
+	umount "$TARGET" 2>/dev/null || true
+	say "== Install and package checks complete"
+}
+
+if [ "${ANTAR_NONINTERACTIVE:-0}" = 1 ]; then
+	run_install >>"$LOG" 2>&1
+	RC=$?
+else
+	run_install >>"$LOG" 2>&1 &
+	PID=$!
+	zenity --progress --title="جارٍ التثبيت" \
+		--text="يهيّئ Alpine القرص ويثبّت النظام والبرامج. لا تُطفئ الجهاز." \
+		--pulsate --auto-close --no-cancel --width=560 &
+	ZPID=$!
+	wait "$PID"; RC=$?
+	kill "$ZPID" 2>/dev/null || true
+fi
+
+if [ "${ANTAR_NONINTERACTIVE:-0}" = 1 ]; then
+	exit "$RC"
+elif [ "$RC" -eq 0 ]; then
+	zenity --info --title="اكتمل التثبيت" --width=650 \
+		--text="تم التثبيت على $DISK، وتحقّق المثبّت من وجود البرامج المختارة.\nأخرج وسيط الإقلاع ثم أعد التشغيل.\n\nالسجل: $LOG"
+else
+	zenity --error --title="فشل التثبيت" --width=650 \
+		--text="فشل التثبيت أو فحص إحدى الحزم. راجع السجل قبل أي محاولة أخرى:\n\n$(tail -n 16 "$LOG")\n\nالسجل: $LOG"
+fi
