@@ -41,9 +41,9 @@ jobs:
       - name: فكّ مجموعة البناء
         run: |
           sh antarlinux-kit.txt
-          # CI-only correction of the known bypass and uncapped diskless root.
           sed -i 's/rootflags=size=1000M //g' antarlinux-kit/mkimg.antar.sh
           sed -i 's/rdinit=\/sbin\/init //g' antarlinux-kit/mkimg.antar.sh
+          echo "CI workflow commit: $GITHUB_SHA"
           ls -l antarlinux-kit
 
       - name: تنزيل صورة ألباين 3.25
@@ -124,20 +124,21 @@ jobs:
         with:
           name: antar-x86-inventory
           path: inventory/*
-      - name: بوابة الحجم وإقلاع QEMU دون نشر
+      - name: قياس الصورة وإقلاع QEMU
         run: |
           set +e
+          mkdir -p evidence
           sudo apt-get update 2>&1 | tee evidence/apt-update.log
           sudo apt-get install -y qemu-system-x86 socat ovmf 2>&1 | tee evidence/apt-install.log
           command -v qemu-system-i386 || echo 'qemu-system-i386 unavailable' | tee evidence/qemu-unavailable.txt
           command -v socat || echo 'socat unavailable' | tee evidence/socat-unavailable.txt
           ISO=$(find antarlinux-kit/out -maxdepth 1 -name '*.iso' -print -quit)
-          if [ -z "$ISO" ]; then echo 'ISO missing, cannot boot' | tee evidence/boot-status.txt; exit 0; fi
+          if [ -z "$ISO" ]; then echo 'ISO missing, cannot boot' | tee evidence/boot-status.txt; exit 1; fi
           BYTES=$(stat -c %s "$ISO")
           echo "ISO bytes: $BYTES" | tee evidence/iso-size.txt
           if [ "$BYTES" -ge 2000000000 ]; then echo 'ISO exceeds 2,000,000,000 bytes' | tee evidence/size-failure.txt; exit 1; fi
           mkdir -p evidence
-          if ! command -v qemu-system-i386 >/dev/null || ! command -v socat >/dev/null; then echo 'QEMU/socat unavailable; boot test skipped' | tee evidence/boot-status.txt; exit 0; fi
+          if ! command -v qemu-system-i386 >/dev/null || ! command -v socat >/dev/null; then echo 'QEMU/socat unavailable; boot test cannot be verified' | tee evidence/boot-status.txt; exit 1; fi
           boot_vm() {
             MODE="$1"; shift
             MON="/tmp/mon-$MODE.sock"; SER="/tmp/ser-$MODE.sock"
@@ -152,14 +153,14 @@ jobs:
             socat - UNIX-CONNECT:"$SER" <"/tmp/serial-$MODE.in" >"evidence/serial-$MODE.log" 2>&1 &
             SPID=$!
             exec 3>"/tmp/serial-$MODE.in"
-            { sleep 20; printf 'root\n'; sleep 2; printf 'cat /proc/cmdline\n'; sleep 1; printf 'ls -l /dev\n'; sleep 2; printf 'rc-status\n'; sleep 5; printf 'ps\n'; sleep 2; printf 'apk info -vv | grep -E "^(xorg-server|lxqt-session|lxdm|firefox|xf86-video|linux-firmware)"\n'; sleep 3; printf 'free -m\n'; sleep 2; } | socat - UNIX-CONNECT:"$SER" >"evidence/serial-$MODE.log" 2>&1 || true
+            sleep 35
+            { printf 'id\n'; sleep 1; printf 'cat /proc/cmdline\n'; sleep 1; printf 'rc-status\n'; sleep 3; printf 'ps\n'; sleep 2; printf 'apk info -vv | grep -E "^(xorg-server|lxqt-session|lxdm|firefox|xf86-video|linux-firmware)"\n'; sleep 2; printf 'free -m\n'; sleep 2; } >&3
+            sleep 25
             printf 'screendump evidence/screen-%s.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE.log" 2>&1 || true
             printf 'info status\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
             printf 'quit\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
             exec 3>&-
             wait "$SPID" || true
-            printf 'info status\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
-            printf 'quit\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
             wait "$QPID" || true
           }
           boot_vm bios
