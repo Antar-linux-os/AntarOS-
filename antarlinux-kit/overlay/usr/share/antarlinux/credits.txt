@@ -11,8 +11,8 @@ LXQt panel theme: win-eleven-dark
   Some SVG files carry a CC BY-SA 3.0 reference in their metadata.
   الملفات منقولة كما هي دون تعديل. / Files are shipped unmodified.
 
-موضوع الأيقونات: Numix — https://github.com/numixproject/numix-icon-theme
-Icon theme: Numix
+موضوع الأيقونات: Faenza (حزمة faenza-icon-theme في ألباين)
+Icon theme: Faenza
 
 النظام مبني على Alpine Linux — https://alpinelinux.org
 Built on Alpine Linux
