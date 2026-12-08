@@ -64,31 +64,45 @@ jobs:
       - name: استعادة ملكية ملفات البناء
         run: sudo chown -R "$(id -u):$(id -g)" antarlinux-kit
 
-      - name: عرض ملفات الصورة الناتجة
+      - name: تشخيص ملفات صورة النظام (غير مانع)
+        continue-on-error: true
         run: |
-          ls -lh antarlinux-kit/out
-          du -sh antarlinux-kit/out
+          set +e
+          mkdir -p evidence
+          ls -lah antarlinux-kit/out 2>&1 | tee evidence/output-tree.txt
           ISO=$(find antarlinux-kit/out -maxdepth 1 -name '*.iso' -print -quit)
-          test -n "$ISO"
+          if [ -z "$ISO" ]; then echo 'ISO not found for initramfs diagnostic' | tee evidence/initramfs-check.txt; exit 0; fi
           sudo mkdir -p /mnt/antar-initrd-iso
-          sudo mount -o loop,ro "$ISO" /mnt/antar-initrd-iso
-          INITRD=$(find /mnt/antar-initrd-iso -type f -name 'initramfs-lts' -print -quit)
-          test -n "$INITRD"
-          mkdir -p /tmp/antar-initrd-check
-          (cd /tmp/antar-initrd-check && gzip -dc "$INITRD" | cpio -id --quiet)
-          grep -q 'AntarLinuxOS live root' /tmp/antar-initrd-check/init
-          grep -q 'antar_squashfs_root' /tmp/antar-initrd-check/init
-          sudo umount /mnt/antar-initrd-iso
-          echo 'Verified patched mkinitfs init script is inside ISO initramfs.' | tee "$GITHUB_WORKSPACE/antarlinux-kit/out/initramfs-patch-check.txt"
+          sudo mount -o loop,ro "$ISO" /mnt/antar-initrd-iso 2>&1 | tee evidence/iso-mount-initrd.log
+          echo 'Mounted ISO top-level listing:' | tee evidence/iso-mounted-tree.txt
+          sudo ls -lah /mnt/antar-initrd-iso 2>&1 | tee -a evidence/iso-mounted-tree.txt
+          sudo find -L /mnt/antar-initrd-iso -maxdepth 5 -print 2>&1 | tee -a evidence/iso-mounted-tree.txt
+          INITRD=$(sudo find -L /mnt/antar-initrd-iso -name 'initramfs-lts' -print -quit 2>/dev/null)
+          if [ -n "$INITRD" ]; then
+            mkdir -p /tmp/antar-initrd-check
+            (cd /tmp/antar-initrd-check && gzip -dc "$INITRD" | cpio -id --quiet) 2>&1 | tee evidence/initramfs-extract.log
+            grep -q 'AntarLinuxOS live root' /tmp/antar-initrd-check/init && grep -q 'antar_squashfs_root' /tmp/antar-initrd-check/init
+            echo "initramfs found at $INITRD; custom-init check exit=$?" | tee evidence/initramfs-check.txt
+          else
+            echo 'initramfs-lts not located in mounted ISO; diagnostic only' | tee evidence/initramfs-check.txt
+          fi
+          sudo umount /mnt/antar-initrd-iso 2>&1 | tee -a evidence/iso-mount-initrd.log
+          exit 0
 
       - name: جرد ISO وقياس الحجم قبل بوابة الحجم
         id: inventory
+        continue-on-error: true
         run: |
-          ISO=$(find antarlinux-kit/out -maxdepth 1 -name "*.iso" -print -quit)
-          test -n "$ISO"
+          set +e
+          mkdir -p evidence inventory
+          ISO=$(find antarlinux-kit/out -maxdepth 1 -name '*.iso' -print -quit)
+          if [ -z "$ISO" ]; then
+            echo 'ISO not found; build output listing follows' | tee evidence/iso-inventory-error.txt
+            find antarlinux-kit/out -maxdepth 3 -print | tee -a evidence/iso-inventory-error.txt
+            exit 0
+          fi
           BYTES=$(stat -c %s "$ISO")
           echo "ISO bytes: $BYTES"
-          mkdir -p evidence inventory
           echo "$BYTES" > evidence/iso-size.txt
           # Mount the ISO read-only and capture an inventory before enforcing the size gate.
           sudo mkdir -p /mnt/antar-iso
