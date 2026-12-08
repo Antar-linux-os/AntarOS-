@@ -68,25 +68,30 @@ jobs:
 
       - name: قياس ISO وإقلاع QEMU دون نشر
         run: |
-          sudo apt-get update
-          sudo apt-get install -y qemu-system-x86 xvfb imagemagick
           ISO=$(find antarlinux-kit/out -maxdepth 1 -name "*.iso" -print -quit)
           test -n "$ISO"
           BYTES=$(stat -c %s "$ISO")
           echo "ISO bytes: $BYTES"
           test "$BYTES" -lt 2000000000
           mkdir -p evidence
-          timeout 150s xvfb-run -a qemu-system-i386 -machine accel=tcg -m 768 \
-            -cdrom "$ISO" -boot d -display sdl -no-reboot -no-shutdown \
-            -monitor unix:/tmp/antar-qemu.sock,server,nowait \
-            -serial file:evidence/serial-x86.log >evidence/qemu-x86.log 2>&1 &
-          QPID=$!
-          sleep 100
-          { printf 'info status\n'; printf 'screendump evidence/framebuffer-x86.ppm\n'; } | nc -U /tmp/antar-qemu.sock || true
-          { printf 'quit\n'; } | nc -U /tmp/antar-qemu.sock || true
-          wait "$QPID" || true
-          convert evidence/framebuffer-x86.ppm evidence/framebuffer-x86.png
-          echo "QEMU RAM configured: 768 MiB"
+          boot_vm() {
+            MODE="$1"; shift
+            timeout 180s xvfb-run -a qemu-system-i386 -machine accel=tcg -m 768 "$@" \
+              -cdrom "$ISO" -boot d -display sdl -no-reboot -no-shutdown \
+              -monitor unix:/tmp/antar-$MODE.sock,server,nowait \
+              -serial file:evidence/serial-$MODE.log >evidence/qemu-$MODE.log 2>&1 &
+            QPID=$!
+            sleep 120
+            { printf 'info status\n'; printf 'screendump evidence/framebuffer-%s.ppm\n' "$MODE"; } | nc -U /tmp/antar-$MODE.sock || true
+            { printf 'quit\n'; } | nc -U /tmp/antar-$MODE.sock || true
+            wait "$QPID" || true
+            convert evidence/framebuffer-$MODE.ppm evidence/framebuffer-$MODE.png
+          }
+          boot_vm bios
+          OVMF_CODE=/usr/share/OVMF/OVMF32_CODE_4M.fd
+          if [ -f "$OVMF_CODE" ]; then boot_vm uefi -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE"; else echo 'OVMF32 firmware not installed' >evidence/uefi-skip.txt; fi
+          echo "QEMU RAM configured: 768 MiB" | tee evidence/vm-ram.txt
+          stat -c 'ISO bytes: %s' "$ISO" | tee evidence/iso-size.txt
       - name: Upload x86 evidence
         uses: actions/upload-artifact@v7
         with:
