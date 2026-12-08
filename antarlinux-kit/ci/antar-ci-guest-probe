@@ -113,13 +113,27 @@ apk info -vv --no-network | grep -E '^xf86-video-' || true
 # mounted disc. That is an artefact of this test rig, not of the desktop the
 # user gets from a USB stick, so the frame is taken without it.
 echo '=== WINDOW_CLEANUP ==='
-for wid in $(xdotool search --class pcmanfm 2>/dev/null); do
+clients=$(xprop -root _NET_CLIENT_LIST 2>/dev/null | sed 's/.*# //' | tr ',' '\n' | tr -d ' ')
+for wid in $clients; do
+	cls=$(xprop -id "$wid" WM_CLASS 2>/dev/null | sed 's/^WM_CLASS(STRING) = //')
 	name=$(xdotool getwindowname "$wid" 2>/dev/null)
-	case "$name" in
-	pcmanfm-desktop*) ;;
-	*) echo "closing media window $wid ($name)"; xdotool windowclose "$wid" 2>&1 ;;
+	geo=$(xdotool getwindowgeometry "$wid" 2>/dev/null | tr '\n' ' ')
+	echo "client $wid class=$cls name=$name $geo"
+	case "$cls" in
+	*pcmanfm-qt*)
+		case "$name" in
+		pcmanfm-desktop*) ;;
+		*) echo "closing disc window $wid"; xdotool windowclose "$wid" 2>&1 ;;
+		esac
+		;;
+	*lxqt-panel*) ;;
+	*qterminal*) ;;
+	*)
+		echo "closing stray window $wid ($name)"; xdotool windowclose "$wid" 2>&1
+		;;
 	esac
 done
+sleep 2
 WID=$(xdotool search --class qterminal 2>/dev/null | head -n 1)
 if [ -n "$WID" ]; then
 	xdotool windowsize "$WID" 700 420 2>&1

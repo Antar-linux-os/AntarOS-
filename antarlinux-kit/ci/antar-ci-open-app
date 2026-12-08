@@ -24,4 +24,4 @@
 		xdotool getwindowgeometry "$WID" >>"$LOG" 2>&1
 	fi
 ) &
-exec qterminal -e /bin/sh -c 'fastfetch; sleep 900'
+exec qterminal -e /bin/sh -c 'fastfetch 2>&1 || echo fastfetch unavailable; echo; echo AntarLinuxOS live session; sleep 900'
