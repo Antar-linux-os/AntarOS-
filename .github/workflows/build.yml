@@ -165,13 +165,18 @@ jobs:
             socat - UNIX-CONNECT:"$SER" <"/tmp/serial-$MODE.in" >"evidence/serial-$MODE.log" 2>&1 &
             SPID=$!
             exec 3>"/tmp/serial-$MODE.in"
-            # Wait for diagnostics and the visible app before screendump.
-            sleep 120
+            # Wait for the CI guest to try X, run health checks and open QTerminal.
+            sleep 130
             if [ "$MODE" = bios ]; then
               if grep -q 'ANTAR_CI_GUEST_PROBE_BEGIN' "evidence/serial-$MODE.log"; then
                 echo 'Guest diagnostics captured on serial output' >>"evidence/boot-$MODE.txt"
               else
                 echo 'Guest diagnostic getty output missing' >>"evidence/boot-$MODE.txt"
+              fi
+              if grep -q 'X healthy with .* fallback\\|X healthy on initial configuration' "evidence/serial-$MODE.log"; then
+                echo 'X health confirmed before screenshot' >>"evidence/boot-$MODE.txt"
+              else
+                echo 'X health not confirmed before screenshot' >>"evidence/boot-$MODE.txt"
               fi
             fi
             printf 'screendump evidence/screen-%s.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE.log" 2>&1 || true
@@ -180,6 +185,7 @@ jobs:
             exec 3>&-
             wait "$SPID" || true
             wait "$QPID" || true
+            QPID=''
           }
           boot_vm bios std
           python3 -c 'from pathlib import Path; import sys; p=Path("evidence/screen-bios.ppm"); b=p.read_bytes().split(bytes([10]),3) if p.exists() else []; pixels=b[3] if len(b)>3 else b""; n=sum(1 for i in range(0,len(pixels),3) if max(pixels[i:i+3])>16); print("BIOS screenshot nonblack pixels:",n); sys.exit(0 if n>100 else 1)'

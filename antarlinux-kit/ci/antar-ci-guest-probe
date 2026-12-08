@@ -2,7 +2,7 @@
 # CI-only guest probe. Called as a serial getty login program.
 OUT=/dev/ttyS0
 exec >>"$OUT" 2>&1
-sleep 25
+sleep 90
 echo '=== ANTAR_CI_GUEST_PROBE_BEGIN ==='
 date
 printf 'Xorg processes: '; pgrep -a Xorg || true
@@ -13,13 +13,13 @@ printf 'LXQt processes: '; pgrep -a lxqt-session || true
 echo '=== XORG_LOG_TAIL ==='
 tail -n 100 /var/log/Xorg.0.log 2>&1 || echo 'Xorg.0.log not found'
 echo '=== FALLBACK_LOG ==='
-tail -n 100 /var/log/antar-video-fallback.log 2>&1 || echo 'video fallback log not found'
+tail -n 120 /var/log/antar-video-fallback.log 2>&1 || echo 'video fallback log not found'
 echo '=== FREE_MB ==='
 free -m
 echo '=== DRIVER_CHECK ==='
 for driver in xf86-video-sis xf86-video-vesa xf86-video-fbdev; do
     apk info -e "$driver" >/dev/null 2>&1 && echo "$driver installed" || echo "$driver missing"
 done
-apk info -vv | grep -E '^xf86-video-' || true
+apk info -vv --no-network | grep -E '^xf86-video-' || true
 echo '=== ANTAR_CI_GUEST_PROBE_END ==='
 exit 0

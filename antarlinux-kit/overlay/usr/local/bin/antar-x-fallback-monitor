@@ -1,15 +1,27 @@
 #!/bin/sh
-# Monitor the default X startup, then retry a generic video driver if needed.
+# Require a persistent Xorg server and a working display before calling it healthy.
 LOG=/var/log/antar-video-fallback.log
 mkdir -p /var/log /etc/X11/xorg.conf.d
-x_alive() { pgrep -x Xorg >/dev/null 2>&1 || pgrep -x X >/dev/null 2>&1; }
-# Test the current SiS/autodetect/safe configuration first.
-for n in 1 2 3 4 5 6 7 8 9; do
-    sleep 5
-    if x_alive; then echo "$(date): X running on initial configuration" >> "$LOG"; exit 0; fi
-done
+log() { printf '%s: %s\n' "$(date)" "$*" >> "$LOG"; }
+x_healthy() {
+    pid1=$(pgrep -xo Xorg 2>/dev/null || pgrep -xo X 2>/dev/null || true)
+    [ -n "$pid1" ] || return 1
+    sleep 15
+    pid2=$(pgrep -xo Xorg 2>/dev/null || pgrep -xo X 2>/dev/null || true)
+    [ -n "$pid2" ] && [ "$pid1" = "$pid2" ] || return 1
+    command -v xdpyinfo >/dev/null 2>&1 && xdpyinfo -display :0 >/dev/null 2>&1
+}
+report_xlog() {
+    log "Xorg log tail follows ($1)"
+    tail -n 60 /var/log/Xorg.0.log >> "$LOG" 2>&1 || echo 'Xorg.0.log not found' >> "$LOG"
+}
+if x_healthy; then
+    log 'X healthy on initial configuration (persistent Xorg PID and xdpyinfo :0 succeeded)'
+    exit 0
+fi
+report_xlog 'initial configuration failed health check'
 for driver in vesa fbdev; do
-    echo "$(date): X failed initially; switching to $driver" >> "$LOG"
+    log "initial configuration unhealthy; switching to $driver"
     if [ "$driver" = vesa ]; then
         cp /etc/X11/xorg.conf.d/20-vesa.conf /etc/X11/xorg.conf.d/20-video.conf
     else
@@ -28,12 +40,11 @@ EndSection
 EOF
     fi
     rc-service lxdm restart >> "$LOG" 2>&1 || true
-    for n in 1 2 3 4 5; do
-        sleep 5
-        if x_alive; then echo "$(date): X running with $driver fallback" >> "$LOG"; exit 0; fi
-    done
-    echo "$(date): X did not start with $driver" >> "$LOG"
-    tail -n 40 /var/log/Xorg.0.log >> "$LOG" 2>&1 || true
+    if x_healthy; then
+        log "X healthy with $driver fallback (persistent Xorg PID and xdpyinfo :0 succeeded)"
+        exit 0
+    fi
+    report_xlog "$driver fallback failed health check"
 done
-echo "$(date): X failed with initial configuration, vesa and fbdev" >> "$LOG"
+log 'X failed health check with initial configuration, vesa and fbdev'
 exit 0

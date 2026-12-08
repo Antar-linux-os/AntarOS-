@@ -156,7 +156,7 @@ if [ "$MODE" = antar ]; then
 	mkdir -p "$LIVE_OVL/etc/runlevels/boot" "$LIVE_OVL/etc/runlevels/default"
 	for svc in loopback cgroups elogind; do ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/boot/$svc"; done
 	for svc in antar-setup dnsmasq dbus lxdm antar-x-fallback; do ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/default/$svc"; done
-	# CI-only Xorg fallback monitor retries vesa, then fbdev when X will not stay up.
+	# CI-only Xorg fallback monitor retries vesa, then fbdev when X is unhealthy.
 	# CI-only serial getty is injected into ROOTDIR below before SquashFS; it
 	# must not be appended after the root image has already been packed.
 	cp -a "$LIVE_OVL/." "$ROOTDIR/"
