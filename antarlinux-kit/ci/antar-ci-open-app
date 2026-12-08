@@ -1,3 +1,16 @@
 #!/bin/sh
-# Keep a visible app open during the CI screenshot and memory sample.
-exec qterminal -e /bin/sh -c 'printf "AntarLinuxOS CI test application\n"; sleep 180'
+# CI only: show the system summary in a terminal on the right half of the
+# screen, clear of the desktop icons, and keep it open for the screenshot.
+(
+	sleep 4
+	for attempt in 1 2 3; do
+		WID=$(xdotool search --class qterminal 2>/dev/null | head -n 1)
+		if [ -n "$WID" ]; then
+			xdotool windowmove "$WID" 880 140 windowsize "$WID" 700 420 2>/dev/null
+		fi
+		sleep 2
+	done
+	WID=$(xdotool search --class qterminal 2>/dev/null | head -n 1)
+	xdotool getwindowgeometry "$WID" >/tmp/antar-ci-window-geometry.txt 2>&1 || true
+) &
+exec qterminal -e /bin/sh -c 'fastfetch; sleep 600'

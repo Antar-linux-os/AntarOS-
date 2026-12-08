@@ -50,6 +50,8 @@ printf 'LXDM processes: '; pgrep -a lxdm || echo none
 printf 'qterminal processes: '; pgrep -a qterminal || echo none
 printf 'LXQt processes: '; pgrep -a lxqt-session || echo none
 printf 'openbox processes: '; pgrep -a openbox || echo none
+echo '=== WINDOW_GEOMETRY ==='
+cat /tmp/antar-ci-window-geometry.txt 2>/dev/null || echo 'no geometry file'
 echo '=== SESSION_LOG ==='
 tail -n 40 /tmp/antar-ci-session.log 2>/dev/null || echo 'no ci session log'
 echo '=== LXDM_LOG ==='

@@ -115,6 +115,8 @@ dnsmasq-openrc
 
 # Essential tools and apps in the live desktop.
 scrot
+fastfetch
+xdotool
 mpv
 audacious
 firefox
