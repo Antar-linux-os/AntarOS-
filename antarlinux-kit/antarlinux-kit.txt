@@ -2297,8 +2297,10 @@ mkdir -p 'overlay/home/antar/.config/lxqt'
 cat > 'overlay/home/antar/.config/lxqt/panel.conf' <<'ANTAR_EOF_34'
 # ============================================================
 #  شريط المهام (لوحة LXQt)
-#  لإضافة برنامج إلى الشريط: أضف ملف .desktop في السطر apps=
-#  لإضافة زر جديد: أضف اسمه في plugins= وأضف قسماً له بالأسفل
+#  الأسماء في plugins= هي أسماء ملفات الإضافات في lxqt-panel
+#  (mainmenu وليس menu)، ويفصل بينها فاصلة.
+#  سُمك الشريط هو panelSize وليس height.
+#  لإضافة برنامج إلى الشريط السريع: أضف ملف .desktop في apps\N\desktop
 # ============================================================
 [General]
 panels=panel1
@@ -2310,36 +2312,53 @@ background-color=#1f1f1f
 background-image=
 desktop=0
 font-color=#ffffff
-height=40
 hidable=false
-iconSize=28
+hide-on-overlap=false
+iconSize=24
 lineCount=1
+lockPanel=false
 opacity=100
-plugins=menu,quicklaunch,taskbar,clock
+panelSize=40
+plugins=mainmenu,quicklaunch,taskbar,statusnotifier,clock
 position=Bottom
 reserve-space=true
 show-delay=0
+visible-margin=false
 width=100
 width-percent=true
 
-[menu]
+[mainmenu]
 type=mainmenu
-icon=applications-all
+alignment=Left
+filterClear=true
+autoSel=true
+autoSelDelay=150
 
 [quicklaunch]
 type=quicklaunch
-apps=pcmanfm-qt.desktop qterminal.desktop
+alignment=Left
+apps\1\desktop=firefox.desktop
+apps\2\desktop=pcmanfm-qt.desktop
+apps\3\desktop=qterminal.desktop
+apps\4\desktop=antar-store.desktop
+apps\size=4
 
 [taskbar]
 type=taskbar
-buttonWidth=0
+alignment=Left
+buttonWidth=220
+closeOnMiddleClick=true
+groupingEnabled=false
+showOnlyOneDesktopTasks=true
 showDesktopNum=0
-showOnlyOneDesktopTasks=0
-showOnlyCurrentScreen=0
-spacing=1
+
+[statusnotifier]
+type=statusnotifier
+alignment=Right
 
 [clock]
 type=clock
+alignment=Right
 timeFormat=hh:mm
 dateFormat=dd/MM/yyyy
 ANTAR_EOF_34
