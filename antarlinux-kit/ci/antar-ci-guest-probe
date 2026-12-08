@@ -26,8 +26,16 @@ if ! pgrep -x lxqt-session >/dev/null 2>&1; then
 	echo "No LXQt session after the autologin window; starting one as antar (auth=$AUTH)"
 	[ -n "$AUTH" ] && chmod 0644 "$AUTH" 2>/dev/null
 	su antar -c "DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} LANG=ar_EG.UTF-8 startlxqt" >/tmp/antar-ci-session.log 2>&1 &
-	sleep 25
 fi
+
+# Wait until the session has actually drawn a window before the host screenshots.
+t=0
+while [ "$t" -lt 120 ]; do
+	pgrep -x qterminal >/dev/null 2>&1 && break
+	sleep 2
+	t=$((t + 2))
+done
+sleep 20
 
 echo '=== ANTAR_CI_GUEST_PROBE_BEGIN ==='
 date
