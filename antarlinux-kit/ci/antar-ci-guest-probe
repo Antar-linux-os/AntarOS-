@@ -80,6 +80,8 @@ for wid in $(xdotool search --class qterminal 2>/dev/null); do
 	xdotool getwindowgeometry "$wid" 2>&1 | tr '\n' ' '
 	echo
 done
+echo '=== OPEN_APP_LOG ==='
+cat /tmp/antar-ci-open-app.log 2>/dev/null || echo 'no open-app log'
 echo '=== WALLPAPER ==='
 ls -l /usr/share/backgrounds/antar/default.png 2>&1
 echo '=== WINDOW_GEOMETRY ==='

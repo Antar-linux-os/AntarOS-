@@ -160,6 +160,10 @@ if [ "$MODE" = antar ]; then
 	# CI-only serial getty is injected into ROOTDIR below before SquashFS; it
 	# must not be appended after the root image has already been packed.
 	cp -a "$LIVE_OVL/." "$ROOTDIR/"
+	# No battery on the desktop this image targets: the power manager would only
+	# pop up a "no battery found" notice at every login. The package stays
+	# installed, its autostart entry is disabled.
+	rm -f "$ROOTDIR/etc/xdg/autostart/lxqt-powermanagement.desktop"
 	mkdir -p "$ROOTDIR/home/antar" "$ROOTDIR/root"
 	chown -R 1000:1000 "$ROOTDIR/home/antar"
 	chmod 700 "$ROOTDIR/root"

@@ -2,27 +2,26 @@
 # CI only: show the system summary in a terminal on the right half of the
 # screen, clear of the desktop icons, and keep it open for the screenshot.
 (
-	exec >>/dev/ttyS0 2>&1
+	LOG=/tmp/antar-ci-open-app.log
 	export DISPLAY="${DISPLAY:-:0}"
 	i=0
 	WID=
-	while [ "$i" -lt 30 ]; do
+	while [ "$i" -lt 40 ]; do
 		WID=$(xdotool search --class qterminal 2>/dev/null | head -n 1)
 		[ -n "$WID" ] && break
 		sleep 1
 		i=$((i + 1))
 	done
-	echo "antar-ci-open-app: qterminal wid=${WID:-none}"
+	echo "wid=${WID:-none}" >>"$LOG"
 	if [ -n "$WID" ]; then
 		for attempt in 1 2 3; do
-			xdotool windowsize "$WID" 700 420 2>&1
-			xdotool windowmove "$WID" 880 140 2>&1
-			xdotool windowraise "$WID" 2>&1
-			xdotool windowactivate "$WID" 2>&1
+			xdotool windowsize "$WID" 700 420 >>"$LOG" 2>&1
+			xdotool windowmove "$WID" 880 140 >>"$LOG" 2>&1
+			xdotool windowraise "$WID" >>"$LOG" 2>&1
+			xdotool windowactivate "$WID" >>"$LOG" 2>&1
 			sleep 2
 		done
-		xdotool getwindowgeometry "$WID" >/tmp/antar-ci-window-geometry.txt 2>&1 || true
-		echo "antar-ci-open-app: geometry $(tr '\n' ' ' < /tmp/antar-ci-window-geometry.txt 2>/dev/null)"
+		xdotool getwindowgeometry "$WID" >>"$LOG" 2>&1
 	fi
 ) &
 exec qterminal -e /bin/sh -c 'fastfetch; sleep 900'
