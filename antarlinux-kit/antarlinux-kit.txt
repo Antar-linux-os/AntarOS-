@@ -2321,34 +2321,13 @@ ANTAR_EOF_34
 
 mkdir -p 'overlay/home/antar/.config/lxqt'
 cat > 'overlay/home/antar/.config/lxqt/session.conf' <<'ANTAR_EOF_35'
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- إعدادات openbox: الثيم والاختصارات -->
-<openbox_config xmlns="http://openbox.org/3.4/rc">
-  <theme>
-    <name>Antar10</name>
-    <titleLayout>NLIMC</titleLayout>
-    <keepBorder>yes</keepBorder>
-    <font place="ActiveWindow"><name>Noto Sans Arabic</name><size>10</size></font>
-    <font place="InactiveWindow"><name>Noto Sans Arabic</name><size>10</size></font>
-    <font place="MenuHeader"><name>Noto Sans Arabic</name><size>10</size></font>
-    <font place="MenuItem"><name>Noto Sans Arabic</name><size>10</size></font>
-  </theme>
-  <desktops>
-    <number>1</number>
-    <firstdesk>1</firstdesk>
-    <names><name>سطح المكتب</name></names>
-  </desktops>
-  <resize><drawContents>yes</drawContents></resize>
-  <keyboard>
-    <keybind key="W">
-      <action name="Execute"><command>lxqt-runner</command></action>
-    </keybind>
-    <keybind key="A-F2"><action name="Execute"><command>lxqt-runner</command></action></keybind>
-    <keybind key="A-Return"><action name="Execute"><command>qterminal</command></action></keybind>
-    <keybind key="A-F4"><action name="Close"/></keybind>
-    <keybind key="Print"><action name="Execute"><command>sh -c 'mkdir -p "$HOME/Pictures" &amp;&amp; scrot "$HOME/Pictures/Screenshot-%Y%m%d-%H%M%S.png"'</command></action></keybind>
-  </keyboard>
-</openbox_config>
+# ============================================================
+#  إعدادات جلسة LXQt: مدير النوافذ openbox.
+#  (ملف openbox الخاص بالثيم والاختصارات مكانه
+#   ~/.config/openbox/rc.xml وليس هنا.)
+# ============================================================
+[General]
+window_manager=openbox
 ANTAR_EOF_35
 
 mkdir -p 'overlay/home/antar/.config/openbox'
