@@ -1,43 +1,68 @@
 #!/sbin/openrc-run
-# Configure SiS only when its PCI vendor is actually present. Let Xorg auto-detect otherwise.
+# ============================================================
+#  تجهيزات النظام الحيّ قبل بدء سطح المكتب:
+#   1) اختيار درايفر الشاشة: SiS فقط لو الكارت SiS فعلاً،
+#      وإلا يترك Xorg يكتشف الكارت بنفسه،
+#      ومع المدخل الآمن (safe graphics) نفرض VESA.
+#   2) إنشاء حساب المستخدم الحيّ  antar
+# ============================================================
+
 description="AntarLinuxOS live setup (video driver + live user)"
 
 depend() {
-    need localmount
-    before lxdm dbus elogind
+	need localmount
+	before lxdm dbus elogind
 }
 
 start() {
-    safe=0
-    grep -qw 'antar_safe=1' /proc/cmdline 2>/dev/null && safe=1
-    sis_found=0
-    if [ "$safe" -eq 0 ]; then
-        for dev in /sys/bus/pci/devices/*/vendor; do
-            [ -r "$dev" ] || continue
-            value=$(cat "$dev" 2>/dev/null || true)
-            if [ "$value" = "0x1039" ]; then sis_found=1; break; fi
-        done
-    fi
-    if [ "$safe" -eq 1 ]; then
-        cp -f /etc/X11/xorg.conf.d/20-vesa.conf /etc/X11/xorg.conf.d/20-video.conf
-        echo "$(date): safe-graphics requested; selecting vesa" >> /var/log/antar-video-fallback.log
-    elif [ "$sis_found" -eq 1 ]; then
-        cp -f /etc/X11/xorg.conf.d/20-sis.conf /etc/X11/xorg.conf.d/20-video.conf
-        echo "$(date): PCI vendor 1039 found; selecting SiS config" >> /var/log/antar-video-fallback.log
-    else
-        rm -f /etc/X11/xorg.conf.d/20-video.conf
-        echo "$(date): no PCI vendor 1039; leaving Xorg on autodetect" >> /var/log/antar-video-fallback.log
-    fi
-    if command -v setxkbmap >/dev/null 2>&1; then
-        setxkbmap -layout us,ara -option grp:alt_shift_toggle 2>/dev/null || true
-    fi
-    if ! id antar >/dev/null 2>&1; then
-        ebegin "Creating the live user"
-        adduser -D -H -u 1000 -h /home/antar -s /bin/sh -G wheel,audio,video,input,netdev antar 2>/dev/null \
-            || adduser -D -H -h /home/antar -s /bin/sh antar
-        eend $?
-    fi
-    uid=$(id -u antar 2>/dev/null)
-    [ -z "$uid" ] || chown -R "$uid:$uid" /home/antar
-    return 0
+	# قوالب إعدادات الشاشة تسكن خارج xorg.conf.d حتى لا يقرأها Xorg
+	# على الأجهزة التي لا تحتاجها. لا يبقى داخل xorg.conf.d إلا ملف واحد.
+	VIDEO_DIR=/usr/share/antarlinux/video
+	XORG_D=/etc/X11/xorg.conf.d
+	VIDEO_LOG=/var/log/antar-video-fallback.log
+	mkdir -p "$XORG_D" /var/log
+	rm -f "$XORG_D/20-sis.conf" "$XORG_D/20-vesa.conf" "$XORG_D/20-video.conf"
+
+	safe=0
+	grep -qw 'antar_safe=1' /proc/cmdline 2>/dev/null && safe=1
+	sis=0
+	if [ "$safe" -eq 0 ]; then
+		for vendor in /sys/bus/pci/devices/*/vendor; do
+			[ -r "$vendor" ] || continue
+			if [ "$(cat "$vendor" 2>/dev/null)" = "0x1039" ]; then
+				sis=1
+				break
+			fi
+		done
+	fi
+
+	if [ "$safe" -eq 1 ]; then
+		cp -f "$VIDEO_DIR/20-vesa.conf" "$XORG_D/20-video.conf"
+		echo "$(date): safe graphics requested; forcing vesa" >> "$VIDEO_LOG"
+	elif [ "$sis" -eq 1 ]; then
+		cp -f "$VIDEO_DIR/20-sis.conf" "$XORG_D/20-video.conf"
+		echo "$(date): PCI vendor 0x1039 found; forcing sis" >> "$VIDEO_LOG"
+	else
+		echo "$(date): no SiS hardware; leaving Xorg on autodetect" >> "$VIDEO_LOG"
+	fi
+
+	# Arabic/English keyboard toggle, Arabic first.
+	if command -v setxkbmap >/dev/null 2>&1; then
+		setxkbmap -layout us,ara -option grp:alt_shift_toggle 2>/dev/null || true
+	fi
+
+	# 2) المستخدم الحيّ
+	if ! id antar >/dev/null 2>&1; then
+		ebegin "Creating the live user"
+		adduser -D -H -u 1000 -h /home/antar -s /bin/sh \
+			-G wheel,audio,video,input,netdev antar 2>/dev/null \
+			|| adduser -D -H -h /home/antar -s /bin/sh antar
+		eend $?
+	fi
+
+	uid=$(id -u antar 2>/dev/null)
+	if [ -n "$uid" ]; then
+		chown -R "$uid:$uid" /home/antar
+	fi
+	return 0
 }

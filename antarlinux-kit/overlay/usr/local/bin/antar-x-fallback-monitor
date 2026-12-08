@@ -1,50 +1,86 @@
 #!/bin/sh
-# Require a persistent Xorg server and a working display before calling it healthy.
+# Require a persistent X server and a working display before calling X healthy.
+# If the autodetected configuration is unhealthy, retry VESA, then fbdev, and
+# record which driver actually worked.
 LOG=/var/log/antar-video-fallback.log
-mkdir -p /var/log /etc/X11/xorg.conf.d
+VIDEO_DIR=/usr/share/antarlinux/video
+XORG_D=/etc/X11/xorg.conf.d
+mkdir -p /var/log "$XORG_D"
+
 log() { printf '%s: %s\n' "$(date)" "$*" >> "$LOG"; }
+
+# Wait up to $1 seconds for any X server process to appear.
+wait_for_x() {
+	t=0
+	while [ "$t" -lt "$1" ]; do
+		if pgrep -x Xorg >/dev/null 2>&1 || pgrep -x X >/dev/null 2>&1; then
+			return 0
+		fi
+		sleep 2
+		t=$((t + 2))
+	done
+	return 1
+}
+
+# Healthy means: the same X server process is still alive after 15 seconds and
+# a display :0 query answers. A process that appears and dies is not healthy.
 x_healthy() {
-    pid1=$(pgrep -xo Xorg 2>/dev/null || pgrep -xo X 2>/dev/null || true)
-    [ -n "$pid1" ] || return 1
-    sleep 15
-    pid2=$(pgrep -xo Xorg 2>/dev/null || pgrep -xo X 2>/dev/null || true)
-    [ -n "$pid2" ] && [ "$pid1" = "$pid2" ] || return 1
-    command -v xdpyinfo >/dev/null 2>&1 && xdpyinfo -display :0 >/dev/null 2>&1
+	pid1=$(pgrep -xo Xorg 2>/dev/null || pgrep -xo X 2>/dev/null || true)
+	[ -n "$pid1" ] || return 1
+	sleep 15
+	pid2=$(pgrep -xo Xorg 2>/dev/null || pgrep -xo X 2>/dev/null || true)
+	[ -n "$pid2" ] || return 1
+	[ "$pid1" = "$pid2" ] || return 1
+	xdpyinfo -display :0 >/dev/null 2>&1
 }
+
 report_xlog() {
-    log "Xorg log tail follows ($1)"
-    tail -n 60 /var/log/Xorg.0.log >> "$LOG" 2>&1 || echo 'Xorg.0.log not found' >> "$LOG"
+	log "Xorg log tail follows ($1)"
+	tail -n 60 /var/log/Xorg.0.log >> "$LOG" 2>&1 || log 'Xorg.0.log not found'
 }
-if x_healthy; then
-    log 'X healthy on initial configuration (persistent Xorg PID and xdpyinfo :0 succeeded)'
-    exit 0
-fi
-report_xlog 'initial configuration failed health check'
-for driver in vesa fbdev; do
-    log "initial configuration unhealthy; switching to $driver"
-    if [ "$driver" = vesa ]; then
-        cp /etc/X11/xorg.conf.d/20-vesa.conf /etc/X11/xorg.conf.d/20-video.conf
-    else
-        cat > /etc/X11/xorg.conf.d/20-video.conf <<'EOF'
+
+# Leave exactly one forced video config behind, from the templates directory.
+set_driver() {
+	rm -f "$XORG_D/20-sis.conf" "$XORG_D/20-vesa.conf" "$XORG_D/20-video.conf"
+	case "$1" in
+	vesa)
+		cp -f "$VIDEO_DIR/20-vesa.conf" "$XORG_D/20-video.conf"
+		;;
+	fbdev)
+		cat > "$XORG_D/20-video.conf" <<'EOF'
 Section "Device"
-    Identifier "AntarGraphics"
-    Driver "fbdev"
+	Identifier "AntarGraphics"
+	Driver "fbdev"
 EndSection
+
 Section "Screen"
-    Identifier "AntarScreen"
-    Device "AntarGraphics"
-    SubSection "Display"
-        Depth 24
-    EndSubSection
+	Identifier "AntarScreen"
+	Device "AntarGraphics"
+	SubSection "Display"
+		Depth 24
+	EndSubSection
 EndSection
 EOF
-    fi
-    rc-service lxdm restart >> "$LOG" 2>&1 || true
-    if x_healthy; then
-        log "X healthy with $driver fallback (persistent Xorg PID and xdpyinfo :0 succeeded)"
-        exit 0
-    fi
-    report_xlog "$driver fallback failed health check"
+		;;
+	esac
+}
+
+if wait_for_x 90 && x_healthy; then
+	log 'ANTAR_X_VERDICT healthy driver=initial (persistent Xorg PID and xdpyinfo :0 succeeded)'
+	exit 0
+fi
+report_xlog 'initial configuration failed health check'
+
+for driver in vesa fbdev; do
+	log "initial configuration unhealthy; switching to $driver"
+	set_driver "$driver"
+	rc-service lxdm restart >> "$LOG" 2>&1 || true
+	if wait_for_x 60 && x_healthy; then
+		log "ANTAR_X_VERDICT healthy driver=$driver (persistent Xorg PID and xdpyinfo :0 succeeded)"
+		exit 0
+	fi
+	report_xlog "$driver fallback failed health check"
 done
-log 'X failed health check with initial configuration, vesa and fbdev'
+
+log 'ANTAR_X_VERDICT failed drivers=initial,vesa,fbdev'
 exit 0

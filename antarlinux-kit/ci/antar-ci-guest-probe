@@ -1,24 +1,37 @@
 #!/bin/sh
 # CI-only guest probe. Called as a serial getty login program.
+# It waits for the video fallback monitor's verdict, gives the autostarted
+# window time to appear, then reports display state, memory and drivers.
 OUT=/dev/ttyS0
+FLOG=/var/log/antar-video-fallback.log
 exec >>"$OUT" 2>&1
-sleep 90
+
+t=0
+while [ "$t" -lt 300 ]; do
+	grep -q 'ANTAR_X_VERDICT' "$FLOG" 2>/dev/null && break
+	sleep 2
+	t=$((t + 2))
+done
+sleep 25
+
 echo '=== ANTAR_CI_GUEST_PROBE_BEGIN ==='
 date
-printf 'Xorg processes: '; pgrep -a Xorg || true
-printf 'X processes: '; pgrep -a X || true
-printf 'LXDM processes: '; pgrep -a lxdm || true
-printf 'qterminal processes: '; pgrep -a qterminal || true
-printf 'LXQt processes: '; pgrep -a lxqt-session || true
+echo "X verdict: $(grep 'ANTAR_X_VERDICT' "$FLOG" 2>/dev/null | tail -n 1)"
+printf 'xorg.conf.d: '; ls -1 /etc/X11/xorg.conf.d/ 2>/dev/null | tr '\n' ' '; echo
+printf 'xdpyinfo: '; xdpyinfo -display :0 2>&1 | grep -E 'dimensions|name of display' | tr '\n' ' '; echo
+printf 'Xorg processes: '; pgrep -a Xorg || echo none
+printf 'LXDM processes: '; pgrep -a lxdm || echo none
+printf 'qterminal processes: '; pgrep -a qterminal || echo none
+printf 'LXQt processes: '; pgrep -a lxqt-session || echo none
 echo '=== XORG_LOG_TAIL ==='
 tail -n 100 /var/log/Xorg.0.log 2>&1 || echo 'Xorg.0.log not found'
 echo '=== FALLBACK_LOG ==='
-tail -n 120 /var/log/antar-video-fallback.log 2>&1 || echo 'video fallback log not found'
+tail -n 120 "$FLOG" 2>&1 || echo 'video fallback log not found'
 echo '=== FREE_MB ==='
 free -m
 echo '=== DRIVER_CHECK ==='
 for driver in xf86-video-sis xf86-video-vesa xf86-video-fbdev; do
-    apk info -e "$driver" >/dev/null 2>&1 && echo "$driver installed" || echo "$driver missing"
+	apk info -e "$driver" >/dev/null 2>&1 && echo "$driver installed" || echo "$driver missing"
 done
 apk info -vv --no-network | grep -E '^xf86-video-' || true
 echo '=== ANTAR_CI_GUEST_PROBE_END ==='
