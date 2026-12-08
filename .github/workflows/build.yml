@@ -68,6 +68,10 @@ jobs:
 
       - name: قياس ISO وإقلاع QEMU دون نشر
         run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 socat ovmf
+          command -v qemu-system-i386
+          command -v socat
           ISO=$(find antarlinux-kit/out -maxdepth 1 -name "*.iso" -print -quit)
           test -n "$ISO"
           BYTES=$(stat -c %s "$ISO")
@@ -76,22 +80,26 @@ jobs:
           mkdir -p evidence
           boot_vm() {
             MODE="$1"; shift
-            timeout 180s xvfb-run -a qemu-system-i386 -machine accel=tcg -m 768 "$@" \
-              -cdrom "$ISO" -boot d -display sdl -no-reboot -no-shutdown \
-              -monitor unix:/tmp/antar-$MODE.sock,server,nowait \
-              -serial file:evidence/serial-$MODE.log >evidence/qemu-$MODE.log 2>&1 &
+            MON="/tmp/mon-$MODE.sock"; SER="/tmp/ser-$MODE.sock"
+            rm -f "$MON" "$SER"
+            qemu-system-i386 -machine accel=tcg -m 768 "$@" -cdrom "$ISO" -boot d \
+              -display none -no-reboot -no-shutdown -vga std \
+              -monitor unix:"$MON",server,nowait -serial unix:"$SER",server,nowait \
+              >"evidence/qemu-$MODE.stderr.log" 2>&1 &
             QPID=$!
+            for n in $(seq 1 90); do [ -S "$MON" ] && [ -S "$SER" ] && break; sleep 1; done
             sleep 120
-            { printf 'info status\n'; printf 'screendump evidence/framebuffer-%s.ppm\n' "$MODE"; } | nc -U /tmp/antar-$MODE.sock || true
-            { printf 'quit\n'; } | nc -U /tmp/antar-$MODE.sock || true
+            { sleep 2; printf 'root\n'; sleep 2; printf "apk info -vv | grep -E '^(xf86-video|linux-firmware)'\n"; sleep 3; printf 'free -m\n'; sleep 2; } | socat - UNIX-CONNECT:"$SER" >"evidence/serial-$MODE.log" 2>&1 || true
+            printf 'screendump evidence/screen-%s.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE.log" 2>&1 || true
+            printf 'info status\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
+            printf 'quit\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
             wait "$QPID" || true
-            convert evidence/framebuffer-$MODE.ppm evidence/framebuffer-$MODE.png
           }
           boot_vm bios
           OVMF_CODE=/usr/share/OVMF/OVMF32_CODE_4M.fd
-          if [ -f "$OVMF_CODE" ]; then boot_vm uefi -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE"; else echo 'OVMF32 firmware not installed' >evidence/uefi-skip.txt; fi
+          if [ -f "$OVMF_CODE" ]; then boot_vm uefi -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE"; else echo "No IA32 OVMF firmware at $OVMF_CODE" >evidence/uefi-skip.txt; fi
           echo "QEMU RAM configured: 768 MiB" | tee evidence/vm-ram.txt
-          stat -c 'ISO bytes: %s' "$ISO" | tee evidence/iso-size.txt
+          echo "ISO bytes: $BYTES" | tee evidence/iso-size.txt
       - name: Upload x86 evidence
         uses: actions/upload-artifact@v7
         with:
