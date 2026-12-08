@@ -908,7 +908,7 @@ profile_antar() {
 
 	# nomodeset: نترك ضبط الشاشة لدرايفر X (xf86-video-sis) بدل درايفر النواة.
 	# Keep live root small so a 768 MiB VM remains a meaningful test.
-	kernel_cmdline="nomodeset rootflags=size=700M console=tty0 console=ttyS0,115200"
+	kernel_cmdline="nomodeset rootflags=size=700M console=tty0 console=ttyS0,115200 rdinit=/sbin/init"
 
 	# 10 ثوانٍ في قائمة الإقلاع، تكفي لاختيار المدخل الآمن
 	syslinux_timeout="100"
