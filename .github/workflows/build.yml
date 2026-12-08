@@ -135,6 +135,7 @@ jobs:
           printf 'BOOT_TREE_BYTES=%s\n' "$(du -sb "$IMAGE/boot" | awk '{print $1}')"
 
       - name: قياس ISO وإقلاع QEMU دون نشر
+        timeout-minutes: 25
         run: |
           set +e
           mkdir -p evidence
@@ -191,7 +192,10 @@ jobs:
             printf 'info status\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
             printf 'quit\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
             exec 3>&-
+            sleep 2
+            kill "$SPID" 2>/dev/null || true
             wait "$SPID" || true
+            kill "$QPID" 2>/dev/null || true
             wait "$QPID" || true
             QPID=''
           }
