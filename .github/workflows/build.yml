@@ -126,6 +126,12 @@ jobs:
         run: |
           ls -lh antarlinux-kit/out
           du -sh antarlinux-kit/out
+          ISO=$(find antarlinux-kit/out -maxdepth 1 -name '*.iso' -print -quit)
+          IMAGE=$(find antarlinux-kit/work -maxdepth 1 -type d -name 'image-*' -print -quit)
+          printf 'ISO_BYTES=%s\n' "$(stat -c %s "$ISO")"
+          printf 'SQUASHFS_BYTES=%s\n' "$(stat -c %s antarlinux-kit/work/antar-rootfs.squashfs)"
+          printf 'APK_REPOSITORY_BYTES=%s\n' "$(du -sb "$IMAGE/apks" | awk '{print $1}')"
+          printf 'BOOT_TREE_BYTES=%s\n' "$(du -sb "$IMAGE/boot" | awk '{print $1}')"
 
       - name: قياس ISO وإقلاع QEMU دون نشر
         run: |

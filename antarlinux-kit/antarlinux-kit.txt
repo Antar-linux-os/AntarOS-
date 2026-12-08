@@ -692,9 +692,14 @@ if [ "$MODE" = antar ]; then
 	chown -R 1000:1000 "$ROOTDIR/home/antar"
 	chmod 700 "$ROOTDIR/root"
 	chown -R 0:0 "$ROOTDIR/etc" "$ROOTDIR/usr" "$ROOTDIR/var" "$ROOTDIR/bin" "$ROOTDIR/sbin" 2>/dev/null || true
+	# Remove package/index caches from the live root; the installed package
+	# database and trusted keys remain available for normal online updates.
+	rm -rf "$ROOTDIR/var/cache/apk"/* "$ROOTDIR/etc/apk/cache"/* 2>/dev/null || true
 	# Keep installed system able to access official repositories after boot.
 	printf '%s\n' "$REPO/main" "$REPO/community" > "$ROOTDIR/etc/apk/repositories"
+	say "Live root source tree size: $(du -sh "$ROOTDIR" | awk '{print $1}')"
 	mksquashfs "$ROOTDIR" "$ROOTFS" -noappend -comp xz -b 128K
+	say "Live root SquashFS size: $(stat -c %s "$ROOTFS") bytes"
 	export ANTAR_ROOTFS="$ROOTFS"
 	# Intercept the mkinitfs invocation used by update-kernel. It always passes
 	# -b ROOTFS, so install the custom init at mkinitfs's compiled datadir path
@@ -755,6 +760,10 @@ say "بدء بناء الصورة. على بنتيوم 4 قد يأخذ هذا س
 # the hosted runner, so keep this container step limited to producing the ISO.
 ISO=$(find "$OUT" -maxdepth 1 -name '*.iso' -print -quit)
 [ -n "$ISO" ] || die "لم يتم إنشاء ملف ISO"
+IMAGE=$(find "$WORK" -maxdepth 1 -type d -name 'image-*' -print -quit)
+if [ -n "$IMAGE" ]; then
+	say "ISO components: apk repository=$(du -sb "$IMAGE/apks" | awk '{print $1}') bytes, boot=$(du -sb "$IMAGE/boot" | awk '{print $1}') bytes"
+fi
 
 say "انتهى البناء. الملف الناتج:"
 ls -l "$OUT"/*.iso
@@ -1623,7 +1632,7 @@ antar_pkg_list() {
 	# مستودع القرص = الأساس + الدرايفرات والفيرموير + خيارات المتصفح.
 	# ما يُثبَّت فعلياً في النظام الحيّ هو الأساس وحده (ملف world في
 	# genapkovl)، والباقي ينقله المُثبِّت إلى النظام المُنصَّب.
-	_lists="milestone1 installer drivers browser-options heavy everyday extras target"
+	_lists="milestone1 installer drivers target extras"
 	for f in $_lists; do
 		sed -e 's/#.*//' -e '/^[[:space:]]*$/d' \
 			"${ANTAR_KIT:-.}/packages/$f.list"
@@ -2803,39 +2812,49 @@ eGl0IDEKZmkKVE1QPSQobWt0ZW1wKQppZiAhIGFwayBzZWFyY2ggLS1hdmFpbGFibGUgLS1hbGwt
 bWF0Y2hlcyAtdiAiJFFVRVJZIiA+IiRUTVAiIDI+PiIkTE9HIjsgdGhlbgoJcm0gLWYgIiRUTVAi
 Cgl6ZW5pdHkgLS1lcnJvciAtLXRpdGxlPSLZgdi02YQg2KfZhNio2K3YqyAvIFNlYXJjaCBmYWls
 ZWQiIC0td2lkdGg9NTYwIFwKCQktLXRleHQ9Itiq2LnYsNmR2LEg2YLYsdin2KHYqSDZhtiq2KfY
-ptisINin2YTYrdiy2YUuINix2KfYrNi5ICRMT0cuIgoJZXhpdCAxCmZpClJPV1M9JChweXRob24z
-IC0gIiRUTVAiIDw8J1BZUk9XUycKaW1wb3J0IHJlLHN5cwpmb3IgbGluZSBpbiBvcGVuKHN5cy5h
-cmd2WzFdLGVuY29kaW5nPSd1dGYtOCcsZXJyb3JzPSdyZXBsYWNlJyk6CiBsaW5lPWxpbmUuc3Ry
-aXAoKQogaWYgbm90IGxpbmU6IGNvbnRpbnVlCiBzcGVjLHNlcCxkZXNjPWxpbmUucGFydGl0aW9u
-KCcgLSAnKQogbT1yZS5tYXRjaChyJ14oLio/KS0oWzAtOV1bQS1aYS16MC05Litffi1dKikkJyxz
-cGVjKQogbmFtZT1tLmdyb3VwKDEpIGlmIG0gZWxzZSBzcGVjCiBwcmludChmJ3tuYW1lfVx0e2Rl
-c2Muc3RyaXAoKX1cdDAnKQpQWVJPV1MKKQpybSAtZiAiJFRNUCIKaWYgWyAteiAiJFJPV1MiIF07
-IHRoZW4KCXplbml0eSAtLWluZm8gLS10aXRsZT0i2YbYqtin2KbYrCDYp9mE2KjYrdirIC8gU2Vh
-cmNoIHJlc3VsdHMiIC0td2lkdGg9NTYwIFwKCQktLXRleHQ9ItmE2YUg2KrZiNis2K8g2K3YstmF
-INmF2LfYp9io2YLYqSDYqNin2YTYp9iz2YUg2YHZiiDYp9mE2YXYs9iq2YjYr9i52KfYqiDYp9mE
-2LHYs9mF2YrYqS5cbk5vIG1hdGNoaW5nIHBhY2thZ2UgbmFtZXMgd2VyZSBmb3VuZCBpbiB0aGUg
-b2ZmaWNpYWwgcmVwb3NpdG9yaWVzLiIKCWV4aXQgMApmaQoKUElDSz0kKHByaW50ZiAnJXNcbicg
-IiRST1dTIiB8IHplbml0eSAtLWxpc3QgLS10aXRsZT0i2K3YstmFIEFscGluZSAvIEFscGluZSBw
-YWNrYWdlcyIgXAoJLS10ZXh0PSLYp9iu2KrYsSDYrdiy2YXYqSDZhNiq2KvYqNmK2KrZh9inLiDY
-p9mE2K3YrNmFINmH2Ygg2KfZhNit2KzZhSDYp9mE2YXYq9io2ZHYqiDZhdmGINmB2YfYsdizIEFs
-cGluZS5cblNlbGVjdCBhIHBhY2thZ2UgdG8gaW5zdGFsbC4gU2l6ZSBpcyB0aGUgaW5zdGFsbGVk
-IHNpemUgaW4gQWxwaW5lJ3MgaW5kZXguIiBcCgktLWNvbHVtbj0iUGFja2FnZSIgLS1jb2x1bW49
-IkRlc2NyaXB0aW9uIiAtLWNvbHVtbj0iSW5zdGFsbGVkIHNpemUgKGJ5dGVzKSIgXAoJLS1wcmlu
-dC1jb2x1bW49MSAtLWhlaWdodD02MjAgLS13aWR0aD0xMDAwKSB8fCBleGl0IDAKWyAtbiAiJHtQ
-SUNLOi19IiBdIHx8IGV4aXQgMAoKaWYgemVuaXR5IC0tcXVlc3Rpb24gLS10aXRsZT0i2KrYo9mD
-2YrYryDYp9mE2KrYq9io2YrYqiAvIENvbmZpcm0gaW5zdGFsbGF0aW9uIiAtLXdpZHRoPTYwMCBc
-CgktLXRleHQ9Itiz2YrZj9ir2KjZjtmR2KogJFBJQ0sg2KjYp9iz2KrYrtiv2KfZhSBhcGsg2YXZ
-hiDZhdiz2KrZiNiv2LnYp9iqIEFscGluZSDYp9mE2LHYs9mF2YrYqS4g2YrZhNiy2YUg2KfYqti1
-2KfZhCDYqNin2YTYpdmG2KrYsdmG2KouXG5JbnN0YWxsICRQSUNLIGZyb20gQWxwaW5lJ3Mgb2Zm
-aWNpYWwgcmVwb3NpdG9yaWVzIHdpdGggYXBrPyBOZXR3b3JrIHJlcXVpcmVkLiI7IHRoZW4KCWlm
-IHN1ZG8gLUEgYXBrIGFkZCAiJFBJQ0siID4+IiRMT0ciIDI+JjEgJiYgYXBrIGluZm8gLWUgIiRQ
-SUNLIiA+L2Rldi9udWxsIDI+JjE7IHRoZW4KCQl6ZW5pdHkgLS1pbmZvIC0tdGl0bGU9Itiq2YUg
-2KfZhNiq2KvYqNmK2KogLyBJbnN0YWxsZWQiIC0tdGV4dD0i2KrZhSDYqtir2KjZitiqICRQSUNL
-INmI2KfZhNiq2K3ZgtmCINmF2YYg2YjYrNmI2K/Zhy5cbiRQSUNLIGluc3RhbGxlZCBhbmQgdmVy
-aWZpZWQuIgoJZWxzZQoJCXplbml0eSAtLWVycm9yIC0tdGl0bGU9ItmB2LTZhCDYp9mE2KrYq9io
-2YrYqiAvIEluc3RhbGwgZmFpbGVkIiAtLXdpZHRoPTYwMCBcCgkJCS0tdGV4dD0i2KrYudiw2ZHY
-sSDYqtir2KjZitiqICRQSUNLINij2Ygg2KfZhNiq2K3ZgtmCINmF2YbZhy4g2LHYp9is2LkgJExP
-Ry5cbkNvdWxkIG5vdCBpbnN0YWxsIG9yIHZlcmlmeSAkUElDSy4iCglmaQpmaQo=
+ptisINin2YTYrdiy2YUuINix2KfYrNi5ICRMT0cuIgoJZXhpdCAxCmZpCk1FRElBX1JFUE89JHtB
+TlRBUl9SRVBPOi0vbWVkaWEvY2Ryb20vYXBrc30KaWYgWyAtciAiJE1FRElBX1JFUE8vJChhcGsg
+LS1wcmludC1hcmNoKS9BUEtJTkRFWC50YXIuZ3oiIF07IHRoZW4KCWFwayBzZWFyY2ggLS1hdmFp
+bGFibGUgLS1hbGwtbWF0Y2hlcyAtdiAtLXJlcG9zaXRvcnkgIiRNRURJQV9SRVBPIiAiJFFVRVJZ
+IiA+PiIkVE1QIiAyPj4iJExPRyIgfHwgdHJ1ZQpmaQpST1dTPSQocHl0aG9uMyAtICIkVE1QIiA8
+PCdQWVJPV1MnCmltcG9ydCByZSxzeXMKZm9yIGxpbmUgaW4gb3BlbihzeXMuYXJndlsxXSxlbmNv
+ZGluZz0ndXRmLTgnLGVycm9ycz0ncmVwbGFjZScpOgogbGluZT1saW5lLnN0cmlwKCkKIGlmIG5v
+dCBsaW5lOiBjb250aW51ZQogc3BlYyxzZXAsZGVzYz1saW5lLnBhcnRpdGlvbignIC0gJykKIG09
+cmUubWF0Y2gocideKC4qPyktKFswLTldW0EtWmEtejAtOS4rX34tXSopJCcsc3BlYykKIG5hbWU9
+bS5ncm91cCgxKSBpZiBtIGVsc2Ugc3BlYwogcHJpbnQoZid7bmFtZX1cdHtkZXNjLnN0cmlwKCl9
+XHQwJykKUFlST1dTCikKcm0gLWYgIiRUTVAiCmlmIFsgLXogIiRST1dTIiBdOyB0aGVuCgl6ZW5p
+dHkgLS1pbmZvIC0tdGl0bGU9ItmG2KrYp9im2Kwg2KfZhNio2K3YqyAvIFNlYXJjaCByZXN1bHRz
+IiAtLXdpZHRoPTU2MCBcCgkJLS10ZXh0PSLZhNmFINiq2YjYrNivINit2LLZhSDZhdi32KfYqNmC
+2Kkg2KjYp9mE2KfYs9mFINmB2Yog2KfZhNmF2LPYqtmI2K/Yudin2Kog2KfZhNix2LPZhdmK2Kku
+XG5ObyBtYXRjaGluZyBwYWNrYWdlIG5hbWVzIHdlcmUgZm91bmQgaW4gdGhlIG9mZmljaWFsIHJl
+cG9zaXRvcmllcy4iCglleGl0IDAKZmkKClBJQ0s9JChwcmludGYgJyVzXG4nICIkUk9XUyIgfCB6
+ZW5pdHkgLS1saXN0IC0tdGl0bGU9Itit2LLZhSBBbHBpbmUgLyBBbHBpbmUgcGFja2FnZXMiIFwK
+CS0tdGV4dD0i2KfYrtiq2LEg2K3YstmF2Kkg2YTYqtir2KjZitiq2YfYpy4g2KfZhNit2KzZhSDZ
+h9mIINin2YTYrdis2YUg2KfZhNmF2KvYqNmR2Kog2YXZhiDZgdmH2LHYsyBBbHBpbmUuXG5TZWxl
+Y3QgYSBwYWNrYWdlIHRvIGluc3RhbGwuIFNpemUgaXMgdGhlIGluc3RhbGxlZCBzaXplIGluIEFs
+cGluZSdzIGluZGV4LiIgXAoJLS1jb2x1bW49IlBhY2thZ2UiIC0tY29sdW1uPSJEZXNjcmlwdGlv
+biIgLS1jb2x1bW49Ikluc3RhbGxlZCBzaXplIChieXRlcykiIFwKCS0tcHJpbnQtY29sdW1uPTEg
+LS1oZWlnaHQ9NjIwIC0td2lkdGg9MTAwMCkgfHwgZXhpdCAwClsgLW4gIiR7UElDSzotfSIgXSB8
+fCBleGl0IDAKCmlmIHplbml0eSAtLXF1ZXN0aW9uIC0tdGl0bGU9Itiq2KPZg9mK2K8g2KfZhNiq
+2KvYqNmK2KogLyBDb25maXJtIGluc3RhbGxhdGlvbiIgLS13aWR0aD02MDAgXAoJLS10ZXh0PSLY
+s9mK2Y/Yq9io2Y7ZkdiqICRQSUNLINmF2YYg2KfZhNmF2LPYqtmI2K/YuSDYp9mE2YXYrdmE2Yog
+2KXZhiDYqtmI2YHYsdiMINmI2KXZhNinINmF2YYg2YXYs9iq2YjYr9i52KfYqiBBbHBpbmUg2KfZ
+hNix2LPZhdmK2Kkg2LnYqNixINin2YTYpdmG2KrYsdmG2KouXG5JbnN0YWxsICRQSUNLIGZyb20g
+dGhlIGxvY2FsIGNhdGFsb2cgaWYgYXZhaWxhYmxlLCBvdGhlcndpc2UgQWxwaW5lJ3Mgb2ZmaWNp
+YWwgb25saW5lIHJlcG9zaXRvcmllcy4iOyB0aGVuCglNRURJQV9SRVBPPSR7QU5UQVJfUkVQTzot
+L21lZGlhL2Nkcm9tL2Fwa3N9CglJTlNUQUxMX09LPTAKCWlmIFsgLXIgIiRNRURJQV9SRVBPLyQo
+YXBrIC0tcHJpbnQtYXJjaCkvQVBLSU5ERVgudGFyLmd6IiBdICYmIGFwayBhZGQgLS1yZXBvc2l0
+b3J5ICIkTUVESUFfUkVQTyIgIiRQSUNLIiA+PiIkTE9HIiAyPiYxOyB0aGVuIElOU1RBTExfT0s9
+MTsgZmkKCWlmIFsgIiRJTlNUQUxMX09LIiA9IDAgXSAmJiBzdWRvIC1BIGFwayBhZGQgIiRQSUNL
+IiA+PiIkTE9HIiAyPiYxOyB0aGVuIElOU1RBTExfT0s9MTsgZmkKCWlmIFsgIiRJTlNUQUxMX09L
+IiA9IDEgXSAmJiBhcGsgaW5mbyAtZSAiJFBJQ0siID4vZGV2L251bGwgMj4mMTsgdGhlbgoJCXpl
+bml0eSAtLWluZm8gLS10aXRsZT0i2KrZhSDYp9mE2KrYq9io2YrYqiAvIEluc3RhbGxlZCIgLS10
+ZXh0PSLYqtmFINiq2KvYqNmK2KogJFBJQ0sg2YjYp9mE2KrYrdmC2YIg2YXZhiDZiNis2YjYr9mH
+LlxuJFBJQ0sgaW5zdGFsbGVkIGFuZCB2ZXJpZmllZC4iCgllbHNlCgkJemVuaXR5IC0tZXJyb3Ig
+LS10aXRsZT0i2YHYtNmEINin2YTYqtir2KjZitiqIC8gSW5zdGFsbCBmYWlsZWQiIC0td2lkdGg9
+NjAwIFwKCQkJLS10ZXh0PSLYqti52LDZkdixINiq2KvYqNmK2KogJFBJQ0sg2KPZiCDYp9mE2KrY
+rdmC2YIg2YXZhtmHLiDYsdin2KzYuSAkTE9HLlxuQ291bGQgbm90IGluc3RhbGwgb3IgdmVyaWZ5
+ICRQSUNLLiIKCWZpCmZpCg==
 ANTAR_B64_36
 
 mkdir -p 'overlay/usr/share/antarlinux/branding'
@@ -46284,40 +46303,11 @@ ANTAR_EOF_75
 
 mkdir -p 'packages'
 cat > 'packages/extras.list' <<'ANTAR_EOF_76'
-# ============================================================
-#  البرامج الثقيلة: تُوضع في مستودع القرص فقط، ويُثبّتها
-#  المستعمل بضغطة واحدة من المتجر أو من المُثبِّت، بلا إنترنت.
-#  ليست في النظام الحيّ ولا تُثبَّت تلقائياً.
-# ============================================================
+# Offline LibreOffice applications retained in the signed media repository.
+# The app store uses official Alpine repositories for other applications.
 libreoffice-writer
 libreoffice-calc
 libreoffice-impress
-gimp
-inkscape
-vlc
-telegram-desktop
-audacity
-obs-studio
-kdenlive
-gwenview
-okular
-kdeconnect
-kate
-gnome-text-editor
-gnome-calculator
-gnome-calendar
-gnome-clocks
-simple-scan
-firefox
-flatpak
-lxqt-themes
-
-# Additional browser choices stay in store; do not install all at once.
-dillo
-netsurf
-badwolf
-luakit
-epiphany
 ANTAR_EOF_76
 
 mkdir -p 'packages'

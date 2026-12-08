@@ -49,6 +49,10 @@ if ! apk search --available --all-matches -v "$QUERY" >"$TMP" 2>>"$LOG"; then
 		--text="تعذّر قراءة نتائج الحزم. راجع $LOG."
 	exit 1
 fi
+MEDIA_REPO=${ANTAR_REPO:-/media/cdrom/apks}
+if [ -r "$MEDIA_REPO/$(apk --print-arch)/APKINDEX.tar.gz" ]; then
+	apk search --available --all-matches -v --repository "$MEDIA_REPO" "$QUERY" >>"$TMP" 2>>"$LOG" || true
+fi
 ROWS=$(python3 - "$TMP" <<'PYROWS'
 import re,sys
 for line in open(sys.argv[1],encoding='utf-8',errors='replace'):
@@ -74,8 +78,12 @@ PICK=$(printf '%s\n' "$ROWS" | zenity --list --title="حزم Alpine / Alpine pac
 [ -n "${PICK:-}" ] || exit 0
 
 if zenity --question --title="تأكيد التثبيت / Confirm installation" --width=600 \
-	--text="سيُثبَّت $PICK باستخدام apk من مستودعات Alpine الرسمية. يلزم اتصال بالإنترنت.\nInstall $PICK from Alpine's official repositories with apk? Network required."; then
-	if sudo -A apk add "$PICK" >>"$LOG" 2>&1 && apk info -e "$PICK" >/dev/null 2>&1; then
+	--text="سيُثبَّت $PICK من المستودع المحلي إن توفر، وإلا من مستودعات Alpine الرسمية عبر الإنترنت.\nInstall $PICK from the local catalog if available, otherwise Alpine's official online repositories."; then
+	MEDIA_REPO=${ANTAR_REPO:-/media/cdrom/apks}
+	INSTALL_OK=0
+	if [ -r "$MEDIA_REPO/$(apk --print-arch)/APKINDEX.tar.gz" ] && apk add --repository "$MEDIA_REPO" "$PICK" >>"$LOG" 2>&1; then INSTALL_OK=1; fi
+	if [ "$INSTALL_OK" = 0 ] && sudo -A apk add "$PICK" >>"$LOG" 2>&1; then INSTALL_OK=1; fi
+	if [ "$INSTALL_OK" = 1 ] && apk info -e "$PICK" >/dev/null 2>&1; then
 		zenity --info --title="تم التثبيت / Installed" --text="تم تثبيت $PICK والتحقق من وجوده.\n$PICK installed and verified."
 	else
 		zenity --error --title="فشل التثبيت / Install failed" --width=600 \

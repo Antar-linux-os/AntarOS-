@@ -49,7 +49,7 @@ antar_pkg_list() {
 	# مستودع القرص = الأساس + الدرايفرات والفيرموير + خيارات المتصفح.
 	# ما يُثبَّت فعلياً في النظام الحيّ هو الأساس وحده (ملف world في
 	# genapkovl)، والباقي ينقله المُثبِّت إلى النظام المُنصَّب.
-	_lists="milestone1 installer drivers browser-options heavy everyday extras target"
+	_lists="milestone1 installer drivers target extras"
 	for f in $_lists; do
 		sed -e 's/#.*//' -e '/^[[:space:]]*$/d' \
 			"${ANTAR_KIT:-.}/packages/$f.list"

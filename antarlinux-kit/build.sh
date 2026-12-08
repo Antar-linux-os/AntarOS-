@@ -160,9 +160,14 @@ if [ "$MODE" = antar ]; then
 	chown -R 1000:1000 "$ROOTDIR/home/antar"
 	chmod 700 "$ROOTDIR/root"
 	chown -R 0:0 "$ROOTDIR/etc" "$ROOTDIR/usr" "$ROOTDIR/var" "$ROOTDIR/bin" "$ROOTDIR/sbin" 2>/dev/null || true
+	# Remove package/index caches from the live root; the installed package
+	# database and trusted keys remain available for normal online updates.
+	rm -rf "$ROOTDIR/var/cache/apk"/* "$ROOTDIR/etc/apk/cache"/* 2>/dev/null || true
 	# Keep installed system able to access official repositories after boot.
 	printf '%s\n' "$REPO/main" "$REPO/community" > "$ROOTDIR/etc/apk/repositories"
+	say "Live root source tree size: $(du -sh "$ROOTDIR" | awk '{print $1}')"
 	mksquashfs "$ROOTDIR" "$ROOTFS" -noappend -comp xz -b 128K
+	say "Live root SquashFS size: $(stat -c %s "$ROOTFS") bytes"
 	export ANTAR_ROOTFS="$ROOTFS"
 	# Intercept the mkinitfs invocation used by update-kernel. It always passes
 	# -b ROOTFS, so install the custom init at mkinitfs's compiled datadir path
@@ -223,6 +228,10 @@ say "بدء بناء الصورة. على بنتيوم 4 قد يأخذ هذا س
 # the hosted runner, so keep this container step limited to producing the ISO.
 ISO=$(find "$OUT" -maxdepth 1 -name '*.iso' -print -quit)
 [ -n "$ISO" ] || die "لم يتم إنشاء ملف ISO"
+IMAGE=$(find "$WORK" -maxdepth 1 -type d -name 'image-*' -print -quit)
+if [ -n "$IMAGE" ]; then
+	say "ISO components: apk repository=$(du -sb "$IMAGE/apks" | awk '{print $1}') bytes, boot=$(du -sb "$IMAGE/boot" | awk '{print $1}') bytes"
+fi
 
 say "انتهى البناء. الملف الناتج:"
 ls -l "$OUT"/*.iso
