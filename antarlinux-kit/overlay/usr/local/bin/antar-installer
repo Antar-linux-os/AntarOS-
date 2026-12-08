@@ -124,7 +124,10 @@ LIVE_REPOS=/etc/apk/repositories
 REPOS_BACKUP=/tmp/antar-repositories.backup
 cp "$LIVE_REPOS" "$REPOS_BACKUP" || fail "تعذّر حفظ إعدادات مستودعات Alpine. لم يُمحَ أي شيء."
 grep -Fxq "$REPO" "$LIVE_REPOS" || printf '%s\n' "$REPO" >> "$LIVE_REPOS"
-printf '%s\n' "https://dl-cdn.alpinelinux.org/alpine/v3.25/main" "https://dl-cdn.alpinelinux.org/alpine/v3.25/community" >> "$LIVE_REPOS"
+have_route() { awk 'NR > 1 && $2 == "00000000" { found = 1 } END { exit !found }' /proc/net/route 2>/dev/null; }
+if [ -n "$PKGS" ] || have_route; then
+	printf '%s\n' "https://dl-cdn.alpinelinux.org/alpine/v3.25/main" "https://dl-cdn.alpinelinux.org/alpine/v3.25/community" >> "$LIVE_REPOS"
+fi
 restore_repos() { cp "$REPOS_BACKUP" "$LIVE_REPOS" 2>/dev/null || true; rm -f "$REPOS_BACKUP"; }
 trap restore_repos EXIT HUP INT TERM
 
@@ -165,11 +168,16 @@ run_install() {
 		etc/dnsmasq.d etc/udhcpc \
 		usr/share/applications/antar-store.desktop usr/share/applications/antar-installer.desktop \
 		usr/local/bin/antar-store usr/local/bin/antar-preflight \
+		usr/local/bin/antar-ci-getty usr/local/bin/antar-ci-guest-probe \
 		usr/share/antarlinux usr/share/backgrounds usr/share/themes/Antar10; do
 		[ -e "/$p" ] || continue
 		mkdir -p "$TARGET/$(dirname "$p")"
 		cp -a "/$p" "$TARGET/$(dirname "$p")/"
 	done
+	if [ -e "$TARGET/usr/local/bin/antar-ci-getty" ] && \
+		! grep -q 'antar-ci-getty' "$TARGET/etc/inittab" 2>/dev/null; then
+		printf '%s\n' 'ttyS0::respawn:/usr/local/bin/antar-ci-getty' >> "$TARGET/etc/inittab"
+	fi
 	cat > "$TARGET/etc/apk/repositories" <<EOF
 https://dl-cdn.alpinelinux.org/alpine/v3.25/main
 https://dl-cdn.alpinelinux.org/alpine/v3.25/community
