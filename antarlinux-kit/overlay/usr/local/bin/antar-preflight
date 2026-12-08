@@ -11,6 +11,13 @@ for cmd in apk tar awk sort grep sed find cp cat basename; do
 done
 command -v setup-disk >/dev/null 2>&1 || fail 'Required tool is missing: setup-disk'
 CD=${ANTAR_CD:-/media/cdrom}
+if [ ! -d "$CD/apks" ]; then
+ for cand in /media/*/apks; do
+  [ -d "$cand" ] || continue
+  CD=${cand%/apks}
+  break
+ done
+fi
 ARCH=$(apk --print-arch)
 REPO=${ANTAR_REPO:-$CD/apks}
 case "$REPO" in */"$ARCH") INDEX="$REPO/APKINDEX.tar.gz";; *) INDEX="$REPO/$ARCH/APKINDEX.tar.gz";; esac

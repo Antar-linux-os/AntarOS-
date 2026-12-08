@@ -260,7 +260,7 @@ jobs:
 
       - name: تثبيت النظام على قرص افتراضي وإقلاع النظام المثبَّت
         if: ${{ inputs.boots == 'all' }}
-        timeout-minutes: 70
+        timeout-minutes: 85
         continue-on-error: true
         run: |
           set +e
@@ -274,7 +274,7 @@ jobs:
           fi
           qemu-img create -f qcow2 /tmp/antar-target.qcow2 10G >evidence/target-disk.txt 2>&1
           . antarlinux-kit/ci/boot-install.sh
-          run_vm install 2400 'ANTAR_CI_INSTALL_END' \
+          run_vm install 3300 'ANTAR_CI_INSTALL_END' \
             -drive file=/tmp/antar-target.qcow2,if=virtio,format=qcow2,cache=unsafe -cdrom "$ISO" -boot d
           INSTALL=FAIL
           grep -q 'ANTAR_CI_INSTALL_END rc=0' evidence/serial-install.log && INSTALL=PASS

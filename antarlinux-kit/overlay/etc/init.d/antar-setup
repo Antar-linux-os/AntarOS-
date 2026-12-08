@@ -47,6 +47,20 @@ start() {
 	[ -e /dev/ptmx ] || ln -s pts/ptmx /dev/ptmx 2>/dev/null || true
 	chmod 666 /dev/ptmx 2>/dev/null || true
 
+	# The installer, its preflight gate and the store all read the signed package
+	# repository from the boot medium at /media/cdrom. The initramfs mounts that
+	# medium under /media/<device name>, which is /media/cdrom on a CD-ROM drive
+	# but /media/sr0, /media/sdb1 or /media/ventoy on anything else, so bind the
+	# medium where they look for it. Without this the installer stops at its
+	# first check on every machine that does not boot from a CD.
+	if [ ! -d /media/cdrom/apks ]; then
+		for cand in /media/*/apks; do
+			[ -d "$cand" ] || continue
+			mkdir -p /media/cdrom
+			mount --bind "${cand%/apks}" /media/cdrom 2>/dev/null && break
+		done
+	fi
+
 	# قوالب إعدادات الشاشة تسكن خارج xorg.conf.d حتى لا يقرأها Xorg
 	# على الأجهزة التي لا تحتاجها. لا يبقى داخل xorg.conf.d إلا ملف واحد.
 	VIDEO_DIR=/usr/share/antarlinux/video

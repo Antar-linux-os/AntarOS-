@@ -3,7 +3,18 @@
 set -u
 
 LOG=/tmp/antar-install.log
-CD=/media/cdrom
+CD=${ANTAR_CD:-/media/cdrom}
+# The boot medium is not always where a CD would be: the initramfs mounts it
+# under /media/<device name>, so a USB stick or a Ventoy partition is somewhere
+# else entirely. Take the first mount that actually carries the signed
+# repository rather than failing the very first check on a path that is not there.
+if [ ! -d "$CD/apks" ]; then
+	for cand in /media/*/apks; do
+		[ -d "$cand" ] || continue
+		CD=${cand%/apks}
+		break
+	done
+fi
 ARCH=$(apk --print-arch)
 REPO="$CD/apks"
 TARGET=/mnt
@@ -94,7 +105,7 @@ DISK=$(readlink -f "$CHOICE" 2>/dev/null || printf '%s' "$CHOICE")
 # Selected optional apps are fetched only from official Alpine repos; core and drivers
 # remain available from the signed on-disc repository.
 set -- $PKGS $DRIVER_PKGS
-if ! /usr/local/bin/antar-preflight "$DISK" "$@" >>"$LOG" 2>&1; then
+if ! ANTAR_CD="$CD" /usr/local/bin/antar-preflight "$DISK" "$@" >>"$LOG" 2>&1; then
 	fail "فشل فحص القرص أو الحزم. لم يُمحَ أي شيء. / Disk or package preflight failed."
 fi
 
