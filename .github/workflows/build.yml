@@ -42,7 +42,7 @@ jobs:
         run: |
           sh antarlinux-kit.txt
           # CI-only correction of the known bypass and uncapped diskless root.
-          sed -i 's/rootflags=size=700M //' antarlinux-kit/mkimg.antar.sh
+          sed -i 's/rootflags=size=1000M //' antarlinux-kit/mkimg.antar.sh
           sed -i 's/rdinit=\/sbin\/init //' antarlinux-kit/mkimg.antar.sh
           ls -l antarlinux-kit
 
