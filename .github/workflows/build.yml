@@ -1,5 +1,4 @@
-# AntarLinuxOS ISO workflow. Builds full or Pro images on manual dispatch.
-# Launch with GitHub Actions -> Run workflow; releases contain split ISO parts.
+# AntarLinuxOS x86 build for validation only. No release is published.
 name: بناء AntarLinuxOS
 
 on:
@@ -12,7 +11,6 @@ on:
         type: choice
         options:
           - full
-          - pro
       arch:
         description: "المعمارية (x86 = 32 بت، وهو الأرجح لجهازك)"
         required: true
@@ -20,14 +18,13 @@ on:
         type: choice
         options:
           - x86
-          - x86_64
 
 permissions:
   contents: write
 
 jobs:
   build:
-    if: ${{ inputs.build != 'pro' || inputs.arch == 'x86_64' }}
+    if: ${{ inputs.build == 'full' && inputs.arch == 'x86' }}
     name: بناء صورة النظام
     runs-on: ubuntu-latest
     timeout-minutes: 350
@@ -69,28 +66,29 @@ jobs:
           ls -lh antarlinux-kit/out
           du -sh antarlinux-kit/out
 
-      - name: تقسيم الصورة إلى أجزاء أقل من 2 جيجابايت
+      - name: قياس ISO وإقلاع QEMU دون نشر
         run: |
-          cd antarlinux-kit/out
-          for iso in *.iso; do
-            size=$(stat -c %s "$iso")
-            if [ "$size" -gt 1900000000 ]; then
-              split -b 1900000000 -d -a 2 "$iso" "$iso.part-"
-              rm -f "$iso"
-            else
-              cp "$iso" "$iso.part-00"
-            fi
-          done
-          ls -lh
-
-      - name: نشر الصورة في Releases
-        uses: softprops/action-gh-release@v3
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 xvfb imagemagick
+          ISO=$(find antarlinux-kit/out -maxdepth 1 -name "*.iso" -print -quit)
+          test -n "$ISO"
+          BYTES=$(stat -c %s "$ISO")
+          echo "ISO bytes: $BYTES"
+          test "$BYTES" -lt 2000000000
+          mkdir -p evidence
+          timeout 150s xvfb-run -a qemu-system-i386 -machine accel=tcg -m 768 \
+            -cdrom "$ISO" -boot d -display sdl -no-reboot -no-shutdown \
+            -monitor unix:/tmp/antar-qemu.sock,server,nowait \
+            -serial file:evidence/serial-x86.log >evidence/qemu-x86.log 2>&1 &
+          QPID=$!
+          sleep 100
+          { printf 'info status\n'; printf 'screendump evidence/framebuffer-x86.ppm\n'; } | nc -U /tmp/antar-qemu.sock || true
+          { printf 'quit\n'; } | nc -U /tmp/antar-qemu.sock || true
+          wait "$QPID" || true
+          convert evidence/framebuffer-x86.ppm evidence/framebuffer-x86.png
+          echo "QEMU RAM configured: 768 MiB"
+      - name: Upload x86 evidence
+        uses: actions/upload-artifact@v7
         with:
-          tag_name: build-${{ github.run_number }}
-          name: ${{ inputs.build == 'pro' && 'AntarLinuxOS Pro' || 'AntarLinuxOS' }} ${{ inputs.build }} ${{ inputs.arch }} - رقم ${{ github.run_number }}
-          body: |
-            صورة AntarLinuxOS مبنية تلقائياً.
-            الوضع: ${{ inputs.build }} / المعمارية: ${{ inputs.arch }}
-            لتحميل الصورة: نزّل كل الأجزاء إلى نفس المجلد، ثم:
-            cat *.part-* > antarlinux.iso
-          files: antarlinux-kit/out/*.part-*
+          name: antar-x86-evidence
+          path: evidence/*
