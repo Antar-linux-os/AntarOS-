@@ -88,16 +88,17 @@ jobs:
               >"evidence/qemu-$MODE.stderr.log" 2>&1 &
             QPID=$!
             for n in $(seq 1 90); do [ -S "$MON" ] && [ -S "$SER" ] && break; sleep 1; done
-            sleep 120
-            { sleep 2; printf 'root\n'; sleep 2; printf "apk info -vv | grep -E '^(xf86-video|linux-firmware)'\n"; sleep 3; printf 'free -m\n'; sleep 2; } | socat - UNIX-CONNECT:"$SER" >"evidence/serial-$MODE.log" 2>&1 || true
+            sleep 45
+            { sleep 2; printf 'root\n'; sleep 2; printf 'cat /proc/cmdline\n'; sleep 1; printf 'ls -l /dev\n'; sleep 2; printf "apk info -vv | grep -E '^(xf86-video|linux-firmware)'\n"; sleep 3; printf 'free -m\n'; sleep 2; } | socat - UNIX-CONNECT:"$SER" >"evidence/serial-$MODE.log" 2>&1 || true
             printf 'screendump evidence/screen-%s.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE.log" 2>&1 || true
             printf 'info status\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
             printf 'quit\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
             wait "$QPID" || true
           }
           boot_vm bios
-          OVMF_CODE=/usr/share/OVMF/OVMF32_CODE_4M.fd
-          if [ -f "$OVMF_CODE" ]; then boot_vm uefi -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE"; else echo "No IA32 OVMF firmware at $OVMF_CODE" >evidence/uefi-skip.txt; fi
+          OVMF_CODE=$(find /usr/share/OVMF -type f \
+            \( -iname '*ia32*code*.fd' -o -iname '*32*code*.fd' -o -iname '*IA32*.fd' \) -print -quit)
+          if [ -n "$OVMF_CODE" ]; then echo "$OVMF_CODE" >evidence/uefi-firmware.txt; boot_vm uefi -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE"; else echo 'No IA32 OVMF firmware found under /usr/share/OVMF' >evidence/uefi-skip.txt; fi
           echo "QEMU RAM configured: 768 MiB" | tee evidence/vm-ram.txt
           echo "ISO bytes: $BYTES" | tee evidence/iso-size.txt
       - name: Upload x86 evidence
