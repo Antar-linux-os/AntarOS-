@@ -178,6 +178,14 @@ if [ "$MODE" = antar ]; then
 		install -D -m 0644 "$KIT/ci/antar-ci-open-app.desktop" "$ROOTDIR/etc/xdg/autostart/antar-ci-open-app.desktop"
 		printf '%s\n' 'ttyS0::respawn:/usr/local/bin/antar-ci-getty' >> "$ROOTDIR/etc/inittab"
 	fi
+	# qtermwidget resolves a colour scheme name against its own compiled-in
+	# directory first, so the shipped scheme must live there as well as in the
+	# user directory, otherwise every colour falls back to black.
+	for scheme_dir in "$ROOTDIR"/usr/share/qtermwidget*/color-schemes; do
+		[ -d "$scheme_dir" ] || continue
+		install -m 0644 "$ROOTDIR/home/antar/.local/share/qterminal/color-schemes/Antar.colorscheme" \
+			"$scheme_dir/Antar.colorscheme"
+	done
 	# Remove package/index caches from the live root; the installed package
 	# database and trusted keys remain available for normal online updates.
 	rm -rf "$ROOTDIR/var/cache/apk"/* "$ROOTDIR/etc/apk/cache"/* 2>/dev/null || true
