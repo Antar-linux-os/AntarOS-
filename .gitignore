@@ -1,0 +1,9 @@
+# AntarLinuxOS build leftovers
+antarlinux-kit/out/
+antarlinux-kit/work/
+antarlinux-kit/scripts/
+out/
+work/
+scripts/
+__pycache__/
+*.pyc
