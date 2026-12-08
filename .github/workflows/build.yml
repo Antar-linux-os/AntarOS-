@@ -69,7 +69,8 @@ jobs:
           ls -lh antarlinux-kit/out
           du -sh antarlinux-kit/out
 
-      - name: قياس ISO وإقلاع QEMU دون نشر
+      - name: جرد ISO وقياس الحجم قبل بوابة الحجم
+        id: inventory
         run: |
           sudo apt-get update
           sudo apt-get install -y qemu-system-x86 socat ovmf
@@ -79,6 +80,29 @@ jobs:
           test -n "$ISO"
           BYTES=$(stat -c %s "$ISO")
           echo "ISO bytes: $BYTES"
+          mkdir -p evidence inventory
+          echo "$BYTES" > evidence/iso-size.txt
+          # Mount the ISO read-only and capture an inventory before enforcing the size gate.
+          sudo mkdir -p /mnt/antar-iso
+          sudo mount -o loop,ro "$ISO" /mnt/antar-iso
+          sudo du -ah /mnt/antar-iso | sort -h | tail -30 > inventory/biggest-files.txt
+          sudo du -sh /mnt/antar-iso/* > inventory/top-level.txt
+          sudo find /mnt/antar-iso -type d -name apks -print0 | xargs -0 -r sudo du -sh > inventory/package-repo-size.txt
+          find /mnt/antar-iso -maxdepth 5 -print 2>/dev/null | grep -Ei '(apks|modloop|initramfs)' > inventory/key-paths.txt || true
+          while IFS= read -r path; do [ -e "$path" ] && sudo du -sh "$path"; done < inventory/key-paths.txt > inventory/key-sizes.txt
+          sudo umount /mnt/antar-iso
+          cp inventory/* evidence/
+          echo 'Inventory captured before ISO size gate.' > evidence/inventory-status.txt
+      - name: رفع جرد ISO قبل بوابة الحجم
+        if: success() || failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: antar-x86-inventory
+          path: inventory/*
+      - name: بوابة الحجم وإقلاع QEMU دون نشر
+        run: |
+          ISO=$(find antarlinux-kit/out -maxdepth 1 -name "*.iso" -print -quit)
+          BYTES=$(stat -c %s "$ISO")
           test "$BYTES" -lt 2000000000
           mkdir -p evidence
           boot_vm() {
