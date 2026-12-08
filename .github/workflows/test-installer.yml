@@ -1,0 +1,25 @@
+name: Antar installer CI verification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, x86]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout test branch
+        uses: actions/checkout@v7
+      - name: Run Alpine build and installer checks, no publication
+        env:
+          ANTAR_ARCH: ${{ matrix.arch }}
+        run: |
+          docker pull alpine:3.25
+          docker run --privileged --rm \
+            -e ANTAR_ARCH="$ANTAR_ARCH" \
+            -v "$PWD:/repo" -w /repo \
+            alpine:3.25 sh antarlinux-kit/tests/ci-container-check.sh

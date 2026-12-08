@@ -1,0 +1,85 @@
+#!/bin/sh
+set -eux
+# Runs inside a privileged Alpine CI container with /repo mounted at /repo.
+apk add --no-progress bash curl xorriso util-linux e2fsprogs cpio gzip file python3 apk-tools
+cd /repo
+sh antarlinux-kit.txt
+chmod +x antarlinux-kit/overlay/usr/local/bin/antar-installer*
+chmod +x antarlinux-kit/overlay/usr/local/bin/antar-store antarlinux-kit/overlay/usr/local/bin/antar-preflight
+# Build the real image with the same Alpine builder as the normal workflow.
+apk add --no-progress bash
+ANTAR_ARCH=${ANTAR_ARCH:-x86_64} ANTAR_MODE=antar bash antarlinux-kit/build.sh
+echo '== locate generated ISO'
+ISO=$(ls antarlinux-kit/out/*.iso | head -1)
+test -n "$ISO"
+mkdir -p /tmp/iso /tmp/initrd-root /tmp/rootfs
+echo '== mount ISO'
+mount -o loop,ro "$ISO" /tmp/iso
+echo '== find on-disc APKINDEX'
+REPO=$(find /tmp/iso -name APKINDEX.tar.gz | sed 's#/APKINDEX.tar.gz$##' | grep "/apks/${ANTAR_ARCH:-x86_64}$" | head -1)
+echo "REPO=$REPO"
+test -n "$REPO"
+INITRD=/tmp/iso/boot/initramfs-lts
+test -r "$INITRD"
+file "$INITRD"
+mkdir -p /tmp/rootfs
+cd /tmp/initrd-root
+gzip -dc "$INITRD" | cpio -idm --quiet
+cd /repo
+mkdir -p /tmp/rootfs/media/cdrom /tmp/rootfs/tmp /tmp/rootfs/etc/apk/keys
+cp -a /etc/apk/keys/. /tmp/rootfs/etc/apk/keys/
+mount --bind /tmp/iso /tmp/rootfs/media/cdrom
+# The initramfs contains boot plumbing. Reconstruct the live root by installing
+# its exact APK world from the signed disc repo, then apply the project overlay.
+for f in antarlinux-kit/packages/milestone1.list antarlinux-kit/packages/installer.list; do sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$f"; done | sort -u >/tmp/live-world
+printf '%s\n' "$(cat /tmp/live-world)" >/tmp/rootfs/etc/apk/world
+apk --root /tmp/rootfs --initdb --arch "${ANTAR_ARCH:-x86_64}" --keys-dir /tmp/rootfs/etc/apk/keys --repository /tmp/iso/apks add --no-progress $(cat /tmp/live-world) alpine-conf
+cp -a antarlinux-kit/overlay/. /tmp/rootfs/
+mkdir -p /tmp/rootfs/usr/share/antarlinux/packages
+cp antarlinux-kit/packages/*.list /tmp/rootfs/usr/share/antarlinux/packages/
+# For deterministic local package transaction/store query checks, use the exact signed
+# on-disc Alpine index only. The user-facing store's online network path is checked separately.
+cat >/tmp/rootfs/etc/apk/repositories <<'REPOS'
+/media/cdrom/apks
+REPOS
+
+mount --bind /dev /tmp/rootfs/dev
+mount -t proc proc /tmp/rootfs/proc
+mount -t sysfs sys /tmp/rootfs/sys
+echo '== 1. antar-preflight rejects /dev/us by disk name'
+set +e
+chroot /tmp/rootfs env ANTAR_REPO=/media/cdrom/apks /usr/local/bin/antar-preflight /dev/us firefox >/tmp/preflight-invalid.out 2>&1
+RC=$?
+set -e
+test "$RC" -ne 0
+grep -F 'Target disk is missing or not a block device: /dev/us' /tmp/preflight-invalid.out
+echo 'PASS: /dev/us exits non-zero and names the missing target disk.'
+echo '== 2. antar-preflight accepts valid loopback disk'
+truncate -s 10G /tmp/installer-test-loop.img
+LOOP=$(losetup -f)
+losetup "$LOOP" /tmp/installer-test-loop.img
+trap 'losetup -d "$LOOP" 2>/dev/null || true' EXIT
+chroot /tmp/rootfs env ANTAR_REPO=/media/cdrom/apks /usr/local/bin/antar-preflight "$LOOP" firefox | tee /tmp/preflight-valid.out
+grep -F "PASS: preflight succeeded for $LOOP" /tmp/preflight-valid.out
+echo '== 3. antar-store plain search for v against local signed disc index'
+chroot /tmp/rootfs env ANTAR_STORE_OFFLINE=1 ANTAR_REPO=/media/cdrom/apks /usr/local/bin/antar-store --search v >/tmp/store-query.txt 2>/tmp/store-query.err || { cat /tmp/store-query.err; exit 1; }
+test -s /tmp/store-query.txt
+python3 - <<'PYQUERY'
+from pathlib import Path
+rows=[x for x in Path('/tmp/store-query.txt').read_text().splitlines() if x.strip()]
+assert rows, 'store search returned no rows'
+print('PASS: antar-store plain search v returned',len(rows),'rows from local signed disc index; first rows:')
+for row in rows[:3]: print(row)
+PYQUERY
+echo '== 4. install htop into loopback target and verify'
+truncate -s 2G /tmp/test.img
+mkfs.ext4 -F /tmp/test.img
+mkdir -p /tmp/rootfs/mnt/test-root
+mount -o loop /tmp/test.img /tmp/rootfs/mnt/test-root
+mkdir -p /tmp/rootfs/mnt/test-root/etc/apk/keys
+cp -a /tmp/rootfs/etc/apk/keys/. /tmp/rootfs/mnt/test-root/etc/apk/keys/
+chroot /tmp/rootfs apk --root /mnt/test-root --initdb --arch "${ANTAR_ARCH:-x86_64}" --keys-dir /mnt/test-root/etc/apk/keys --repository /media/cdrom/apks add --no-progress htop
+chroot /tmp/rootfs apk --root /mnt/test-root info -e htop
+umount /tmp/rootfs/mnt/test-root
+echo 'PASS: htop installed and verified in loopback target from signed disc repository.'
+echo "Four requested CI checks passed for ${ANTAR_ARCH:-x86_64} using the local signed disc package index. Official-network repo query, live VM boot, and peak RAM measurement were not exercised."
