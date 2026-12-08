@@ -218,22 +218,11 @@ say "بدء بناء الصورة. على بنتيوم 4 قد يأخذ هذا س
 	--repository "$REPO/main" \
 	--repository "$REPO/community"
 
-# Re-read the completed ISO and independently verify both critical payloads.
+# The GitHub workflow verifies the completed ISO from the host runner. Mounting
+# loopback ISO files from inside the Docker build container is not supported by
+# the hosted runner, so keep this container step limited to producing the ISO.
 ISO=$(find "$OUT" -maxdepth 1 -name '*.iso' -print -quit)
 [ -n "$ISO" ] || die "لم يتم إنشاء ملف ISO"
-ISO_MNT="$WORK/iso-check"
-mkdir -p "$ISO_MNT"
-mount -o loop,ro "$ISO" "$ISO_MNT"
-[ -f "$ISO_MNT/antar-rootfs.squashfs" ] || die "ملف antar-rootfs.squashfs مفقود من ISO"
-initramfs_check="$WORK/initramfs-check"
-mkdir -p "$initramfs_check"
-initrd="$ISO_MNT/boot/initramfs-lts"
-[ -f "$initrd" ] || die "initramfs-lts مفقود من ISO"
-rm -rf "$initramfs_check"/*
-gzip -dc "$initrd" | (cd "$initramfs_check" && cpio -id --quiet)
-grep -q 'ANTAR_LIVE_SQUASHFS_INIT_V1' "$initramfs_check/init" || die "الـ initramfs لا يحتوي تهيئة Antar المخصصة"
-say "تحقق ISO: SquashFS $(stat -c %s "$ISO_MNT/antar-rootfs.squashfs") bytes, وعلامة initramfs موجودة"
-umount "$ISO_MNT"
 
 say "انتهى البناء. الملف الناتج:"
 ls -l "$OUT"/*.iso
