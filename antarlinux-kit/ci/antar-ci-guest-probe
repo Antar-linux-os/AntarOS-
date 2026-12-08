@@ -168,6 +168,12 @@ xdpyinfo 2>/dev/null | grep -E 'dimensions|resolution|dots per inch'
 printf 'xterm: '; command -v xterm || echo missing
 [ -x /usr/bin/xterm ] && xterm -version 2>&1 | head -n 2
 apk info -vv --no-network 2>/dev/null | grep -E '^(qtermwidget|qterminal)-' || true
+echo '=== PTY_STATE ==='
+ls -l /dev/ptmx 2>&1
+ls -l /dev/pts/ptmx 2>&1
+ls -1 /dev/pts 2>&1 | head -n 5
+printf 'devpts mount: '; grep -w '/dev/pts' /proc/mounts 2>&1
+printf 'tty group members: '; grep '^tty:' /etc/group 2>&1
 echo '=== PANEL_TREE ==='
 PW=$(xdotool search --class lxqt-panel 2>/dev/null | head -n 1)
 [ -n "$PW" ] && xwininfo -id "$PW" -tree 2>&1 | head -n 40
