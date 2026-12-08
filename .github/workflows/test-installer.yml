@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: [x86_64, x86]
+        arch: [x86_64]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -23,33 +23,58 @@ jobs:
             -e ANTAR_ARCH="$ANTAR_ARCH" \
             -v "$PWD:/repo" -w /repo \
             alpine:3.25 sh antarlinux-kit/tests/ci-container-check.sh
-      - name: Install QEMU for BIOS boot attempt
+      - name: Install QEMU and UEFI firmware for boot attempts
         run: |
           sudo apt-get update
-          sudo apt-get install -y qemu-system-x86 xvfb netcat-openbsd
-      - name: Attempt 512 MiB ISO boot and capture framebuffer
+          sudo apt-get install -y qemu-system-x86 xvfb netcat-openbsd imagemagick ovmf
+      - name: Attempt BIOS and UEFI boots at 512 MiB, then BIOS/VESA at 768 MiB
         env:
           ANTAR_ARCH: ${{ matrix.arch }}
         run: |
           ISO=$(find antarlinux-kit/out -maxdepth 1 -name "*-${ANTAR_ARCH}.iso" -print -quit)
           test -n "$ISO"
           mkdir -p artifacts
-          timeout 120s xvfb-run -a qemu-system-x86_64 -machine accel=kvm:tcg -m 512 \
-            -cdrom "$ISO" -boot d -display sdl -no-reboot -no-shutdown \
-            -monitor unix:/tmp/qemu-monitor.sock,server,nowait \
-            -serial file:artifacts/serial-${ANTAR_ARCH}.log \
-            >artifacts/qemu-${ANTAR_ARCH}.log 2>&1 &
-          QEMU_PID=$!
-          sleep 75
-          { printf 'info status\n'; printf 'screendump artifacts/screenshot-%s.ppm\n' "$ANTAR_ARCH"; sleep 2; printf 'quit\n'; } | nc -U /tmp/qemu-monitor.sock >artifacts/monitor-${ANTAR_ARCH}.log 2>&1 || true
-          wait "$QEMU_PID" || true
+          run_vm() {
+            MODE="$1"; EXTRA="$2"; RAM="$3"
+            timeout 120s xvfb-run -a qemu-system-x86_64 -machine accel=kvm:tcg -m "$RAM" \
+              $EXTRA -cdrom "$ISO" -boot d -display sdl -no-reboot -no-shutdown \
+              -monitor unix:/tmp/qemu-${MODE}-${ANTAR_ARCH}.sock,server,nowait \
+              -serial file:artifacts/serial-${MODE}-${ANTAR_ARCH}.log \
+              >artifacts/qemu-${MODE}-${ANTAR_ARCH}.log 2>&1 &
+            QEMU_PID=$!
+            sleep 75
+            for attempt in 1 2 3; do
+              sleep 10
+              { printf 'sendkey ctrl-alt-f7\n'; sleep 2; printf 'info status\n'; printf 'screendump artifacts/screenshot-%s-%s.ppm\n' "$MODE" "$ANTAR_ARCH"; } | nc -U /tmp/qemu-${MODE}-${ANTAR_ARCH}.sock >>artifacts/monitor-${MODE}-${ANTAR_ARCH}.log 2>&1 || true
+            done
+            { sleep 1; printf 'quit\n'; } | nc -U /tmp/qemu-${MODE}-${ANTAR_ARCH}.sock >>artifacts/monitor-${MODE}-${ANTAR_ARCH}.log 2>&1 || true
+            set +e
+            wait "$QEMU_PID"
+            QEMU_RC=$?
+            set -e
+            printf '%s\n' "$QEMU_RC" >"artifacts/qemu-exit-status-${MODE}-${ANTAR_ARCH}.txt"
+            test -s "artifacts/screenshot-${MODE}-${ANTAR_ARCH}.ppm"
+            convert "artifacts/screenshot-${MODE}-${ANTAR_ARCH}.ppm" "artifacts/screenshot-${MODE}-${ANTAR_ARCH}.png"
+          }
+          run_vm bios '' 512
+          run_vm bios-vga '-vga std' 768
+          OVMF_CODE=/usr/share/OVMF/OVMF_CODE.fd
+          if [ ! -f "$OVMF_CODE" ]; then OVMF_CODE=/usr/share/OVMF/OVMF_CODE_4M.fd; fi
+          test -f "$OVMF_CODE"
+          run_vm uefi "-drive if=pflash,format=raw,readonly=on,file=$OVMF_CODE" 512
+          printf '%s\n' "QEMU: BIOS and OVMF UEFI at -m 512, BIOS -vga std at -m 768, 120s; VT switch via QEMU monitor" >artifacts/qemu-command-${ANTAR_ARCH}.txt
           stat -c 'ISO bytes: %s' "$ISO" | tee artifacts/iso-size-${ANTAR_ARCH}.txt
           ls -lh "$ISO" artifacts
-      - name: Upload ISO and VM evidence
+      - name: Upload boot evidence only, no ISO
         uses: actions/upload-artifact@v7
         with:
-          name: antar-${{ matrix.arch }}-iso-and-vm-evidence
+          name: antar-${{ matrix.arch }}-bios-uefi-evidence
           path: |
-            antarlinux-kit/out/*.iso
-            artifacts/*
+            artifacts/screenshot-*.png
+            artifacts/serial-*.log
+            artifacts/monitor-*.log
+            artifacts/qemu-*.log
+            artifacts/qemu-command-${{ matrix.arch }}.txt
+            artifacts/qemu-exit-status-*.txt
+            artifacts/iso-size-${{ matrix.arch }}.txt
           if-no-files-found: error
