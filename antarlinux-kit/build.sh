@@ -119,11 +119,11 @@ if [ "$MODE" = antar ]; then
 	mkdir -p "$ROOTDIR/etc/apk/keys" "$ROOTDIR/usr/share/antarlinux/packages" "$LIVE_OVL"
 	cp -a /etc/apk/keys/. "$ROOTDIR/etc/apk/keys/" 2>/dev/null || true
 	printf '%s\n' "$REPO/main" "$REPO/community" > "$ROOTDIR/etc/apk/repositories"
-	apk --root "$ROOTDIR" --arch "$ARCH" add --initdb --no-progress alpine-base
+	apk --root "$ROOTDIR" --arch "$ARCH" --keys-dir /etc/apk/keys add --initdb --no-progress alpine-base
 	cp -a /etc/apk/keys/. "$ROOTDIR/etc/apk/keys/" 2>/dev/null || true
-	apk --root "$ROOTDIR" --arch "$ARCH" update
+	apk --root "$ROOTDIR" --arch "$ARCH" --keys-dir /etc/apk/keys update
 	LIVE_PKGS=$(for f in milestone1 installer drivers target; do sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$KIT/packages/$f.list"; done | sort -u | tr '\n' ' ')
-	apk --root "$ROOTDIR" --arch "$ARCH" add --no-progress $LIVE_PKGS
+	apk --root "$ROOTDIR" --arch "$ARCH" --keys-dir /etc/apk/keys add --no-progress $LIVE_PKGS
 	cp "$KIT"/packages/*.list "$ROOTDIR/usr/share/antarlinux/packages/"
 	# Apply the live config as an overlay on the installed root, without producing an apkovl.
 	cp -a "$KIT/overlay/." "$LIVE_OVL/"
