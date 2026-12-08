@@ -50,6 +50,7 @@ dbus-x11
 elogind
 elogind-openrc
 lxdm
+lxdm-lang
 lxdm-openrc
 
 # --- سطح المكتب LXQt (أصغر من XFCE بحوالي 38 ميجا) ---
