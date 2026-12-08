@@ -119,7 +119,7 @@ if [ "$MODE" = antar ]; then
 	mkdir -p "$ROOTDIR/etc/apk/keys" "$ROOTDIR/usr/share/antarlinux/packages" "$LIVE_OVL"
 	cp -a /etc/apk/keys/. "$ROOTDIR/etc/apk/keys/" 2>/dev/null || true
 	printf '%s\n' "$REPO/main" "$REPO/community" > "$ROOTDIR/etc/apk/repositories"
-	apk --root "$ROOTDIR" --arch "$ARCH" add --initdb --no-network --no-progress alpine-base
+	apk --root "$ROOTDIR" --arch "$ARCH" add --initdb --no-progress alpine-base
 	cp -a /etc/apk/keys/. "$ROOTDIR/etc/apk/keys/" 2>/dev/null || true
 	apk --root "$ROOTDIR" --arch "$ARCH" update
 	LIVE_PKGS=$(for f in milestone1 installer drivers target; do sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$KIT/packages/$f.list"; done | sort -u | tr '\n' ' ')
