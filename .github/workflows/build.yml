@@ -203,6 +203,17 @@ jobs:
           PY
           echo "QEMU RAM configured: 768 MiB" | tee evidence/vm-ram.txt
 
+      - name: رفع لقطة الشاشة مبكراً
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: antar-frame-evidence
+          path: |
+            evidence/screen-bios.ppm
+            evidence/frame-check.txt
+            evidence/serial-bios.log
+            evidence/boot-bios.txt
+
       - name: اختبار إقلاع Ventoy و UEFI (منفصل عن الصورة)
         if: ${{ inputs.boots == 'all' }}
         timeout-minutes: 20
