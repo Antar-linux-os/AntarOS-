@@ -50,7 +50,19 @@ printf 'LXDM processes: '; pgrep -a lxdm || echo none
 printf 'qterminal processes: '; pgrep -a qterminal || echo none
 printf 'LXQt processes: '; pgrep -a lxqt-session || echo none
 printf 'openbox processes: '; pgrep -a openbox || echo none
+printf 'panel processes: '; pgrep -a lxqt-panel || echo none
+printf 'pcmanfm processes: '; pgrep -a pcmanfm-qt || echo none
+echo '=== WINDOWS ==='
+for wid in $(xdotool search --onlyvisible --name '.*' 2>/dev/null); do
+	printf '%s | ' "$wid"
+	xdotool getwindowname "$wid" 2>/dev/null
+	xdotool getwindowgeometry "$wid" 2>/dev/null | tr '\n' ' '
+	echo
+done
+echo '=== WALLPAPER ==='
+ls -l /usr/share/backgrounds/antar/default.png 2>&1
 echo '=== WINDOW_GEOMETRY ==='
+
 cat /tmp/antar-ci-window-geometry.txt 2>/dev/null || echo 'no geometry file'
 echo '=== SESSION_LOG ==='
 tail -n 40 /tmp/antar-ci-session.log 2>/dev/null || echo 'no ci session log'
