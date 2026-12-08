@@ -1,10 +1,17 @@
 #!/bin/sh
 # CI-only guest probe. Called as a serial getty login program.
-# It waits for the video fallback monitor's verdict, gives the autostarted
-# window time to appear, then reports display state, memory and drivers.
+# Waits for the video verdict, gives LXDM its chance to autologin, starts the
+# LXQt session itself when autologin did not, then reports display state,
+# session diagnostics, memory and drivers.
 OUT=/dev/ttyS0
 FLOG=/var/log/antar-video-fallback.log
 exec >>"$OUT" 2>&1
+
+xorg_auth() {
+	pid=$(pgrep -xo Xorg 2>/dev/null || pgrep -xo X 2>/dev/null || true)
+	[ -n "$pid" ] || return 1
+	tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | sed -n 's/.*-auth[[:space:]]\{1,\}\([^[:space:]]*\).*/\1/p'
+}
 
 t=0
 while [ "$t" -lt 300 ]; do
@@ -12,17 +19,36 @@ while [ "$t" -lt 300 ]; do
 	sleep 2
 	t=$((t + 2))
 done
-sleep 30
+
+sleep 20
+AUTH=$(xorg_auth)
+if ! pgrep -x lxqt-session >/dev/null 2>&1; then
+	echo "No LXQt session after the autologin window; starting one as antar (auth=$AUTH)"
+	[ -n "$AUTH" ] && chmod 0644 "$AUTH" 2>/dev/null
+	su antar -c "DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} LANG=ar_EG.UTF-8 startlxqt" >/tmp/antar-ci-session.log 2>&1 &
+	sleep 25
+fi
 
 echo '=== ANTAR_CI_GUEST_PROBE_BEGIN ==='
 date
 echo "X verdict: $(grep 'ANTAR_X_VERDICT' "$FLOG" 2>/dev/null | tail -n 1)"
+echo "xorg auth: $AUTH"
 printf 'xorg.conf.d: '; ls -1 /etc/X11/xorg.conf.d/ 2>/dev/null | tr '\n' ' '; echo
-printf 'xdpyinfo: '; xdpyinfo -display :0 2>&1 | grep -E 'dimensions|name of display' | tr '\n' ' '; echo
+printf 'x11 sockets: '; ls -1 /tmp/.X11-unix/ 2>/dev/null | tr '\n' ' '; echo
+printf 'xdpyinfo: '; XAUTHORITY="$AUTH" xdpyinfo -display :0 2>&1 | grep -E 'dimensions|name of display' | tr '\n' ' '; echo
 printf 'Xorg processes: '; pgrep -a Xorg || echo none
 printf 'LXDM processes: '; pgrep -a lxdm || echo none
 printf 'qterminal processes: '; pgrep -a qterminal || echo none
 printf 'LXQt processes: '; pgrep -a lxqt-session || echo none
+printf 'openbox processes: '; pgrep -a openbox || echo none
+echo '=== SESSION_LOG ==='
+tail -n 40 /tmp/antar-ci-session.log 2>/dev/null || echo 'no ci session log'
+echo '=== LXDM_LOG ==='
+tail -n 40 /var/log/lxdm.log 2>/dev/null || echo 'no lxdm log'
+echo '=== XSESSION_ERRORS ==='
+tail -n 40 /home/antar/.xsession-errors 2>/dev/null || echo 'no xsession-errors'
+echo '=== SESSION_BINARIES ==='
+ls -l /usr/bin/startlxqt /usr/bin/lxqt-session /usr/bin/openbox 2>&1
 echo '=== XORG_LOG_TAIL ==='
 tail -n 100 /var/log/Xorg.0.log 2>&1 || echo 'Xorg.0.log not found'
 echo '=== FALLBACK_LOG ==='
