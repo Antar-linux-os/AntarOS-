@@ -56,6 +56,12 @@ run_vm() {
 		fi
 		# A guest that powered off is done, whatever it did or did not finish.
 		# Without this the step sits out its whole limit on a failed install.
+		# The start menu is only on screen while the probe holds it open, so it
+		# gets its own frame, taken while the menu is up.
+		if [ ! -e "/tmp/menu-$MODE" ] && grep -q 'ANTAR_CI_MENU_OPEN' "$SER" 2>/dev/null; then
+			printf 'screendump evidence/screen-%s-menu.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+			: >"/tmp/menu-$MODE"
+		fi
 		if grep -q 'reboot: Power down' "$SER" 2>/dev/null; then
 			break
 		fi

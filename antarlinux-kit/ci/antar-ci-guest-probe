@@ -359,6 +359,51 @@ if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 	sleep 8
 	echo '=== ANTAR_CI_DESKTOP_READY ==='
 	sleep 45
+	echo '=== START_MENU ==='
+	# The start button sits at one end of the bottom panel, and which end depends
+	# on the layout direction, so both ends are tried and the one that opens the
+	# menu is kept. The host takes a frame while the menu is held open.
+	PW2=$(xdotool search --class lxqt-panel 2>/dev/null | head -n 1)
+	PX=0; PY=0; PWIDTH=0; PHT=0
+	if [ -n "$PW2" ]; then
+		GEOM=$(xdotool getwindowgeometry --shell "$PW2" 2>/dev/null)
+		PX=$(printf '%s\n' "$GEOM" | sed -n 's/^X=//p')
+		PY=$(printf '%s\n' "$GEOM" | sed -n 's/^Y=//p')
+		PWIDTH=$(printf '%s\n' "$GEOM" | sed -n 's/^WIDTH=//p')
+		PHT=$(printf '%s\n' "$GEOM" | sed -n 's/^HEIGHT=//p')
+	fi
+	echo "START_MENU_PANEL x=${PX:-none} y=${PY:-none} w=${PWIDTH:-none} h=${PHT:-none}"
+	menu_open() {
+		B=$(xdotool search --onlyvisible --name '.' 2>/dev/null | wc -l)
+		xdotool mousemove "$1" "$2" click 1 2>/dev/null
+		sleep 3
+		A=$(xdotool search --onlyvisible --name '.' 2>/dev/null | wc -l)
+		echo "START_MENU_CLICK x=$1 y=$2 windows_before=$B windows_after=$A"
+		[ "$A" -gt "$B" ]
+	}
+	MENUOPEN=no
+	if [ "${PHT:-0}" -gt 0 ]; then
+		CY=$((PY + PHT / 2))
+		if menu_open $((PX + 30)) "$CY"; then MENUOPEN=yes; fi
+		if [ "$MENUOPEN" = no ]; then
+			xdotool key Escape 2>/dev/null; sleep 1
+			if menu_open $((PX + PWIDTH - 30)) "$CY"; then MENUOPEN=yes; fi
+		fi
+	fi
+	echo "START_MENU_OPEN=$MENUOPEN"
+	if [ "$MENUOPEN" = yes ]; then
+		echo 'ANTAR_CI_MENU_OPEN'
+		sleep 20
+		xdotool search --onlyvisible --name '.' 2>/dev/null | while read -r w; do
+			printf '  menuwin %s name=%s geom=%s\n' "$w" "$(xdotool getwindowname "$w" 2>/dev/null)" "$(xdotool getwindowgeometry --shell "$w" 2>/dev/null | tr '\n' ' ')"
+		done
+		scrot /home/antar/Pictures/start-menu.png 2>/dev/null || true
+		echo "START_MENU_SCROT_BYTES=$(stat -c %s /home/antar/Pictures/start-menu.png 2>/dev/null || echo missing)"
+		echo "START_MENU_ARABIC_ENTRIES=$(grep -l '^Name\[ar\]=' /usr/share/applications/*.desktop 2>/dev/null | wc -l)"
+		xdotool key Escape 2>/dev/null
+		sleep 2
+	fi
+	sleep 45
 	# Everything below runs after the desktop frame has been taken, so it cannot
 	# dirty the picture.
 	echo '=== STORE_NETWORK ==='
