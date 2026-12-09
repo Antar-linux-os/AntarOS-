@@ -35,6 +35,12 @@ run_vm() {
 			printf 'screendump evidence/screen-%s-desktop.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
 			: >"/tmp/early-$MODE"
 		fi
+		# The login screen is only on screen until the probe closes it, so it
+		# needs its own frame: the release notes say the greeter is Arabic.
+		if [ -n "${GREETER:-}" ] && [ ! -e "/tmp/greeter-$MODE" ] && grep -q "$GREETER" "$SER" 2>/dev/null; then
+			printf 'screendump evidence/screen-%s-greeter.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+			: >"/tmp/greeter-$MODE"
+		fi
 		# A guest that powered off is done, whatever it did or did not finish.
 		# Without this the step sits out its whole limit on a failed install.
 		if grep -q 'reboot: Power down' "$SER" 2>/dev/null; then

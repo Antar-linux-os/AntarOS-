@@ -278,7 +278,7 @@ jobs:
             -drive file=/tmp/antar-target.qcow2,if=virtio,format=qcow2,cache=unsafe -cdrom "$ISO" -boot d
           INSTALL=FAIL
           grep -q 'ANTAR_CI_INSTALL_END rc=0' evidence/serial-install.log && INSTALL=PASS
-          EARLY='ANTAR_CI_DESKTOP_READY' run_vm installed 900 'ANTAR_CI_GUEST_PROBE_END' \
+          EARLY='ANTAR_CI_DESKTOP_READY' GREETER='GREETER_LOGIN_TEST' run_vm installed 900 'ANTAR_CI_GUEST_PROBE_END' \
             -drive file=/tmp/antar-target.qcow2,if=virtio,format=qcow2 -boot c
           BOOT=FAIL
           grep -q 'ANTAR_CI_GUEST_PROBE_END' evidence/serial-installed.log && BOOT=PASS
