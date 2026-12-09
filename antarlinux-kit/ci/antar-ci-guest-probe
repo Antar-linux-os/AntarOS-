@@ -302,6 +302,35 @@ printf 'wallpaper desktop-items: '; grep -ri '^Wallpaper=' /home/antar/.config/p
 printf 'lxdm bg: '; grep -i '^bg=' /etc/lxdm/lxdm.conf 2>/dev/null || echo none
 printf 'backgrounds on disk: '; ls -1 /usr/share/backgrounds/antar 2>/dev/null | tr '\n' '|'; echo
 printf 'powermanagement autostart: '; grep -i '^Hidden' /etc/xdg/autostart/lxqt-powermanagement.desktop 2>/dev/null || echo 'no stub'
+# The family filter is only real if a name is actually refused and a search
+# engine is actually answered with its safe-search alias, both asked of the
+# local resolver rather than of the network.
+echo '=== FAMILY_FILTER ==='
+printf 'resolv.conf: '; tr '\n' '|' < /etc/resolv.conf 2>/dev/null; echo
+printf 'dnsmasq process: '; (pgrep -f dnsmasq >/dev/null 2>&1 && echo running) || echo 'not running'
+printf 'blocklist lines: '; wc -l < /etc/dnsmasq.d/antar-blocklist.conf 2>/dev/null || echo missing
+printf 'dnsmasq safe-search config: '; grep -c '^cname=' /etc/dnsmasq.conf 2>/dev/null || echo none
+BLOCKED=$(sed -n 's#^address=/\([^/]*\)/.*##p' /etc/dnsmasq.d/antar-blocklist.conf 2>/dev/null | head -n 1)
+if [ -n "$BLOCKED" ]; then
+	busybox nslookup "$BLOCKED" 127.0.0.1 >/tmp/antar-filter-blocked.txt 2>&1
+	if grep -q '0.0.0.0' /tmp/antar-filter-blocked.txt; then
+		echo "FILTER_BLOCKED=$BLOCKED answer=0.0.0.0 PASS"
+	elif grep -qi 'can.t resolve\|NXDOMAIN\|no answer' /tmp/antar-filter-blocked.txt; then
+		echo "FILTER_BLOCKED=$BLOCKED answer=refused PASS"
+	else
+		echo "FILTER_BLOCKED=$BLOCKED answer=unexpected FAIL"
+		head -n 3 /tmp/antar-filter-blocked.txt
+	fi
+else
+	echo 'FILTER_BLOCKED=none FAIL'
+fi
+busybox nslookup www.google.com 127.0.0.1 >/tmp/antar-filter-safe.txt 2>&1
+if grep -qi 'forcesafesearch' /tmp/antar-filter-safe.txt; then
+	echo 'FILTER_SAFESEARCH=forcesafesearch PASS'
+else
+	echo 'FILTER_SAFESEARCH=missing FAIL'
+	head -n 4 /tmp/antar-filter-safe.txt
+fi
 printf 'mainmenu icon: '; sed -n 's/^icon=//p' "$HOME/.config/lxqt/panel.conf" 2>/dev/null | head -n 1
 printf 'lxqt-panel package: '; apk info -e lxqt-panel 2>&1 || echo missing
 printf 'start button icon: %s\n' "$(grep -m1 '^icon=' /home/antar/.config/lxqt/panel.conf 2>/dev/null || echo 'no icon= line')"
