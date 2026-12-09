@@ -1,0 +1,53 @@
+# Roadmap
+
+What is next, in plain language. Nothing here is promised for a date.
+
+## The order of work
+Work is done in stages, one at a time, and each stage is committed to this repository
+as it happens rather than at the end.
+
+1. **1.0.3, the last release of the 1.x line.** Unless something in 1.0.3 turns out to
+   be genuinely broken, the next release after it is a major one.
+2. **The professional set-up.** The changelog, the roadmap, this file's neighbours, an
+   issue for every known defect with its evidence and affected versions, a QA checklist
+   a release must pass, a stated version and tag policy, `INSTALL.md` in Arabic and
+   English with real frames of every installer screen, and a README that claims
+   nothing the test runs have not shown.
+3. **The extra editions, in this order.** Each one is published and the repository is
+   tidy before the next one starts:
+   - **armv7**, the 32-bit ARM edition, described as verified under emulation only
+     until it has run on real ARM hardware.
+   - **an ease edition**, for a person who wants the everyday things already there.
+   - **a complete edition**, with everything a new user needs on first boot.
+4. **The Alpine rule.** Alpine's releases are checked every day. When a new Alpine
+   appears, the image is rebuilt on it and published as 2.0.0 or later, after the
+   result is reported and agreed.
+5. **Anything else that raises the standard**, decided as it comes up and written down
+   in this repository with its reasoning.
+
+## Open now
+- **The family DNS filter.** The kit builds one, but the running system never applies
+  it: the boot path this image uses does not unpack the overlay that carries it. So
+  the published image has no filter, and nothing in the README or the release notes
+  says it has one. Next step is a decision: wire it into the boot path properly, or
+  remove it from the kit so the code and the product agree.
+- **The installing window on machines without graphics acceleration.** On a virtual
+  machine with no GPU, the window can be a blank rectangle for a few seconds while
+  the package installs, because the installer has the processor. A window that is
+  already drawn and simply stays up is the next idea to try.
+- **Real hardware.** Every release so far was tested in a virtual machine. Old
+  graphics cards, sound, and wireless are untested.
+
+## Next
+- A store that installs from the disc when there is no network, from its own window,
+  and says so when it falls back.
+- A progress line in the installing window instead of a fixed message, so a slow
+  install looks alive.
+- A 64-bit Pro edition rebuilt on the same installer as the main edition; the old
+  Pro image could erase the stick it booted from.
+- One page listing every release with its checksum, for mirrors that want a manifest.
+
+## Later
+- A mirror on a file host, once the license and the checksums are in place.
+- Automated publishing of the evidence: every release carrying its own frames and
+  proof file as an attachment.
