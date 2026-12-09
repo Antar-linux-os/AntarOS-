@@ -87,27 +87,31 @@ doas sh -c 'printf "nameserver 1.1.1.1\nnameserver 1.0.0.1\n" > /etc/resolv.conf
 
 ## التحميل
 
-اذهب إلى صفحة [Releases](../../releases) ونزّل **كل** ملفات `.part-` الخاصة بالإصدار الذي تريده، ومعها ملف `SHA256SUMS.txt`، إلى مجلد واحد.
+اذهب إلى صفحة [Releases](../../releases) ونزّل ملف الصورة ومعه `SHA256SUMS.txt`.
 
-لا تخلط أجزاء إصدارين في مجلد واحد: أسماء أجزاء النسخة العادية تبدأ بـ `antarlinuxos-3.25-`، وأسماء أجزاء Pro تبدأ بـ `antarlinuxos-pro-`، وخلطهما يعطي صورة تالفة.
+إصدار **0.0.7** ملف واحد بلا أجزاء: `antarlinuxos-3.25-x86.iso`. الإصدارات الأقدم (0.0.5 و0.0.6 وPro 0.1.2) مقسّمة إلى أجزاء `.part-`، وتُجمع كما في الأسفل. لا تخلط أجزاء إصدارين في مجلد واحد: أسماء أجزاء النسخة العادية تبدأ بـ `antarlinuxos-3.25-` وأسماء أجزاء Pro تبدأ بـ `antarlinuxos-pro-`.
 
-الأسماء الحالية (كل جزء جيجابايت واحد، والإصدار الكامل جزآن):
-
-| الإصدار | الأجزاء |
+| الإصدار | الملف |
 |---|---|
-| beta 0.0.7 — full x86 | `antarlinuxos-3.25-x86.iso.part-00` و `antarlinuxos-3.25-x86.iso.part-01` |
+| beta 0.0.7 — full x86 | `antarlinuxos-3.25-x86.iso` (ملف واحد) |
 | beta 0.0.5 — full x86 | `antarlinuxos-3.25-x86.iso.part-00` و `antarlinuxos-3.25-x86.iso.part-01` |
 | beta 0.0.6 — full x86_64 | `antarlinuxos-3.25-x86_64.iso.part-00` و `antarlinuxos-3.25-x86_64.iso.part-01` |
 | Pro beta 0.1.2 — x86_64 | `antarlinuxos-pro-3.25-x86_64.iso.part-00` و `antarlinuxos-pro-3.25-x86_64.iso.part-01` |
 
-اجمع الأجزاء بالترتيب، ثم تحقّق من البصمة:
+تحقّق من البصمة:
 
 ```sh
-cat antarlinuxos-3.25-x86.iso.part-00 antarlinuxos-3.25-x86.iso.part-01 > antar.iso
 sha256sum -c SHA256SUMS.txt
 ```
 
-يجب أن يطبع الأمر `OK` أمام كل ملف. على ويندوز: `certutil -hashfile antar.iso SHA256` وقارن الناتج بالسطر الأخير في `SHA256SUMS.txt`.
+يجب أن يطبع الأمر `OK` أمام الملف. على ويندوز: `certutil -hashfile antarlinuxos-3.25-x86.iso SHA256` وقارن الناتج بالسطر الأخير في `SHA256SUMS.txt`.
+
+وللإصدارات الأقدم المقسّمة، اجمع الأجزاء أولاً ثم تحقّق:
+
+```sh
+cat antarlinuxos-3.25-x86_64.iso.part-00 antarlinuxos-3.25-x86_64.iso.part-01 > antar.iso
+sha256sum -c SHA256SUMS.txt
+```
 
 ثم اكتب الصورة على فلاشة:
 
