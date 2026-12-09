@@ -384,20 +384,38 @@ if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 	echo "STORE_SEARCH_RC=$? lines=$(wc -l </tmp/antar-store-search.log 2>/dev/null || echo 0)"
 	head -n 3 /tmp/antar-store-search.log 2>&1
 	echo '=== STORE_GUI ==='
-	# Drive the store's real dialogs: search, pick, confirm, and the password
-	# prompt if sudo asks for one. Every step is logged so a failure can be
-	# placed at the dialog it died on.
+	# The store runs as the user, so its sudo asks for the user's password and
+	# zenity raises the askpass dialog. That dialog can appear before the list
+	# (the index refresh) or again after the confirm, so every wait below fills
+	# it wherever it lands instead of assuming an order. Each step prints the
+	# windows that were on screen, so a failure names the dialog it died on.
 	apk del figlet >/dev/null 2>&1 || true
-	rm -f /tmp/antar-store-gui.log
+	rm -f /tmp/antar-store-gui.log /tmp/antar-store.log
+	PWCOUNT=0
+	store_win() { xdotool search --onlyvisible --name "$1" 2>/dev/null | head -n 1; }
+	store_fill_password() {
+		PW=$(store_win 'Administrator')
+		[ -z "$PW" ] && PW=$(store_win 'مصادقة')
+		[ -z "$PW" ] && return 1
+		[ "$PWCOUNT" -ge 3 ] && return 1
+		PWCOUNT=$((PWCOUNT + 1))
+		echo "STORE_GUI_PASSWORD_DIALOG=seen attempt=$PWCOUNT"
+		xdotool windowactivate --sync "$PW" 2>/dev/null
+		sleep 1
+		xdotool type --delay 120 'antar'
+		sleep 1
+		xdotool key Return
+		sleep 3
+		return 0
+	}
 	if [ "$(id -u)" = 0 ]; then
 		( su antar -c 'DISPLAY=:0 XAUTHORITY=/home/antar/.Xauthority antar-store' >/tmp/antar-store-gui.log 2>&1 & )
 	else
 		( DISPLAY=:0 antar-store >/tmp/antar-store-gui.log 2>&1 & )
 	fi
-	EW=
-	i=0
+	EW=; i=0
 	while [ "$i" -lt 30 ]; do
-		EW=$(xdotool search --onlyvisible --name 'App store' 2>/dev/null | head -n 1)
+		EW=$(store_win 'App store')
 		[ -n "$EW" ] && break
 		sleep 2; i=$((i + 2))
 	done
@@ -410,47 +428,71 @@ if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 		xdotool key Return
 		echo 'STORE_GUI_STEP1=typed figlet and pressed Return'
 	fi
-	sleep 10
-	echo "STORE_GUI_STEP2_WINDOWS=$(xdotool search --onlyvisible --name '.' 2>/dev/null | tr '\n' ' ')"
-	xdotool key Down Return 2>/dev/null
-	echo 'STORE_GUI_STEP2=Down+Return on the package list'
-	sleep 6
-	echo "STORE_GUI_STEP3_WINDOWS=$(xdotool search --onlyvisible --name '.' 2>/dev/null | tr '\n' ' ')"
-	xdotool key Return 2>/dev/null
-	echo 'STORE_GUI_STEP3=Return on the confirm dialog'
-	sleep 6
-	PW=
-	i=0
-	while [ "$i" -lt 20 ]; do
-		PW=$(xdotool search --onlyvisible --name 'Administrator' 2>/dev/null | head -n 1)
-		[ -z "$PW" ] && PW=$(xdotool search --onlyvisible --name 'مصادقة' 2>/dev/null | head -n 1)
-		[ -n "$PW" ] && break
+	LIST=; i=0
+	while [ "$i" -lt 60 ]; do
+		store_fill_password && continue
+		LIST=$(store_win 'Alpine packages')
+		[ -n "$LIST" ] && break
+		if [ -n "$(store_win 'Connection failed')" ]; then
+			echo 'STORE_GUI_STEP2=connection failed dialog shown'
+			break
+		fi
+		if [ -n "$(store_win 'No matching')" ]; then
+			echo 'STORE_GUI_STEP2=no matching package dialog shown'
+			break
+		fi
 		sleep 2; i=$((i + 2))
 	done
-	if [ -n "$PW" ]; then
-		echo "STORE_GUI_STEP4_PASSWORD_DIALOG=seen"
-		xdotool windowactivate --sync "$PW" 2>/dev/null
+	echo "STORE_GUI_STEP2_LIST_WINDOW=${LIST:-none}"
+	if [ -n "$LIST" ]; then
+		xdotool windowactivate --sync "$LIST" 2>/dev/null
 		sleep 1
-		xdotool type --delay 120 'antar'
+		xdotool key Down
 		sleep 1
 		xdotool key Return
-	else
-		echo 'STORE_GUI_STEP4_PASSWORD_DIALOG=none'
+		echo 'STORE_GUI_STEP2=selected the first result and pressed Return'
 	fi
+	CONFIRMED=0; i=0
+	while [ "$i" -lt 150 ]; do
+		store_fill_password && continue
+		if [ -n "$(store_win 'Confirm installation')" ] && [ "$CONFIRMED" = 0 ]; then
+			xdotool key Return
+			CONFIRMED=1
+			echo 'STORE_GUI_STEP3=confirmed the installation'
+			sleep 4; i=$((i + 4)); continue
+		fi
+		if [ -n "$(store_win 'Installed')" ]; then
+			echo 'STORE_GUI_STEP4=installed dialog shown'
+			break
+		fi
+		if [ -n "$(store_win 'Install failed')" ]; then
+			echo 'STORE_GUI_STEP4=install failed dialog shown'
+			break
+		fi
+		command -v figlet >/dev/null 2>&1 && { echo 'STORE_GUI_STEP4=binary appeared'; break; }
+		sleep 2; i=$((i + 2))
+	done
 	i=0
-	while [ "$i" -lt 90 ]; do
+	while [ "$i" -lt 60 ]; do
 		command -v figlet >/dev/null 2>&1 && break
 		sleep 2; i=$((i + 2))
 	done
 	echo "STORE_GUI_BIN=$(command -v figlet || echo missing)"
 	echo "STORE_GUI_VERSION=$(figlet -v 2>&1 | head -n 1)"
-	if command -v figlet >/dev/null 2>&1; then
+	echo "STORE_GUI_APK_RECORD=$(apk info -e figlet 2>&1 | head -n 1)"
+	if command -v figlet >/dev/null 2>&1 && apk info -e figlet >/dev/null 2>&1; then
 		echo 'STORE_GUI_RESULT=PASS'
 	else
 		echo 'STORE_GUI_RESULT=FAIL'
 	fi
 	echo '--- store gui log ---'; tail -n 10 /tmp/antar-store-gui.log 2>&1
-	echo '--- store log ---'; tail -n 10 /tmp/antar-store.log 2>&1
+	echo '--- store log ---'; tail -n 12 /tmp/antar-store.log 2>&1
+	# Clear the dialogs so the desktop click test below is not clicking on them.
+	xdotool key Return 2>/dev/null || true
+	sleep 1
+	pkill -f antar-store 2>/dev/null || true
+	pkill zenity 2>/dev/null || true
+	sleep 3
 	echo '=== DESKTOP_TRUST ==='
 	for f in /home/antar/Desktop/*.desktop; do
 		printf '%s mode=%s owner=%s\n' "$(basename "$f")" "$(stat -c %a "$f" 2>/dev/null)" "$(stat -c %U "$f" 2>/dev/null)"
