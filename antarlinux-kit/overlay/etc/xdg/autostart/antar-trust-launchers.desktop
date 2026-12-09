@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=AntarLinuxOS launcher trust
+Comment=Clears the untrusted warning from the desktop launchers
+Exec=/usr/local/bin/antar-trust-launchers
+OnlyShowIn=LXQt;
+NoDisplay=true

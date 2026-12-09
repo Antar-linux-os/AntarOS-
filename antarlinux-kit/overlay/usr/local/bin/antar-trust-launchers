@@ -1,0 +1,23 @@
+#!/bin/sh
+# Mark the desktop launchers as trusted.
+#
+# pcmanfm-qt keeps that state as gvfs metadata and draws a warning emblem over
+# any desktop entry it has no trust record for. Without gvfs there is nowhere to
+# keep the record, so the emblem could not be cleared at all; with it, the state
+# is written once per session and the emblem goes.
+LOG=/tmp/antar-trust.log
+: >"$LOG"
+command -v gio >/dev/null 2>&1 || { echo 'gio missing' >>"$LOG"; exit 0; }
+for f in "$HOME"/Desktop/*.desktop; do
+	[ -e "$f" ] || continue
+	if gio set "$f" metadata::trusted true >>"$LOG" 2>&1; then
+		echo "trusted $(basename "$f")" >>"$LOG"
+	else
+		echo "failed $(basename "$f")" >>"$LOG"
+	fi
+done
+echo '--- readback ---' >>"$LOG"
+for f in "$HOME"/Desktop/*.desktop; do
+	[ -e "$f" ] || continue
+	printf '%s trusted=%s\n' "$(basename "$f")" "$(gio info -a metadata::trusted "$f" 2>/dev/null | sed -n 's/.*metadata::trusted: //p')" >>"$LOG"
+done

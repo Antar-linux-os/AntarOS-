@@ -277,6 +277,9 @@ printf 'active lxqt theme: '; sed -n 's/^theme=//p' "$HOME/.config/lxqt/lxqt.con
 printf 'panel theme dirs: '; ls -1 /usr/share/lxqt/themes 2>/dev/null | tr '\n' '|'; echo
 printf 'mainmenu icon: '; sed -n 's/^icon=//p' "$HOME/.config/lxqt/panel.conf" 2>/dev/null | head -n 1
 printf 'lxqt-panel package: '; apk info -e lxqt-panel 2>&1 || echo missing
+printf 'start button icon: %s\n' "$(ls -l /usr/share/antarlinux/start-button.png 2>/dev/null || echo MISSING)"
+printf 'gvfs package: '; apk info -e gvfs 2>&1 | head -n 1 || echo missing
+echo '--- launcher trust log ---'; cat /tmp/antar-trust.log 2>/dev/null || echo 'no trust log'
 printf 'panel plugins: '; ls -1 /usr/lib/lxqt-panel/ 2>/dev/null | tr '\n' ' '; echo
 printf 'firefox package: '; apk info -e firefox 2>&1 || echo missing
 
