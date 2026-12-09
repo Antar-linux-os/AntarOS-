@@ -242,6 +242,24 @@ printf 'lxqt-panel package: '; apk info -e lxqt-panel 2>&1 || echo missing
 printf 'panel plugins: '; ls -1 /usr/lib/lxqt-panel/ 2>/dev/null | tr '\n' ' '; echo
 printf 'firefox package: '; apk info -e firefox 2>&1 || echo missing
 
+# The release notes say the Print Screen key takes a screenshot. Press it and
+# look for the file, so that sentence rests on the guest rather than the config.
+echo '=== SCREENSHOT_KEY_TEST ==='
+shots() { ls -1 /home/antar/Pictures/*.png /root/Pictures/*.png 2>/dev/null; }
+before=$(shots | wc -l)
+xdotool key --clearmodifiers Print 2>&1 | head -n 3
+i=0
+while [ "$i" -lt 10 ]; do
+	[ "$(shots | wc -l)" -gt "$before" ] && break
+	sleep 2
+	i=$((i + 2))
+done
+if [ "$(shots | wc -l)" -gt "$before" ]; then
+	newest=$(ls -1t /home/antar/Pictures/*.png /root/Pictures/*.png 2>/dev/null | head -n 1)
+	echo "SCREENSHOT_KEY=PASS $newest $(stat -c %s "$newest" 2>/dev/null) bytes magic=$(head -c 4 "$newest" | od -An -c | tr -s ' ')"
+else
+	echo "SCREENSHOT_KEY=FAIL files_before=$before dirs=$(ls -d /home/antar/Pictures /root/Pictures 2>/dev/null | tr '\n' ' ')"
+fi
 if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 	# Installed system: the greeter sits on top of the session this probe
 	# started. Close it, let the desktop paint, then hold still long enough for
