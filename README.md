@@ -10,18 +10,18 @@
 
 <div align="center">
 
-<img src="docs/store-1.2.0-32bit.png" alt="متجر التطبيقات في AntarLinuxOS 1.2.0 نسخة 32 بت: نافذة حزم Alpine تعرض حزمتي figlet وfiglet-doc بأعمدتها، والطرفية خلفها بشعار البطريق" width="860">
+<img src="docs/store-1.0.2-32bit.png" alt="متجر التطبيقات في AntarLinuxOS 1.0.2 نسخة 32 بت: نافذة حزم Alpine تعرض حزمتي figlet وfiglet-doc بأعمدتها، والطرفية خلفها بشعار البطريق" width="860">
 
-<sub>متجر التطبيقات في نسخة 1.2.0 (32 بت) داخل آلة افتراضية: قائمة حزم من مستودعات Alpine الرسمية، وحزمة figlet اختيرت من القائمة وثُبِّتت من النافذة نفسها. / The application store in the 1.2.0 32-bit build inside a virtual machine: a package list from Alpine's official repositories, with figlet picked from the list and installed from the same window.</sub>
+<sub>متجر التطبيقات في نسخة 1.0.2 (32 بت) داخل آلة افتراضية: قائمة حزم من مستودعات Alpine الرسمية، وحزمة figlet اختيرت من القائمة وثُبِّتت من النافذة نفسها. / The application store in the 1.0.2 32-bit build inside a virtual machine: a package list from Alpine's official repositories, with figlet picked from the list and installed from the same window.</sub>
 
 </div>
 
 <div align="center">
 
-<img src="docs/desktop-1.2.0-32bit.png" alt="سطح مكتب AntarLinuxOS 1.2.0 نسخة 32 بت: خلفية خضراء بخط عربي، ونافذة طرفية بشعار البطريق، وقائمة مهام عربية" width="420">
-<img src="docs/login-1.2.0-32bit.png" alt="شاشة الدخول العربية في AntarLinuxOS 1.2.0 نسخة 32 بت على الخلفية الخضراء نفسها" width="420">
+<img src="docs/desktop-1.0.2-32bit.png" alt="سطح مكتب AntarLinuxOS 1.0.2 نسخة 32 بت: خلفية خضراء بخط عربي، ونافذة طرفية بشعار البطريق، وقائمة مهام عربية" width="420">
+<img src="docs/login-1.0.2-32bit.png" alt="شاشة الدخول العربية في AntarLinuxOS 1.0.2 نسخة 32 بت على الخلفية الخضراء نفسها" width="420">
 
-<sub>نسخة 1.2.0 (32 بت) داخل آلة افتراضية: الطرفية تُظهر 232 ميجابايت مستخدمة من 739، وشاشة الدخول العربية بالخلفية نفسها. / The 1.2.0 32-bit build in a virtual machine: the terminal showing 232 MiB in use of 739, and the Arabic login screen with the same wallpaper.</sub>
+<sub>نسخة 1.0.2 (32 بت) داخل آلة افتراضية: الطرفية تُظهر 232 ميجابايت مستخدمة من 739، وشاشة الدخول العربية بالخلفية نفسها. / The 1.0.2 32-bit build in a virtual machine: the terminal showing 232 MiB in use of 739, and the Arabic login screen with the same wallpaper.</sub>
 
 </div>
 
@@ -36,13 +36,14 @@ AntarLinuxOS is a complete desktop system built on [Alpine Linux](https://alpine
 - **اللغة:** الجلسة وشاشة الدخول بالعربية، بخطوط Noto Arabic وتشكيل حروف عبر HarfBuzz وFriBidi. / **Language:** the session and the login screen are in Arabic, with Noto Arabic fonts and letter shaping through HarfBuzz and FriBidi.
 - **الإقلاع:** صورة واحدة تُقلع على BIOS القديم وعلى UEFI، ومن فلاشة Ventoy. / **Boot:** one image boots on legacy BIOS, on UEFI, and from a Ventoy stick.
 - **القرص:** 8 جيجابايت على الأقل، والمثبّت يرفض أي قرص أصغر قبل أن يمسحه. / **Disk:** 8 GB minimum; the installer refuses a smaller disk before erasing it.
-- **الذاكرة:** مع نافذة مفتوحة، 237 ميجابايت في نسخة 32 بت و268 ميجابايت في نسخة 64 بت. / **Memory:** with a window open, 237 MiB on the 32-bit edition and 268 MiB on the 64-bit edition.
+- **الذاكرة:** مع نافذة مفتوحة، 232 ميجابايت من 739 في نسخة 32 بت، و268 ميجابايت من 714 في نسخة 64 بت. / **Memory:** with a window open, 232 MiB of 739 on the 32-bit edition and 268 MiB of 714 on the 64-bit edition.
 
-## النسختان / The two editions
+## النسخ / The editions
 
 | النسخة / Edition | الأجهزة / Machines | الملف / File | الإصدار / Release |
 |---|---|---|---|
-| **1.0.0** — 32 بت | أجهزة 32 بت، وتشمل أجهزة الجيل القديم مثل Pentium 4 / 32-bit machines, including older hardware such as Pentium 4 | `antarlinuxos-3.25-x86.iso` — 1.94 جيجا / GB | [build-25](../../releases/tag/build-25) |
+| **1.0.2** — 32 بت | أجهزة 32 بت، وتشمل أجهزة الجيل القديم مثل Pentium 4 / 32-bit machines, including older hardware such as Pentium 4 | `antarlinuxos-3.25-x86.iso` — 1.94 جيجا / GB | [build-27](../../releases/tag/build-27) |
+| **1.0.0** — 32 بت | النسخة 32 بت السابقة / the previous 32-bit edition | `antarlinuxos-3.25-x86.iso` — 1.94 جيجا / GB | [build-25](../../releases/tag/build-25) |
 | **1.0.0** — 64 بت | أجهزة 64 بت / 64-bit machines | `antarlinuxos-3.25-x86_64.iso` — 2.13 جيجا / GB | [build-26](../../releases/tag/build-26) |
 
 كل نسخة ملف ISO واحد بلا أجزاء، ومعه `SHA256SUMS.txt`. / Each edition is a single ISO file, with `SHA256SUMS.txt` beside it.
@@ -63,10 +64,10 @@ AntarLinuxOS is a complete desktop system built on [Alpine Linux](https://alpine
 - الإقلاع من الصورة نفسها على BIOS القديم، وعلى UEFI، ومن فلاشة Ventoy. / The same image booting on legacy BIOS, on UEFI, and from a Ventoy stick.
 - المثبّت شُغّل حتى النهاية بلا إنترنت، ونظام مثبَّت على قرص افتراضي أقلع بعد التثبيت ووصل إلى سطح مكتبه. / The installer ran to the end with no network, and an installed system on a virtual disk booted afterwards and reached its desktop.
 - الشبكة تعمل في النظام المثبَّت. / The network works on the installed system.
-- الذاكرة مع نافذة مفتوحة: 237 ميجابايت من 739 في نسخة 32 بت، و268 ميجابايت من 714 في نسخة 64 بت. / Memory with a window open: 237 MiB of 739 on the 32-bit edition, 268 MiB of 714 on the 64-bit edition.
+- الذاكرة مع نافذة مفتوحة: 232 ميجابايت من 739 في نسخة 32 بت، و268 ميجابايت من 714 في نسخة 64 بت. / Memory with a window open: 232 MiB of 739 on the 32-bit edition, 268 MiB of 714 on the 64-bit edition.
 - زر Print Screen يلتقط صورة فعلاً ويحفظها في مجلد الصور. / The Print Screen key really captures a picture and saves it in the Pictures folder.
-- تثبيت البرامج من سطر الأوامر عبر المتجر يعمل. / Installing applications from the command line through the store works.
-- كل نسخة ملف واحد: 1,938,554,880 بايت لنسخة 32 بت، و2,128,625,664 بايت لنسخة 64 بت. / Each edition is one file: 1,938,554,880 bytes for the 32-bit edition and 2,128,625,664 bytes for the 64-bit edition.
+- تثبيت البرامج من المتجر يعمل، من نافذته الرسومية ومن سطر الأوامر. / Installing applications from the store works, from its own window and from the command line.
+- كل نسخة ملف واحد: 1,940,455,424 بايت لنسخة 32 بت 1.0.2، و2,128,625,664 بايت لنسخة 64 بت. / Each edition is one file: 1,940,455,424 bytes for the 1.0.2 32-bit edition and 2,128,625,664 bytes for the 64-bit edition.
 
 ## ما الموجود فيه / What is inside
 
