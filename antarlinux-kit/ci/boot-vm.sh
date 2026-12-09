@@ -30,14 +30,20 @@ boot_vm() {
 	SPID=$!
 	exec 3>"/tmp/serial-$MODE.in"
 	n=0
-	MENU_FRAME=0
+	# One frame per marker the guest raises, each saved on its own so a
+	# picture of the menu, the browser and the store can be checked apart.
+	DUMPED=' '
 	while [ "$n" -lt 150 ]; do
 		grep -q 'ANTAR_CI_GUEST_PROBE_END' "evidence/serial-$MODE.log" 2>/dev/null && break
-		if [ "$MENU_FRAME" = 0 ] && grep -q 'ANTAR_CI_MENU_OPEN' "evidence/serial-$MODE.log" 2>/dev/null; then
-			sleep 2
-			printf 'screendump evidence/screen-%s-menu.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE-menu.log" 2>&1 || true
-			MENU_FRAME=1
-		fi
+		for tag in MENU BROWSER STORE; do
+			case "$DUMPED" in *" $tag "*) continue ;; esac
+			if grep -q "ANTAR_CI_${tag}_" "evidence/serial-$MODE.log" 2>/dev/null; then
+				sleep 2
+				LOWER=$(printf '%s' "$tag" | tr 'A-Z' 'a-z')
+				printf 'screendump evidence/screen-%s-%s.ppm\n' "$MODE" "$LOWER" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE-$LOWER.log" 2>&1 || true
+				DUMPED="$DUMPED$tag "
+			fi
+		done
 		sleep 2
 		n=$((n + 1))
 	done

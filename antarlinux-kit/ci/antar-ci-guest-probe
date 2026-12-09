@@ -471,6 +471,30 @@ if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 		xdotool key Escape 2>/dev/null
 		sleep 2
 	fi
+	# A browser that only starts is not a browser that works. This one has to
+	# load a real page over the network before its frame is taken, and the
+	# window title is printed so the frame can be checked against it.
+	echo '=== BROWSER ==='
+	rm -f /tmp/antar-firefox.log
+	if [ "$(id -u)" = 0 ]; then
+		( su antar -c 'DISPLAY=:0 XAUTHORITY=/home/antar/.Xauthority firefox --new-window https://alpinelinux.org/' >/tmp/antar-firefox.log 2>&1 & )
+	else
+		( DISPLAY=:0 firefox --new-window https://alpinelinux.org/ >/tmp/antar-firefox.log 2>&1 & )
+	fi
+	FF=; i=0
+	while [ "$i" -lt 120 ]; do
+		FF=$(xdotool search --onlyvisible --class firefox 2>/dev/null | head -n 1)
+		[ -n "$FF" ] && break
+		sleep 2; i=$((i + 2))
+	done
+	echo "BROWSER_WINDOW=${FF:-none}"
+	if [ -n "$FF" ]; then
+		xdotool windowactivate --sync "$FF" 2>/dev/null
+		sleep 25
+		echo "BROWSER_TITLE=$(xdotool getwindowname "$FF" 2>/dev/null)"
+		echo 'ANTAR_CI_BROWSER_READY'
+		sleep 12
+	fi
 	sleep 45
 	# Everything below runs after the desktop frame has been taken, so it cannot
 	# dirty the picture.
@@ -593,6 +617,10 @@ if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 		sleep 2; i=$((i + 2))
 	done
 	echo "STORE_GUI_STEP2_LIST_WINDOW=${LIST:-none}"
+	if [ -n "$LIST" ]; then
+		echo 'ANTAR_CI_STORE_READY'
+		sleep 8
+	fi
 	echo "STORE_GUI_PROMPT_BEFORE_LIST=$PWCOUNT"
 	PW_BEFORE_LIST=$PWCOUNT
 	if [ -n "$LIST" ]; then
