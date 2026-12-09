@@ -417,6 +417,7 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "$TITLE" \
+            --latest=false \
             $DRAFT \
             --notes-file "$BODY" \
             dist/*.iso dist/SHA256SUMS.txt
