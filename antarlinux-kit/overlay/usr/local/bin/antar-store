@@ -77,7 +77,6 @@ for line in open(sys.argv[1],encoding='utf-8',errors='replace'):
  seen.add(name)
  print(name)
  print(desc.strip())
- print('0')
 PYROWS
 )
 rm -f "$TMP"
@@ -88,8 +87,8 @@ if [ -z "$ROWS" ]; then
 fi
 
 PICK=$(printf '%s\n' "$ROWS" | zenity --list --title="حزم Alpine / Alpine packages" \
-	--text="اختر حزمة لتثبيتها. الحجم هو الحجم المثبّت من فهرس Alpine.\nSelect a package to install. Size is the installed size in Alpine's index." \
-	--column="Package" --column="Description" --column="Installed size (bytes)" \
+	--text="اختر حزمة لتثبيتها من المستودعات الرسمية.\nSelect a package to install from the official repositories." \
+	--column="Package" --column="Description" \
 	--print-column=1 --height=620 --width=1000) || exit 0
 [ -n "${PICK:-}" ] || exit 0
 

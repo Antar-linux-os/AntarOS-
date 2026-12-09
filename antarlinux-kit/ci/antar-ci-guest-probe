@@ -287,6 +287,21 @@ for f in "/usr/share/lxqt/themes/Black Beauty by Nudnik/lxqt-panel.qss" \
 done
 printf 'active lxqt theme: '; sed -n 's/^theme=//p' "$HOME/.config/lxqt/lxqt.conf" 2>/dev/null
 printf 'panel theme dirs: '; ls -1 /usr/share/lxqt/themes 2>/dev/null | tr '\n' '|'; echo
+# The store installs through sudo as the user, so the account's rights and the
+# wallpaper the session actually loads are printed here rather than guessed at
+# from a frame.
+printf 'user groups: '; id -nG antar 2>/dev/null || echo missing
+printf 'wheel line: '; grep '^wheel:' /etc/group 2>/dev/null | tr '\n' '|'; echo
+printf 'sudoers.d files: '; ls -1 /etc/sudoers.d 2>/dev/null | tr '\n' '|'; echo
+printf 'sudoers.d/antar: '; tr '\n' '|' < /etc/sudoers.d/antar 2>/dev/null; echo
+printf 'sudoers includedir: '; grep -i 'includedir' /etc/sudoers 2>/dev/null | tr '\n' '|'; echo
+printf 'sudo package: '; apk info -e sudo 2>&1 | head -n 1
+printf 'sudo -n as antar: '; su antar -c 'sudo -n true' 2>&1 | head -n 2 | tr '\n' '|'; echo
+printf 'wallpaper settings.conf: '; grep -i '^Wallpaper=' /home/antar/.config/pcmanfm-qt/lxqt/settings.conf 2>/dev/null || echo none
+printf 'wallpaper desktop-items: '; grep -ri '^Wallpaper=' /home/antar/.config/pcmanfm-qt/lxqt/desktop-items-*.conf 2>/dev/null | tr '\n' '|'; echo
+printf 'lxdm bg: '; grep -i '^bg=' /etc/lxdm/lxdm.conf 2>/dev/null || echo none
+printf 'backgrounds on disk: '; ls -1 /usr/share/backgrounds/antar 2>/dev/null | tr '\n' '|'; echo
+printf 'powermanagement autostart: '; grep -i '^Hidden' /etc/xdg/autostart/lxqt-powermanagement.desktop 2>/dev/null || echo 'no stub'
 printf 'mainmenu icon: '; sed -n 's/^icon=//p' "$HOME/.config/lxqt/panel.conf" 2>/dev/null | head -n 1
 printf 'lxqt-panel package: '; apk info -e lxqt-panel 2>&1 || echo missing
 printf 'start button icon: %s\n' "$(grep -m1 '^icon=' /home/antar/.config/lxqt/panel.conf 2>/dev/null || echo 'no icon= line')"

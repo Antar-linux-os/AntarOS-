@@ -236,7 +236,14 @@ EOF
 			chroot "$TARGET" adduser -D -h "/home/$USER_NAME" -s /bin/sh "$USER_NAME" >>"$LOG" 2>&1
 	fi
 	printf '%s:%s\n' "$USER_NAME" "$USER_PASS" | chroot "$TARGET" chpasswd >>"$LOG" 2>&1
-	printf '%%wheel ALL=(ALL:ALL) ALL\n' > "$TARGET/etc/sudoers.d/antar"
+	# setup-disk copies the live account into the installed root, so the adduser
+	# above is skipped when the user already exists and the account would keep
+	# whatever groups the live system gave it. Membership is enforced here so the
+	# store can use sudo after the install, not only in the live session.
+	for g in wheel audio video input netdev; do
+		chroot "$TARGET" addgroup "$USER_NAME" "$g" >>"$LOG" 2>&1 || true
+	done
+	printf '%%wheel ALL=(ALL:ALL) ALL\n%s ALL=(ALL:ALL) ALL\n' "$USER_NAME" > "$TARGET/etc/sudoers.d/antar"
 	chmod 0440 "$TARGET/etc/sudoers.d/antar"
 	printf 'export LANG=%s.UTF-8\nexport LANGUAGE=%s\n' "$LANG_CODE" "$LANG_CODE" >"$TARGET/etc/profile.d/00-antar-lang.sh"
 	if [ -f "$TARGET/etc/lxdm/lxdm.conf" ]; then

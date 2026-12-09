@@ -166,7 +166,7 @@ jobs:
           printf 'BOOT_TREE_BYTES=%s\n' "$(du -sb "$IMAGE/boot" | awk '{print $1}')"
 
       - name: التقاط صورة سطح المكتب (إقلاع BIOS واحد)
-        timeout-minutes: 15
+        timeout-minutes: 25
         continue-on-error: true
         run: |
           set +e

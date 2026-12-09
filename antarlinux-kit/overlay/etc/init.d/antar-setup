@@ -105,6 +105,11 @@ start() {
 			|| adduser -D -H -h /home/antar -s /bin/sh antar
 		eend $?
 	fi
+	# The fallback above creates the account without groups, and the installer
+	# copies this account into the installed system, so wheel is set explicitly.
+	for g in wheel audio video input netdev; do
+		addgroup antar "$g" 2>/dev/null || true
+	done
 
 	uid=$(id -u antar 2>/dev/null)
 	if [ -n "$uid" ]; then

@@ -194,7 +194,10 @@ if [ "$MODE" = antar ]; then
 	# No battery on the desktop this image targets: the power manager would only
 	# pop up a "no battery found" notice at every login. The package stays
 	# installed, its autostart entry is disabled.
-	rm -f "$ROOTDIR/etc/xdg/autostart/lxqt-powermanagement.desktop"
+	# A stub with Hidden=true survives a package reinstall, which a deleted file
+	# does not: the notification then reappears at every login.
+	printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=LXQt Power Management' 'Hidden=true' \
+		> "$ROOTDIR/etc/xdg/autostart/lxqt-powermanagement.desktop"
 	mkdir -p "$ROOTDIR/home/antar" "$ROOTDIR/root"
 	chown -R 1000:1000 "$ROOTDIR/home/antar"
 	chmod 700 "$ROOTDIR/root"
