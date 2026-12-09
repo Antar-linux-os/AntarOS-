@@ -342,12 +342,20 @@ jobs:
         run: |
           set +e
           mkdir -p evidence
+          # The runner's package index can be older than the mirror it points at,
+          # and then every download in the transaction is a 404. Refresh first, and
+          # retry once with --fix-missing before giving up.
+          sudo apt-get update 2>&1 | tail -n 3 | tee evidence/apt-update-walk.log
           sudo apt-get install -y qemu-system-x86 qemu-utils socat 2>&1 | tee evidence/apt-install-walk.log
+          if ! command -v qemu-img >/dev/null || ! command -v $QEMU_BIN >/dev/null; then
+            sudo apt-get install -y --fix-missing qemu-system-x86 qemu-utils socat 2>&1 | tail -n 20 | tee -a evidence/apt-install-walk.log
+          fi
           ISO=$(find antarlinux-kit/out -maxdepth 1 -name "*.iso" -print -quit)
           if [ -z "$ISO" ]; then echo 'ISO missing; walk not run' | tee evidence/walk-proof.txt; exit 0; fi
           export ISO
           if ! command -v qemu-img >/dev/null || ! command -v $QEMU_BIN >/dev/null; then
-            echo 'qemu tools unavailable; walk not run' | tee evidence/walk-proof.txt; exit 0
+            echo "qemu tools unavailable (qemu-img or $QEMU_BIN missing); walk not run" | tee evidence/walk-proof.txt
+            exit 1
           fi
           qemu-img create -f qcow2 /tmp/antar-walk.qcow2 10G >evidence/walk-disk.txt 2>&1
           . antarlinux-kit/ci/boot-install.sh
