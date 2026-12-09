@@ -1,0 +1,31 @@
+#lxdm {
+	background-image: url("wave.svg");
+	background-repeat: round;
+}
+
+#bottom_pane {
+	background-color: rgba(0,0,0,0.24);
+}
+
+#time {
+	font: Sans 12;
+	color: #ffffff;
+}
+
+#prompt {
+	font: Sans 14;
+	color: #000000;
+}
+
+#bottom_pane GtkLabel {
+	font: Sans 12;
+	color: #9E9D9B;
+}
+
+/* زر الخروج: أوضح ما على الشاشة لمن يحتاجه بسرعة. لون اللوحة السفلية الرمادي
+   كان يجعله شبه مخفي. */
+#exit,
+#exit label {
+	font: Sans Bold 14;
+	color: #ffffff;
+}
