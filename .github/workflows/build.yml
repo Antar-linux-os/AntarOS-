@@ -90,6 +90,24 @@ jobs:
           sudo umount "$ROOT/sys" "$ROOT/proc" "$ROOT/dev"
 
 
+  token-probe:
+    if: ${{ inputs.tag == 'token-probe' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: what can the workflow token do
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo '--- repository workflow permission setting'
+          gh api "repos/$GITHUB_REPOSITORY/actions/permissions/workflow" || true
+          echo '--- the token permissions as GitHub reports them'
+          gh api "repos/$GITHUB_REPOSITORY" --jq '.permissions' || true
+          echo '--- try to create a draft release'
+          gh release create "probe-$GITHUB_RUN_ID" --draft --target "$GITHUB_SHA" \
+            --title "token probe" --notes "diagnostic" --repo "$GITHUB_REPOSITORY" \
+            && echo PROBE_CREATE=OK || echo PROBE_CREATE=FAIL
+          gh release delete "probe-$GITHUB_RUN_ID" --yes --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
+
   build:
     if: ${{ inputs.build == 'full' && (inputs.arch == 'x86' || inputs.arch == 'x86_64') }}
     name: بناء صورة النظام
