@@ -389,7 +389,7 @@ jobs:
           if ventoy:
               en += " It also boots from a Ventoy USB stick on BIOS."
           if os.environ.get("EDITION") == "x86_64":
-              text = text.replace("بمعمارية x86 (32 بت)", "بمعمارية x86_64 (64 بت)").replace("(full x86)", "(full x86_64)")
+              text = text.replace("بمعمارية x86 (32 بت)", "بمعمارية x86_64 (64 بت)").replace("(full x86)", "(full x86_64)").replace("for 32-bit x86", "for 64-bit x86_64")
           text = text.replace("1.0.0", os.environ["VERSION"]).replace("antarlinuxos-3.25-x86.iso", os.environ["ISO_NAME"])
           text = (text.replace("@ISO_BYTES@", os.environ["ISO_BYTES"])
                       .replace("@ISO_SHA256@", os.environ["ISO_SHA"])
