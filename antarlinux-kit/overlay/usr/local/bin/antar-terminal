@@ -1,0 +1,7 @@
+#!/bin/sh
+# The terminal window's entry point: draw the welcome, then hand over to the
+# user's shell. The marker is exported after the drawing, so a login shell
+# started in this same window does not draw it a second time.
+/usr/local/bin/antar-welcome
+export ANTAR_WELCOME_SHOWN=1
+exec "${SHELL:-/bin/sh}"

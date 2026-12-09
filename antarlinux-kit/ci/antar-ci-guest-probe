@@ -525,6 +525,25 @@ if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 	done
 	echo "open-app log:"; cat /tmp/antar-ci-open-app.log 2>&1 | tail -n 12
 	echo "terminal output bytes: $(stat -c %s /tmp/antar-ci-terminal.out 2>/dev/null || echo missing)"
+	echo '=== WELCOME_TEST ==='
+	# The welcome must draw when someone is looking at a terminal and stay
+	# silent everywhere else: a piped or scripted shell gets nothing, and a
+	# window that already drew it gets nothing a second time.
+	as_user() {
+		if [ "$(id -u)" = 0 ]; then su antar -c "$1"; else sh -c "$1"; fi
+	}
+	as_user '/usr/local/bin/antar-welcome </dev/null >/tmp/w-pipe.out 2>&1'
+	echo "WELCOME_PIPED_BYTES=$(stat -c %s /tmp/w-pipe.out 2>/dev/null || echo missing)"
+	as_user 'ANTAR_WELCOME_SHOWN=1 /usr/local/bin/antar-welcome --always >/tmp/w-marker.out 2>&1'
+	echo "WELCOME_MARKER_BYTES=$(stat -c %s /tmp/w-marker.out 2>/dev/null || echo missing)"
+	U0=$(cut -d' ' -f1 /proc/uptime)
+	as_user '/usr/local/bin/antar-welcome --always >/tmp/w-draw.out 2>&1'
+	U1=$(cut -d' ' -f1 /proc/uptime)
+	echo "WELCOME_DRAW_SECONDS=$(awk -v a="$U0" -v b="$U1" 'BEGIN{printf "%.2f", b-a}')"
+	echo "WELCOME_DRAW_BYTES=$(stat -c %s /tmp/w-draw.out 2>/dev/null || echo missing)"
+	echo "WELCOME_DRAW_SAMPLE=$(tr -d '\033' </tmp/w-draw.out 2>/dev/null | grep -a -m1 -i 'kernel\|Alpine' | cut -c1-90)"
+	echo "WELCOME_TERMINAL_WRAPPER=$(ls -l /usr/local/bin/antar-terminal 2>&1 | awk '{print $1, $NF}')"
+	echo "WELCOME_LAUNCHER_EXEC=$(grep -h '^Exec=' /home/antar/Desktop/terminal.desktop 2>/dev/null)"
 fi
 echo '=== WINDOW_CLEANUP ==='
 clients=$(xprop -root _NET_CLIENT_LIST 2>/dev/null | sed 's/.*# //' | tr ',' '\n' | tr -d ' ')

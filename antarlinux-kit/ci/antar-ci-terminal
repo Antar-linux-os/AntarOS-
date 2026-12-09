@@ -4,16 +4,8 @@ if grep -q squashfs /proc/mounts 2>/dev/null; then
 else
 	printf '\033]0;AntarLinuxOS 1.0 (installed)\007'
 fi
-# CI only: the system summary in the terminal, also written to a file so the
-# probe can tell a blank terminal from a terminal whose command never ran.
-# His logo, drawn by fastfetch through chafa in truecolor. The module list is
-# trimmed so the whole block fits a normal terminal window without clipping.
-COLORTERM=truecolor fastfetch \
-	--logo-type chafa --logo /usr/share/antarlinux/logo.png \
-	--logo-width 40 --logo-height 24 --chafa-canvas-mode TRUECOLOR \
-	--logo-padding-right 3 \
-	--structure title:os:kernel:cpu:gpu:memory:locale:colors \
-	2>&1 | tee /tmp/antar-ci-terminal.out
-echo | tee -a /tmp/antar-ci-terminal.out
+# CI only: the same welcome the terminal window draws, plus a line under it so
+# the probe can tell a blank terminal from a terminal whose command never ran.
+/usr/local/bin/antar-welcome --always | tee /tmp/antar-ci-terminal.out
 echo "AntarLinuxOS 1.0 - Alpine Linux 3.25 - LXQt" | tee -a /tmp/antar-ci-terminal.out
 sleep 900

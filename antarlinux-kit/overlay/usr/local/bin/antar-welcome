@@ -1,0 +1,27 @@
+#!/bin/sh
+# AntarLinuxOS welcome: his logo beside a short system summary.
+#
+# It is drawn only where a person is looking at a terminal: an interactive shell
+# writing to a terminal, in a window that has not drawn it already, on a terminal
+# that can show the colours. A script, a pipe or a redirected output never
+# triggers it. The drawing is bounded by a timeout, so on a slow machine a
+# picture can never sit in front of the prompt waiting for itself.
+set -u
+ALWAYS=0
+[ "${1:-}" = '--always' ] && ALWAYS=1
+[ -n "${ANTAR_WELCOME_SHOWN:-}" ] && exit 0
+if [ "$ALWAYS" = 0 ]; then
+	case $- in *i*) ;; *) exit 0 ;; esac
+	[ -t 1 ] || exit 0
+	case "${TERM:-}" in
+	*256color*|*truecolor*|screen*|tmux*|*kitty*|*alacritty*) ;;
+	*) exit 0 ;;
+	esac
+fi
+command -v fastfetch >/dev/null 2>&1 || exit 0
+LOGO=/usr/share/antarlinux/logo.png
+[ -r "$LOGO" ] || exit 0
+timeout 12 fastfetch --logo-type chafa --logo "$LOGO" \
+	--logo-width 40 --logo-height 24 --chafa-canvas-mode TRUECOLOR \
+	--logo-padding-right 3 \
+	--structure title:os:kernel:cpu:gpu:memory:locale:colors 2>/dev/null || true
