@@ -559,8 +559,11 @@ if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 	pkill zenity 2>/dev/null || true
 	sleep 3
 	echo '=== DESKTOP_TRUST ==='
+	# The launchers on the desktop are links into the user's own applications
+	# folder, which is one of the paths pcmanfm-qt does not mark as untrusted,
+	# so the path each one really resolves to is part of the evidence.
 	for f in /home/antar/Desktop/*.desktop; do
-		printf '%s mode=%s owner=%s\n' "$(basename "$f")" "$(stat -c %a "$f" 2>/dev/null)" "$(stat -c %U "$f" 2>/dev/null)"
+		printf '%s mode=%s owner=%s link=%s target=%s\n' "$(basename "$f")" "$(stat -c %a "$f" 2>/dev/null)" "$(stat -c %U "$f" 2>/dev/null)" "$([ -L "$f" ] && echo yes || echo no)" "$(readlink -f "$f" 2>/dev/null)"
 	done
 	BEFORE=$(xdotool search --onlyvisible --name '.' 2>/dev/null | wc -l)
 	xdotool mousemove 1815 45 click --repeat 2 --delay 140 1 2>&1 | head -n 2

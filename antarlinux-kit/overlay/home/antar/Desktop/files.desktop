@@ -1,9 +1,1 @@
-[Desktop Entry]
-Type=Application
-Version=1.0
-Name=الملفات
-Comment=تصفح ملفاتك
-Exec=pcmanfm-qt
-Icon=system-file-manager
-Terminal=false
-Categories=System;FileManager;
+../../.local/share/applications/files.desktop
