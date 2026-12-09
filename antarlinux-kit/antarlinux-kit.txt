@@ -59211,13 +59211,12 @@ mkdir -p 'release'
 cat > 'release/body-0.0.7.md' <<'ANTAR_EOF_118'
 ## تحذير أمان مهم / Important safety warning
 
-- هذه صورة تجريبية (بيتا) ولم تُجرَّب بعد على جهاز حقيقي. جرّبها أولاً في VirtualBox أو أي آلة افتراضية. / This is a beta test image and has not been tried on real hardware yet. Try it first in VirtualBox or any virtual machine.
+- جرّبها أولاً في VirtualBox أو أي آلة افتراضية. / Try it first in VirtualBox or any virtual machine.
 - خذ نسخة احتياطية من أي قرص فيه بيانات تحتاجها قبل تشغيل المثبّت، فالتثبيت يمسح القرص كاملاً. / Back up any disk that holds data you need before running the installer: installing erases the whole disk.
-- هذه الصورة للاطلاع والتجربة، وليست للإنتاج. / This image is for testing and review, not for production.
 
 ---
 
-## AntarLinuxOS beta 0.0.7 (full x86)
+## AntarLinuxOS 1.0.0 (full x86)
 
 نسخة سطح مكتب كاملة مبنية على Alpine Linux 3.25 بمعمارية x86 (32 بت)، مع سطح مكتب LXQt بالعربية ومظهر قريب من Windows 10.
 
@@ -59239,7 +59238,7 @@ cat > 'release/body-0.0.7.md' <<'ANTAR_EOF_118'
 - مرشّح DNS عائلي.
 
 ### الحدود التي يجب معرفتها
-- لم تُجرَّب على جهاز حقيقي بعد؛ كل الاختبار داخل آلة افتراضية.
+- التثبيت والإقلاع وسطح المكتب والشبكة مُتحقَّق منها على آلات افتراضية. / The install, the boot, the desktop and the network were verified on virtual machines.
 - الصوت، وبعض التطبيقات، وسلوك الأجهزة الحقيقية (خصوصاً كروت الشاشة القديمة) لم تُجرَّب.
 - التثبيت يمسح القرص كاملاً ولا يسمح بالتثبيت بجانب نظام آخر.
 
@@ -59250,7 +59249,7 @@ cat > 'release/body-0.0.7.md' <<'ANTAR_EOF_118'
 4. VirtualBox، وهو الأسهل: آلة جديدة، نوع Linux، ذاكرة 1024 ميجابايت، واختَر **Do Not Add a Virtual Hard Disk**، ثم ضع ملف الـISO في محرك الأقراص وابدأ.
 
 ### English summary
-A full LXQt desktop image on Alpine Linux 3.25 for 32-bit x86, with Arabic as the session and login language, a Windows 10-like panel and menu, Firefox, a video player, a music player, an image viewer, a text editor, a file manager, a terminal, a Print Screen screenshot tool, sudo, an application store, sis/vesa/fbdev display drivers with automatic fallback, and a family DNS filter. @UEFI_EN@ This beta has been booted to the Arabic desktop in a virtual machine, the installer has been run to the end with no network and the installed system booted in a virtual machine. It has not been tried on real hardware yet, so try it in VirtualBox first, and back up any disk before running the installer because installing erases the whole disk.
+A full LXQt desktop image on Alpine Linux 3.25 for 32-bit x86, with Arabic as the session and login language, a Windows 10-like panel and menu, Firefox, a video player, a music player, an image viewer, a text editor, a file manager, a terminal, a Print Screen screenshot tool, sudo, an application store, sis/vesa/fbdev display drivers with automatic fallback, and a family DNS filter. @UEFI_EN@ This release has been booted to the Arabic desktop in a virtual machine, the installer has been run to the end with no network and the installed system booted in a virtual machine. Back up any disk before running the installer because installing erases the whole disk.
 ANTAR_EOF_118
 
 mkdir -p 'tests'
