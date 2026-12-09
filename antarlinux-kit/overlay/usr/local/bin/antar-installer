@@ -178,6 +178,7 @@ run_install() {
 		usr/share/applications/antar-store.desktop usr/share/applications/antar-installer.desktop \
 		usr/local/bin/antar-store usr/local/bin/antar-preflight \
 		usr/local/bin/antar-ci-getty usr/local/bin/antar-ci-guest-probe \
+		etc/init.d/antar-x-fallback usr/local/bin/antar-x-fallback-monitor \
 		usr/share/antarlinux usr/share/backgrounds usr/share/themes/Antar10; do
 		[ -e "/$p" ] || continue
 		mkdir -p "$TARGET/$(dirname "$p")"
@@ -229,7 +230,7 @@ EndSection
 EOF
 	mkdir -p "$TARGET/etc/runlevels/boot" "$TARGET/etc/runlevels/default"
 	for s in loopback cgroups elogind; do ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/boot/$s"; done
-	for s in antar-setup dhcpcd dnsmasq dbus lxdm; do ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/default/$s"; done
+	for s in antar-setup antar-x-fallback dhcpcd dnsmasq dbus lxdm; do ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/default/$s"; done
 	chroot "$TARGET" mkinitfs >>"$LOG" 2>&1
 	chown -R "$(chroot "$TARGET" id -u "$USER_NAME"):$(chroot "$TARGET" id -g "$USER_NAME")" "$TARGET/home/$USER_NAME"
 	umount "$TARGET/sys" "$TARGET/proc" "$TARGET/dev" 2>/dev/null || true

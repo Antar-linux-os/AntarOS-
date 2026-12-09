@@ -31,6 +31,10 @@ run_vm() {
 		if [ -n "$WAIT" ] && grep -q "$WAIT" "$SER" 2>/dev/null; then
 			break
 		fi
+		if [ -n "${EARLY:-}" ] && [ ! -e "/tmp/early-$MODE" ] && grep -q "$EARLY" "$SER" 2>/dev/null; then
+			printf 'screendump evidence/screen-%s-desktop.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+			: >"/tmp/early-$MODE"
+		fi
 		# A guest that powered off is done, whatever it did or did not finish.
 		# Without this the step sits out its whole limit on a failed install.
 		if grep -q 'reboot: Power down' "$SER" 2>/dev/null; then
