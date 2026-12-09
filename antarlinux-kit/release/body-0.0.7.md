@@ -17,6 +17,7 @@
 - المثبّت شُغّل حتى النهاية بلا إنترنت، ونظام مثبَّت على قرص افتراضي أقلع بعد التثبيت، في آلة افتراضية.
 - النظام المثبَّت يصل إلى سطح مكتبه: المظهر والأيقونات العربية والساعة، مع نافذة طرفية مفتوحة (الصورة في هذا الإصدار).
 - زر Print Screen يلتقط صورة فعلاً داخل النظام ويحفظها في مجلد الصور.
+- تسجيل الدخول من شاشة الدخول على النظام المثبَّت: الشاشة عربية، وبعد إدخال كلمة السر تبدأ جلسة LXQt.
 - @UEFI_AR@
 - الذاكرة المستخدمة مع سطح المكتب ونافذة مفتوحة: 260 من 739 ميجابايت (35%)، أي أقل من ثلث الرام.
 
@@ -31,7 +32,6 @@
 
 ### الحدود التي يجب معرفتها
 - لم تُجرَّب على جهاز حقيقي بعد؛ كل الاختبار داخل آلة افتراضية.
-- لم يُختبر تسجيل الدخول من شاشة الدخول على النظام المثبَّت بعد.
 - الصوت، وبعض التطبيقات، وسلوك الأجهزة الحقيقية (خصوصاً كروت الشاشة القديمة) لم تُجرَّب.
 - التثبيت يمسح القرص كاملاً ولا يسمح بالتثبيت بجانب نظام آخر.
 
@@ -41,4 +41,4 @@
 3. VirtualBox، وهو الأسهل: آلة جديدة، نوع Linux، ذاكرة 1024 ميجابايت، واختَر **Do Not Add a Virtual Hard Disk**، ثم ضع ملف الـISO في محرك الأقراص وابدأ.
 
 ### English summary
-A full LXQt desktop image on Alpine Linux 3.25 for 32-bit x86, with Arabic as the session and login language, a Windows 10-like panel and menu, Firefox, a video player, a music player, an image viewer, a text editor, a file manager, a terminal, a Print Screen screenshot tool, sudo, an application store, sis/vesa/fbdev display drivers with automatic fallback, and a family DNS filter. @UEFI_EN@ This beta has been booted to the Arabic desktop in a virtual machine, the installer has been run to the end with no network and the installed system booted in a virtual machine. It has not been tried on real hardware yet, so try it in VirtualBox first, and back up any disk before running the installer because installing erases the whole disk.
+A full LXQt desktop image on Alpine Linux 3.25 for 32-bit x86, with Arabic as the session and login language, a Windows 10-like panel and menu, Firefox, a video player, a music player, an image viewer, a text editor, a file manager, a terminal, a Print Screen screenshot tool, sudo, an application store, sis/vesa/fbdev display drivers with automatic fallback, and a family DNS filter. @UEFI_EN@ This beta has been booted to the Arabic desktop in a virtual machine, the installer has been run to the end with no network, the installed system has been booted and has come up to its desktop with a window open, and logging in at its Arabic login screen starts the LXQt session. It has not been tried on real hardware yet, so try it in VirtualBox first, and back up any disk before running the installer because installing erases the whole disk.
