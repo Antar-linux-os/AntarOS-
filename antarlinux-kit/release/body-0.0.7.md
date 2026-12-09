@@ -45,10 +45,6 @@
 - التثبيت يمسح القرص كاملاً ولا يسمح بالتثبيت بجانب نظام آخر.
 - لا يوجد مرشّح DNS عائلي في هذه النسخة: الاستعلامات تذهب إلى خادم الشبكة كما هو.
 
-### شكر وتنويه بالمصادر / Credits
-- موضوع لوحة LXQt في هذه النسخة **win-eleven-dark** للمؤلف Bapt17، وأيقوناته من Microsoft Fluent UI System Icons (https://github.com/microsoft/fluentui-system-icons)، وبعض ملفات SVG فيه تحمل إشارة إلى رخصة CC BY-SA 3.0. الملفات منقولة كما هي دون تعديل، والتنويه الكامل داخل النظام في `/usr/share/antarlinux/credits.txt`.
-- AntarLinuxOS مبنية على Alpine Linux.
-
 ### طريقة التجربة
 1. نزّل ملف الصورة `antarlinuxos-3.25-x86.iso` و`SHA256SUMS.txt` في مجلد فارغ. ملف واحد، بلا أجزاء تُجمع.
 2. تحقّق منه: الحجم يجب أن يكون **@ISO_BYTES@** بايت، والبصمة `@ISO_SHA256@`.

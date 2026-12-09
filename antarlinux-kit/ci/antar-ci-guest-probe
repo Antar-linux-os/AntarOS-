@@ -276,11 +276,9 @@ for f in /home/antar/Desktop/*.desktop; do
 done
 echo 'icon themes on disk:'; ls -1 /usr/share/icons 2>/dev/null | tr '\n' ' '; echo
 echo '=== CUSTOMISATION ==='
-for f in /usr/share/lxqt/themes/win-eleven-dark/lxqt-panel.qss \
-	/usr/share/lxqt/themes/win-eleven-dark/lxqt-runner.qss \
-	/usr/share/lxqt/themes/win-eleven-dark/icons/mainmenu.svg \
-	/usr/share/lxqt/themes/win-eleven-dark/preview.png \
-	/usr/share/antarlinux/credits.txt \
+for f in "/usr/share/lxqt/themes/Black Beauty by Nudnik/lxqt-panel.qss" \
+	"/usr/share/lxqt/themes/Black Beauty by Nudnik/mainmenu.svg" \
+	"/usr/share/lxqt/themes/Black Beauty by Nudnik/preview.png" \
 	/usr/share/applications/antar-screenshot.desktop \
 	/usr/share/applications/antar-store.desktop \
 	/usr/local/bin/antar-x-fallback-monitor \
