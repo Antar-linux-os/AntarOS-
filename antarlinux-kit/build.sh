@@ -155,7 +155,7 @@ if [ "$MODE" = antar ]; then
 	chmod 0640 "$LIVE_OVL/etc/doas.conf" 2>/dev/null || true
 	mkdir -p "$LIVE_OVL/etc/runlevels/boot" "$LIVE_OVL/etc/runlevels/default"
 	for svc in loopback devfs cgroups elogind; do ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/boot/$svc"; done
-	for svc in antar-setup dnsmasq dbus lxdm antar-x-fallback; do ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/default/$svc"; done
+	for svc in antar-setup dnsmasq dbus lxdm antar-x-fallback dhcpcd; do ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/default/$svc"; done
 	# CI-only Xorg fallback monitor retries vesa, then fbdev when X is unhealthy.
 	# CI-only serial getty is injected into ROOTDIR below before SquashFS; it
 	# must not be appended after the root image has already been packed.
@@ -260,9 +260,10 @@ SHIM
 	grep -q 'ANTAR_LIVE_SQUASHFS_INIT_V1' "$ANTAR_INIT" || die "custom init marker missing from source"
 	# The committed workflow verifies the finished ISO by mounting it, extracting
 	# its initramfs, and checking the marker plus root image before QEMU.
-	# Ensure live network comes up without emitting a failing dhcpcd service.
-	# Remove the stale symlink from the rootfs overlay source, then copy the corrected config.
-	rm -f "$ROOTDIR/etc/runlevels/default/dhcpcd" "$LIVE_OVL/etc/runlevels/default/dhcpcd"
+	# dhcpcd is enabled on purpose: it takes the lease and writes resolv.conf, so the
+	# installed system comes up with an address and working name resolution. The
+	# store and the browser both need that, and neither works without it.
+	rm -f "$ROOTDIR/etc/runlevels/default/networking"
 	cp -a "$LIVE_OVL/etc/runlevels/." "$ROOTDIR/etc/runlevels/"
 	# No serial shell is added after SquashFS creation. CI-only instrumentation
 	# has already been injected above, before mksquashfs.
