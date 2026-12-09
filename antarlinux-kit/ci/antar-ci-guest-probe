@@ -383,6 +383,74 @@ if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 	timeout 180 antar-store --search figlet >/tmp/antar-store-search.log 2>&1
 	echo "STORE_SEARCH_RC=$? lines=$(wc -l </tmp/antar-store-search.log 2>/dev/null || echo 0)"
 	head -n 3 /tmp/antar-store-search.log 2>&1
+	echo '=== STORE_GUI ==='
+	# Drive the store's real dialogs: search, pick, confirm, and the password
+	# prompt if sudo asks for one. Every step is logged so a failure can be
+	# placed at the dialog it died on.
+	apk del figlet >/dev/null 2>&1 || true
+	rm -f /tmp/antar-store-gui.log
+	if [ "$(id -u)" = 0 ]; then
+		( su antar -c 'DISPLAY=:0 XAUTHORITY=/home/antar/.Xauthority antar-store' >/tmp/antar-store-gui.log 2>&1 & )
+	else
+		( DISPLAY=:0 antar-store >/tmp/antar-store-gui.log 2>&1 & )
+	fi
+	EW=
+	i=0
+	while [ "$i" -lt 30 ]; do
+		EW=$(xdotool search --onlyvisible --name 'App store' 2>/dev/null | head -n 1)
+		[ -n "$EW" ] && break
+		sleep 2; i=$((i + 2))
+	done
+	echo "STORE_GUI_STEP1_ENTRY_WINDOW=${EW:-none}"
+	if [ -n "$EW" ]; then
+		xdotool windowactivate --sync "$EW" 2>/dev/null
+		sleep 1
+		xdotool type --delay 120 'figlet'
+		sleep 1
+		xdotool key Return
+		echo 'STORE_GUI_STEP1=typed figlet and pressed Return'
+	fi
+	sleep 10
+	echo "STORE_GUI_STEP2_WINDOWS=$(xdotool search --onlyvisible --name '.' 2>/dev/null | tr '\n' ' ')"
+	xdotool key Down Return 2>/dev/null
+	echo 'STORE_GUI_STEP2=Down+Return on the package list'
+	sleep 6
+	echo "STORE_GUI_STEP3_WINDOWS=$(xdotool search --onlyvisible --name '.' 2>/dev/null | tr '\n' ' ')"
+	xdotool key Return 2>/dev/null
+	echo 'STORE_GUI_STEP3=Return on the confirm dialog'
+	sleep 6
+	PW=
+	i=0
+	while [ "$i" -lt 20 ]; do
+		PW=$(xdotool search --onlyvisible --name 'Administrator' 2>/dev/null | head -n 1)
+		[ -z "$PW" ] && PW=$(xdotool search --onlyvisible --name 'مصادقة' 2>/dev/null | head -n 1)
+		[ -n "$PW" ] && break
+		sleep 2; i=$((i + 2))
+	done
+	if [ -n "$PW" ]; then
+		echo "STORE_GUI_STEP4_PASSWORD_DIALOG=seen"
+		xdotool windowactivate --sync "$PW" 2>/dev/null
+		sleep 1
+		xdotool type --delay 120 'antar'
+		sleep 1
+		xdotool key Return
+	else
+		echo 'STORE_GUI_STEP4_PASSWORD_DIALOG=none'
+	fi
+	i=0
+	while [ "$i" -lt 90 ]; do
+		command -v figlet >/dev/null 2>&1 && break
+		sleep 2; i=$((i + 2))
+	done
+	echo "STORE_GUI_BIN=$(command -v figlet || echo missing)"
+	echo "STORE_GUI_VERSION=$(figlet -v 2>&1 | head -n 1)"
+	if command -v figlet >/dev/null 2>&1; then
+		echo 'STORE_GUI_RESULT=PASS'
+	else
+		echo 'STORE_GUI_RESULT=FAIL'
+	fi
+	echo '--- store gui log ---'; tail -n 10 /tmp/antar-store-gui.log 2>&1
+	echo '--- store log ---'; tail -n 10 /tmp/antar-store.log 2>&1
 	echo '=== DESKTOP_TRUST ==='
 	for f in /home/antar/Desktop/*.desktop; do
 		printf '%s mode=%s owner=%s\n' "$(basename "$f")" "$(stat -c %a "$f" 2>/dev/null)" "$(stat -c %U "$f" 2>/dev/null)"
