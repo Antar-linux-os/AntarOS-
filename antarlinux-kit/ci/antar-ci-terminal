@@ -6,6 +6,12 @@ else
 fi
 # CI only: the same welcome the terminal window draws, plus a line under it so
 # the probe can tell a blank terminal from a terminal whose command never ran.
+SZ=$(stty size 2>/dev/null)
+if [ -n "$SZ" ]; then
+	ANTAR_WELCOME_ROWS=${SZ% *}
+	ANTAR_WELCOME_COLS=${SZ#* }
+	export ANTAR_WELCOME_ROWS ANTAR_WELCOME_COLS
+fi
 /usr/local/bin/antar-welcome --always | tee /tmp/antar-ci-terminal.out
 echo "AntarLinuxOS 1.0 - Alpine Linux 3.25 - LXQt" | tee -a /tmp/antar-ci-terminal.out
 sleep 900

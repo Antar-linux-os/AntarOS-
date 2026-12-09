@@ -56,6 +56,12 @@ run_vm() {
 		fi
 		# A guest that powered off is done, whatever it did or did not finish.
 		# Without this the step sits out its whole limit on a failed install.
+		# The desktop frame, taken once the session has finished painting rather
+		# than the moment the marker appeared.
+		if [ ! -e "/tmp/frame-$MODE" ] && grep -q 'ANTAR_CI_FRAME_READY' "$SER" 2>/dev/null; then
+			printf 'screendump evidence/screen-%s-frame.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+			: >"/tmp/frame-$MODE"
+		fi
 		# The start menu is only on screen while the probe holds it open, so it
 		# gets its own frame, taken while the menu is up.
 		if [ ! -e "/tmp/menu-$MODE" ] && grep -q 'ANTAR_CI_MENU_OPEN' "$SER" 2>/dev/null; then

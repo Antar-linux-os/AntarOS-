@@ -359,6 +359,8 @@ if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 	sleep 8
 	echo '=== ANTAR_CI_DESKTOP_READY ==='
 	sleep 45
+	echo 'ANTAR_CI_FRAME_READY'
+	sleep 20
 	echo '=== START_MENU ==='
 	# The start button sits at one end of the bottom panel, and which end depends
 	# on the layout direction, so both ends are tried and the one that opens the
@@ -570,6 +572,14 @@ if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 	done
 	echo "open-app log:"; cat /tmp/antar-ci-open-app.log 2>&1 | tail -n 12
 	echo "terminal output bytes: $(stat -c %s /tmp/antar-ci-terminal.out 2>/dev/null || echo missing)"
+	# The terminal that the double-click opened is on top of the frame the host
+	# takes at the end, and it is a default sized window: close it so the frame
+	# shows the sized one.
+	FIRSTQ=$(xdotool search --class qterminal 2>/dev/null | head -n 1)
+	for wid in $(xdotool search --class qterminal 2>/dev/null); do
+		[ "$wid" = "$FIRSTQ" ] && continue
+		xdotool windowclose "$wid" 2>/dev/null
+	done
 	echo '=== WELCOME_TEST ==='
 	# The welcome must draw when someone is looking at a terminal and stay
 	# silent everywhere else: a piped or scripted shell gets nothing, and a
@@ -587,6 +597,9 @@ if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 	echo "WELCOME_DRAW_SECONDS=$(awk -v a="$U0" -v b="$U1" 'BEGIN{printf "%.2f", b-a}')"
 	echo "WELCOME_DRAW_BYTES=$(stat -c %s /tmp/w-draw.out 2>/dev/null || echo missing)"
 	echo "WELCOME_DRAW_SAMPLE=$(tr -d '\033' </tmp/w-draw.out 2>/dev/null | grep -a -m1 -i 'kernel\|Alpine' | cut -c1-90)"
+	as_user 'ANTAR_WELCOME_NO_UTF8=1 /usr/local/bin/antar-welcome --always >/tmp/w-plain.out 2>&1'
+	echo "WELCOME_BLOCKCHARS_UTF8=$(python3 -c 'import sys;d=open("/tmp/w-draw.out","rb").read().decode("utf-8","replace");print(sum(1 for c in d if 0x2580<=ord(c)<=0x259f))' 2>/dev/null || echo unknown)"
+	echo "WELCOME_BLOCKCHARS_PLAIN=$(python3 -c 'import sys;d=open("/tmp/w-plain.out","rb").read().decode("utf-8","replace");print(sum(1 for c in d if 0x2580<=ord(c)<=0x259f))' 2>/dev/null || echo unknown)"
 	echo "WELCOME_TERMINAL_WRAPPER=$(ls -l /usr/local/bin/antar-terminal 2>&1 | awk '{print $1, $NF}')"
 	echo "WELCOME_LAUNCHER_EXEC=$(grep -h '^Exec=' /home/antar/Desktop/terminal.desktop 2>/dev/null)"
 fi

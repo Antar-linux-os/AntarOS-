@@ -21,7 +21,40 @@ fi
 command -v fastfetch >/dev/null 2>&1 || exit 0
 LOGO=/usr/share/antarlinux/logo.png
 [ -r "$LOGO" ] || exit 0
-timeout 12 fastfetch --logo-type chafa --logo "$LOGO" \
-	--logo-width 40 --logo-height 24 --chafa-canvas-mode TRUECOLOR \
-	--logo-padding-right 3 \
-	--structure title:os:kernel:cpu:gpu:memory:locale:colors 2>/dev/null || true
+# The picture has to fit the window it is drawn in. A default sized window is
+# about 57 by 17 cells, which cannot hold a 40 by 20 picture beside the module
+# list, so the box and the module list are chosen from the terminal's own size.
+COLS=${ANTAR_WELCOME_COLS:-${COLUMNS:-}}
+ROWS=${ANTAR_WELCOME_ROWS:-${LINES:-}}
+if [ -z "$COLS" ] || [ -z "$ROWS" ]; then
+	SZ=$(stty size 2>/dev/null)
+	if [ -n "$SZ" ]; then
+		ROWS=${SZ% *}
+		COLS=${SZ#* }
+	fi
+fi
+ROWS=${ROWS:-24}
+COLS=${COLS:-80}
+case "$ROWS$COLS" in
+*[!0-9]*) ROWS=24; COLS=80 ;;
+esac
+LOGO_H=20
+LOGO_W=40
+if [ "$ROWS" -lt 26 ]; then
+	LOGO_H=$((ROWS - 4))
+	[ "$LOGO_H" -lt 6 ] && LOGO_H=6
+	LOGO_W=$((LOGO_H * 2))
+fi
+[ "$LOGO_W" -gt 40 ] && LOGO_W=40
+STRUCT='title:os:kernel:cpu:gpu:memory:locale:colors'
+[ "$COLS" -lt 90 ] && STRUCT='title:os:memory'
+# LC_CTYPE is set for this one command: chafa picks its drawing characters from
+# the terminal's character set, and a locale the system cannot resolve leaves it
+# drawing the picture out of ordinary letters instead of blocks. The switch
+# exists so the probe can draw both ways and count the block characters.
+SETENV='LC_CTYPE=C.UTF-8 COLORTERM=truecolor'
+[ -n "${ANTAR_WELCOME_NO_UTF8:-}" ] && SETENV='COLORTERM=truecolor'
+# shellcheck disable=SC2086
+timeout 12 env $SETENV fastfetch --logo-type chafa --logo "$LOGO" \
+	--logo-width "$LOGO_W" --logo-height "$LOGO_H" --chafa-canvas-mode TRUECOLOR \
+	--logo-padding-right 3 --structure "$STRUCT" 2>/dev/null || true
