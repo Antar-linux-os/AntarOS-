@@ -58,8 +58,24 @@ antar_pkg_list() {
 
 # قائمة إقلاع من مدخلين: عادي، وآمن (VESA) لو فشل درايفر SiS.
 # نصوص قائمة الإقلاع بالإنجليزية لأن خط إقلاع syslinux لا يرسم العربية.
+#
+# mkimg.base.sh ينسخ قائمة ثابتة من وحدات syslinux ويترك menu.c32 خارجها،
+# وبدونه لا يرسم syslinux أي قائمة: يظهر سطر "boot:" وحده، ومع PROMPT 0
+# لا يرى المستخدم المدخلين أبداً ولا يستطيع اختيار المدخل الآمن على جهاز BIOS.
+# القائمة هنا هي نفس قائمة ألباين مع menu.c32 مضافاً، وما عدا ذلك لم يتغير.
+build_syslinux() {
+	local _fn
+	mkdir -p "$DESTDIR"/boot/syslinux
+	apk fetch --root "$APKROOT" --stdout syslinux | tar -C "$DESTDIR" -xz usr/share/syslinux
+	for _fn in isohdpfx.bin isolinux.bin ldlinux.c32 libutil.c32 libcom32.c32 mboot.c32 menu.c32; do
+		mv "$DESTDIR"/usr/share/syslinux/$_fn "$DESTDIR"/boot/syslinux/$_fn
+	done
+	rm -rf "$DESTDIR"/usr
+}
+
 syslinux_gen_config() {
 	_ver=$(cat "${ANTAR_KIT:-.}/VERSION" 2>/dev/null || echo 1.0.2)
+	echo "UI menu.c32"
 	echo "TIMEOUT ${syslinux_timeout:-100}"
 	echo "PROMPT ${syslinux_prompt:-0}"
 	echo "DEFAULT antar"

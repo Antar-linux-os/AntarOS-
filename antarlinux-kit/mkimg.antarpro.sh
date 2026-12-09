@@ -28,7 +28,21 @@ antarpro_pkg_list() {
     done | tr '\n' ' '
 }
 
+# Same reason as the full edition: mkimg.base.sh leaves menu.c32 out of the
+# image, and without it syslinux draws no menu at all, so the safe entry below
+# cannot be chosen on a BIOS machine.
+build_syslinux() {
+	local _fn
+	mkdir -p "$DESTDIR"/boot/syslinux
+	apk fetch --root "$APKROOT" --stdout syslinux | tar -C "$DESTDIR" -xz usr/share/syslinux
+	for _fn in isohdpfx.bin isolinux.bin ldlinux.c32 libutil.c32 libcom32.c32 mboot.c32 menu.c32; do
+		mv "$DESTDIR"/usr/share/syslinux/$_fn "$DESTDIR"/boot/syslinux/$_fn
+	done
+	rm -rf "$DESTDIR"/usr
+}
+
 syslinux_gen_config() {
+    echo "UI menu.c32"
     echo "TIMEOUT ${syslinux_timeout:-100}"
     echo "PROMPT ${syslinux_prompt:-0}"
     echo "DEFAULT antarpro"
