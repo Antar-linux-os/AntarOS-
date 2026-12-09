@@ -1,1 +1,9 @@
-../../.local/share/applications/firefox.desktop
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=فايرفوكس
+Comment=متصفح الإنترنت
+Exec=firefox
+Icon=firefox
+Terminal=false
+Categories=Network;WebBrowser;

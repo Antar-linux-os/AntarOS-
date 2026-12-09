@@ -1,1 +1,9 @@
-../../.local/share/applications/terminal.desktop
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=الطرفية
+Comment=سطر الأوامر
+Exec=qterminal -e /usr/local/bin/antar-terminal
+Icon=utilities-terminal
+Terminal=false
+Categories=System;TerminalEmulator;
