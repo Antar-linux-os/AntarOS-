@@ -19,6 +19,7 @@ on:
         type: choice
         options:
           - x86
+          - x86_64
       boots:
         description: "capture = إقلاع BIOS واحد لصورة سطح المكتب، all = اختبار Ventoy و UEFI أيضاً"
         required: true
@@ -84,9 +85,12 @@ jobs:
 
 
   build:
-    if: ${{ inputs.build == 'full' && inputs.arch == 'x86' }}
+    if: ${{ inputs.build == 'full' && (inputs.arch == 'x86' || inputs.arch == 'x86_64') }}
     name: بناء صورة النظام
     runs-on: ubuntu-latest
+    env:
+      QEMU_BIN: ${{ inputs.arch == 'x86_64' && 'qemu-system-x86_64' || 'qemu-system-i386' }}
+      EDITION: ${{ inputs.arch == 'x86_64' && 'x86_64' || 'x86' }}
     timeout-minutes: 350
     steps:
       - name: تنزيل ملفات المستودع
@@ -164,7 +168,7 @@ jobs:
           mkdir -p evidence
           sudo apt-get update 2>&1 | tee evidence/apt-update.log
           sudo apt-get install -y qemu-system-x86 socat ovmf 2>&1 | tee evidence/apt-install.log
-          command -v qemu-system-i386 || echo 'qemu-system-i386 unavailable' | tee evidence/qemu-unavailable.txt
+          command -v $QEMU_BIN || echo "$QEMU_BIN unavailable" | tee evidence/qemu-unavailable.txt
           command -v socat || echo 'socat unavailable' | tee evidence/socat-unavailable.txt
           ISO=$(find antarlinux-kit/out -maxdepth 1 -name "*.iso" -print -quit)
           if [ -z "$ISO" ]; then echo 'ISO missing; cannot boot' | tee evidence/boot-status.txt; exit 0; fi
@@ -172,7 +176,7 @@ jobs:
           BYTES=$(stat -c %s "$ISO")
           echo "ISO bytes: $BYTES" | tee evidence/iso-size.txt
           if [ "$BYTES" -ge 2000000000 ]; then echo 'ISO exceeds 2,000,000,000 bytes' | tee evidence/size-failure.txt; exit 0; fi
-          if ! command -v qemu-system-i386 >/dev/null || ! command -v socat >/dev/null; then
+          if ! command -v $QEMU_BIN >/dev/null || ! command -v socat >/dev/null; then
             echo 'QEMU/socat unavailable; boot test cannot be verified' | tee evidence/boot-status.txt
             exit 0
           fi
@@ -256,6 +260,9 @@ jobs:
           boot_vm ventoy-file std -device qemu-xhci -drive if=none,id=stick,format=raw,readonly=on,file="$ISO" -device usb-storage,drive=stick,bootindex=1
           OVMF_CODE=$(find /tmp/ovmf32 /usr/share /usr/lib -type f \( -iname '*32*code*.fd' -o -iname '*ia32*code*.fd' \) ! -iname '*secboot*' -print -quit 2>/dev/null)
           [ -n "$OVMF_CODE" ] || OVMF_CODE=$(find /tmp/ovmf32 /usr/share /usr/lib -type f \( -iname '*32*code*.fd' -o -iname '*ia32*code*.fd' \) -print -quit 2>/dev/null)
+          if [ "$EDITION" = x86_64 ]; then
+            OVMF_CODE=$(find /usr/share/OVMF /usr/share/ovmf /usr/share/qemu -type f -iname 'OVMF_CODE*.fd' ! -iname '*secboot*' ! -iname '*ms*' ! -iname '*32*' ! -iname '*ia32*' -print 2>/dev/null | sort | head -n 1)
+          fi
           if [ -n "$OVMF_CODE" ]; then
             echo "$OVMF_CODE" >evidence/uefi-firmware.txt
             boot_vm uefi std -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE"
@@ -275,7 +282,7 @@ jobs:
           ISO=$(find antarlinux-kit/out -maxdepth 1 -name "*.iso" -print -quit)
           if [ -z "$ISO" ]; then echo 'ISO missing; install path untested' | tee evidence/install-proof.txt; exit 0; fi
           export ISO
-          if ! command -v qemu-img >/dev/null || ! command -v qemu-system-i386 >/dev/null; then
+          if ! command -v qemu-img >/dev/null || ! command -v $QEMU_BIN >/dev/null; then
             echo 'qemu tools unavailable; install path untested' | tee evidence/install-proof.txt; exit 0
           fi
           qemu-img create -f qcow2 /tmp/antar-target.qcow2 10G >evidence/target-disk.txt 2>&1
@@ -356,7 +363,7 @@ jobs:
           VENTOY_OK=no
           grep -q 'X health confirmed' evidence/boot-ventoy-file.txt 2>/dev/null && VENTOY_OK=yes
           printf 'uefi_proven=%s\nventoy_proven=%s\n' "$UEFI_OK" "$VENTOY_OK" | tee evidence/boot-paths.txt
-          ISO_BYTES="$BYTES" ISO_SHA="$SHA" UEFI_OK="$UEFI_OK" VENTOY_OK="$VENTOY_OK" python3 - > "$BODY" <<'PY'
+          EDITION="$EDITION" ISO_BYTES="$BYTES" ISO_SHA="$SHA" UEFI_OK="$UEFI_OK" VENTOY_OK="$VENTOY_OK" python3 - > "$BODY" <<'PY'
           import os
           from pathlib import Path
           text = Path("antarlinux-kit/release/body-0.0.7.md").read_text(encoding="utf-8")
@@ -372,6 +379,8 @@ jobs:
                 "The same image boots under BIOS in a virtual machine; the UEFI path is not proven in this build yet.")
           if ventoy:
               en += " It also boots from a Ventoy USB stick on BIOS."
+          if os.environ.get("EDITION") == "x86_64":
+              text = text.replace("بمعمارية x86 (32 بت)", "بمعمارية x86_64 (64 بت)").replace("(full x86)", "(full x86_64)")
           text = (text.replace("@ISO_BYTES@", os.environ["ISO_BYTES"])
                       .replace("@ISO_SHA256@", os.environ["ISO_SHA"])
                       .replace("@UEFI_AR@", ar)
@@ -387,7 +396,7 @@ jobs:
             grep -qx 'store_works=PASS' evidence/install-proof.txt || printf -- '- The store is on the installed system and its search and install work from the command line, but installing through its window was not confirmed by this test. / المتجر موجود ويعمل البحث والتثبيت منه من سطر الأوامر، لكن التثبيت من نافذته لم يتأكد في الاختبار.\n'
             grep -qx 'start_menu_opens=yes' evidence/install-proof.txt || printf -- '- The start menu opening was not confirmed in this build'"'"'s installed-system test. / فتح قائمة ابدأ لم يتأكد في اختبار النظام المثبَّت.\n'
             grep -qx 'plain_boot_login_prompt=yes' evidence/install-proof.txt || printf -- '- The plain boot to a login prompt was not confirmed. / الإقلاع العادي حتى شاشة الدخول لم يتأكد.\n'
-            printf -- '- This is the 32-bit x86 edition only. A 64-bit edition is next. / هذه نسخة 32 بت فقط، والنسخة 64 بت هي التالية.\n'
+            if [ "$EDITION" = x86_64 ]; then printf -- '- This is the 64-bit edition. The 32-bit edition is a separate release. / هذه نسخة 64 بت، ونسخة 32 بت إصدار منفصل.\n'; else printf -- '- This is the 32-bit x86 edition only. A 64-bit edition is a separate release. / هذه نسخة 32 بت فقط، ونسخة 64 بت إصدار منفصل.\n'; fi
             printf -- '- Test results for this build: '; tr '\n' ' ' < evidence/install-proof.txt; printf '\n'
           } >> "$BODY"
 
@@ -399,7 +408,7 @@ jobs:
           gh release create "${{ inputs.tag }}" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "AntarLinuxOS beta 0.0.7 (full x86)" \
+            --title "AntarLinuxOS beta 0.0.7 (full $EDITION)" \
             $DRAFT \
             --notes-file "$BODY" \
             dist/*.iso dist/SHA256SUMS.txt
@@ -409,5 +418,5 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
-          name: antar-x86-evidence
+          name: antar-${{ inputs.arch }}-evidence
           path: evidence/*

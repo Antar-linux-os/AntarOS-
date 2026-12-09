@@ -12,7 +12,7 @@ boot_vm() {
 	# guest starts nothing. Set ANTAR_NO_MARKER=1 for the control boot.
 	MARKER="-smbios type=1,product=AntarCI"
 	[ "${ANTAR_NO_MARKER:-0}" = 1 ] && MARKER=""
-	timeout 240 qemu-system-i386 -machine accel=tcg -m 768 $MARKER "$@" -cdrom "$ISO" -boot d \
+	timeout 240 ${QEMU_BIN:-qemu-system-i386} -machine accel=tcg -m 768 $MARKER "$@" -cdrom "$ISO" -boot d \
 		-display none -no-reboot -no-shutdown -vga "${VGA:-std}" \
 		-monitor unix:"$MON",server,nowait -serial unix:"$SER",server,nowait \
 		>"evidence/qemu-$MODE.stderr.log" 2>&1 &

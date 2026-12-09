@@ -19,7 +19,7 @@ run_vm() {
 	# The guest serial goes straight to a file. It used to go through a socket
 	# and a reader process, and when that reader died the whole boot record went
 	# with it: empty logs on a guest that had plainly booted.
-	timeout "$LIMIT" qemu-system-i386 -machine accel=tcg -m 768 $MARKER $NIC \
+	timeout "$LIMIT" ${QEMU_BIN:-qemu-system-i386} -machine accel=tcg -m 768 $MARKER $NIC \
 		-display none -no-reboot -no-shutdown -vga std "$@" \
 		-monitor unix:"$MON",server,nowait -serial "file:$SER" \
 		>"evidence/qemu-$MODE.stderr.log" 2>&1 &
