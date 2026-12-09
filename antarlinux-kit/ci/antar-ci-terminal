@@ -6,7 +6,7 @@ else
 fi
 # CI only: the system summary in the terminal, also written to a file so the
 # probe can tell a blank terminal from a terminal whose command never ran.
-fastfetch --logo none 2>&1 | tee /tmp/antar-ci-terminal.out
+fastfetch 2>&1 | tee /tmp/antar-ci-terminal.out
 echo | tee -a /tmp/antar-ci-terminal.out
 echo "AntarLinuxOS 1.0 - Alpine Linux 3.25 - LXQt" | tee -a /tmp/antar-ci-terminal.out
 sleep 900
