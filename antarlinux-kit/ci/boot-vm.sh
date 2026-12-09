@@ -30,8 +30,14 @@ boot_vm() {
 	SPID=$!
 	exec 3>"/tmp/serial-$MODE.in"
 	n=0
+	MENU_FRAME=0
 	while [ "$n" -lt 150 ]; do
 		grep -q 'ANTAR_CI_GUEST_PROBE_END' "evidence/serial-$MODE.log" 2>/dev/null && break
+		if [ "$MENU_FRAME" = 0 ] && grep -q 'ANTAR_CI_MENU_OPEN' "evidence/serial-$MODE.log" 2>/dev/null; then
+			sleep 2
+			printf 'screendump evidence/screen-%s-menu.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE-menu.log" 2>&1 || true
+			MENU_FRAME=1
+		fi
 		sleep 2
 		n=$((n + 1))
 	done

@@ -430,13 +430,24 @@ if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 		PHT=$(printf '%s\n' "$GEOM" | sed -n 's/^HEIGHT=//p')
 	fi
 	echo "START_MENU_PANEL x=${PX:-none} y=${PY:-none} w=${PWIDTH:-none} h=${PHT:-none}"
+	# The menu is an override-redirect popup with no window name, so counting
+	# named windows misses it. The window tree lists every window, popups
+	# included, so a new id in the tree is what proves the menu opened.
+	menu_ids() {
+		if command -v xwininfo >/dev/null 2>&1; then
+			xwininfo -root -tree 2>/dev/null | sed -n 's/^ *\(0x[0-9a-f][0-9a-f]*\) .*/\1/p' | sort
+		else
+			xdotool search --onlyvisible --name '.' 2>/dev/null | sort
+		fi
+	}
 	menu_open() {
-		B=$(xdotool search --onlyvisible --name '.' 2>/dev/null | wc -l)
+		menu_ids >/tmp/antar-menu-before.txt
 		xdotool mousemove "$1" "$2" click 1 2>/dev/null
 		sleep 3
-		A=$(xdotool search --onlyvisible --name '.' 2>/dev/null | wc -l)
-		echo "START_MENU_CLICK x=$1 y=$2 windows_before=$B windows_after=$A"
-		[ "$A" -gt "$B" ]
+		menu_ids >/tmp/antar-menu-after.txt
+		NEW=$(comm -13 /tmp/antar-menu-before.txt /tmp/antar-menu-after.txt 2>/dev/null | wc -l)
+		echo "START_MENU_CLICK x=$1 y=$2 windows_before=$(wc -l </tmp/antar-menu-before.txt) windows_after=$(wc -l </tmp/antar-menu-after.txt) new_windows=$NEW"
+		[ "$NEW" -gt 0 ]
 	}
 	MENUOPEN=no
 	if [ "${PHT:-0}" -gt 0 ]; then
@@ -464,6 +475,20 @@ if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 	# Everything below runs after the desktop frame has been taken, so it cannot
 	# dirty the picture.
 	echo '=== STORE_NETWORK ==='
+	# The menu entry launches the store by its absolute path, and a person
+	# typing antar-store has to find it too, so the file, the user's PATH and
+	# root's PATH are all checked and printed separately.
+	STORE_BIN=/usr/local/bin/antar-store
+	if [ -x "$STORE_BIN" ]; then echo 'STORE_BIN_PRESENT=yes'; else echo 'STORE_BIN_PRESENT=no'; fi
+	if [ "$(id -u)" = 0 ]; then
+		STORE_USER_PATH=$(su antar -c 'command -v antar-store' 2>/dev/null)
+		STORE_ROOT_PATH=$(command -v antar-store 2>/dev/null)
+	else
+		STORE_USER_PATH=$(command -v antar-store 2>/dev/null)
+		STORE_ROOT_PATH=$STORE_USER_PATH
+	fi
+	echo "STORE_PATH_USER=${STORE_USER_PATH:-missing}"
+	echo "STORE_PATH_ROOT=${STORE_ROOT_PATH:-missing}"
 	PKG=tree
 	apk info -e "$PKG" >/dev/null 2>&1 && apk del "$PKG" >/dev/null 2>&1
 	S0=$(date +%s)
@@ -489,9 +514,24 @@ if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 		timeout 240 antar-store --search figlet >/tmp/antar-store-search.log 2>&1
 	fi
 	SEARCHRC=$?
+	if [ "$SEARCHRC" -ne 0 ]; then
+		# A bare name the user's shell cannot find is not a store that works,
+		# but the run has to say which of the two is broken.
+		if [ "$(id -u)" = 0 ]; then
+			timeout 240 su antar -c "$STORE_BIN --search figlet" >/tmp/antar-store-search-abs.log 2>&1
+		else
+			timeout 240 "$STORE_BIN" --search figlet >/tmp/antar-store-search-abs.log 2>&1
+		fi
+		echo "STORE_SEARCH_ABS_RC=$? lines=$(wc -l </tmp/antar-store-search-abs.log 2>/dev/null || echo 0)"
+		head -n 3 /tmp/antar-store-search-abs.log 2>&1
+	fi
 	echo "STORE_SEARCH_RC=$SEARCHRC lines=$(wc -l </tmp/antar-store-search.log 2>/dev/null || echo 0)"
-	echo "STORE_SEARCH_FIGLET_ROWS=$(grep -c '^figlet-' /tmp/antar-store-search.log 2>/dev/null || echo 0)"
+	STORE_ROWS=$(grep -c '^figlet-' /tmp/antar-store-search.log 2>/dev/null || echo 0)
+	echo "STORE_SEARCH_FIGLET_ROWS=$STORE_ROWS"
 	head -n 3 /tmp/antar-store-search.log 2>&1
+	STORE_SEARCH_RESULT=FAIL
+	[ -n "${STORE_USER_PATH:-}" ] && [ "${STORE_ROWS:-0}" -ge 1 ] && STORE_SEARCH_RESULT=PASS
+	echo "STORE_SEARCH_RESULT=$STORE_SEARCH_RESULT"
 	echo '=== STORE_GUI ==='
 	# The store runs as the user, so its sudo asks for the user's password and
 	# zenity raises the askpass dialog. That dialog can appear before the list
@@ -518,9 +558,9 @@ if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 		return 0
 	}
 	if [ "$(id -u)" = 0 ]; then
-		( su antar -c 'DISPLAY=:0 XAUTHORITY=/home/antar/.Xauthority antar-store' >/tmp/antar-store-gui.log 2>&1 & )
+		( su antar -c "DISPLAY=:0 XAUTHORITY=/home/antar/.Xauthority $STORE_BIN" >/tmp/antar-store-gui.log 2>&1 & )
 	else
-		( DISPLAY=:0 antar-store >/tmp/antar-store-gui.log 2>&1 & )
+		( DISPLAY=:0 "$STORE_BIN" >/tmp/antar-store-gui.log 2>&1 & )
 	fi
 	EW=; i=0
 	while [ "$i" -lt 30 ]; do

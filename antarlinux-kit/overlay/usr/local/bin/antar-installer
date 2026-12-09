@@ -216,6 +216,7 @@ https://dl-cdn.alpinelinux.org/alpine/v3.25/community
 EOF
 	mkdir -p "$TARGET/usr/local/bin"
 	cp -a /usr/local/bin/antar-installer /usr/local/bin/antar-preflight "$TARGET/usr/local/bin/"
+	cp -a /usr/local/bin/antar-store "$TARGET/usr/local/bin/" 2>/dev/null || true
 	cp -a /usr/local/bin/antar-installer-legacy "$TARGET/usr/local/bin/" 2>/dev/null || true
 	# Core system, installer, and all display drivers remain available offline; only selected optional apps use official online repos.
 	mkdir -p "$TARGET/usr/share/antarlinux/packages"

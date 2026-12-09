@@ -301,6 +301,11 @@ jobs:
           grep -q 'ANTAR_CI_GUEST_PROBE' evidence/serial-plain.log && GATE=FAIL
           LOGIN=no
           grep -q 'login:' evidence/serial-plain.log && LOGIN=yes
+          STORE=FAIL
+          grep -q 'STORE_SEARCH_RESULT=PASS' evidence/serial-installed.log && \
+            grep -q 'STORE_GUI_RESULT=PASS' evidence/serial-installed.log && STORE=PASS
+          MENU=no
+          grep -q 'START_MENU_OPEN=yes' evidence/serial-bios.log && MENU=yes
           {
             echo "install_run=$INSTALL"
             echo "installed_boot=$BOOT"
@@ -308,6 +313,8 @@ jobs:
             echo "installed_network=$NET"
             echo "marker_gate=$GATE"
             echo "plain_boot_login_prompt=$LOGIN"
+            echo "store_works=$STORE"
+            echo "start_menu_opens=$MENU"
           } | tee evidence/install-proof.txt
 
       - name: نشر الإصدار على GitHub
@@ -322,7 +329,7 @@ jobs:
             echo "الطرفية سوداء في اللقطة (${TERM_PX:-0} بكسل مضيء)؛ لا نشر." >&2
             exit 1
           fi
-          for check in install_run installed_boot marker_gate installed_x_healthy installed_network; do
+          for check in install_run installed_boot marker_gate installed_x_healthy installed_network store_works; do
             grep -qx "$check=PASS" evidence/install-proof.txt || {
               echo "لم يُثبت مسار التثبيت ($check)؛ لا نشر." >&2
               cat evidence/install-proof.txt >&2 || true
