@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Exec=startlxqt
+TryExec=lxqt-session
+DesktopNames=LXQt
+Name=LXQt Desktop
+Name[ar]=سطح مكتب LXQt
+Comment=Lightweight Qt Desktop
+Comment[ar]=سطح مكتب خفيف مبني على Qt
