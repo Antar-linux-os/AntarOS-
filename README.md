@@ -10,9 +10,18 @@
 
 <div align="center">
 
-<img src="docs/screenshot-1.0.0-64bit.png" alt="سطح مكتب AntarLinuxOS 1.0.0 نسخة 64 بت داخل آلة افتراضية: خلفية فرعونية، ونافذة طرفية تعرض شعار البطريق وملخص النظام، وقائمة ابدأ عربية مفتوحة" width="860">
+<img src="docs/store-1.2.0-32bit.png" alt="متجر التطبيقات في AntarLinuxOS 1.2.0 نسخة 32 بت: نافذة حزم Alpine تعرض حزمتي figlet وfiglet-doc بأعمدتها، والطرفية خلفها بشعار البطريق" width="860">
 
-<sub>النسخة 64 بت داخل آلة افتراضية: الطرفية مفتوحة وتُظهر 268 ميجابايت مستخدمة من 714 ميجابايت، وقائمة ابدأ العربية مفتوحة. / The 64-bit edition in a virtual machine: the terminal open showing 268 MiB in use of 714 MiB, with the Arabic start menu open.</sub>
+<sub>متجر التطبيقات في نسخة 1.2.0 (32 بت) داخل آلة افتراضية: قائمة حزم من مستودعات Alpine الرسمية، وحزمة figlet اختيرت من القائمة وثُبِّتت من النافذة نفسها. / The application store in the 1.2.0 32-bit build inside a virtual machine: a package list from Alpine's official repositories, with figlet picked from the list and installed from the same window.</sub>
+
+</div>
+
+<div align="center">
+
+<img src="docs/desktop-1.2.0-32bit.png" alt="سطح مكتب AntarLinuxOS 1.2.0 نسخة 32 بت: خلفية خضراء بخط عربي، ونافذة طرفية بشعار البطريق، وقائمة مهام عربية" width="420">
+<img src="docs/login-1.2.0-32bit.png" alt="شاشة الدخول العربية في AntarLinuxOS 1.2.0 نسخة 32 بت على الخلفية الخضراء نفسها" width="420">
+
+<sub>نسخة 1.2.0 (32 بت) داخل آلة افتراضية: الطرفية تُظهر 232 ميجابايت مستخدمة من 739، وشاشة الدخول العربية بالخلفية نفسها. / The 1.2.0 32-bit build in a virtual machine: the terminal showing 232 MiB in use of 739, and the Arabic login screen with the same wallpaper.</sub>
 
 </div>
 
@@ -74,7 +83,6 @@ AntarLinuxOS is a complete desktop system built on [Alpine Linux](https://alpine
 
 **ما ليس فيها، ويُثبَّت من المتجر:** LibreOffice، وGIMP، وInkscape، وVLC، وAudacity، وOBS، وKdenlive، وOkular، وKate، وTelegram، وWine، وqBittorrent، وhtop، وgparted، وgedit، وevince. / **Not included, install from the store:** LibreOffice, GIMP, Inkscape, VLC, Audacity, OBS, Kdenlive, Okular, Kate, Telegram, Wine, qBittorrent, htop, gparted, gedit, evince.
 
-لا يوجد مرشّح DNS عائلي في هذه النسخة: الاستعلامات تذهب إلى خادم الشبكة كما هو. / There is no family DNS filter in this release: queries go to the network's own DNS server.
 
 ## كيف تكتبها على فلاشة وتقلع / Writing it to a USB stick and booting
 
