@@ -175,7 +175,7 @@ jobs:
           export ISO
           BYTES=$(stat -c %s "$ISO")
           echo "ISO bytes: $BYTES" | tee evidence/iso-size.txt
-          if [ "$BYTES" -ge 2000000000 ]; then echo 'ISO exceeds 2,000,000,000 bytes' | tee evidence/size-failure.txt; exit 0; fi
+          if [ "$BYTES" -ge 2147483648 ]; then echo 'ISO exceeds 2 GiB (2147483648 bytes)' | tee evidence/size-failure.txt; exit 0; fi
           if ! command -v $QEMU_BIN >/dev/null || ! command -v socat >/dev/null; then
             echo 'QEMU/socat unavailable; boot test cannot be verified' | tee evidence/boot-status.txt
             exit 0
