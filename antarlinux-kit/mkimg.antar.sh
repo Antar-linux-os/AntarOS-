@@ -79,6 +79,30 @@ syslinux_gen_config() {
 }
 
 
+# قائمة GRUB (مسار UEFI): نفس شكل قائمة syslinux — الاسم، ووقت الانتظار،
+# والمدخل الآمن. القائمة الافتراضية من mkimage تسمّي المدخل "Linux lts" وتنتظر
+# ثانية واحدة، فيرى مستخدم UEFI شيئاً مختلفاً تماماً عن مستخدم BIOS.
+grub_gen_config() {
+	local _f _initrd
+	echo "set timeout=10"
+	echo "set default=0"
+	for _f in $kernel_flavors; do
+		_initrd="/boot/initramfs-$_f"
+		cat <<-EOF
+
+		menuentry "AntarLinuxOS 1.0 (normal)" {
+			linux	/boot/vmlinuz-$_f $initfs_cmdline $kernel_cmdline
+			initrd	$_initrd
+		}
+
+		menuentry "AntarLinuxOS 1.0 (safe graphics - VESA)" {
+			linux	/boot/vmlinuz-$_f $initfs_cmdline nomodeset console=tty0 console=ttyS0,115200 antar_safe=1 antar_squashfs_root=1
+			initrd	$_initrd
+		}
+		EOF
+	done
+}
+
 # Add the prebuilt installed system as a read-only SquashFS file on the ISO.
 build_antar_rootfs() {
 	cp "$ANTAR_ROOTFS" "$DESTDIR/antar-rootfs.squashfs"

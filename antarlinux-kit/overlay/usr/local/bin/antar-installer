@@ -25,12 +25,12 @@ say() { printf '%s\n' "$*" | tee -a "$LOG"; }
 fail() {
 	msg=$1
 	say "ERROR: $msg"
-	zenity --error --title="توقّف التثبيت / توقّف التثبيت" --width=560 \
-		--text="$msg\n\nلم يُمحَ أي قرص. / لم يُمحَ أي قرص.\n\nالسجل / Log: $LOG"
+	zenity --error --title="Installation stopped / توقّف التثبيت" --width=560 \
+		--text="$msg\n\nNo disk was erased. / لم يُمحَ أي قرص.\n\nالسجل / Log: $LOG"
 	exit 1
 }
 
-[ "$(id -u)" = 0 ] || fail "شغّل المثبّت بصلاحية الجذر / شغّل المثبّت بصلاحية الجذر."
+[ "$(id -u)" = 0 ] || fail "Run the installer as root. / شغّل المثبّت بصلاحية الجذر."
 command -v setup-disk >/dev/null 2>&1 || fail "أداة Alpine setup-disk غير موجودة."
 
 # Test hook for deterministic CI. It supplies answers only; the validation,
@@ -172,17 +172,39 @@ run_install() {
 	fi
 
 	say "== Copying Antar configuration and package lists"
-	for p in etc/hostname etc/hosts etc/motd etc/lxdm etc/sudoers.d etc/doas.conf \
-		etc/profile.d etc/xprofile etc/X11 etc/init.d/antar-setup etc/dnsmasq.conf \
-		etc/dnsmasq.d etc/udhcpc \
-		usr/share/applications/antar-store.desktop usr/share/applications/antar-installer.desktop \
-		usr/local/bin/antar-store usr/local/bin/antar-preflight \
-		usr/local/bin/antar-ci-getty usr/local/bin/antar-ci-guest-probe \
-		etc/init.d/antar-x-fallback usr/local/bin/antar-x-fallback-monitor \
-		usr/share/antarlinux usr/share/backgrounds usr/share/themes/Antar10; do
+	# The installed system must carry the same customisation the live session
+	# runs with. The list comes from the image itself: build.sh writes it from
+	# the overlay, so a file added to the live system cannot be forgotten here.
+	MANIFEST=/usr/share/antarlinux/live-manifest.txt
+	if [ -r "$MANIFEST" ]; then
+		while IFS= read -r p; do
+			[ -n "$p" ] || continue
+			case "$p" in
+			home|home/*|etc/fstab|etc/mtab|etc/resolv.conf) continue ;;
+			esac
+			[ -e "/$p" ] || continue
+			if [ -d "/$p" ]; then
+				mkdir -p "$TARGET/$p"
+			else
+				mkdir -p "$TARGET/$(dirname "$p")"
+				cp -a "/$p" "$TARGET/$(dirname "$p")/"
+			fi
+		done < "$MANIFEST"
+	else
+		# Fallback for an image built before the manifest existed.
+		for p in etc/hostname etc/hosts etc/motd etc/lxdm etc/sudoers.d etc/doas.conf \
+			etc/profile.d etc/xprofile etc/X11 etc/init.d/antar-setup \
+			usr/share/applications usr/local/bin/antar-store usr/local/bin/antar-preflight \
+			usr/share/antarlinux usr/share/backgrounds usr/share/themes usr/share/lxqt; do
+			[ -e "/$p" ] || continue
+			mkdir -p "$TARGET/$(dirname "$p")"
+			cp -a "/$p" "$TARGET/$(dirname "$p")/"
+		done
+	fi
+	# CI-only helpers, present only in validation builds.
+	for p in usr/local/bin/antar-ci-getty usr/local/bin/antar-ci-guest-probe; do
 		[ -e "/$p" ] || continue
-		mkdir -p "$TARGET/$(dirname "$p")"
-		cp -a "/$p" "$TARGET/$(dirname "$p")/"
+		cp -a "/$p" "$TARGET/usr/local/bin/"
 	done
 	if [ -e "$TARGET/usr/local/bin/antar-ci-getty" ] && \
 		! grep -q 'antar-ci-getty' "$TARGET/etc/inittab" 2>/dev/null; then

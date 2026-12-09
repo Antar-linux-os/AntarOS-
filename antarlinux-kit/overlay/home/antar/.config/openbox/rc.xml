@@ -26,6 +26,5 @@
     <keybind key="A-F2"><action name="Execute"><command>lxqt-runner</command></action></keybind>
     <keybind key="A-Return"><action name="Execute"><command>qterminal</command></action></keybind>
     <keybind key="A-F4"><action name="Close"/></keybind>
-    <keybind key="Print"><action name="Execute"><command>sh -c 'mkdir -p "$HOME/Pictures" &amp;&amp; scrot "$HOME/Pictures/Screenshot-%Y%m%d-%H%M%S.png"'</command></action></keybind>
   </keyboard>
 </openbox_config>

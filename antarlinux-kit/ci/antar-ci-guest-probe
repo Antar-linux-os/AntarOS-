@@ -199,6 +199,19 @@ for f in /home/antar/Desktop/*.desktop; do
 	echo "$(basename "$f") Icon=$icon resolved=${path:-none}"
 done
 echo 'icon themes on disk:'; ls -1 /usr/share/icons 2>/dev/null | tr '\n' ' '; echo
+echo '=== CUSTOMISATION ==='
+for f in /usr/share/lxqt/themes/win-eleven-dark/lxqt-panel.qss \
+	/usr/share/lxqt/themes/win-eleven-dark/icons/mainmenu.svg \
+	/usr/share/applications/antar-screenshot.desktop \
+	/usr/share/applications/antar-store.desktop \
+	/usr/local/bin/antar-x-fallback-monitor \
+	/etc/runlevels/default/antar-x-fallback; do
+	printf '%s: %s\n' "$f" "$([ -e "$f" ] && echo present || echo MISSING)"
+done
+printf 'lxqt-panel package: '; apk info -e lxqt-panel 2>&1 || echo missing
+printf 'panel plugins: '; ls -1 /usr/lib/lxqt-panel/ 2>/dev/null | tr '\n' ' '; echo
+printf 'firefox package: '; apk info -e firefox 2>&1 || echo missing
+
 if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 	# Installed system: the greeter sits on top of the session this probe
 	# started. Close it, let the desktop paint, then hold still long enough for

@@ -160,6 +160,16 @@ if [ "$MODE" = antar ]; then
 	# CI-only serial getty is injected into ROOTDIR below before SquashFS; it
 	# must not be appended after the root image has already been packed.
 	cp -a "$LIVE_OVL/." "$ROOTDIR/"
+	# One list of the live customisation set, written from the overlay itself.
+	# The installer reads it out of the image, so the installed system gets the
+	# same files the live session runs with instead of a hand-written list that
+	# silently falls behind whenever something is added to the overlay.
+	mkdir -p "$ROOTDIR/usr/share/antarlinux"
+	(
+		cd "$LIVE_OVL" &&
+		find . -mindepth 1 \( -type f -o -type l -o -type d \) -print |
+		sed 's|^\./||' | grep -v '^home/' | sort
+	) > "$ROOTDIR/usr/share/antarlinux/live-manifest.txt"
 	# No battery on the desktop this image targets: the power manager would only
 	# pop up a "no battery found" notice at every login. The package stays
 	# installed, its autostart entry is disabled.

@@ -81,7 +81,7 @@ if zenity --question --title="تأكيد التثبيت / Confirm installation" 
 	--text="سيُثبَّت $PICK من المستودع المحلي إن توفر، وإلا من مستودعات Alpine الرسمية عبر الإنترنت.\nInstall $PICK from the local catalog if available, otherwise Alpine's official online repositories."; then
 	MEDIA_REPO=${ANTAR_REPO:-/media/cdrom/apks}
 	INSTALL_OK=0
-	if [ -r "$MEDIA_REPO/$(apk --print-arch)/APKINDEX.tar.gz" ] && apk add --repository "$MEDIA_REPO" "$PICK" >>"$LOG" 2>&1; then INSTALL_OK=1; fi
+	if [ -r "$MEDIA_REPO/$(apk --print-arch)/APKINDEX.tar.gz" ] && sudo -A apk add --repository "$MEDIA_REPO" "$PICK" >>"$LOG" 2>&1; then INSTALL_OK=1; fi
 	if [ "$INSTALL_OK" = 0 ] && sudo -A apk add "$PICK" >>"$LOG" 2>&1; then INSTALL_OK=1; fi
 	if [ "$INSTALL_OK" = 1 ] && apk info -e "$PICK" >/dev/null 2>&1; then
 		zenity --info --title="تم التثبيت / Installed" --text="تم تثبيت $PICK والتحقق من وجوده.\n$PICK installed and verified."

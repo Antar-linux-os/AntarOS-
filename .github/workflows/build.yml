@@ -313,7 +313,7 @@ jobs:
             echo "الطرفية سوداء في اللقطة (${TERM_PX:-0} بكسل مضيء)؛ لا نشر." >&2
             exit 1
           fi
-          for check in install_run installed_boot marker_gate; do
+          for check in install_run installed_boot marker_gate installed_x_healthy; do
             grep -qx "$check=PASS" evidence/install-proof.txt || {
               echo "لم يُثبت مسار التثبيت ($check)؛ لا نشر." >&2
               cat evidence/install-proof.txt >&2 || true
