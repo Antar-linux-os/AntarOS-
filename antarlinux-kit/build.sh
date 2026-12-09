@@ -138,6 +138,17 @@ if [ "$MODE" = antar ]; then
 	chroot "$ROOTDIR" /sbin/apk add --no-progress alpine-base
 	LIVE_PKGS=$(for f in milestone1 installer drivers target; do sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$KIT/packages/$f.list"; done | sort -u | tr '\n' ' ')
 	chroot "$ROOTDIR" /sbin/apk add --no-progress $LIVE_PKGS
+	# fastfetch draws image logos by dlopening libchafa.so, while Alpine's
+	# chafa-libs package installs only the versioned SONAME. Without this link
+	# the logo silently falls back to ASCII art.
+	if [ -e "$ROOTDIR/usr/lib/libchafa.so.0" ] && [ ! -e "$ROOTDIR/usr/lib/libchafa.so" ]; then
+		ln -s libchafa.so.0 "$ROOTDIR/usr/lib/libchafa.so"
+	fi
+	# Yaru ships nothing for the screenshot entry, so it inherits Tango for the
+	# names it lacks instead of falling back to a generic sheet.
+	if [ -f "$ROOTDIR/usr/share/icons/Yaru/index.theme" ]; then
+		sed -i 's/^Inherits=hicolor$/Inherits=Tango,hicolor/' "$ROOTDIR/usr/share/icons/Yaru/index.theme"
+	fi
 	# mkimage uses the host apk client for target-release repositories. Trust
 	# those signatures on the host by adding the matching official keyring.
 	mkdir -p /etc/apk/keys

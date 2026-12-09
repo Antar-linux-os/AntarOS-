@@ -17,9 +17,10 @@
 	done
 	echo "wid=${WID:-none}" >>"$LOG"
 	if [ -n "$WID" ]; then
-		for attempt in 1 2 3; do
-			xdotool windowsize "$WID" 700 420 >>"$LOG" 2>&1
-			xdotool windowmove "$WID" 880 140 >>"$LOG" 2>&1
+		for attempt in 1 2 3 4 5 6; do
+			command -v wmctrl >/dev/null 2>&1 && wmctrl -i -r "$WID" -e 0,40,120,1010,620 >>"$LOG" 2>&1
+			xdotool windowsize "$WID" 1010 620 >>"$LOG" 2>&1
+			xdotool windowmove "$WID" 40 120 >>"$LOG" 2>&1
 			xdotool windowraise "$WID" >>"$LOG" 2>&1
 			xdotool windowactivate "$WID" >>"$LOG" 2>&1
 			sleep 2

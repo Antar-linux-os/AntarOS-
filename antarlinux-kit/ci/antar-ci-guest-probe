@@ -359,6 +359,44 @@ if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 	sleep 8
 	echo '=== ANTAR_CI_DESKTOP_READY ==='
 	sleep 45
+	# Everything below runs after the desktop frame has been taken, so it cannot
+	# dirty the picture.
+	echo '=== STORE_NETWORK ==='
+	PKG=tree
+	apk info -e "$PKG" >/dev/null 2>&1 && apk del "$PKG" >/dev/null 2>&1
+	S0=$(date +%s)
+	apk add --no-progress "$PKG" >/tmp/antar-store-cli.log 2>&1
+	RC=$?
+	S1=$(date +%s)
+	echo "STORE_CLI pkg=$PKG rc=$RC seconds=$((S1-S0))"
+	tail -n 6 /tmp/antar-store-cli.log 2>&1
+	echo "STORE_CLI_BIN=$(command -v $PKG || echo missing)"
+	echo "STORE_CLI_VERSION=$($PKG --version 2>&1 | head -n 1)"
+	echo "STORE_CLI_APK_INFO=$(apk info -e $PKG 2>&1 || echo missing)"
+	if [ "$RC" = 0 ] && command -v "$PKG" >/dev/null 2>&1; then
+		echo "STORE_CLI_RESULT=PASS"
+	else
+		echo "STORE_CLI_RESULT=FAIL"
+	fi
+	# The store's own online search path, which refreshes Alpine's indexes
+	# through the same sudo+apk call the GUI uses.
+	timeout 180 antar-store --search figlet >/tmp/antar-store-search.log 2>&1
+	echo "STORE_SEARCH_RC=$? lines=$(wc -l </tmp/antar-store-search.log 2>/dev/null || echo 0)"
+	head -n 3 /tmp/antar-store-search.log 2>&1
+	echo '=== DESKTOP_TRUST ==='
+	for f in /home/antar/Desktop/*.desktop; do
+		printf '%s mode=%s owner=%s\n' "$(basename "$f")" "$(stat -c %a "$f" 2>/dev/null)" "$(stat -c %U "$f" 2>/dev/null)"
+	done
+	BEFORE=$(xdotool search --onlyvisible --name '.' 2>/dev/null | wc -l)
+	xdotool mousemove 1815 45 click --repeat 2 --delay 140 1 2>&1 | head -n 2
+	sleep 8
+	AFTER=$(xdotool search --onlyvisible --name '.' 2>/dev/null | wc -l)
+	echo "DESKTOP_LAUNCH windows_before=$BEFORE windows_after=$AFTER"
+	xdotool search --onlyvisible --name '.' 2>/dev/null | while read -r w; do
+		printf '  win %s %s\n' "$w" "$(xdotool getwindowname "$w" 2>/dev/null)"
+	done
+	echo "open-app log:"; cat /tmp/antar-ci-open-app.log 2>&1 | tail -n 12
+	echo "terminal output bytes: $(stat -c %s /tmp/antar-ci-terminal.out 2>/dev/null || echo missing)"
 fi
 echo '=== WINDOW_CLEANUP ==='
 clients=$(xprop -root _NET_CLIENT_LIST 2>/dev/null | sed 's/.*# //' | tr ',' '\n' | tr -d ' ')

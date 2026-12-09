@@ -6,7 +6,14 @@ else
 fi
 # CI only: the system summary in the terminal, also written to a file so the
 # probe can tell a blank terminal from a terminal whose command never ran.
-fastfetch 2>&1 | tee /tmp/antar-ci-terminal.out
+# His logo, drawn by fastfetch through chafa in truecolor. The module list is
+# trimmed so the whole block fits a normal terminal window without clipping.
+COLORTERM=truecolor fastfetch \
+	--logo-type chafa --logo /usr/share/antarlinux/logo.png \
+	--logo-width 40 --chafa-canvas-mode TRUECOLOR \
+	--logo-padding-right 3 \
+	--structure title:os:kernel:cpu:gpu:memory:locale:colors \
+	2>&1 | tee /tmp/antar-ci-terminal.out
 echo | tee -a /tmp/antar-ci-terminal.out
 echo "AntarLinuxOS 1.0 - Alpine Linux 3.25 - LXQt" | tee -a /tmp/antar-ci-terminal.out
 sleep 900
