@@ -36,6 +36,22 @@ win_list() {
 	done
 }
 top_title() { win_list | tail -n 1 | cut -f2; }
+top_id() { win_list | tail -n 1 | cut -f1; }
+geom() { xdotool getwindowgeometry --shell "$(top_id)" 2>/dev/null | sed -n 's/^[XYWH]=//p' | tr '\n' ' '; }
+# The final confirmation is a question dialog, and a bare Return answers it No:
+# zenity's default button on --question is the cancel side, and the installer
+# treats No as "stop, nothing erased". The affirmative button is clicked instead.
+# GTK spreads a two-button action area evenly, so the right-hand button sits at
+# about four fifths of the dialog's width and one button-height above its bottom
+# edge; the store dialog in the 1.0.2 frames measures 0.78 and 30 px, and the
+# geometry of the dialog this clicks on is written to the log with the click.
+click_affirmative() {
+	set -- $(geom)
+	X0=$1; Y0=$2; W0=$3; H0=$4
+	CX=$((X0 + W0 * 78 / 100)); CY=$((Y0 + H0 - 30))
+	echo "confirm dialog x=$X0 y=$Y0 w=$W0 h=$H0 click=$CX,$CY"
+	xdotool mousemove "$CX" "$CY" click 1 2>/dev/null
+}
 dump() {
 	echo "--- visible windows:"
 	win_list | while IFS="$(printf '\t')" read -r w n; do
@@ -125,8 +141,9 @@ sleep 2
 pgrep -f antar-installer >/dev/null 2>&1 || su antar -c "DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} doas /usr/local/bin/antar-installer" >>/tmp/antar-walk-installer.log 2>&1 &
 echo "installer pid: $(pgrep -f antar-installer | tr '\n' ' ')"
 
-# 1 language, 2 keyboard, 3 extra programs, 4 account, 5 disk, 6 preflight,
-# 7 final confirmation, 8 progress, 9 result.
+# In order: language, keyboard, extra programs, account, disk, final
+# confirmation, progress, result. The disk step runs a package and disk preflight
+# without any window of its own, so the confirmation follows the disk list.
 if wait_new; then
 	dump
 	step LANGUAGE 12
@@ -163,15 +180,12 @@ if wait_new; then
 fi
 if wait_new; then
 	dump
-	step PREFLIGHT 12
-	xdotool key Return 2>/dev/null
-fi
-if wait_new; then
-	dump
-	step CONFIRM 14
+	step CONFIRM 16
 	# The ok button erases the disk, which is what this run is for: the frame of
 	# this screen is the last chance to see it before the erase starts.
-	xdotool key Return 2>/dev/null
+	click_affirmative
+	sleep 3
+	echo "after the click the top window is: $(top_title)"
 fi
 if wait_new; then
 	dump
