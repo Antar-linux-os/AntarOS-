@@ -228,6 +228,13 @@ echo 'schemes on disk:'; ls -1 /usr/share/qtermwidget*/color-schemes 2>/dev/null
 echo 'user schemes:'; ls -1 /home/antar/.local/share/qterminal/color-schemes 2>/dev/null | tr '\n' ' '; echo
 echo 'qterminal.ini:'; cat /home/antar/.config/qterminal.org/qterminal.ini 2>/dev/null | grep -v '^#'
 fc-match monospace 2>/dev/null
+echo '=== LOGO_DIAG ==='
+ls -l /usr/lib/libchafa* 2>&1
+ls -l /usr/share/antarlinux/logo.png 2>&1
+fastfetch --version 2>&1 | head -n 3
+LC_CTYPE=C.UTF-8 COLORTERM=truecolor fastfetch --logo-type chafa --logo /usr/share/antarlinux/logo.png --logo-width 34 --logo-height 17 --chafa-canvas-mode TRUECOLOR --logo-padding-right 3 --structure title:os:memory 2>&1 | head -n 6
+echo "LOGO_BLOCKS=$(LC_CTYPE=C.UTF-8 COLORTERM=truecolor fastfetch --logo-type chafa --logo /usr/share/antarlinux/logo.png --logo-width 34 --logo-height 17 --chafa-canvas-mode TRUECOLOR --structure title 2>/dev/null | grep -c '[█▀▄]')"
+echo 'LOGO_DIAG_END'
 echo '=== COLOR_SCHEME_DIRS ==='
 ls -d /usr/share/qtermwidget*/color-schemes 2>/dev/null
 ls /usr/share/qtermwidget*/color-schemes 2>/dev/null | grep -i antar || echo 'Antar scheme not in the system directory'
@@ -395,10 +402,14 @@ if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 		fi
 	fi
 fi
-if ! grep -q squashfs /proc/mounts 2>/dev/null; then
-	# Installed system: the greeter sits on top of the session this probe
-	# started. Close it, let the desktop paint, then hold still long enough for
-	# the host to take a frame of the desktop itself rather than the login box.
+if :; then
+	# Both sessions, not only an installed one: the frames the user judges the
+	# distro by are taken in the live session, so the menu, the browser and the
+	# store have to be exercised there too. The greeter close below is a no-op
+	# when nothing is installed. On the installed system the greeter sits on top
+	# of the session this probe started: close it, let the desktop paint, then
+	# hold still long enough for the host to take a frame of the desktop itself
+	# rather than the login box.
 	for wid in $(xprop -root _NET_CLIENT_LIST 2>/dev/null | sed 's/.*# //' | tr ',' '\n' | tr -d ' '); do
 		case "$(xprop -id "$wid" WM_CLASS 2>/dev/null)" in
 		*lxdm-greeter*) echo "closing greeter $wid"; xdotool windowclose "$wid" 2>&1 ;;
