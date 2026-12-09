@@ -138,16 +138,26 @@ if zenity --question --title="تأكيد التثبيت / Confirm installation" 
 		--title="جارٍ التثبيت / Installing" \
 		--text="يُثبَّت $PICK من مستودعات Alpine الرسمية. قد يأخذ هذا نصف دقيقة.\nInstalling $PICK from Alpine's official repositories. This can take half a minute." &
 	NOTICE=$!
-	# Wait until the notice is actually on screen before apk starts loading the
-	# machine, so the window is there from the first second instead of painting
-	# late behind a busy CPU.
+	# The notice comes from a background process, so the window manager does not
+	# raise it and it can land behind whatever window is focused. Put it in front
+	# and wait until it is really on screen before apk starts loading the machine.
 	if command -v xdotool >/dev/null 2>&1; then
+		WID=""
 		i=0
 		while [ "$i" -lt 40 ]; do
-			xdotool search --onlyvisible --name "جارٍ التثبيت" >/dev/null 2>&1 && break
+			WID=$(xdotool search --onlyvisible --name "جارٍ التثبيت" 2>/dev/null | head -n 1)
+			[ -n "$WID" ] && break
 			sleep 0.25
 			i=$((i + 1))
 		done
+		if [ -n "$WID" ]; then
+			xdotool windowactivate --sync "$WID" 2>/dev/null
+			xdotool windowraise "$WID" 2>/dev/null
+			printf 'NOTICE_WINDOW=%s\n' "$WID" >>"$LOG"
+			xwininfo -id "$WID" >>"$LOG" 2>&1
+		else
+			printf 'NOTICE_WINDOW=none\n' >>"$LOG"
+		fi
 		sleep 1
 	fi
 	# This is the step that changes the system, so this is where the password

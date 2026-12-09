@@ -713,12 +713,18 @@ if :; then
 			# of the store actually installing, so each is held on screen long
 			# enough for the host to take its frame.
 			echo 'ANTAR_CI_STORE_CONFIRM'
-			sleep 8
+			sleep 14
 			xdotool key Return
 			CONFIRMED=1
 			echo 'STORE_GUI_STEP3=confirmed the installation'
 			echo 'ANTAR_CI_STORE_INSTALLING'
-			sleep 8; i=$((i + 8)); continue
+			sleep 2
+			NWIN=$(xdotool search --onlyvisible --name "جارٍ التثبيت" 2>/dev/null | head -n 1)
+			echo "STORE_GUI_NOTICE_WINDOW=${NWIN:-none}"
+			if [ -n "$NWIN" ]; then
+				xwininfo -id "$NWIN" | grep -E 'Absolute upper-left|Width|Height|Map State'
+			fi
+			sleep 8; i=$((i + 10)); continue
 		fi
 		if [ -n "$(store_win_dialog success)" ]; then
 			echo 'STORE_GUI_STEP4=installed dialog shown'
