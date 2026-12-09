@@ -57,6 +57,24 @@ QUERY=$(zenity --entry --title="متجر التطبيقات / App store" \
 	--entry-text="" --width=640) || exit 0
 [ -n "${QUERY:-}" ] || exit 0
 
+# A slow machine must never be left looking at an empty grid, so a window says
+# what is happening while the search runs, and it stays on top until the list
+# window has had time to draw its rows.
+LOADING=
+show_loading() {
+	zenity --info --width=520 </dev/null >>"$LOG" 2>&1 \
+		--title="جارٍ البحث / Searching" \
+		--text="يبحث المتجر في مستودعات Alpine الرسمية عن $QUERY.\nSearching the official Alpine repositories for $QUERY." &
+	LOADING=$!
+}
+hide_loading() {
+	[ -n "${LOADING:-}" ] || return 0
+	kill "$LOADING" 2>/dev/null
+	wait "$LOADING" 2>/dev/null
+	LOADING=
+}
+show_loading
+
 TMP=$(mktemp)
 if ! store_search "$QUERY" >"$TMP" 2>>"$LOG"; then
 	: >"$TMP"
@@ -80,20 +98,46 @@ for line in open(sys.argv[1],encoding='utf-8',errors='replace'):
 PYROWS
 )
 rm -f "$TMP"
+hide_loading
 if [ -z "$ROWS" ]; then
 	zenity --info --title="نتائج البحث / Search results" --width=620 \
 		--text="لم توجد حزم مطابقة بالاسم. إن لم تكن قائمة الحزم قد نُزّلت بعد فستُحمَّل عند أول تثبيت، ويمكنك كتابة اسم الحزمة بدقة ثم التثبيت.\nNo matching package names. If the catalogue has not been downloaded yet it is fetched at the first install, and you can type an exact package name and install it directly."
 	exit 0
 fi
 
-PICK=$(printf '%s\n' "$ROWS" | zenity --list --title="حزم Alpine / Alpine packages" \
+# The list is opened in the background and the searching window stays on top
+# until the list window exists and has had time to draw, so nobody sees an
+# empty grid while the rows are being painted.
+PICKFILE=/tmp/antar-store-pick-$$
+rm -f "$PICKFILE"
+printf '%s\n' "$ROWS" | zenity --list --title="حزم Alpine / Alpine packages" \
 	--text="اختر حزمة لتثبيتها من المستودعات الرسمية.\nSelect a package to install from the official repositories." \
 	--column="Package" --column="Description" \
-	--print-column=1 --height=620 --width=1000) || exit 0
+	--print-column=1 --height=620 --width=1000 >"$PICKFILE" 2>>"$LOG" &
+LISTPID=$!
+if command -v xdotool >/dev/null 2>&1; then
+	i=0
+	while [ "$i" -lt 40 ]; do
+		xdotool search --onlyvisible --name "Alpine packages" >/dev/null 2>&1 && break
+		sleep 0.5
+		i=$((i + 1))
+	done
+fi
+sleep 2
+hide_loading
+wait "$LISTPID" 2>/dev/null || true
+PICK=$(cat "$PICKFILE" 2>/dev/null)
+rm -f "$PICKFILE"
 [ -n "${PICK:-}" ] || exit 0
 
 if zenity --question --title="تأكيد التثبيت / Confirm installation" --width=600 \
 	--text="سيُثبَّت $PICK من مستودعات Alpine الرسمية عبر الإنترنت، أو من المستودع المحلي إن لم يتوفر الاتصال.\nInstall $PICK from Alpine's official online repositories, or from the local catalog if the network is not available."; then
+	# The add takes tens of seconds, so a window stays on screen for it instead
+	# of leaving the desktop with nothing happening.
+	zenity --info --width=560 </dev/null >>"$LOG" 2>&1 \
+		--title="جارٍ التثبيت / Installing" \
+		--text="يُثبَّت $PICK من مستودعات Alpine الرسمية. قد يأخذ هذا نصف دقيقة.\nInstalling $PICK from Alpine's official repositories. This can take half a minute." &
+	NOTICE=$!
 	# This is the step that changes the system, so this is where the password
 	# is asked for. sudo keeps it for the add that follows.
 	INSTALL_OK=0
@@ -104,10 +148,15 @@ if zenity --question --title="تأكيد التثبيت / Confirm installation" 
 		apk info -e "$PICK" >/dev/null 2>&1; then
 		INSTALL_OK=1
 	fi
+	kill "$NOTICE" 2>/dev/null
+	wait "$NOTICE" 2>/dev/null
+	# Let apk's own triggers finish before the result window opens, so the window
+	# is drawn on a quiet system instead of being left as a black rectangle.
+	sleep 2
 	if [ "$INSTALL_OK" = 1 ]; then
-		zenity --info --title="تم التثبيت / Installed" --text="تم تثبيت $PICK والتحقق من وجوده.\n$PICK installed and verified."
+		zenity --info </dev/null >>"$LOG" 2>&1 --title="تم التثبيت / Installed" --text="تم تثبيت $PICK والتحقق من وجوده.\n$PICK installed and verified."
 	else
-		zenity --error --title="فشل التثبيت / Install failed" --width=600 \
+		zenity --error </dev/null >>"$LOG" 2>&1 --title="فشل التثبيت / Install failed" --width=600 \
 			--text="تعذّر تثبيت $PICK أو التحقق منه. راجع $LOG.\nCould not install or verify $PICK."
 	fi
 fi
