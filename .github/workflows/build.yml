@@ -288,8 +288,8 @@ jobs:
             -drive file=/tmp/antar-target.qcow2,if=virtio,format=qcow2 -boot c
           BOOT=FAIL
           grep -q 'ANTAR_CI_GUEST_PROBE_END' evidence/serial-installed.log && BOOT=PASS
-          XOK=no
-          grep -q 'ANTAR_X_VERDICT healthy' evidence/serial-installed.log && XOK=yes
+          XOK=FAIL
+          grep -q 'ANTAR_X_VERDICT healthy' evidence/serial-installed.log && XOK=PASS
           NET=FAIL
           grep -q 'NET_INSTALLED=PASS' evidence/serial-installed.log && NET=PASS
           if command -v convert >/dev/null; then

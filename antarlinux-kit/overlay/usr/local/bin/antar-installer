@@ -253,6 +253,37 @@ EOF
 	mkdir -p "$TARGET/etc/runlevels/boot" "$TARGET/etc/runlevels/default"
 	for s in loopback cgroups elogind; do ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/boot/$s"; done
 	for s in antar-setup antar-x-fallback dhcpcd dnsmasq dbus lxdm; do ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/default/$s"; done
+
+	# The live session gets its kernel modules from the modloop and its device
+	# drivers from mdev's coldplug. An installed system that ends up with
+	# neither boots with no network card, no DRM driver and no sound: on the
+	# machine this is built for that means vesa and no internet. Carry both over
+	# explicitly instead of trusting that the copy carried them.
+	if [ -d /lib/modules ]; then
+		for KVER in $(ls -1 /lib/modules 2>/dev/null); do
+			[ -d "/lib/modules/$KVER" ] || continue
+			[ -d "$TARGET/lib/modules/$KVER" ] && continue
+			say "== نسخ وحدات النواة $KVER إلى النظام المثبَّت / copying kernel modules"
+			mkdir -p "$TARGET/lib/modules"
+			cp -a "/lib/modules/$KVER" "$TARGET/lib/modules/"
+		done
+	fi
+	# mdev loads the driver for every device it finds, but only through the rule
+	# that maps a device's modalias to modprobe. Without that line a card can sit
+	# on the bus with no driver bound and no interface at all.
+	if [ -f "$TARGET/etc/mdev.conf" ]; then
+		grep -q 'MODALIAS' "$TARGET/etc/mdev.conf" || \
+			printf '%s\n' '$MODALIAS=.*  root:root 0660  @modprobe -b $MODALIAS' >> "$TARGET/etc/mdev.conf"
+	else
+		mkdir -p "$TARGET/etc"
+		printf '%s\n' '$MODALIAS=.*  root:root 0660  @modprobe -b $MODALIAS' > "$TARGET/etc/mdev.conf"
+	fi
+	for svc in sysinit:mdev boot:hwdrivers boot:modules; do
+		lvl=${svc%%:*}; name=${svc#*:}
+		[ -x "$TARGET/etc/init.d/$name" ] || continue
+		mkdir -p "$TARGET/etc/runlevels/$lvl"
+		ln -sf "/etc/init.d/$name" "$TARGET/etc/runlevels/$lvl/$name"
+	done
 	chroot "$TARGET" mkinitfs >>"$LOG" 2>&1
 	chown -R "$(chroot "$TARGET" id -u "$USER_NAME"):$(chroot "$TARGET" id -g "$USER_NAME")" "$TARGET/home/$USER_NAME"
 	umount "$TARGET/sys" "$TARGET/proc" "$TARGET/dev" 2>/dev/null || true

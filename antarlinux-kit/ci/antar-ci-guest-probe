@@ -306,6 +306,26 @@ fi
 # whose store cannot reach a repository is not a working system, and a running
 # daemon on its own proves none of it.
 if ! grep -q squashfs /proc/mounts 2>/dev/null; then
+	# What the installed system does with its kernel modules, printed whether or
+	# not the network works: the same fact decides the network card, the DRM
+	# driver and sound on a real machine, so it belongs in the record.
+	echo '=== MODULES_INSTALLED ==='
+	printf 'kernel: '; uname -r
+	printf 'lib_modules: '; ls -1 /lib/modules 2>/dev/null | tr '\n' ' '; echo
+	printf 'runlevels_sysinit: '; ls -1 /etc/runlevels/sysinit 2>/dev/null | tr '\n' ' '; echo
+	printf 'runlevels_boot: '; ls -1 /etc/runlevels/boot 2>/dev/null | tr '\n' ' '; echo
+	printf 'mdev_modalias_rule: '; grep -c 'MODALIAS' /etc/mdev.conf 2>/dev/null || echo 0
+	printf 'modules_loaded: '; wc -l < /proc/modules 2>/dev/null
+	printf 'nic_modules_loaded: '; grep -E '^(e1000|e1000e|virtio_net|r8169|8139)' /proc/modules 2>/dev/null | awk '{print $1}' | tr '\n' ' '; echo
+	printf 'graphics_modules_loaded: '; grep -E '^(bochs|cirrus|drm|drm_kms_helper|sis|via|snd_hda_intel|snd)' /proc/modules 2>/dev/null | awk '{print $1}' | tr '\n' ' '; echo
+	printf 'e1000_module_file: '; find /lib/modules -name 'e1000.ko*' 2>/dev/null | head -n 1; echo
+	printf 'sis_drm_module_file: '; find /lib/modules -name 'sis.ko*' -o -name 'sisfb.ko*' 2>/dev/null | head -n 2 | tr '\n' ' '; echo
+	echo '--- pci devices and their drivers ---'
+	for d in /sys/bus/pci/devices/*; do
+		[ -d "$d" ] || continue
+		drv=$(basename "$(readlink -f "$d/driver" 2>/dev/null)" 2>/dev/null)
+		printf '%s class=%s driver=%s\n' "$(basename "$d")" "$(cat "$d/class" 2>/dev/null)" "${drv:-none}"
+	done
 	echo '=== NET_INSTALLED_TEST ==='
 	IFACE=""; n=0
 	while [ "$n" -lt 90 ]; do
@@ -348,6 +368,30 @@ if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 		echo '--- resolv.conf ---'; cat /etc/resolv.conf 2>&1
 		echo '--- dhcpcd ---'; rc-service dhcpcd status 2>&1 | head -n 5
 		echo '--- apk update ---'; tail -n 10 /tmp/antar-apk-update.log 2>&1
+		# Name the missing layer here, in the same run that tests the fix,
+		# instead of spending another build on it: coldplug, the driver
+		# module, or dhcpcd. The verdict above stays the honest one; this is
+		# diagnosis after the fact.
+		rec_iface() { ip -o link 2>/dev/null | awk -F': ' '$2 != "lo" {f=1} END {exit !f}'; }
+		REC=none
+		if ! rec_iface; then
+			mdev -s 2>/dev/null
+			sleep 4
+			rec_iface && REC=coldplug_mdev_s
+		fi
+		if [ "$REC" = none ]; then
+			modprobe e1000 2>/dev/null
+			sleep 4
+			rec_iface && REC=modprobe_e1000
+		fi
+		if [ "$REC" != none ]; then
+			rc-service dhcpcd restart >/dev/null 2>&1 || true
+			sleep 12
+			echo "NET_RECOVER=$REC"
+			echo "NET_AFTER_RECOVERY=$(ip -o -4 addr show 2>/dev/null | awk '$2 != "lo" {print $2"="$4}' | tr '\n' ' ')"
+		else
+			echo 'NET_RECOVER=none'
+		fi
 	fi
 fi
 if ! grep -q squashfs /proc/mounts 2>/dev/null; then
