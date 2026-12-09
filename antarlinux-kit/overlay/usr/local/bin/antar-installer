@@ -170,6 +170,11 @@ run_install() {
 		fi
 		apk --root "$TARGET" add --no-progress $REPO_ARGS $PKGS $DRIVER_PKGS >>"$LOG" 2>&1
 	fi
+	# The installed system carries the same doas rules as the live session, and
+	# its desktop entries call doas the same way, so the setuid bit has to be set
+	# on the target as well: Alpine installs doas without it and doas then
+	# refuses to run.
+	[ -e "$TARGET/usr/bin/doas" ] && chmod u+s "$TARGET/usr/bin/doas" 2>/dev/null || true
 
 	say "== Copying Antar configuration and package lists"
 	# The installed system must carry the same customisation the live session

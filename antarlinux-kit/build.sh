@@ -142,6 +142,13 @@ if [ "$MODE" = antar ]; then
 	chroot "$ROOTDIR" /sbin/apk add --no-progress alpine-base
 	LIVE_PKGS=$(for f in milestone1 installer drivers target; do sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$KIT/packages/$f.list"; done | sort -u | tr '\n' ' ')
 	chroot "$ROOTDIR" /sbin/apk add --no-progress $LIVE_PKGS
+	# Alpine installs doas without the setuid bit, and doas refuses to run
+	# without it ("doas: not installed setuid"). Every entry that starts the
+	# installer from the desktop runs it through doas as the live user, so
+	# without this line the install entry in the menu does nothing at all. The
+	# rules in etc/doas.conf stay as they are: wheel may run the installer as
+	# root and nothing else.
+	chmod u+s "$ROOTDIR/usr/bin/doas" 2>/dev/null || true
 	# fastfetch draws image logos by dlopening libchafa.so, while Alpine's
 	# chafa-libs package installs only the versioned SONAME. Without this link
 	# the logo silently falls back to ASCII art.

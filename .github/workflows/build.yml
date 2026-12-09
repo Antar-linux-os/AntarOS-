@@ -363,7 +363,10 @@ jobs:
 
       - name: تصوير مسار التثبيت الرسومي خطوة بخطوة
         if: ${{ inputs.boots == 'walk' }}
-        timeout-minutes: 100
+        # The last walk step ran 100 minutes to the minute and only just fitted
+        # inside the old limit: one boot, the desktop, every installer screen and
+        # a twenty minute install.
+        timeout-minutes: 150
         continue-on-error: true
         run: |
           set +e
@@ -402,7 +405,9 @@ jobs:
           {
             echo "walk_completed=$WALK"
             echo "walked_install_boots=$BOOTED"
-            echo "walk_frames=$(ls -1 evidence/screen-walk-*.png 2>/dev/null | wc -l)"
+            # Count the frames as they were taken, not as they were converted:
+            # ImageMagick is not always there, and the ppm is the real frame.
+            echo "walk_frames=$(ls -1 evidence/screen-walk-*.ppm 2>/dev/null | wc -l)"
           } | tee evidence/walk-proof.txt
 
       - name: نشر الإصدار على GitHub

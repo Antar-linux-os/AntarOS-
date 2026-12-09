@@ -37,19 +37,42 @@ xorg_auth() {
 }
 
 FLOG=/var/log/antar-video-fallback.log
+XLOG=/tmp/antar-walk-x.log
 mark() { echo "ANTAR_CI_WALK_$1"; date; }
 # The host takes the frame six seconds after the marker, and a marker means the
 # window exists rather than that it has been drawn: hold every screen long
 # enough for the paint plus the frame.
 hold() { sleep "$1"; }
+# Everything below reads the screen through xdotool, and when that fails it
+# fails silently: every window query returns nothing and the run ends with no
+# frames of the installer. So the X side is measured first and written down.
+xdiag() {
+	echo '--- x diagnostics'
+	echo "display=${DISPLAY:-none} xauthority=${XAUTHORITY:-none} uid=$(id -u)"
+	[ -n "${XAUTHORITY:-}" ] && ls -l "$XAUTHORITY" 2>&1
+	for c in xdotool xwininfo xdpyinfo zenity gtk-launch doas; do
+		printf '  %s: %s\n' "$c" "$(command -v "$c" 2>/dev/null || echo missing)"
+	done
+	echo "  doas mode: $(ls -l /usr/bin/doas 2>&1 | tr -s ' ' | cut -d' ' -f1,5)"
+	echo "  xdpyinfo: $(xdpyinfo 2>&1 | head -n 3 | tr '\n' ' ')"
+	echo "  xdotool count: $(xdotool search --onlyvisible --name '.' 2>&1 | wc -l) [$(xdotool search --onlyvisible --name '.' 2>&1 | head -n 3 | tr '\n' ' ')]"
+	echo '  root children:'
+	xwininfo -root -children 2>&1 | sed -n '1,12p'
+}
 win_list() {
-	xdotool search --onlyvisible --name '.' 2>/dev/null | while read -r w; do
+	LIST=$(xdotool search --onlyvisible --name '.' 2>>"$XLOG" | while read -r w; do
 		CLS=$(xdotool getwindowclassname "$w" 2>/dev/null)
 		case "$CLS" in
 			lxqt-panel|pcmanfm-qt|desktop|qterminal|lxdm-greeter) continue ;;
 		esac
 		printf '%s\t%s\n' "$w" "$(xdotool getwindowname "$w" 2>/dev/null)"
-	done
+	done)
+	if [ -z "$LIST" ]; then
+		# xdotool can come back empty on this image even with the session up;
+		# xwininfo reads the same window tree and prints every child of the root.
+		LIST=$(xwininfo -root -children 2>>"$XLOG" | sed -n 's/^ *\(0x[0-9a-f]\{1,\}\) \("[^"]*"\).*/\1\t\2/p' | grep -v -e lxqt-panel -e pcmanfm -e qterminal)
+	fi
+	[ -n "$LIST" ] && printf '%s\n' "$LIST"
 }
 top_title() { win_list | tail -n 1 | cut -f2; }
 top_id() { win_list | tail -n 1 | cut -f1; }
@@ -106,10 +129,16 @@ AUTH=$(xorg_auth)
 [ -n "$AUTH" ] && chmod 0644 "$AUTH" 2>/dev/null
 export DISPLAY=:0
 [ -n "$AUTH" ] && export XAUTHORITY="$AUTH"
+# Passed inside a su -c string, where it is re-parsed as a real assignment. Do
+# not use it as a prefix to a command here: a word that only becomes an
+# assignment after expansion is not treated as one, and the shell then tries to
+# run a command named XAUTHORITY=...
+XAENV=""
+[ -n "$AUTH" ] && XAENV="XAUTHORITY=$AUTH"
 
 if ! pgrep -x lxqt-session >/dev/null 2>&1; then
 	echo "starting the LXQt session as antar"
-	su antar -c "DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} LANG=ar_EG.UTF-8 startlxqt" >/tmp/antar-walk-session.log 2>&1 &
+	su antar -c "DISPLAY=:0 $XAENV LANG=ar_EG.UTF-8 startlxqt" >/tmp/antar-walk-session.log 2>&1 &
 fi
 t=0
 while [ "$t" -lt 90 ]; do
@@ -128,6 +157,7 @@ xdotool mousemove 512 384 click 1 2>/dev/null
 sleep 1
 
 echo '=== ANTAR_CI_WALK_BEGIN ==='
+xdiag
 echo "root shadow field: $(awk -F: '$1=="root"{print substr($2,1,4)}' /etc/shadow 2>/dev/null)"
 echo "passwd -S root: $(passwd -S root 2>&1 | head -n 1)"
 echo "antar shadow field: $(awk -F: '$1=="antar"{print substr($2,1,4)}' /etc/shadow 2>/dev/null)"
@@ -157,7 +187,7 @@ sleep 2
 # Launch it the way the menu entry does: the same desktop file, so the same Exec,
 # which is doas as root. Whether that path works is itself part of what this run
 # finds out, so it is tried first and its result written down.
-su antar -c "DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} gtk-launch antar-installer" >/tmp/antar-walk-installer.log 2>&1 &
+su antar -c "DISPLAY=:0 $XAENV gtk-launch antar-installer" >/tmp/antar-walk-installer.log 2>&1 &
 i=0
 while [ "$i" -lt 30 ]; do
 	[ -n "$(top_title)" ] && break
@@ -169,7 +199,9 @@ if [ -n "$(top_title)" ]; then
 else
 	echo "MENU_LAUNCH=no window after ${i}s; installer log: $(tail -n 3 /tmp/antar-walk-installer.log 2>/dev/null | tr '\n' ' ')"
 	echo "menu launch produced no window; starting the installer directly as root for the frames"
-	DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} /usr/local/bin/antar-installer >>/tmp/antar-walk-installer.log 2>&1 &
+	# DISPLAY and XAUTHORITY are already exported for this script, so the
+	# installer inherits them without an assignment prefix.
+	/usr/local/bin/antar-installer >>/tmp/antar-walk-installer.log 2>&1 &
 	sleep 8
 fi
 echo "installer pid: $(pgrep -f antar-installer | tr '\n' ' ')"
@@ -243,4 +275,5 @@ fi
 sleep 4
 echo "installer running: $(pgrep -f antar-installer | tr '\n' ' ')"
 echo "walk log: $(tail -n 3 /tmp/antar-walk-installer.log 2>/dev/null | tr '\n' ' ')"
+echo "x log: $(tail -n 5 "$XLOG" 2>/dev/null | tr '\n' ' ')"
 echo 'ANTAR_CI_WALK_END rc=0'
