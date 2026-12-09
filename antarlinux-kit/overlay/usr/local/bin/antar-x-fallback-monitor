@@ -83,6 +83,18 @@ if wait_for_x 90 && x_healthy; then
 fi
 report_xlog 'initial configuration failed health check'
 
+# A UEFI machine has no VGA BIOS, so vesa cannot work there, and the image boots
+# with nomodeset, which keeps the kernel from registering a framebuffer by
+# itself. Ask for the plain framebuffer drivers before falling back to fbdev:
+# without /dev/fb0 a UEFI machine has nothing at all for X to draw on.
+if [ ! -e /dev/fb0 ]; then
+	for m in efifb simpledrm; do
+		modprobe "$m" >>"$LOG" 2>&1 || log "modprobe $m failed"
+		[ -e /dev/fb0 ] && break
+	done
+	log "framebuffer after probe: $(ls /dev/fb* 2>/dev/null || echo none)"
+fi
+
 for driver in vesa fbdev; do
 	log "initial configuration unhealthy; switching to $driver"
 	set_driver "$driver"
