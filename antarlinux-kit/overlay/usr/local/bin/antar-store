@@ -75,7 +75,9 @@ for line in open(sys.argv[1],encoding='utf-8',errors='replace'):
  name=m.group(1) if m else spec
  if name in seen: continue
  seen.add(name)
- print(f'{name}\t{desc.strip()}\t0')
+ print(name)
+ print(desc.strip())
+ print('0')
 PYROWS
 )
 rm -f "$TMP"
