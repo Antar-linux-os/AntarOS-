@@ -10,7 +10,7 @@ fi
 # trimmed so the whole block fits a normal terminal window without clipping.
 COLORTERM=truecolor fastfetch \
 	--logo-type chafa --logo /usr/share/antarlinux/logo.png \
-	--logo-width 40 --chafa-canvas-mode TRUECOLOR \
+	--logo-width 40 --logo-height 24 --chafa-canvas-mode TRUECOLOR \
 	--logo-padding-right 3 \
 	--structure title:os:kernel:cpu:gpu:memory:locale:colors \
 	2>&1 | tee /tmp/antar-ci-terminal.out
