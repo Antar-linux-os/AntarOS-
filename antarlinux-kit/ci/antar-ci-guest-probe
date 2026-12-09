@@ -69,43 +69,67 @@ AUTH=$(xorg_auth)
 export DISPLAY=:0
 [ -n "$AUTH" ] && export XAUTHORITY="$AUTH"
 # The installed system shows a login screen and does not sign itself in, so the
-# desktop we proved was started by this probe, not by a login. Try the login
-# screen the way a person would: focus it, type the password, press Return.
+# desktop we proved was started by this probe, not by a login. Try the login the
+# way a person would, and print enough to tell a wrong password from input that
+# never reached the box.
 GREETER=$(xdotool search --class lxdm-greeter 2>/dev/null | head -n 1)
+greeter_wait() {
+	g=0
+	while [ "$g" -lt 25 ]; do
+		pgrep -x lxqt-session >/dev/null 2>&1 && return 0
+		sleep 2
+		g=$((g + 2))
+	done
+	return 1
+}
 if ! pgrep -x lxqt-session >/dev/null 2>&1 && [ -n "$GREETER" ]; then
 	echo '=== GREETER_LOGIN_TEST ==='
 	echo "greeter window: $GREETER"
 	printf 'lxdm autologin line: '; grep -E '^[[:space:]]*autologin' /etc/lxdm/lxdm.conf 2>/dev/null | tr '\n' ' '; echo
 	printf 'session managers: '; apk info -e consolekit2 elogind 2>&1 | tr '\n' ' '; echo
-	xdotool windowfocus --sync "$GREETER" 2>&1 | head -n 3
-	sleep 2
-	printf 'focused window after XSetInputFocus: %s\n' "$(xdotool getwindowfocus getwindowname 2>&1)"
-	sleep 1
-	# The greeter lists the user and waits; the password box has to be clicked
-	# before anything typed reaches it.
-	xdotool mousemove 995 692 click 1 2>&1 | head -n 2
-	sleep 2
-	printf 'focused window after click: %s\n' "$(xdotool getwindowfocus getwindowname 2>&1)"
-	xdotool type --delay 150 'antar' 2>&1 | head -n 3
-	sleep 1
-	xdotool key Return 2>&1 | head -n 3
-	g=0
-	while [ "$g" -lt 45 ]; do
-		pgrep -x lxqt-session >/dev/null 2>&1 && break
-		sleep 2
-		g=$((g + 2))
-	done
-	if pgrep -x lxqt-session >/dev/null 2>&1; then
-		echo 'GREETER_LOGIN=PASS'
-	else
-		echo 'GREETER_LOGIN=FAIL'
-	fi
+	printf 'antar shadow: '; grep '^antar:' /etc/shadow 2>/dev/null | cut -d: -f1,2 | cut -c1-24; echo
+	printf 'passwd status: '; passwd -S antar 2>&1 | head -n 1
 	printf 'lxdm share dir: '; ls -1 /usr/share/lxdm/ 2>/dev/null | tr '\n' ' '; echo
 	printf 'lang.txt: '; head -n 6 /usr/share/lxdm/lang.txt 2>/dev/null | tr '\n' ' '; echo
 	printf 'locale.conf: '; cat /etc/locale.conf 2>/dev/null | tr '\n' ' '; echo
-	printf 'locale dirs: '; ls -1 /usr/lib/locale 2>/dev/null | head -6 | tr '\n' ' '; echo
-	printf 'lxdm log: '; tail -n 8 /var/log/lxdm.log 2>/dev/null | tr '\n' ' '; echo
-	printf 'pam/lxdm messages: '; grep -i 'lxdm\|pam_unix' /var/log/messages 2>/dev/null | tail -n 6 | tr '\n' ' '; echo
+	xdotool windowfocus --sync "$GREETER" 2>&1 | head -n 2
+	sleep 2
+	printf 'focus: %s\n' "$(xdotool getwindowfocus getwindowname 2>&1)"
+	echo '--- attempt 1: Tab, password, Return'
+	xdotool key --clearmodifiers Tab 2>&1 | head -n 2
+	sleep 1
+	xdotool type --delay 150 'antar' 2>&1 | head -n 2
+	sleep 1
+	xdotool key Return 2>&1 | head -n 2
+	if greeter_wait; then
+		echo 'GREETER_LOGIN=PASS via Tab'
+	else
+		echo '--- attempt 2: click the password box, password, Return'
+		xdotool mousemove 995 692 click 1 2>&1 | head -n 2
+		sleep 2
+		printf 'pointer: %s\n' "$(xdotool getmouselocation 2>&1)"
+		xdotool type --delay 150 'antar' 2>&1 | head -n 2
+		sleep 1
+		xdotool key Return 2>&1 | head -n 2
+		if greeter_wait; then
+			echo 'GREETER_LOGIN=PASS via click'
+		else
+			echo '--- attempt 3: click the user row, then the password box'
+			xdotool mousemove 995 642 click 1 2>&1 | head -n 2
+			sleep 2
+			xdotool mousemove 995 692 click 1 2>&1 | head -n 2
+			sleep 2
+			xdotool type --delay 150 'antar' 2>&1 | head -n 2
+			sleep 1
+			xdotool key Return 2>&1 | head -n 2
+			if greeter_wait; then
+				echo 'GREETER_LOGIN=PASS via user row'
+			else
+				echo 'GREETER_LOGIN=FAIL all attempts'
+			fi
+		fi
+	fi
+	echo '=== GREETER_AFTER ==='
 	echo 'windows after login attempt:'
 	xdotool search --onlyvisible --name '.' 2>/dev/null | while read -r w; do
 		printf '  %s %s\n' "$w" "$(xdotool getwindowname "$w" 2>/dev/null)"
