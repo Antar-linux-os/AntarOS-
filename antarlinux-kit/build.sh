@@ -168,6 +168,14 @@ if [ "$MODE" = antar ]; then
 	chown -R 1000:1000 "$ROOTDIR/home/antar"
 	chmod 700 "$ROOTDIR/root"
 	chown -R 0:0 "$ROOTDIR/etc" "$ROOTDIR/usr" "$ROOTDIR/var" "$ROOTDIR/bin" "$ROOTDIR/sbin" 2>/dev/null || true
+	# The on-disc repository index is signed with the build key. The live system
+	# has to trust that key: apk drops an index it cannot verify, and then the
+	# installer finds no packages at all on a perfectly good disc. The target
+	# inherits this keyring through the overlay setup-disk restores.
+	if [ -n "${KEY:-}" ] && [ -f "$KEY.pub" ]; then
+		mkdir -p "$ROOTDIR/etc/apk/keys"
+		install -m 0644 "$KEY.pub" "$ROOTDIR/etc/apk/keys/"
+	fi
 	# Install CI-only diagnostics before making SquashFS. They do not enter
 	# normal builds because ANTAR_CI_PROBE is only set by the validation workflow.
 	if [ "${ANTAR_CI_PROBE:-0}" = "1" ]; then
