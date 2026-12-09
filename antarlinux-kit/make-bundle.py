@@ -70,6 +70,11 @@ cd antarlinux-kit
     for i, (rel, path) in enumerate(items, 1):
         d = os.path.dirname(rel)
         out.append("\nmkdir -p '%s'\n" % (d if d else "."))
+        # A symlink is part of the source set: keep the link itself rather than
+        # following it, so the rebuilt kit is the kit that was bundled.
+        if os.path.islink(path):
+            out.append("ln -sf '%s' '%s'\n" % (os.readlink(path), rel))
+            continue
         if is_text(path):
             data = open(path, encoding="utf-8").read()
             delim = "ANTAR_EOF_%d" % i
@@ -83,7 +88,13 @@ cd antarlinux-kit
             enc = base64.b64encode(b).decode("ascii")
             enc = "\n".join(enc[j:j+76] for j in range(0, len(enc), 76))
             out.append("base64 -d > '%s' <<'%s'\n%s\n%s\n" % (rel, delim, enc, delim))
-    out.append("\nchmod +x build.sh make-bundle.py genapkovl-antar.sh mkimg.antar.sh genapkovl-antarpro.sh mkimg.antarpro.sh overlay-pro/usr/local/bin/antarpro-installer overlay-pro/etc/init.d/antarpro-setup overlay/usr/local/bin/antar-installer overlay/usr/local/bin/antar-installer-legacy overlay/usr/local/bin/antar-preflight overlay/usr/local/bin/antar-store overlay/etc/init.d/antar-setup 2>/dev/null || true\n")
+    # Empty directories are part of the source set too, and a file list alone
+    # would drop them.
+    for root, dirs, names in os.walk(KIT):
+        dirs[:] = sorted(d for d in dirs if d not in {".git", "out", "work", "scripts", "__pycache__"})
+        if not dirs and not names and root != KIT:
+            out.append("mkdir -p '%s'\n" % os.path.relpath(root, KIT))
+    out.append("\nchmod +x build.sh make-bundle.py genapkovl-antar.sh mkimg.antar.sh genapkovl-antarpro.sh mkimg.antarpro.sh overlay-pro/usr/local/bin/antarpro-installer overlay-pro/etc/init.d/antarpro-setup overlay/usr/local/bin/antar-installer overlay/usr/local/bin/antar-installer-legacy overlay/usr/local/bin/antar-preflight overlay/usr/local/bin/antar-store overlay/etc/init.d/antar-setup ci/antar-ci-getty ci/antar-ci-guest-probe ci/antar-ci-install-walk ci/antar-ci-open-app ci/boot-install.sh 2>/dev/null || true\n")
     out.append("""# Set source-kit executable bits once; the command above includes all live tools.
 
 printf '\\nتم إنشاء المجموعة في مجلد antarlinux-kit\\n'
