@@ -107,6 +107,14 @@ jobs:
             --title "token probe" --notes "diagnostic" --repo "$GITHUB_REPOSITORY" \
             && echo PROBE_CREATE=OK || echo PROBE_CREATE=FAIL
           gh release delete "probe-$GITHUB_RUN_ID" --yes --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
+          echo '--- now the exact shape the publish step uses, with a tiny asset'
+          printf 'diagnostic notes\n' >/tmp/notes.md
+          printf 'diagnostic asset\n' >/tmp/asset.bin
+          gh release create "probe2-$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title 'AntarLinuxOS probe' --latest=false \
+            --draft --prerelease --latest=false --notes-file /tmp/notes.md /tmp/asset.bin \
+            && echo PROBE2_CREATE=OK || echo PROBE2_CREATE=FAIL
+          gh release delete "probe2-$GITHUB_RUN_ID" --yes --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
 
   build:
     if: ${{ inputs.build == 'full' && (inputs.arch == 'x86' || inputs.arch == 'x86_64') }}
