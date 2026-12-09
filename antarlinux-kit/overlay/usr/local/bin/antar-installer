@@ -126,7 +126,15 @@ cp "$LIVE_REPOS" "$REPOS_BACKUP" || fail "تعذّر حفظ إعدادات مس�
 grep -Fxq "$REPO" "$LIVE_REPOS" || printf '%s\n' "$REPO" >> "$LIVE_REPOS"
 have_route() { awk 'NR > 1 && $2 == "00000000" { found = 1 } END { exit !found }' /proc/net/route 2>/dev/null; }
 if [ -n "$PKGS" ] || have_route; then
+	# Online, or optional apps were chosen: keep the official mirrors so those
+	# packages can be fetched.
 	printf '%s\n' "https://dl-cdn.alpinelinux.org/alpine/v3.25/main" "https://dl-cdn.alpinelinux.org/alpine/v3.25/community" >> "$LIVE_REPOS"
+else
+	# Offline: an unreachable mirror is not a harmless extra line. apk refreshes
+	# every index it is given and drops the whole transaction when one cannot be
+	# fetched, which reports every package as missing. The disc repository has to
+	# be the only one apk sees.
+	printf '%s\n' "$REPO" > "$LIVE_REPOS"
 fi
 restore_repos() { cp "$REPOS_BACKUP" "$LIVE_REPOS" 2>/dev/null || true; rm -f "$REPOS_BACKUP"; }
 trap restore_repos EXIT HUP INT TERM
@@ -156,10 +164,11 @@ run_install() {
 
 	if [ -n "$PKGS $DRIVER_PKGS" ]; then
 		say "== تثبيت البرامج والدرايفرات والفيرموير المختارة"
-		apk --root "$TARGET" add --no-progress \
-			--repository "$REPO" \
-			--repository "https://dl-cdn.alpinelinux.org/alpine/v3.25/main" \
-			--repository "https://dl-cdn.alpinelinux.org/alpine/v3.25/community" $PKGS $DRIVER_PKGS >>"$LOG" 2>&1
+		REPO_ARGS="--repository $REPO"
+		if [ -n "$PKGS" ] || have_route; then
+			REPO_ARGS="$REPO_ARGS --repository https://dl-cdn.alpinelinux.org/alpine/v3.25/main --repository https://dl-cdn.alpinelinux.org/alpine/v3.25/community"
+		fi
+		apk --root "$TARGET" add --no-progress $REPO_ARGS $PKGS $DRIVER_PKGS >>"$LOG" 2>&1
 	fi
 
 	say "== Copying Antar configuration and package lists"

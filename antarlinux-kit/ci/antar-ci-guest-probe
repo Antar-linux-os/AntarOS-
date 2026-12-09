@@ -22,6 +22,19 @@ if [ -b /dev/vda ] && grep -q squashfs /proc/mounts 2>/dev/null; then
 	lsblk -dnpo NAME,SIZE,TYPE 2>&1
 	printf 'live mounts: '; grep -E 'squashfs' /proc/mounts | tr '\n' ' '; echo
 	printf 'network: '; ip -o link 2>/dev/null | awk '{print $2}' | tr '\n' ' '; echo
+	echo '--- media state ---'
+	ls -l /media/ 2>&1
+	ls -l /media/*/apks 2>&1 | head -n 5
+	cat /etc/apk/repositories 2>&1
+	apk --version 2>&1
+	# Can apk actually read the disc repository? This is the question the install
+	# turns on, so ask it directly and print the answer before the run.
+	for d in /media/*/apks; do
+		[ -d "$d" ] || continue
+		echo "repo probe: $d"
+		apk --no-network --repository "$d" search -x xorg-server 2>&1 | head -n 5
+		break
+	done
 	ANTAR_NONINTERACTIVE=1 \
 	ANTAR_LANGUAGE=ar ANTAR_KEYBOARD=us,ara ANTAR_APPS= \
 	ANTAR_USER=antar ANTAR_PASSWORD=antar ANTAR_PASSWORD_CONFIRM=antar \
@@ -30,7 +43,8 @@ if [ -b /dev/vda ] && grep -q squashfs /proc/mounts 2>/dev/null; then
 	rc=$?
 	echo "=== ANTAR_CI_INSTALL_END rc=$rc ==="
 	echo '=== INSTALL_LOG ==='
-	tail -n 60 /tmp/antar-install.log 2>&1
+	head -n 30 /tmp/antar-install.log 2>&1
+	tail -n 120 /tmp/antar-install.log 2>&1
 	sync
 	poweroff -f
 	exit 0
