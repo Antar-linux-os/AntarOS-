@@ -11,7 +11,7 @@ if [ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" != "AntarCIWalk" ]; the
 fi
 if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 	echo 'not a live session; nothing to walk through'
-	exit 0
+	exec /sbin/getty 115200 ttyS0 vt100
 fi
 # This walkthrough erases the disk it installs to, so it must only ever run
 # against the throwaway virtio disk of the runner's own virtual machine: the
@@ -20,11 +20,15 @@ if [ ! -b /dev/vda ]; then
 	echo 'no virtio disk attached; nothing to install to'
 	exit 0
 fi
-MODEL=$(cat /sys/block/vda/device/model 2>/dev/null)
-case "$MODEL" in
-	*QEMU*|*qemu*) echo "target disk /dev/vda reports: $MODEL" ;;
-	*) echo "target disk is not a QEMU virtio disk ($MODEL); refusing to erase anything"; exit 0 ;;
-esac
+# virtio block devices carry DRIVER=virtio_blk in their uevent, and the model
+# string can be empty, so the driver is what is checked.
+if ! grep -qi 'virtio' /sys/block/vda/device/uevent 2>/dev/null; then
+	echo "target disk /dev/vda is not a virtio disk; refusing to erase anything"
+	echo "--- refusing; giving the console back to a login prompt"
+	exec /sbin/getty 115200 ttyS0 vt100
+fi
+echo "target disk: $(cat /sys/block/vda/device/uevent 2>/dev/null | tr '\n' ' ')"
+echo "dmi product: $(cat /sys/class/dmi/id/product_name 2>/dev/null)"
 
 xorg_auth() {
 	pid=$(pgrep -x Xorg 2>/dev/null | head -n 1)
@@ -124,6 +128,9 @@ xdotool mousemove 512 384 click 1 2>/dev/null
 sleep 1
 
 echo '=== ANTAR_CI_WALK_BEGIN ==='
+echo "root shadow field: $(awk -F: '$1=="root"{print substr($2,1,4)}' /etc/shadow 2>/dev/null)"
+echo "passwd -S root: $(passwd -S root 2>&1 | head -n 1)"
+echo "antar shadow field: $(awk -F: '$1=="antar"{print substr($2,1,4)}' /etc/shadow 2>/dev/null)"
 echo "xauth=$AUTH display=$DISPLAY session=$(pgrep -x lxqt-session | tr '\n' ' ')"
 dump
 
@@ -147,10 +154,24 @@ hold 12
 xdotool key Escape 2>/dev/null
 sleep 2
 
-# Launch the way the menu entry does: the same desktop file, so the same Exec.
+# Launch it the way the menu entry does: the same desktop file, so the same Exec,
+# which is doas as root. Whether that path works is itself part of what this run
+# finds out, so it is tried first and its result written down.
 su antar -c "DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} gtk-launch antar-installer" >/tmp/antar-walk-installer.log 2>&1 &
-sleep 2
-pgrep -f antar-installer >/dev/null 2>&1 || su antar -c "DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} doas /usr/local/bin/antar-installer" >>/tmp/antar-walk-installer.log 2>&1 &
+i=0
+while [ "$i" -lt 30 ]; do
+	[ -n "$(top_title)" ] && break
+	sleep 2
+	i=$((i + 2))
+done
+if [ -n "$(top_title)" ]; then
+	echo "MENU_LAUNCH=window shown after ${i}s"
+else
+	echo "MENU_LAUNCH=no window after ${i}s; installer log: $(tail -n 3 /tmp/antar-walk-installer.log 2>/dev/null | tr '\n' ' ')"
+	echo "menu launch produced no window; starting the installer directly as root for the frames"
+	DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} /usr/local/bin/antar-installer >>/tmp/antar-walk-installer.log 2>&1 &
+	sleep 8
+fi
 echo "installer pid: $(pgrep -f antar-installer | tr '\n' ' ')"
 
 # In order: language, keyboard, extra programs, account, disk, final
