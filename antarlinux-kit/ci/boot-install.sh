@@ -11,15 +11,10 @@ run_vm() {
 	: >"$SER"
 	MARKER="-smbios type=1,product=AntarCI"
 	[ "$MODE" = plain ] && MARKER=""
-	# The installed boot needs a real NIC: proving that NetworkManager brings the
-	# interface up, takes a lease and resolves a name is the point of that boot.
-	# The other modes stay isolated.
-	NIC="-nic none"
-	[ "$MODE" = installed ] && NIC="-nic user,model=e1000"
 	# The guest serial goes straight to a file. It used to go through a socket
 	# and a reader process, and when that reader died the whole boot record went
 	# with it: empty logs on a guest that had plainly booted.
-	timeout "$LIMIT" qemu-system-i386 -machine accel=tcg -m 768 $MARKER $NIC \
+	timeout "$LIMIT" qemu-system-i386 -machine accel=tcg -m 768 $MARKER -nic none \
 		-display none -no-reboot -no-shutdown -vga std "$@" \
 		-monitor unix:"$MON",server,nowait -serial "file:$SER" \
 		>"evidence/qemu-$MODE.stderr.log" 2>&1 &

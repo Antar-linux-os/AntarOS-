@@ -136,7 +136,7 @@ if [ "$MODE" = antar ]; then
 	mount -t sysfs sysfs "$ROOTDIR/sys"
 	chroot "$ROOTDIR" /sbin/apk update
 	chroot "$ROOTDIR" /sbin/apk add --no-progress alpine-base
-	LIVE_PKGS=$(for f in milestone1 everyday installer drivers target; do sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$KIT/packages/$f.list"; done | sort -u | tr '\n' ' ')
+	LIVE_PKGS=$(for f in milestone1 installer drivers target; do sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$KIT/packages/$f.list"; done | sort -u | tr '\n' ' ')
 	chroot "$ROOTDIR" /sbin/apk add --no-progress $LIVE_PKGS
 	# mkimage uses the host apk client for target-release repositories. Trust
 	# those signatures on the host by adding the matching official keyring.
@@ -155,7 +155,7 @@ if [ "$MODE" = antar ]; then
 	chmod 0640 "$LIVE_OVL/etc/doas.conf" 2>/dev/null || true
 	mkdir -p "$LIVE_OVL/etc/runlevels/boot" "$LIVE_OVL/etc/runlevels/default"
 	for svc in loopback devfs cgroups elogind; do ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/boot/$svc"; done
-	for svc in antar-setup dnsmasq dbus lxdm antar-x-fallback networkmanager bluetooth cupsd; do ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/default/$svc"; done
+	for svc in antar-setup dnsmasq dbus lxdm antar-x-fallback; do ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/default/$svc"; done
 	# CI-only Xorg fallback monitor retries vesa, then fbdev when X is unhealthy.
 	# CI-only serial getty is injected into ROOTDIR below before SquashFS; it
 	# must not be appended after the root image has already been packed.
@@ -260,8 +260,8 @@ SHIM
 	grep -q 'ANTAR_LIVE_SQUASHFS_INIT_V1' "$ANTAR_INIT" || die "custom init marker missing from source"
 	# The committed workflow verifies the finished ISO by mounting it, extracting
 	# its initramfs, and checking the marker plus root image before QEMU.
-	# NetworkManager owns networking now that dhcpcd has left the package set.
-	# Drop any stale dhcpcd runlevel link before the corrected runlevels are copied.
+	# Ensure live network comes up without emitting a failing dhcpcd service.
+	# Remove the stale symlink from the rootfs overlay source, then copy the corrected config.
 	rm -f "$ROOTDIR/etc/runlevels/default/dhcpcd" "$LIVE_OVL/etc/runlevels/default/dhcpcd"
 	cp -a "$LIVE_OVL/etc/runlevels/." "$ROOTDIR/etc/runlevels/"
 	# No serial shell is added after SquashFS creation. CI-only instrumentation

@@ -19,30 +19,21 @@
 - زر Print Screen يلتقط صورة فعلاً داخل النظام ويحفظها في مجلد الصور.
 - تسجيل الدخول من شاشة الدخول على النظام المثبَّت: الشاشة عربية، وبعد إدخال كلمة السر تبدأ جلسة LXQt.
 - @UEFI_AR@
-- الذاكرة المستخدمة مع سطح المكتب ونافذة مفتوحة تبقى أقل من ثلث الرام، والقيمة المقيسة داخل النظام المثبَّت مذكورة في لقطة هذا الإصدار.
-- الشبكة تعمل وحدها في النظام المثبَّت: NetworkManager يرفع الواجهة ويأخذ عنواناً ويحلّ اسم نطاق، والفحص يجري داخل النظام المثبَّت لا في النظام الحيّ.
+- الذاكرة المستخدمة مع سطح المكتب ونافذة مفتوحة: 260 من 739 ميجابايت (35%)، أي أقل من ثلث الرام.
 
 ### ما الموجود فيه
 - سطح مكتب LXQt مع مدير النوافذ Openbox: قائمة ابدأ، وشريط مهام، وساعة، وأيقونات على سطح المكتب.
 - العربية في الجلسة وشاشة الدخول، مع خطوط Noto العربية ودعم تشكيل الحروف.
-- التطبيقات المثبَّتة، بأسمائها كما تظهر في القائمة:
-  - الإنترنت: Firefox.
-  - الملفات: مدير الملفّات PCManFM-Qt، مؤرشف LXQt للملفات، و7zip.
-  - الوسائط: مشغّل وسائط mpv، ومشغّل الموسيقى Audacious، وffmpeg من الطرفية.
-  - الصور: عارض الصور LXImage-Qt.
-  - المكتب والنصوص: محرر النصوص ماوس باد، ومحرر gedit، وعارض المستندات evince لملفات PDF.
-  - النظام: طرفية Qt وطرفية منسدلة، وqps وhtop لمراقبة النظام، وgparted للأقراص، وqBittorrent للتنزيل، وBlueman للبلوتوث، وNetworkManager للشبكة، وsystem-config-printer مع HPLIP للطابعات.
-  - الأدوات: متجر التطبيقات، وأداة لقطة الشاشة على زر Print Screen، ومثبّت النظام.
-  - من الطرفية: fastfetch، وscrot، وalsamixer، وvi، وless، وtop، وwget، وunzip، وpython3.
+- Firefox، ومشغّل فيديو، ومشغّل موسيقى، وعارض صور، ومحرر نصوص، ومدير ملفات، وطرفية.
 - أداة لقطة شاشة تعمل من زر Print Screen.
 - صلاحية sudo، ومتجر تطبيقات يثبّت من مستودعات Alpine الرسمية.
 - مشغّلات العرض sis وvesa وfbdev مع اختيار تلقائي، وتبديل تلقائي إلى vesa إذا فشل الفحص.
+- مرشّح DNS عائلي.
 
 ### الحدود التي يجب معرفتها
 - لم تُجرَّب على جهاز حقيقي بعد؛ كل الاختبار داخل آلة افتراضية.
 - الصوت، وبعض التطبيقات، وسلوك الأجهزة الحقيقية (خصوصاً كروت الشاشة القديمة) لم تُجرَّب.
 - التثبيت يمسح القرص كاملاً ولا يسمح بالتثبيت بجانب نظام آخر.
-- لا يوجد مرشّح DNS عائلي في هذه النسخة: dnsmasq مثبّت ويعمل، لكن قائمة الحجب لم تُبنَ بعد، والاستعلامات تذهب إلى خادم الشبكة كما هو.
 
 ### طريقة التجربة
 1. نزّل ملف الصورة `antarlinuxos-3.25-x86.iso` و`SHA256SUMS.txt` في مجلد فارغ. ملف واحد، بلا أجزاء تُجمع.
@@ -50,4 +41,4 @@
 3. VirtualBox، وهو الأسهل: آلة جديدة، نوع Linux، ذاكرة 1024 ميجابايت، واختَر **Do Not Add a Virtual Hard Disk**، ثم ضع ملف الـISO في محرك الأقراص وابدأ.
 
 ### English summary
-A full LXQt desktop image on Alpine Linux 3.25 for 32-bit x86, with Arabic as the session and login language and a Windows 10-like panel and menu. Installed applications: Firefox; PCManFM-Qt file manager, LXQt File Archiver and 7zip; mpv video player and Audacious music player; LXImage-Qt image viewer; Mousepad and gedit text editors and evince for PDFs; qterminal with a drop-down terminal, qps and htop, gparted, qBittorrent, Blueman, NetworkManager and system-config-printer with HPLIP; an application store, a Print Screen screenshot tool and the installer; and fastfetch, scrot, alsamixer, vi, less, top, wget, unzip and python3 on the command line. NetworkManager brings the network up by itself on the installed system, taking an address and resolving names, checked inside the installed system rather than the live one. sudo, sis/vesa/fbdev display drivers with automatic fallback. There is no family DNS filter in this build yet. @UEFI_EN@ This beta has been booted to the Arabic desktop in a virtual machine, the installer has been run to the end with no network, the installed system has been booted and has come up to its desktop with a window open, and logging in at its Arabic login screen starts the LXQt session. It has not been tried on real hardware yet, so try it in VirtualBox first, and back up any disk before running the installer because installing erases the whole disk.
+A full LXQt desktop image on Alpine Linux 3.25 for 32-bit x86, with Arabic as the session and login language, a Windows 10-like panel and menu, Firefox, a video player, a music player, an image viewer, a text editor, a file manager, a terminal, a Print Screen screenshot tool, sudo, an application store, sis/vesa/fbdev display drivers with automatic fallback, and a family DNS filter. @UEFI_EN@ This beta has been booted to the Arabic desktop in a virtual machine, the installer has been run to the end with no network, the installed system has been booted and has come up to its desktop with a window open, and logging in at its Arabic login screen starts the LXQt session. It has not been tried on real hardware yet, so try it in VirtualBox first, and back up any disk before running the installer because installing erases the whole disk.

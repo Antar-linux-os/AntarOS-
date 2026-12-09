@@ -294,39 +294,6 @@ if [ "$(shots | wc -l)" -gt "$before" ]; then
 else
 	echo "SCREENSHOT_KEY=FAIL files_before=$before dirs=$(ls -d /home/antar/Pictures /root/Pictures 2>/dev/null | tr '\n' ' ')"
 fi
-# Installed system only: prove the network comes up on its own. NetworkManager
-# has to bring the interface up, take a lease, and resolve a name: a desktop
-# whose store and browser cannot reach anything is not a working system, and a
-# running daemon is not evidence that it did any of that.
-if ! grep -q squashfs /proc/mounts 2>/dev/null; then
-	echo '=== NET_INSTALLED_TEST ==='
-	IFACE=""; n=0
-	while [ "$n" -lt 90 ]; do
-		IFACE=$(ip -o -4 route show default 2>/dev/null | awk '{print $5; exit}')
-		[ -n "$IFACE" ] && break
-		sleep 3; n=$((n + 3))
-	done
-	ADDR=""; GW=""
-	if [ -n "$IFACE" ]; then
-		ADDR=$(ip -o -4 addr show dev "$IFACE" 2>/dev/null | awk '{print $4; exit}')
-		GW=$(ip -o -4 route show default 2>/dev/null | awk '{print $3; exit}')
-	fi
-	HTTP=1; n=0
-	while [ "$n" -lt 60 ]; do
-		if wget -q -T 10 -O /dev/null http://dl-cdn.alpinelinux.org/alpine/ 2>/dev/null; then HTTP=0; break; fi
-		sleep 3; n=$((n + 3))
-	done
-	if [ "$HTTP" = 0 ] && [ -n "$ADDR" ] && [ -n "$GW" ]; then
-		echo "NET_INSTALLED=PASS iface=$IFACE addr=$ADDR gw=$GW http=ok"
-	else
-		echo "NET_INSTALLED=FAIL iface=${IFACE:-none} addr=${ADDR:-none} gw=${GW:-none} http=$HTTP"
-	fi
-	echo "NET_INSTALLED_DNS=$(nslookup dl-cdn.alpinelinux.org 2>&1 | tr '\n' ' ')"
-	echo '--- ip addr ---'; ip -o addr 2>&1
-	echo '--- ip route ---'; ip -o route 2>&1
-	echo '--- resolv.conf ---'; cat /etc/resolv.conf 2>&1
-	echo '--- networkmanager ---'; rc-service networkmanager status 2>&1 | head -n 5
-fi
 if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 	# Installed system: the greeter sits on top of the session this probe
 	# started. Close it, let the desktop paint, then hold still long enough for

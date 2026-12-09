@@ -13,6 +13,8 @@
 alpine-base
 doas
 sudo
+dhcpcd
+dhcpcd-openrc
 
 # --- الأجهزة والصوت ---
 pciutils
