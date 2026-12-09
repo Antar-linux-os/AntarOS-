@@ -195,6 +195,13 @@ if [ "$MODE" = antar ]; then
 		install -D -m 0755 "$KIT/ci/antar-ci-getty" "$ROOTDIR/usr/local/bin/antar-ci-getty"
 		install -D -m 0644 "$KIT/ci/antar-ci-open-app.desktop" "$ROOTDIR/etc/xdg/autostart/antar-ci-open-app.desktop"
 		printf '%s\n' 'ttyS0::respawn:/usr/local/bin/antar-ci-getty' >> "$ROOTDIR/etc/inittab"
+		# These are written into the live root by this script, not by the
+		# overlay, so the manifest the installer reads has to name them too.
+		for p in usr/local/bin/antar-ci-guest-probe usr/local/bin/antar-ci-open-app \
+			usr/local/bin/antar-ci-terminal usr/local/bin/antar-ci-getty \
+			etc/xdg/autostart/antar-ci-open-app.desktop; do
+			printf '%s\n' "$p" >> "$ROOTDIR/usr/share/antarlinux/live-manifest.txt"
+		done
 	fi
 	# qtermwidget resolves a colour scheme name against its own compiled-in
 	# directory first, so the shipped scheme must live there as well as in the
@@ -203,6 +210,12 @@ if [ "$MODE" = antar ]; then
 		[ -d "$scheme_dir" ] || continue
 		install -m 0644 "$ROOTDIR/home/antar/.local/share/qterminal/color-schemes/Antar.colorscheme" \
 			"$scheme_dir/Antar.colorscheme"
+		case "$scheme_dir" in
+		"$ROOTDIR"/*)
+			printf '%s\n' "${scheme_dir#"$ROOTDIR"/}/Antar.colorscheme" \
+				>> "$ROOTDIR/usr/share/antarlinux/live-manifest.txt"
+			;;
+		esac
 	done
 	# Remove package/index caches from the live root; the installed package
 	# database and trusted keys remain available for normal online updates.

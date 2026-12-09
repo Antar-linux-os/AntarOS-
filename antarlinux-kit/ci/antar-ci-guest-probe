@@ -111,7 +111,7 @@ for wid in $(xdotool search --onlyvisible --name '.*' 2>/dev/null); do
 	echo
 done
 echo '=== XWININFO_TREE ==='
-xwininfo -root -tree 2>&1 | head -n 60
+if command -v xwininfo >/dev/null 2>&1; then xwininfo -root -tree 2>&1 | head -n 60; else echo "xwininfo not installed"; fi
 echo '=== PANEL_WINDOW ==='
 for wid in $(xdotool search --class lxqt-panel 2>/dev/null); do
 	printf 'panel %s: ' "$wid"
@@ -190,7 +190,7 @@ printf 'devpts mount: '; grep -w '/dev/pts' /proc/mounts 2>&1
 printf 'tty group members: '; grep '^tty:' /etc/group 2>&1
 echo '=== PANEL_TREE ==='
 PW=$(xdotool search --class lxqt-panel 2>/dev/null | head -n 1)
-[ -n "$PW" ] && xwininfo -id "$PW" -tree 2>&1 | head -n 40
+[ -n "$PW" ] && command -v xwininfo >/dev/null 2>&1 && xwininfo -id "$PW" -tree 2>&1 | head -n 40
 echo '=== DESKTOP_ICONS ==='
 for f in /home/antar/Desktop/*.desktop; do
 	[ -f "$f" ] || continue
