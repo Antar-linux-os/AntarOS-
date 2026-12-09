@@ -364,6 +364,13 @@ if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 	sleep 45
 	echo 'ANTAR_CI_FRAME_READY'
 	sleep 20
+	# The memory reading has to be taken while the window is open, and so does
+	# the cost of the metadata daemon that clears the launcher emblems.
+	echo '=== MEMORY_WITH_WINDOW ==='
+	echo "visible_windows=$(xdotool search --onlyvisible --name '.' 2>/dev/null | wc -l)"
+	free -m
+	ps -o pid,rss,args 2>/dev/null | grep -E 'gvfsd|pcmanfm-qt|lxqt-panel|qterminal|fastfetch' | grep -v grep
+	echo "gvfsd_rss_kb_total=$(ps -o rss,args 2>/dev/null | grep gvfsd | grep -v grep | awk '{s+=$1} END {print s+0}')"
 	echo '=== START_MENU ==='
 	# The start button sits at one end of the bottom panel, and which end depends
 	# on the layout direction, so both ends are tried and the one that opens the
