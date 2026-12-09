@@ -59,7 +59,7 @@ antar_pkg_list() {
 # قائمة إقلاع من مدخلين: عادي، وآمن (VESA) لو فشل درايفر SiS.
 # نصوص قائمة الإقلاع بالإنجليزية لأن خط إقلاع syslinux لا يرسم العربية.
 syslinux_gen_config() {
-	_ver=$(cat "${ANTAR_KIT:-.}/VERSION" 2>/dev/null || echo 1.2.0)
+	_ver=$(cat "${ANTAR_KIT:-.}/VERSION" 2>/dev/null || echo 1.0.2)
 	echo "TIMEOUT ${syslinux_timeout:-100}"
 	echo "PROMPT ${syslinux_prompt:-0}"
 	echo "DEFAULT antar"
@@ -85,7 +85,7 @@ syslinux_gen_config() {
 # ثانية واحدة، فيرى مستخدم UEFI شيئاً مختلفاً تماماً عن مستخدم BIOS.
 grub_gen_config() {
 	local _f _initrd
-	_ver=$(cat "${ANTAR_KIT:-.}/VERSION" 2>/dev/null || echo 1.2.0)
+	_ver=$(cat "${ANTAR_KIT:-.}/VERSION" 2>/dev/null || echo 1.0.2)
 	echo "set timeout=10"
 	echo "set default=0"
 	for _f in $kernel_flavors; do

@@ -183,7 +183,7 @@ if [ "$MODE" = antar ]; then
 	cp -a "$LIVE_OVL/." "$ROOTDIR/"
 	# One version string for the whole image: the boot menus, the login motd and
 	# the terminal banner all read it instead of each carrying its own number.
-	ANTAR_VERSION=$(cat "$KIT/VERSION" 2>/dev/null || echo 1.2.0)
+	ANTAR_VERSION=$(cat "$KIT/VERSION" 2>/dev/null || echo 1.0.2)
 	printf '%s\n' "$ANTAR_VERSION" > "$ROOTDIR/etc/antar-version"
 	sed -i "s/^   AntarLinuxOS [0-9][0-9.]* (safe graphics - VESA)/   AntarLinuxOS $ANTAR_VERSION (safe graphics - VESA)/" "$ROOTDIR/etc/motd" 2>/dev/null || true
 	# One list of the live customisation set, written from the overlay itself.

@@ -1,5 +1,5 @@
 #!/bin/sh
-VER=$(cat /etc/antar-version 2>/dev/null || echo 1.2.0)
+VER=$(cat /etc/antar-version 2>/dev/null || echo 1.0.2)
 if grep -q squashfs /proc/mounts 2>/dev/null; then
 	printf '\033]0;AntarLinuxOS %s live session\007' "$VER"
 else
