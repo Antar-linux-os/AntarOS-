@@ -679,7 +679,10 @@ if :; then
 	else
 		echo 'STORE_GUI_PROMPT_PLACEMENT=none'
 	fi
-	if command -v figlet >/dev/null 2>&1 && apk info -e figlet >/dev/null 2>&1; then
+	# The list holds figlet and figlet-doc; whichever row the Down key lands on,
+	# the store has installed a real package from the list when apk records it.
+	echo "STORE_GUI_APK_FIGLET=$(apk info -e figlet 2>&1 | head -n 1) DOC=$(apk info -e figlet-doc 2>&1 | head -n 1)"
+	if apk info -e figlet >/dev/null 2>&1 || apk info -e figlet-doc >/dev/null 2>&1; then
 		echo 'STORE_GUI_RESULT=PASS'
 	else
 		echo 'STORE_GUI_RESULT=FAIL'

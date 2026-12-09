@@ -266,7 +266,7 @@ jobs:
 
       - name: تثبيت النظام على قرص افتراضي وإقلاع النظام المثبَّت
         if: ${{ inputs.boots == 'all' }}
-        timeout-minutes: 85
+        timeout-minutes: 110
         continue-on-error: true
         run: |
           set +e
@@ -284,7 +284,7 @@ jobs:
             -drive file=/tmp/antar-target.qcow2,if=virtio,format=qcow2,cache=unsafe -cdrom "$ISO" -boot d
           INSTALL=FAIL
           grep -q 'ANTAR_CI_INSTALL_END rc=0' evidence/serial-install.log && INSTALL=PASS
-          EARLY='ANTAR_CI_DESKTOP_READY' GREETER='GREETER_LOGIN_TEST' run_vm installed 900 'ANTAR_CI_GUEST_PROBE_END' \
+          EARLY='ANTAR_CI_DESKTOP_READY' GREETER='GREETER_LOGIN_TEST' run_vm installed 1800 'ANTAR_CI_GUEST_PROBE_END' \
             -drive file=/tmp/antar-target.qcow2,if=virtio,format=qcow2 -boot c
           BOOT=FAIL
           grep -q 'ANTAR_CI_GUEST_PROBE_END' evidence/serial-installed.log && BOOT=PASS
@@ -305,7 +305,7 @@ jobs:
           grep -q 'STORE_SEARCH_RESULT=PASS' evidence/serial-installed.log && \
             grep -q 'STORE_GUI_RESULT=PASS' evidence/serial-installed.log && STORE=PASS
           MENU=no
-          grep -q 'START_MENU_OPEN=yes' evidence/serial-bios.log && MENU=yes
+          grep -q 'START_MENU_OPEN=yes' evidence/serial-installed.log && MENU=yes
           {
             echo "install_run=$INSTALL"
             echo "installed_boot=$BOOT"

@@ -128,3 +128,5 @@ mousepad
 # gvfs holds the metadata pcmanfm-qt reads to know a launcher is trusted;
 # without it the desktop icons carry a warning emblem that cannot be cleared.
 gvfs
+# fastfetch decodes the logo PNG through ImageMagick before chafa draws it
+imagemagick-libs
