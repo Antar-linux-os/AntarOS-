@@ -181,6 +181,11 @@ if [ "$MODE" = antar ]; then
 	# CI-only serial getty is injected into ROOTDIR below before SquashFS; it
 	# must not be appended after the root image has already been packed.
 	cp -a "$LIVE_OVL/." "$ROOTDIR/"
+	# One version string for the whole image: the boot menus, the login motd and
+	# the terminal banner all read it instead of each carrying its own number.
+	ANTAR_VERSION=$(cat "$KIT/VERSION" 2>/dev/null || echo 1.2.0)
+	printf '%s\n' "$ANTAR_VERSION" > "$ROOTDIR/etc/antar-version"
+	sed -i "s/^   AntarLinuxOS [0-9][0-9.]* (safe graphics - VESA)/   AntarLinuxOS $ANTAR_VERSION (safe graphics - VESA)/" "$ROOTDIR/etc/motd" 2>/dev/null || true
 	# One list of the live customisation set, written from the overlay itself.
 	# The installer reads it out of the image, so the installed system gets the
 	# same files the live session runs with instead of a hand-written list that

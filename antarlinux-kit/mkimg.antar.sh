@@ -59,19 +59,20 @@ antar_pkg_list() {
 # قائمة إقلاع من مدخلين: عادي، وآمن (VESA) لو فشل درايفر SiS.
 # نصوص قائمة الإقلاع بالإنجليزية لأن خط إقلاع syslinux لا يرسم العربية.
 syslinux_gen_config() {
+	_ver=$(cat "${ANTAR_KIT:-.}/VERSION" 2>/dev/null || echo 1.2.0)
 	echo "TIMEOUT ${syslinux_timeout:-100}"
 	echo "PROMPT ${syslinux_prompt:-0}"
 	echo "DEFAULT antar"
 	cat <<-EOF
 
 	LABEL antar
-	MENU LABEL AntarLinuxOS 1.0 (normal)
+	MENU LABEL AntarLinuxOS $_ver (normal)
 	KERNEL /boot/vmlinuz-lts
 	INITRD /boot/initramfs-lts
 	APPEND $initfs_cmdline $kernel_cmdline
 
 	LABEL antarsafe
-	MENU LABEL AntarLinuxOS 1.0 (safe graphics - VESA)
+	MENU LABEL AntarLinuxOS $_ver (safe graphics - VESA)
 	KERNEL /boot/vmlinuz-lts
 	INITRD /boot/initramfs-lts
 	APPEND $initfs_cmdline nomodeset console=tty0 console=ttyS0,115200 antar_safe=1 antar_squashfs_root=1
@@ -84,18 +85,19 @@ syslinux_gen_config() {
 # ثانية واحدة، فيرى مستخدم UEFI شيئاً مختلفاً تماماً عن مستخدم BIOS.
 grub_gen_config() {
 	local _f _initrd
+	_ver=$(cat "${ANTAR_KIT:-.}/VERSION" 2>/dev/null || echo 1.2.0)
 	echo "set timeout=10"
 	echo "set default=0"
 	for _f in $kernel_flavors; do
 		_initrd="/boot/initramfs-$_f"
 		cat <<-EOF
 
-		menuentry "AntarLinuxOS 1.0 (normal)" {
+		menuentry "AntarLinuxOS $_ver (normal)" {
 			linux	/boot/vmlinuz-$_f $initfs_cmdline $kernel_cmdline
 			initrd	$_initrd
 		}
 
-		menuentry "AntarLinuxOS 1.0 (safe graphics - VESA)" {
+		menuentry "AntarLinuxOS $_ver (safe graphics - VESA)" {
 			linux	/boot/vmlinuz-$_f $initfs_cmdline nomodeset console=tty0 console=ttyS0,115200 antar_safe=1 antar_squashfs_root=1
 			initrd	$_initrd
 		}

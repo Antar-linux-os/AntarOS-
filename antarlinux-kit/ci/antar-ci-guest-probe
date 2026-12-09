@@ -627,7 +627,7 @@ if :; then
 	PWCOUNT=0
 	store_win() { xdotool search --onlyvisible --name "$1" 2>/dev/null | head -n 1; }
 	# xdotool --name matches case-insensitively, and this probe's own terminal is
-	# titled "AntarLinuxOS 1.0 (installed)", so a plain 'Installed' search matched
+	# titled "AntarLinuxOS <version> (installed)", so a plain 'Installed' search matched
 	# the probe's own window and the store check always reported FAIL.
 	store_win_dialog() {
 		for w in $(xdotool search --onlyvisible --name '.' 2>/dev/null); do
