@@ -290,6 +290,8 @@ jobs:
           grep -q 'ANTAR_CI_GUEST_PROBE_END' evidence/serial-installed.log && BOOT=PASS
           XOK=no
           grep -q 'ANTAR_X_VERDICT healthy' evidence/serial-installed.log && XOK=yes
+          NET=FAIL
+          grep -q 'NET_INSTALLED=PASS' evidence/serial-installed.log && NET=PASS
           if command -v convert >/dev/null; then
             convert evidence/screen-installed.ppm evidence/antar-installed-desktop.png 2>/dev/null || true
           fi
@@ -303,6 +305,7 @@ jobs:
             echo "install_run=$INSTALL"
             echo "installed_boot=$BOOT"
             echo "installed_x_healthy=$XOK"
+            echo "installed_network=$NET"
             echo "marker_gate=$GATE"
             echo "plain_boot_login_prompt=$LOGIN"
           } | tee evidence/install-proof.txt
@@ -319,7 +322,7 @@ jobs:
             echo "الطرفية سوداء في اللقطة (${TERM_PX:-0} بكسل مضيء)؛ لا نشر." >&2
             exit 1
           fi
-          for check in install_run installed_boot marker_gate installed_x_healthy; do
+          for check in install_run installed_boot marker_gate installed_x_healthy installed_network; do
             grep -qx "$check=PASS" evidence/install-proof.txt || {
               echo "لم يُثبت مسار التثبيت ($check)؛ لا نشر." >&2
               cat evidence/install-proof.txt >&2 || true

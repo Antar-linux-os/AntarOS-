@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=About Xfce
+Name[ar]=حول إكسفس
+Comment=Information about Xfce
+Exec=xfce4-about
+Icon=help-about
+Terminal=false
+Categories=System;
+# Hidden on purpose: libxfce4ui ships this entry as a dependency of the text
+# editor, but this system has no Xfce, so an "About Xfce" item in the menu is
+# a lie about what is installed.
+NoDisplay=true
