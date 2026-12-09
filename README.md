@@ -2,7 +2,7 @@
 
 # AntarLinuxOS
 
-**توزيعة لينكس عربية خفيفة، هدفها أن تُقلع من فلاشة وتعمل على الأجهزة القديمة (لم يُتحقق من ذلك بعد).**
+**توزيعة لينكس عربية خفيفة تُقلع من فلاشة، وتستهدف الأجهزة القديمة: الإقلاع من فلاشة مُتحقَّق منه داخل آلة افتراضية، والعمل على أجهزة حقيقية قديمة لم يُجرَّب بعد.**
 
 مبنية على [Alpine Linux](https://alpinelinux.org) 3.25.
 
@@ -10,7 +10,7 @@
 
 ---
 
-> **Untested pre-release.** None of these images has been booted or tested on real hardware yet. They are experimental builds made to be tried, not a finished system. Expect bugs, and try them in a virtual machine first if you can. Feedback and bug reports are welcome in the [Issues](../../issues) tab.
+> **Untested pre-release.** None of these images has been tried on real hardware yet: every check below was made inside virtual machines. They are experimental builds made to be tried, not a finished system. Expect bugs, and try them in a virtual machine first if you can. Feedback and bug reports are welcome in the [Issues](../../issues) tab.
 >
 > **تحذير: إصدارات تجريبية لم تُختبر.** لم يُشغَّل أي من هذه الصور على جهاز حقيقي بعد. جرّبها في آلة افتراضية أولاً إن أمكن.
 
@@ -50,11 +50,11 @@ AntarLinuxOS مشروع توزيعة لينكس عربية، هدفه إعادة
 
 ### ما الذي يُثبَّت وما الذي على القرص فقط
 
-هذا ما تقوله قوائم الحزم في الصور، لا ما لُوحظ على جهاز شغّال.
+هذا ما تقوله قوائم الحزم في الصور، وما شوهد فعلاً داخل آلة افتراضية.
 
 **full (LXQt)**
 - النظام الحيّ (قبل التثبيت): الأساس وسطح مكتب LXQt مع فايرفوكس ومشغّل الفيديو والموسيقى وعارض الصور ومحرر النصوص والطرفية وأداة لقطات الشاشة والمتجر والمُثبِّت.
-- بعد التثبيت على القرص، يُفترض أن يضيف المُثبِّت قائمة «اليومية»: مدير أقراص GParted، ومراقب النظام qps وhtop، ومحرر gedit، وضغط 7zip وfile-roller، وmpv وffmpeg، وعارض PDF هو evince، وإعدادات الصوت pavucontrol، وqBittorrent، وNetworkManager وBlueman وطباعة HPLIP.
+- بعد التثبيت على القرص: ينسخ المثبّت نظام الأساس مع سطح المكتب، ويضيف إليه الدرايفرات والفيرموير من القرص بلا إنترنت، ويُثبِّت ما يختاره المستخدم من البرامج الإضافية وقت التثبيت. برامج مثل GParted وhtop وgedit وqBittorrent ليست ضمن التثبيت الأساسي، وتُثبَّت من المتجر بعد الإقلاع.
 - على قرص full فقط، ولا تُثبَّت تلقائياً: LibreOffice (Writer وCalc وImpress)، وGIMP، وInkscape، وVLC، وTelegram، وAudacity، وOBS، وKdenlive، وFirefox، وWine، وقائمة أخرى، إضافة إلى حزم متصفحات (dillo وnetsurf وbadwolf وluakit وepiphany) والدرايفرات والفيرموير الإضافية. ويمكن تثبيت ما في فهرس الوسائط من متجر البرامج بنقرة واحدة، وما ليس فيه من مستودعات Alpine الرسمية عبر الإنترنت، أو يدوياً بأمر `apk` من محطة طرفية.
 
 إن قال `apk` إنه لا يعرف أي مستودع، فملف `/etc/apk/repositories` ناقص في النظام المُنصَّب: أضف إليه سطري main و community الرسميين (`https://dl-cdn.alpinelinux.org/alpine/v3.25/main` و `https://dl-cdn.alpinelinux.org/alpine/v3.25/community`) ثم `apk update`.
