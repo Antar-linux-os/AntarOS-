@@ -148,6 +148,12 @@ if [ "$MODE" = antar ]; then
 	if [ -e "$ROOTDIR/usr/lib/libchafa.so.0" ] && [ ! -e "$ROOTDIR/usr/lib/libchafa.so" ]; then
 		ln -s libchafa.so.0 "$ROOTDIR/usr/lib/libchafa.so"
 	fi
+	# fastfetch also opens ImageMagick by its unversioned name to decode the logo
+	# PNG, and the package ships only the versioned library.
+	for lib in MagickCore MagickWand; do
+		v=$(ls "$ROOTDIR"/usr/lib/lib${lib}-7.Q16HDRI.so.* 2>/dev/null | head -n 1)
+		[ -n "$v" ] && [ ! -e "$ROOTDIR/usr/lib/lib${lib}-7.Q16HDRI.so" ] && ln -s "$(basename "$v")" "$ROOTDIR/usr/lib/lib${lib}-7.Q16HDRI.so"
+	done
 	# Yaru ships nothing for the screenshot entry, so it inherits Tango for the
 	# names it lacks instead of falling back to a generic sheet.
 	if [ -f "$ROOTDIR/usr/share/icons/Yaru/index.theme" ]; then
