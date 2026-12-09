@@ -783,7 +783,7 @@ if :; then
 		echo 'STORE_GUI_RESULT=FAIL'
 	fi
 	echo '--- store gui log ---'; tail -n 10 /tmp/antar-store-gui.log 2>&1
-	echo '--- store log ---'; tail -n 12 /tmp/antar-store.log 2>&1
+	echo '--- store log ---'; tail -n 40 /tmp/antar-store.log 2>&1
 	# Clear the dialogs so the desktop click test below is not clicking on them.
 	xdotool key Return 2>/dev/null || true
 	sleep 1

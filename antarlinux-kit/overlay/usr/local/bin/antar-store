@@ -158,18 +158,24 @@ if zenity --question --title="تأكيد التثبيت / Confirm installation" 
 		else
 			printf 'NOTICE_WINDOW=none\n' >>"$LOG"
 		fi
-		sleep 1
 	fi
+	# A GTK window on a machine without a GPU needs a quiet moment to draw itself.
+	# The add below keeps the CPU busy for half a minute, so without this pause the
+	# notice is a black rectangle until it finishes.
+	sleep 3
 	# This is the step that changes the system, so this is where the password
 	# is asked for. sudo keeps it for the add that follows.
 	INSTALL_OK=0
-	if sudo -A apk update >>"$LOG" 2>&1 && sudo -A apk add "$PICK" >>"$LOG" 2>&1 && apk info -e "$PICK" >/dev/null 2>&1; then
+	printf 'INSTALL_START=%s\n' "$(date +%s)" >>"$LOG"
+	# Low priority keeps the desktop able to draw the notice while apk works.
+	if sudo -A nice -n 19 apk update >>"$LOG" 2>&1 && sudo -A nice -n 19 apk add "$PICK" >>"$LOG" 2>&1 && apk info -e "$PICK" >/dev/null 2>&1; then
 		INSTALL_OK=1
 	elif [ -r "$MEDIA_REPO/$(apk --print-arch)/APKINDEX.tar.gz" ] &&
-		sudo -A apk add --repository "$MEDIA_REPO" "$PICK" >>"$LOG" 2>&1 &&
+		sudo -A nice -n 19 apk add --repository "$MEDIA_REPO" "$PICK" >>"$LOG" 2>&1 &&
 		apk info -e "$PICK" >/dev/null 2>&1; then
 		INSTALL_OK=1
 	fi
+	printf 'INSTALL_END=%s\n' "$(date +%s)" >>"$LOG"
 	kill "$NOTICE" 2>/dev/null
 	wait "$NOTICE" 2>/dev/null
 	# Let apk's own triggers finish before the result window opens, so the window
