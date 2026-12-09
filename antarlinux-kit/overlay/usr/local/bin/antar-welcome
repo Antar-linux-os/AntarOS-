@@ -54,6 +54,21 @@ STRUCT='title:os:kernel:cpu:gpu:memory:locale:colors'
 # exists so the probe can draw both ways and count the block characters.
 SETENV='LC_CTYPE=C.UTF-8 COLORTERM=truecolor'
 [ -n "${ANTAR_WELCOME_NO_UTF8:-}" ] && SETENV='COLORTERM=truecolor'
+# The picture is drawn by the chafa program into a file and fastfetch prints
+# that file as it is. fastfetch's own image path needs the terminal to report
+# its size in pixels, which this terminal does not, and it then drops back to
+# its built-in letter logo. Explicit half-block symbols keep it working
+# whatever the locale says.
+if command -v chafa >/dev/null 2>&1; then
+	ANS=$(mktemp 2>/dev/null) || ANS=/tmp/antar-welcome-logo.$$
+	if timeout 8 chafa --format symbols --symbols vhalf+space -c full \
+		--size "${LOGO_W}x${LOGO_H}" "$LOGO" >"$ANS" 2>/dev/null && [ -s "$ANS" ]; then
+		# shellcheck disable=SC2086
+		timeout 12 env $SETENV fastfetch --logo-type file-raw --logo "$ANS" \
+			--logo-padding-right 3 --structure "$STRUCT" 2>/dev/null && { rm -f "$ANS"; exit 0; }
+	fi
+	rm -f "$ANS"
+fi
 # shellcheck disable=SC2086
 timeout 12 env $SETENV fastfetch --pipe false --logo-type chafa --logo "$LOGO" \
 	--logo-width "$LOGO_W" --logo-height "$LOGO_H" --chafa-canvas-mode TRUECOLOR \

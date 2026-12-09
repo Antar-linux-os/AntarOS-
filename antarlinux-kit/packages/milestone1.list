@@ -130,3 +130,5 @@ mousepad
 gvfs
 # fastfetch decodes the logo PNG through ImageMagick before chafa draws it
 imagemagick-libs
+# draws the terminal logo into a file for fastfetch to print
+chafa
