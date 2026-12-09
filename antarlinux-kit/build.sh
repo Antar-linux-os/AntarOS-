@@ -169,7 +169,7 @@ if [ "$MODE" = antar ]; then
 	chmod 0440 "$LIVE_OVL/etc/sudoers.d/antar" 2>/dev/null || true
 	chmod 0640 "$LIVE_OVL/etc/doas.conf" 2>/dev/null || true
 	mkdir -p "$LIVE_OVL/etc/runlevels/boot" "$LIVE_OVL/etc/runlevels/default"
-	for svc in loopback devfs cgroups elogind; do ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/boot/$svc"; done
+	for svc in hostname loopback devfs cgroups elogind; do ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/boot/$svc"; done
 	for svc in antar-setup dnsmasq dbus lxdm antar-x-fallback dhcpcd; do ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/default/$svc"; done
 	# CI-only Xorg fallback monitor retries vesa, then fbdev when X is unhealthy.
 	# CI-only serial getty is injected into ROOTDIR below before SquashFS; it

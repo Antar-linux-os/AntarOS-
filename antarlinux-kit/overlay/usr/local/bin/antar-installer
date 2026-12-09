@@ -252,7 +252,7 @@ Section "InputClass"
 EndSection
 EOF
 	mkdir -p "$TARGET/etc/runlevels/boot" "$TARGET/etc/runlevels/default"
-	for s in loopback cgroups elogind; do ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/boot/$s"; done
+	for s in hostname loopback cgroups elogind; do ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/boot/$s"; done
 	for s in antar-setup antar-x-fallback dhcpcd dnsmasq dbus lxdm; do ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/default/$s"; done
 
 	# The live session gets its kernel modules from the modloop and its device
