@@ -378,10 +378,17 @@ if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 	else
 		echo "STORE_CLI_RESULT=FAIL"
 	fi
-	# The store's own online search path, which refreshes Alpine's indexes
-	# through the same sudo+apk call the GUI uses.
-	timeout 180 antar-store --search figlet >/tmp/antar-store-search.log 2>&1
-	echo "STORE_SEARCH_RC=$? lines=$(wc -l </tmp/antar-store-search.log 2>/dev/null || echo 0)"
+	# The store's own search path, run as the user with no password: looking
+	# through the catalogue must not ask for anything, and it must still find
+	# a package that only exists online.
+	if [ "$(id -u)" = 0 ]; then
+		timeout 240 su antar -c 'antar-store --search figlet' >/tmp/antar-store-search.log 2>&1
+	else
+		timeout 240 antar-store --search figlet >/tmp/antar-store-search.log 2>&1
+	fi
+	SEARCHRC=$?
+	echo "STORE_SEARCH_RC=$SEARCHRC lines=$(wc -l </tmp/antar-store-search.log 2>/dev/null || echo 0)"
+	echo "STORE_SEARCH_FIGLET_ROWS=$(grep -c '^figlet-' /tmp/antar-store-search.log 2>/dev/null || echo 0)"
 	head -n 3 /tmp/antar-store-search.log 2>&1
 	echo '=== STORE_GUI ==='
 	# The store runs as the user, so its sudo asks for the user's password and
@@ -444,6 +451,8 @@ if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 		sleep 2; i=$((i + 2))
 	done
 	echo "STORE_GUI_STEP2_LIST_WINDOW=${LIST:-none}"
+	echo "STORE_GUI_PROMPT_BEFORE_LIST=$PWCOUNT"
+	PW_BEFORE_LIST=$PWCOUNT
 	if [ -n "$LIST" ]; then
 		xdotool windowactivate --sync "$LIST" 2>/dev/null
 		sleep 1
@@ -480,6 +489,15 @@ if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 	echo "STORE_GUI_BIN=$(command -v figlet || echo missing)"
 	echo "STORE_GUI_VERSION=$(figlet -v 2>&1 | head -n 1)"
 	echo "STORE_GUI_APK_RECORD=$(apk info -e figlet 2>&1 | head -n 1)"
+	echo "STORE_GUI_PROMPT_TOTAL=$PWCOUNT"
+	# The password belongs to the install, not to opening the store.
+	if [ "${PW_BEFORE_LIST:-0}" = 0 ] && [ "$PWCOUNT" -gt 0 ]; then
+		echo 'STORE_GUI_PROMPT_PLACEMENT=install'
+	elif [ "${PW_BEFORE_LIST:-0}" -gt 0 ]; then
+		echo 'STORE_GUI_PROMPT_PLACEMENT=search'
+	else
+		echo 'STORE_GUI_PROMPT_PLACEMENT=none'
+	fi
 	if command -v figlet >/dev/null 2>&1 && apk info -e figlet >/dev/null 2>&1; then
 		echo 'STORE_GUI_RESULT=PASS'
 	else
