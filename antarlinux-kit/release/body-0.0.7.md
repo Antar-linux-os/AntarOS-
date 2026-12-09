@@ -36,10 +36,9 @@
 - التثبيت يمسح القرص كاملاً ولا يسمح بالتثبيت بجانب نظام آخر.
 
 ### طريقة التجربة
-1. نزّل الجزأين و`SHA256SUMS.txt` في مجلد فارغ.
-2. اجمعهما في ملف واحد: `cat antarlinuxos-3.25-x86.iso.part-* > antar.iso`
-3. تحقّق من الناتج: الحجم يجب أن يكون **@ISO_BYTES@** بايت، والبصمة `@ISO_SHA256@`.
-4. VirtualBox، وهو الأسهل: آلة جديدة، نوع Linux، ذاكرة 1024 ميجابايت، واختَر **Do Not Add a Virtual Hard Disk**، ثم ضع ملف الـISO في محرك الأقراص وابدأ.
+1. نزّل ملف الصورة `antarlinuxos-3.25-x86.iso` و`SHA256SUMS.txt` في مجلد فارغ. ملف واحد، بلا أجزاء تُجمع.
+2. تحقّق منه: الحجم يجب أن يكون **@ISO_BYTES@** بايت، والبصمة `@ISO_SHA256@`.
+3. VirtualBox، وهو الأسهل: آلة جديدة، نوع Linux، ذاكرة 1024 ميجابايت، واختَر **Do Not Add a Virtual Hard Disk**، ثم ضع ملف الـISO في محرك الأقراص وابدأ.
 
 ### English summary
 A full LXQt desktop image on Alpine Linux 3.25 for 32-bit x86, with Arabic as the session and login language, a Windows 10-like panel and menu, Firefox, a video player, a music player, an image viewer, a text editor, a file manager, a terminal, a Print Screen screenshot tool, sudo, an application store, sis/vesa/fbdev display drivers with automatic fallback, and a family DNS filter. @UEFI_EN@ This beta has been booted to the Arabic desktop in a virtual machine, the installer has been run to the end with no network and the installed system booted in a virtual machine. It has not been tried on real hardware yet, so try it in VirtualBox first, and back up any disk before running the installer because installing erases the whole disk.

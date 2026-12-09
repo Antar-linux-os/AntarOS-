@@ -330,11 +330,17 @@ jobs:
           NAME=$(basename "$ISO")
           BYTES=$(stat -c %s "$ISO")
           SHA=$(sha256sum "$ISO" | awk '{print $1}')
+          # الصورة تُرفع ملفاً واحداً: قاعدة الإصدار أن كل نسخة ملف واحد، وحجم
+          # 0.0.7 أقل من حد الأصل الواحد على GitHub. إن تجاوز الحد نتوقف هنا
+          # ونبلّغ بالرقم بدل أن نقسّم بلا إذن.
+          LIMIT=2147483648
+          if [ "$BYTES" -ge "$LIMIT" ]; then
+            echo "الصورة $BYTES بايت، وهذا أكبر من حد الأصل الواحد ($LIMIT). توقف بلا نشر وبلا تقسيم." >&2
+            exit 1
+          fi
           rm -rf dist && mkdir -p dist
           cp "$ISO" "dist/$NAME"
-          split -b 1000000000 -d -a 2 "dist/$NAME" "dist/$NAME.part-"
-          rm -f "dist/$NAME"
-          ( cd dist && sha256sum ./*.part-* > SHA256SUMS.txt && printf '# %s  %s\n' "$SHA" "$NAME" >> SHA256SUMS.txt )
+          ( cd dist && sha256sum "$NAME" > SHA256SUMS.txt && printf '# %s  %s\n' "$SHA" "$NAME" >> SHA256SUMS.txt )
           BODY=$(mktemp)
           UEFI_OK=no
           grep -q 'X health confirmed' evidence/boot-uefi.txt 2>/dev/null && UEFI_OK=yes
@@ -375,9 +381,9 @@ jobs:
             --title "AntarLinuxOS beta 0.0.7 (full x86)" \
             $DRAFT \
             --notes-file "$BODY" \
-            dist/*.part-* dist/SHA256SUMS.txt
+            dist/*.iso dist/SHA256SUMS.txt
           echo "RELEASE_TAG=${{ inputs.tag }}" >> evidence/release.txt
-          ( cd dist && ls -l ./*.part-* SHA256SUMS.txt >> ../evidence/release.txt && sha256sum SHA256SUMS.txt >> ../evidence/release.txt )
+          ( cd dist && ls -l ./*.iso SHA256SUMS.txt >> ../evidence/release.txt && sha256sum ./*.iso SHA256SUMS.txt >> ../evidence/release.txt )
       - name: Upload x86 evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
