@@ -127,6 +127,10 @@ if [ "$MODE" = antar ]; then
 	curl -fsSL "$MINIROOTFS_SHA" -o "$WORK/alpine-minirootfs-${TAG}.0-${ARCH}.tar.gz.sha256" || die "فشل تنزيل بصمة minirootfs"
 	(cd "$WORK" && sha256sum -c "alpine-minirootfs-${TAG}.0-${ARCH}.tar.gz.sha256") || die "فشلت مطابقة بصمة minirootfs"
 	tar -xzf "$WORK/alpine-minirootfs-${TAG}.0-${ARCH}.tar.gz" -C "$ROOTDIR"
+	# The live session and the system installed from it both take their name from
+	# here. Without this file the kernel keeps its default and every title and
+	# prompt shows (none).
+	printf 'antar\n' > "$ROOTDIR/etc/hostname"
 	cp /etc/resolv.conf "$ROOTDIR/etc/resolv.conf"
 	printf '%s\n' "$REPO/main" "$REPO/community" > "$ROOTDIR/etc/apk/repositories"
 	cleanup_root_mounts() { umount "$ROOTDIR/sys" 2>/dev/null || true; umount "$ROOTDIR/proc" 2>/dev/null || true; umount "$ROOTDIR/dev" 2>/dev/null || true; }

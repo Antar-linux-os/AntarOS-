@@ -15,6 +15,11 @@ for f in "$HOME"/Desktop/*.desktop; do
 	else
 		echo "failed $(basename "$f")" >>"$LOG"
 	fi
+	# The emblem comes from the state pcmanfm-qt read when it drew the icon, and
+	# it reloads an icon only when the file itself changes. Touching the launcher
+	# makes the desktop read the new state and repaint without the emblem, on the
+	# user's installed machine as well as in the live session.
+	touch "$f" 2>/dev/null
 done
 echo '--- readback ---' >>"$LOG"
 for f in "$HOME"/Desktop/*.desktop; do
