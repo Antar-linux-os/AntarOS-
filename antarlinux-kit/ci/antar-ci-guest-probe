@@ -264,14 +264,18 @@ for f in /home/antar/Desktop/*.desktop; do
 done
 echo 'icon themes on disk:'; ls -1 /usr/share/icons 2>/dev/null | tr '\n' ' '; echo
 echo '=== CUSTOMISATION ==='
-for f in /usr/share/lxqt/themes/win-eleven-dark/lxqt-panel.qss \
-	/usr/share/lxqt/themes/win-eleven-dark/icons/mainmenu.svg \
+for f in "/usr/share/lxqt/themes/Black Beauty by Nudnik/lxqt-panel.qss" \
+	"/usr/share/lxqt/themes/Black Beauty by Nudnik/mainmenu.svg" \
+	"/usr/share/lxqt/themes/Black Beauty by Nudnik/preview.png" \
 	/usr/share/applications/antar-screenshot.desktop \
 	/usr/share/applications/antar-store.desktop \
 	/usr/local/bin/antar-x-fallback-monitor \
 	/etc/runlevels/default/antar-x-fallback; do
 	printf '%s: %s\n' "$f" "$([ -e "$f" ] && echo present || echo MISSING)"
 done
+printf 'active lxqt theme: '; sed -n 's/^theme=//p' "$HOME/.config/lxqt/lxqt.conf" 2>/dev/null
+printf 'panel theme dirs: '; ls -1 /usr/share/lxqt/themes 2>/dev/null | tr '\n' '|'; echo
+printf 'mainmenu icon: '; sed -n 's/^icon=//p' "$HOME/.config/lxqt/panel.conf" 2>/dev/null | head -n 1
 printf 'lxqt-panel package: '; apk info -e lxqt-panel 2>&1 || echo missing
 printf 'panel plugins: '; ls -1 /usr/lib/lxqt-panel/ 2>/dev/null | tr '\n' ' '; echo
 printf 'firefox package: '; apk info -e firefox 2>&1 || echo missing
