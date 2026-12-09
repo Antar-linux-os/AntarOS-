@@ -45,6 +45,10 @@ run_vm() {
 			printf 'screendump evidence/screen-%s-greeter-after.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
 			: >"/tmp/greeter2-$MODE"
 		fi
+		if [ ! -e "/tmp/greeter3-$MODE" ] && grep -q 'GREETER_TYPED' "$SER" 2>/dev/null; then
+			printf 'screendump evidence/screen-%s-greeter-typed.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+			: >"/tmp/greeter3-$MODE"
+		fi
 		# A guest that powered off is done, whatever it did or did not finish.
 		# Without this the step sits out its whole limit on a failed install.
 		if grep -q 'reboot: Power down' "$SER" 2>/dev/null; then

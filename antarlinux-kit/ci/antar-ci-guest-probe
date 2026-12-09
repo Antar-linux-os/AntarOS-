@@ -95,38 +95,35 @@ if ! pgrep -x lxqt-session >/dev/null 2>&1 && [ -n "$GREETER" ]; then
 	xdotool windowfocus --sync "$GREETER" 2>&1 | head -n 2
 	sleep 2
 	printf 'focus: %s\n' "$(xdotool getwindowfocus getwindowname 2>&1)"
-	echo '--- attempt 1: Tab, password, Return'
-	xdotool key --clearmodifiers Tab 2>&1 | head -n 2
+	# A Tab first walks the focus into a combo box, and the popup it opens grabs
+	# the pointer and swallows every later keystroke: that is what the frame after
+	# the last attempt showed, an open session dropdown and an empty password box.
+	# Close anything open, click the box itself, type, and take a frame before the
+	# Return so a field that stayed empty is visible as such.
+	echo '--- attempt 1: Escape, click the password box, password, Return'
+	xdotool key Escape 2>&1 | head -n 2
 	sleep 1
+	xdotool mousemove 995 692 click 1 2>&1 | head -n 2
+	sleep 2
 	xdotool type --delay 150 'antar' 2>&1 | head -n 2
-	sleep 1
+	sleep 2
+	echo '=== GREETER_TYPED ==='
 	xdotool key Return 2>&1 | head -n 2
 	if greeter_wait; then
-		echo 'GREETER_LOGIN=PASS via Tab'
+		echo 'GREETER_LOGIN=PASS via password box'
 	else
-		echo '--- attempt 2: click the password box, password, Return'
+		echo '--- attempt 2: click the user row, then the password box'
+		xdotool mousemove 995 642 click 1 2>&1 | head -n 2
+		sleep 2
 		xdotool mousemove 995 692 click 1 2>&1 | head -n 2
 		sleep 2
-		printf 'pointer: %s\n' "$(xdotool getmouselocation 2>&1)"
 		xdotool type --delay 150 'antar' 2>&1 | head -n 2
 		sleep 1
 		xdotool key Return 2>&1 | head -n 2
 		if greeter_wait; then
-			echo 'GREETER_LOGIN=PASS via click'
+			echo 'GREETER_LOGIN=PASS via user row'
 		else
-			echo '--- attempt 3: click the user row, then the password box'
-			xdotool mousemove 995 642 click 1 2>&1 | head -n 2
-			sleep 2
-			xdotool mousemove 995 692 click 1 2>&1 | head -n 2
-			sleep 2
-			xdotool type --delay 150 'antar' 2>&1 | head -n 2
-			sleep 1
-			xdotool key Return 2>&1 | head -n 2
-			if greeter_wait; then
-				echo 'GREETER_LOGIN=PASS via user row'
-			else
-				echo 'GREETER_LOGIN=FAIL all attempts'
-			fi
+			echo 'GREETER_LOGIN=FAIL both attempts'
 		fi
 	fi
 	echo '=== GREETER_AFTER ==='
