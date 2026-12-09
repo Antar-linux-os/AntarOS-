@@ -28,13 +28,19 @@ on:
           - capture
           - all
       publish:
-        description: "نشر إصدار جديد (true) أو عدم النشر (false)"
+        description: "false = بناء فقط، draft = بناء ورفع الملفات إلى إصدار مسوّدة يراه من يملك الصلاحية، true = نشر عام"
         required: true
         default: "false"
         type: choice
         options:
           - "false"
+          - "draft"
           - "true"
+      tag:
+        description: "اسم الإصدار عند النشر أو المسوّدة"
+        required: true
+        default: "build-24"
+        type: string
 
 permissions:
   contents: write
@@ -302,7 +308,7 @@ jobs:
           } | tee evidence/install-proof.txt
 
       - name: نشر الإصدار على GitHub
-        if: ${{ inputs.publish == 'true' }}
+        if: ${{ inputs.publish == 'true' || inputs.publish == 'draft' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -358,12 +364,20 @@ jobs:
           print(text)
           PY
           grep -q '@UEFI' "$BODY" && { echo 'body still has unfilled placeholders' >&2; exit 1; }
-          gh release create build-23 \
+          DRAFT=""
+          if [ "${{ inputs.publish }}" = "draft" ]; then
+            DRAFT="--draft"
+            echo "إصدار مسوّدة: لا يراه أحد خارج المستودع ولا يُنشأ وسم حتى يُنشر." >&2
+          fi
+          gh release create "${{ inputs.tag }}" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "AntarLinuxOS beta 0.0.7 (full x86)" \
+            $DRAFT \
             --notes-file "$BODY" \
             dist/*.part-* dist/SHA256SUMS.txt
+          echo "RELEASE_TAG=${{ inputs.tag }}" >> evidence/release.txt
+          ( cd dist && ls -l ./*.part-* SHA256SUMS.txt >> ../evidence/release.txt && sha256sum SHA256SUMS.txt >> ../evidence/release.txt )
       - name: Upload x86 evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
