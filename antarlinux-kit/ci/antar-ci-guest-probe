@@ -100,6 +100,10 @@ if ! pgrep -x lxqt-session >/dev/null 2>&1 && [ -n "$GREETER" ]; then
 	else
 		echo 'GREETER_LOGIN=FAIL'
 	fi
+	printf 'lxdm share dir: '; ls -1 /usr/share/lxdm/ 2>/dev/null | tr '\n' ' '; echo
+	printf 'lang.txt: '; head -n 6 /usr/share/lxdm/lang.txt 2>/dev/null | tr '\n' ' '; echo
+	printf 'locale.conf: '; cat /etc/locale.conf 2>/dev/null | tr '\n' ' '; echo
+	printf 'locale dirs: '; ls -1 /usr/lib/locale 2>/dev/null | head -6 | tr '\n' ' '; echo
 	printf 'lxdm log: '; tail -n 8 /var/log/lxdm.log 2>/dev/null | tr '\n' ' '; echo
 	printf 'pam/lxdm messages: '; grep -i 'lxdm\|pam_unix' /var/log/messages 2>/dev/null | tail -n 6 | tr '\n' ' '; echo
 	echo 'windows after login attempt:'
