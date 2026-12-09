@@ -68,6 +68,16 @@ run_vm() {
 			printf 'screendump evidence/screen-%s-menu.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
 			: >"/tmp/menu-$MODE"
 		fi
+		# The store runs only on the installed boot, and each of its moments is
+		# on screen for a few seconds: the package list, the confirm dialog, the
+		# moment after the click and the result dialog each get their own frame.
+		for tag in STORE_READY STORE_CONFIRM STORE_INSTALLING STORE_DONE STORE_FAILED; do
+			[ -e "/tmp/shot-$tag-$MODE" ] && continue
+			grep -q "ANTAR_CI_${tag}" "$SER" 2>/dev/null || continue
+			LOWER=$(printf '%s' "$tag" | tr 'A-Z_' 'a-z-')
+			printf 'screendump evidence/screen-%s-%s.ppm\n' "$MODE" "$LOWER" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+			: >"/tmp/shot-$tag-$MODE"
+		done
 		if grep -q 'reboot: Power down' "$SER" 2>/dev/null; then
 			break
 		fi

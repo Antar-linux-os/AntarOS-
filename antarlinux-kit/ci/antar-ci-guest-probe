@@ -665,17 +665,27 @@ if :; then
 	while [ "$i" -lt 150 ]; do
 		store_fill_password && continue
 		if [ -n "$(store_win 'Confirm installation')" ] && [ "$CONFIRMED" = 0 ]; then
+			# The confirm dialog and the moment after the click are the pictures
+			# of the store actually installing, so each is held on screen long
+			# enough for the host to take its frame.
+			echo 'ANTAR_CI_STORE_CONFIRM'
+			sleep 8
 			xdotool key Return
 			CONFIRMED=1
 			echo 'STORE_GUI_STEP3=confirmed the installation'
-			sleep 4; i=$((i + 4)); continue
+			echo 'ANTAR_CI_STORE_INSTALLING'
+			sleep 8; i=$((i + 8)); continue
 		fi
 		if [ -n "$(store_win_dialog success)" ]; then
 			echo 'STORE_GUI_STEP4=installed dialog shown'
+			echo 'ANTAR_CI_STORE_DONE'
+			sleep 12
 			break
 		fi
 		if [ -n "$(store_win_dialog failed)" ]; then
 			echo 'STORE_GUI_STEP4=install failed dialog shown'
+			echo 'ANTAR_CI_STORE_FAILED'
+			sleep 12
 			break
 		fi
 		command -v figlet >/dev/null 2>&1 && { echo 'STORE_GUI_STEP4=binary appeared'; break; }

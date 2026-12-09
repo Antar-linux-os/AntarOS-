@@ -306,6 +306,10 @@ jobs:
           grep -q 'NET_INSTALLED=PASS' evidence/serial-installed.log && NET=PASS
           if command -v convert >/dev/null; then
             convert evidence/screen-installed.ppm evidence/antar-installed-desktop.png 2>/dev/null || true
+            for f in evidence/screen-installed-*.ppm; do
+              [ -e "$f" ] || continue
+              convert "$f" "${f%.ppm}.png" 2>/dev/null || true
+            done
           fi
           run_vm plain 240 'login:' \
             -drive file=/tmp/antar-target.qcow2,if=virtio,format=qcow2 -boot c
