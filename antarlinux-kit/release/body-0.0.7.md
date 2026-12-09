@@ -14,7 +14,7 @@
 - الإقلاع من الصورة إلى سطح مكتب عربي كامل: الجلسة وشاشة الدخول بالعربية.
 - الطرفية تعرض مخرجاتها، وأيقونات سطح المكتب الأربع تظهر بصورها.
 - شريط المهام مع زر البدء والساعة، وخلفية سطح المكتب، وقائمة النوافذ.
-- المثبّت شُغّل حتى النهاية، ونظام مثبَّت على قرص افتراضي أقلع بعد التثبيت، في VirtualBox.
+- المثبّت شُغّل حتى النهاية بلا إنترنت، ونظام مثبَّت على قرص افتراضي أقلع بعد التثبيت، في آلة افتراضية.
 - @UEFI_AR@
 - الذاكرة المستخدمة مع نافذة مفتوحة أقل من جيجابايت.
 
@@ -39,4 +39,4 @@
 4. VirtualBox، وهو الأسهل: آلة جديدة، نوع Linux، ذاكرة 1024 ميجابايت، واختَر **Do Not Add a Virtual Hard Disk**، ثم ضع ملف الـISO في محرك الأقراص وابدأ.
 
 ### English summary
-A full LXQt desktop image on Alpine Linux 3.25 for 32-bit x86, with Arabic as the session and login language, a Windows 10-like panel and menu, Firefox, a video player, a music player, an image viewer, a text editor, a file manager, a terminal, a Print Screen screenshot tool, sudo, an application store, sis/vesa/fbdev display drivers with automatic fallback, and a family DNS filter. @UEFI_EN@ This beta has been booted to the Arabic desktop in a virtual machine, the installer has been run and the installed system booted in VirtualBox. It has not been tried on real hardware yet, so try it in VirtualBox first, and back up any disk before running the installer because installing erases the whole disk.
+A full LXQt desktop image on Alpine Linux 3.25 for 32-bit x86, with Arabic as the session and login language, a Windows 10-like panel and menu, Firefox, a video player, a music player, an image viewer, a text editor, a file manager, a terminal, a Print Screen screenshot tool, sudo, an application store, sis/vesa/fbdev display drivers with automatic fallback, and a family DNS filter. @UEFI_EN@ This beta has been booted to the Arabic desktop in a virtual machine, the installer has been run to the end with no network and the installed system booted in a virtual machine. It has not been tried on real hardware yet, so try it in VirtualBox first, and back up any disk before running the installer because installing erases the whole disk.
