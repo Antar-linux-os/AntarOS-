@@ -81,6 +81,11 @@ if ! pgrep -x lxqt-session >/dev/null 2>&1 && [ -n "$GREETER" ]; then
 	sleep 2
 	printf 'focused window after XSetInputFocus: %s\n' "$(xdotool getwindowfocus getwindowname 2>&1)"
 	sleep 1
+	# The greeter lists the user and waits; the password box has to be clicked
+	# before anything typed reaches it.
+	xdotool mousemove 995 692 click 1 2>&1 | head -n 2
+	sleep 2
+	printf 'focused window after click: %s\n' "$(xdotool getwindowfocus getwindowname 2>&1)"
 	xdotool type --delay 150 'antar' 2>&1 | head -n 3
 	sleep 1
 	xdotool key Return 2>&1 | head -n 3
