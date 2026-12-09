@@ -159,19 +159,19 @@ if zenity --question --title="تأكيد التثبيت / Confirm installation" 
 			printf 'NOTICE_WINDOW=none\n' >>"$LOG"
 		fi
 	fi
-	# A GTK window on a machine without a GPU needs a quiet moment to draw itself.
-	# The add below keeps the CPU busy for half a minute, so without this pause the
-	# notice is a black rectangle until it finishes.
-	sleep 3
+	# A GTK window on a machine without a GPU takes several seconds to draw itself,
+	# and the add below keeps the CPU busy, so without this quiet pause the notice
+	# stays a black rectangle until the install finishes. On a machine with a GPU
+	# the window is drawn at once and this pause is the only cost.
+	sleep 8
 	# This is the step that changes the system, so this is where the password
 	# is asked for. sudo keeps it for the add that follows.
 	INSTALL_OK=0
 	printf 'INSTALL_START=%s\n' "$(date +%s)" >>"$LOG"
-	# Low priority keeps the desktop able to draw the notice while apk works.
-	if sudo -A nice -n 19 apk update >>"$LOG" 2>&1 && sudo -A nice -n 19 apk add "$PICK" >>"$LOG" 2>&1 && apk info -e "$PICK" >/dev/null 2>&1; then
+	if sudo -A apk update >>"$LOG" 2>&1 && sudo -A apk add "$PICK" >>"$LOG" 2>&1 && apk info -e "$PICK" >/dev/null 2>&1; then
 		INSTALL_OK=1
 	elif [ -r "$MEDIA_REPO/$(apk --print-arch)/APKINDEX.tar.gz" ] &&
-		sudo -A nice -n 19 apk add --repository "$MEDIA_REPO" "$PICK" >>"$LOG" 2>&1 &&
+		sudo -A apk add --repository "$MEDIA_REPO" "$PICK" >>"$LOG" 2>&1 &&
 		apk info -e "$PICK" >/dev/null 2>&1; then
 		INSTALL_OK=1
 	fi
