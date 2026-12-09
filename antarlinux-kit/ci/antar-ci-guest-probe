@@ -732,7 +732,23 @@ if :; then
 			sleep 12
 			break
 		fi
-		command -v figlet >/dev/null 2>&1 && { echo 'STORE_GUI_STEP4=binary appeared'; break; }
+		if command -v figlet >/dev/null 2>&1; then
+			echo 'STORE_GUI_STEP4=binary appeared'
+			# The store's own result dialog comes after apk finishes, so wait for
+			# it instead of leaving with the dialog about to appear: the frame is
+			# the point of this step.
+			j=0
+			while [ "$j" -lt 24 ]; do
+				if [ -n "$(store_win_dialog success)" ]; then
+					echo 'STORE_GUI_STEP5=installed dialog shown after the binary'
+					echo 'ANTAR_CI_STORE_DONE'
+					sleep 12
+					break
+				fi
+				sleep 2; j=$((j + 2))
+			done
+			break
+		fi
 		sleep 2; i=$((i + 2))
 	done
 	i=0
