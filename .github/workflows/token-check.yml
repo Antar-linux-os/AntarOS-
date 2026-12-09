@@ -1,0 +1,22 @@
+# Diagnostic only: does the workflow token still get read-only access?
+# It creates a draft release and deletes it again. Safe to remove once answered.
+name: token check
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: report and try a draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -x
+          gh api "repos/$GITHUB_REPOSITORY/actions/permissions/workflow" || true
+          gh api "repos/$GITHUB_REPOSITORY" --jq '.permissions' || true
+          gh release create "tokencheck-$GITHUB_RUN_ID" --draft --target "$GITHUB_SHA" \
+            --title "token check" --notes "diagnostic, safe to delete" \
+            --repo "$GITHUB_REPOSITORY" && echo RELEASE_CREATE=OK
+          gh release delete "tokencheck-$GITHUB_RUN_ID" --yes --repo "$GITHUB_REPOSITORY" && echo RELEASE_DELETE=OK
