@@ -68,6 +68,36 @@ AUTH=$(xorg_auth)
 [ -n "$AUTH" ] && chmod 0644 "$AUTH" 2>/dev/null
 export DISPLAY=:0
 [ -n "$AUTH" ] && export XAUTHORITY="$AUTH"
+# The installed system shows a login screen and does not sign itself in, so the
+# desktop we proved was started by this probe, not by a login. Try the login
+# screen the way a person would: focus it, type the password, press Return.
+GREETER=$(xdotool search --class lxdm-greeter 2>/dev/null | head -n 1)
+if ! pgrep -x lxqt-session >/dev/null 2>&1 && [ -n "$GREETER" ]; then
+	echo '=== GREETER_LOGIN_TEST ==='
+	echo "greeter window: $GREETER"
+	printf 'lxdm autologin line: '; grep -E '^[[:space:]]*autologin' /etc/lxdm/lxdm.conf 2>/dev/null | tr '\n' ' '; echo
+	printf 'session managers: '; apk info -e consolekit2 elogind 2>&1 | tr '\n' ' '; echo
+	xdotool windowactivate "$GREETER" 2>&1 | head -n 3
+	sleep 3
+	xdotool type --delay 150 'antar' 2>&1 | head -n 3
+	sleep 1
+	xdotool key Return 2>&1 | head -n 3
+	g=0
+	while [ "$g" -lt 45 ]; do
+		pgrep -x lxqt-session >/dev/null 2>&1 && break
+		sleep 2
+		g=$((g + 2))
+	done
+	if pgrep -x lxqt-session >/dev/null 2>&1; then
+		echo 'GREETER_LOGIN=PASS'
+	else
+		echo 'GREETER_LOGIN=FAIL'
+	fi
+	echo 'windows after login attempt:'
+	xdotool search --onlyvisible --name '.' 2>/dev/null | while read -r w; do
+		printf '  %s %s\n' "$w" "$(xdotool getwindowname "$w" 2>/dev/null)"
+	done
+fi
 if ! pgrep -x lxqt-session >/dev/null 2>&1; then
 	echo "No LXQt session after the autologin window; starting one as antar (auth=$AUTH)"
 	[ -n "$AUTH" ] && chmod 0644 "$AUTH" 2>/dev/null
