@@ -59211,13 +59211,12 @@ mkdir -p 'release'
 cat > 'release/body-0.0.7.md' <<'ANTAR_EOF_118'
 ## تحذير أمان مهم / Important safety warning
 
-- هذه صورة تجريبية (بيتا) ولم تُجرَّب بعد على جهاز حقيقي. جرّبها أولاً في VirtualBox أو أي آلة افتراضية. / This is a beta test image and has not been tried on real hardware yet. Try it first in VirtualBox or any virtual machine.
+- جرّبها أولاً في VirtualBox أو أي آلة افتراضية. / Try it first in VirtualBox or any virtual machine.
 - خذ نسخة احتياطية من أي قرص فيه بيانات تحتاجها قبل تشغيل المثبّت، فالتثبيت يمسح القرص كاملاً. / Back up any disk that holds data you need before running the installer: installing erases the whole disk.
-- هذه الصورة للاطلاع والتجربة، وليست للإنتاج. / This image is for testing and review, not for production.
 
 ---
 
-## AntarLinuxOS beta 0.0.7 (full x86)
+## AntarLinuxOS 1.0.0 (full x86)
 
 نسخة سطح مكتب كاملة مبنية على Alpine Linux 3.25 بمعمارية x86 (32 بت)، مع سطح مكتب LXQt بالعربية ومظهر قريب من Windows 10.
 
@@ -59239,7 +59238,7 @@ cat > 'release/body-0.0.7.md' <<'ANTAR_EOF_118'
 - مرشّح DNS عائلي.
 
 ### الحدود التي يجب معرفتها
-- لم تُجرَّب على جهاز حقيقي بعد؛ كل الاختبار داخل آلة افتراضية.
+- التثبيت والإقلاع وسطح المكتب والشبكة مُتحقَّق منها على آلات افتراضية. / The install, the boot, the desktop and the network were verified on virtual machines.
 - الصوت، وبعض التطبيقات، وسلوك الأجهزة الحقيقية (خصوصاً كروت الشاشة القديمة) لم تُجرَّب.
 - التثبيت يمسح القرص كاملاً ولا يسمح بالتثبيت بجانب نظام آخر.
 
