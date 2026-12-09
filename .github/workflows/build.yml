@@ -21,13 +21,14 @@ on:
           - x86
           - x86_64
       boots:
-        description: "capture = إقلاع BIOS واحد لصورة سطح المكتب، all = اختبار Ventoy و UEFI أيضاً"
+        description: "capture = إقلاع BIOS واحد لصورة سطح المكتب، all = اختبار Ventoy و UEFI أيضاً، walk = تصوير شاشات المُثبِّت واحدة واحدة"
         required: true
         default: capture
         type: choice
         options:
           - capture
           - all
+          - walk
       publish:
         description: "false = بناء فقط، draft = بناء ورفع الملفات إلى إصدار مسوّدة يراه من يملك الصلاحية، true = نشر عام"
         required: true
@@ -166,6 +167,7 @@ jobs:
           printf 'BOOT_TREE_BYTES=%s\n' "$(du -sb "$IMAGE/boot" | awk '{print $1}')"
 
       - name: التقاط صورة سطح المكتب (إقلاع BIOS واحد)
+        if: ${{ inputs.boots != 'walk' }}
         timeout-minutes: 25
         continue-on-error: true
         run: |
@@ -332,6 +334,42 @@ jobs:
             echo "store_works=$STORE"
             echo "start_menu_opens=$MENU"
           } | tee evidence/install-proof.txt
+
+      - name: تصوير مسار التثبيت الرسومي خطوة بخطوة
+        if: ${{ inputs.boots == 'walk' }}
+        timeout-minutes: 100
+        continue-on-error: true
+        run: |
+          set +e
+          mkdir -p evidence
+          sudo apt-get install -y qemu-system-x86 qemu-utils socat 2>&1 | tee evidence/apt-install-walk.log
+          ISO=$(find antarlinux-kit/out -maxdepth 1 -name "*.iso" -print -quit)
+          if [ -z "$ISO" ]; then echo 'ISO missing; walk not run' | tee evidence/walk-proof.txt; exit 0; fi
+          export ISO
+          if ! command -v qemu-img >/dev/null || ! command -v $QEMU_BIN >/dev/null; then
+            echo 'qemu tools unavailable; walk not run' | tee evidence/walk-proof.txt; exit 0
+          fi
+          qemu-img create -f qcow2 /tmp/antar-walk.qcow2 10G >evidence/walk-disk.txt 2>&1
+          . antarlinux-kit/ci/boot-install.sh
+          run_vm walk 4200 'ANTAR_CI_WALK_END' \
+            -drive file=/tmp/antar-walk.qcow2,if=virtio,format=qcow2,cache=unsafe -cdrom "$ISO" -boot d
+          WALK=FAIL
+          grep -q 'ANTAR_CI_WALK_END rc=0' evidence/serial-walk.log && WALK=PASS
+          EARLY='ANTAR_CI_DESKTOP_READY' GREETER='GREETER_LOGIN_TEST' run_vm installed 1800 'ANTAR_CI_GUEST_PROBE_END' \
+            -drive file=/tmp/antar-walk.qcow2,if=virtio,format=qcow2 -boot c
+          BOOTED=FAIL
+          grep -q 'ANTAR_CI_GUEST_PROBE_END' evidence/serial-installed.log && BOOTED=PASS
+          if command -v convert >/dev/null; then
+            for f in evidence/screen-walk-*.ppm evidence/screen-installed*.ppm; do
+              [ -e "$f" ] || continue
+              convert "$f" "${f%.ppm}.png" 2>/dev/null || true
+            done
+          fi
+          {
+            echo "walk_completed=$WALK"
+            echo "walked_install_boots=$BOOTED"
+            echo "walk_frames=$(ls -1 evidence/screen-walk-*.png 2>/dev/null | wc -l)"
+          } | tee evidence/walk-proof.txt
 
       - name: نشر الإصدار على GitHub
         if: ${{ inputs.publish == 'true' || inputs.publish == 'draft' }}

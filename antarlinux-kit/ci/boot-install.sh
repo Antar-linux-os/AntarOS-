@@ -11,6 +11,9 @@ run_vm() {
 	: >"$SER"
 	MARKER="-smbios type=1,product=AntarCI"
 	[ "$MODE" = plain ] && MARKER=""
+	# The installer walk needs its own runner mark: the getty starts the walk
+	# script for that name and the probe for the ordinary one.
+	[ "$MODE" = walk ] && MARKER="-smbios type=1,product=AntarCIWalk"
 	# The installed boot needs a real NIC: proving that dhcpcd takes a lease, that a
 	# name resolves and that the Alpine index is reachable is the point of that boot.
 	# The other modes stay isolated.
@@ -30,6 +33,12 @@ run_vm() {
 		cat "evidence/qemu-$MODE.stderr.log" >>"evidence/boot-$MODE.txt" 2>/dev/null || true
 		kill "$QPID" 2>/dev/null; wait "$QPID" 2>/dev/null
 		return 1
+	fi
+	# The boot menu is on screen for the loader's ten second timeout only, so
+	# the walk mode photographs it before anything else.
+	if [ "$MODE" = walk ]; then
+		sleep 5
+		printf 'screendump evidence/screen-walk-00-boot-menu.ppm\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
 	fi
 	END=$(( $(date +%s) + LIMIT - 45 ))
 	while [ "$(date +%s)" -lt "$END" ]; do
@@ -87,6 +96,16 @@ run_vm() {
 				printf 'screendump evidence/screen-%s-%s-late.ppm\n' "$MODE" "$LOWER" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
 			fi
 			: >"/tmp/shot-$tag-$MODE"
+		done
+		# The installer walk holds each screen for about ten seconds so the frame
+		# taken six seconds after its marker shows what a person actually sees.
+		for tag in LIVE_DESKTOP MENU LANGUAGE KEYBOARD EXTRA_APPS ACCOUNT ACCOUNT_FILLED DISK PREFLIGHT CONFIRM PROGRESS RESULT; do
+			[ -e "/tmp/walk-$tag-$MODE" ] && continue
+			grep -q "ANTAR_CI_WALK_${tag}" "$SER" 2>/dev/null || continue
+			LOWER=$(printf '%s' "$tag" | tr 'A-Z_' 'a-z-')
+			sleep 6
+			printf 'screendump evidence/screen-walk-%s.ppm\n' "$LOWER" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+			: >"/tmp/walk-$tag-$MODE"
 		done
 		if grep -q 'reboot: Power down' "$SER" 2>/dev/null; then
 			break

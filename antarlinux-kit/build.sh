@@ -222,12 +222,14 @@ if [ "$MODE" = antar ]; then
 		install -D -m 0755 "$KIT/ci/antar-ci-open-app" "$ROOTDIR/usr/local/bin/antar-ci-open-app"
 		install -D -m 0755 "$KIT/ci/antar-ci-terminal" "$ROOTDIR/usr/local/bin/antar-ci-terminal"
 		install -D -m 0755 "$KIT/ci/antar-ci-getty" "$ROOTDIR/usr/local/bin/antar-ci-getty"
+		install -D -m 0755 "$KIT/ci/antar-ci-install-walk" "$ROOTDIR/usr/local/bin/antar-ci-install-walk"
 		install -D -m 0644 "$KIT/ci/antar-ci-open-app.desktop" "$ROOTDIR/etc/xdg/autostart/antar-ci-open-app.desktop"
 		printf '%s\n' 'ttyS0::respawn:/usr/local/bin/antar-ci-getty' >> "$ROOTDIR/etc/inittab"
 		# These are written into the live root by this script, not by the
 		# overlay, so the manifest the installer reads has to name them too.
 		for p in usr/local/bin/antar-ci-guest-probe usr/local/bin/antar-ci-open-app \
 			usr/local/bin/antar-ci-terminal usr/local/bin/antar-ci-getty \
+			usr/local/bin/antar-ci-install-walk \
 			etc/xdg/autostart/antar-ci-open-app.desktop; do
 			printf '%s\n' "$p" >> "$ROOTDIR/usr/share/antarlinux/live-manifest.txt"
 		done

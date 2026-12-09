@@ -1,8 +1,9 @@
 #!/bin/sh
 # CI only. Serial getty wrapper. The runner marks itself through the DMI product
 # name, so on any other machine (a real PC, VirtualBox, a user's own VM) this
-# runs an ordinary login prompt and never starts the probe.
-if [ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" = "AntarCI" ]; then
-	exec /usr/local/bin/antar-ci-guest-probe
-fi
+# runs an ordinary login prompt and never starts a probe.
+case "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" in
+	AntarCI) exec /usr/local/bin/antar-ci-guest-probe ;;
+	AntarCIWalk) exec /usr/local/bin/antar-ci-install-walk ;;
+esac
 exec /sbin/getty 115200 ttyS0 vt100
