@@ -138,6 +138,18 @@ if zenity --question --title="تأكيد التثبيت / Confirm installation" 
 		--title="جارٍ التثبيت / Installing" \
 		--text="يُثبَّت $PICK من مستودعات Alpine الرسمية. قد يأخذ هذا نصف دقيقة.\nInstalling $PICK from Alpine's official repositories. This can take half a minute." &
 	NOTICE=$!
+	# Wait until the notice is actually on screen before apk starts loading the
+	# machine, so the window is there from the first second instead of painting
+	# late behind a busy CPU.
+	if command -v xdotool >/dev/null 2>&1; then
+		i=0
+		while [ "$i" -lt 40 ]; do
+			xdotool search --onlyvisible --name "جارٍ التثبيت" >/dev/null 2>&1 && break
+			sleep 0.25
+			i=$((i + 1))
+		done
+		sleep 1
+	fi
 	# This is the step that changes the system, so this is where the password
 	# is asked for. sudo keeps it for the add that follows.
 	INSTALL_OK=0

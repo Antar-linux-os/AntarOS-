@@ -80,6 +80,12 @@ run_vm() {
 			# seconds later and shows what a person actually sees.
 			sleep 6
 			printf 'screendump evidence/screen-%s-%s.ppm\n' "$MODE" "$LOWER" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+			# apk keeps the machine busy for the next half minute, so the install
+			# moment gets a second frame later in that stretch as well as the first.
+			if [ "$tag" = STORE_INSTALLING ]; then
+				sleep 12
+				printf 'screendump evidence/screen-%s-%s-late.ppm\n' "$MODE" "$LOWER" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+			fi
 			: >"/tmp/shot-$tag-$MODE"
 		done
 		if grep -q 'reboot: Power down' "$SER" 2>/dev/null; then
