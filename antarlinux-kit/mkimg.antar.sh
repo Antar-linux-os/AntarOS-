@@ -13,7 +13,7 @@ profile_antar() {
 	profile_abbrev="antar"
 	image_name="antarlinuxos"
 
-	arch="x86"
+	arch="x86 x86_64"
 	image_ext="iso"
 	output_format="iso"
 

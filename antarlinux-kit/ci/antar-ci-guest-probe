@@ -232,10 +232,10 @@ echo '=== LOGO_DIAG ==='
 ls -l /usr/lib/libchafa* 2>&1
 ls -l /usr/share/antarlinux/logo.png 2>&1
 fastfetch --version 2>&1 | head -n 3
-LC_CTYPE=C.UTF-8 COLORTERM=truecolor fastfetch --logo-type chafa --logo /usr/share/antarlinux/logo.png --logo-width 34 --logo-height 17 --chafa-canvas-mode TRUECOLOR --logo-padding-right 3 --structure title:os:memory 2>&1 | head -n 6
-echo "LOGO_BLOCKS=$(LC_CTYPE=C.UTF-8 COLORTERM=truecolor fastfetch --logo-type chafa --logo /usr/share/antarlinux/logo.png --logo-width 34 --logo-height 17 --chafa-canvas-mode TRUECOLOR --structure title 2>/dev/null | grep -c '[█▀▄]')"
+LC_CTYPE=C.UTF-8 COLORTERM=truecolor fastfetch --pipe false --logo-type chafa --logo /usr/share/antarlinux/logo.png --logo-width 34 --logo-height 17 --chafa-canvas-mode TRUECOLOR --logo-padding-right 3 --structure title:os:memory 2>&1 | head -n 6
+echo "LOGO_BLOCKS=$(LC_CTYPE=C.UTF-8 COLORTERM=truecolor fastfetch --pipe false --logo-type chafa --logo /usr/share/antarlinux/logo.png --logo-width 34 --logo-height 17 --chafa-canvas-mode TRUECOLOR --structure title 2>/dev/null | grep -c '[█▀▄]')"
 ls -l /usr/lib/libMagick* 2>&1
-LC_CTYPE=C.UTF-8 fastfetch --show-errors --logo-type chafa --logo /usr/share/antarlinux/logo.png --logo-width 34 --logo-height 17 --structure title 2>&1 >/dev/null | head -n 8
+LC_CTYPE=C.UTF-8 fastfetch --pipe false --show-errors --logo-type chafa --logo /usr/share/antarlinux/logo.png --logo-width 34 --logo-height 17 --structure title 2>&1 >/dev/null | head -n 8
 echo 'LOGO_DIAG_END'
 echo '=== COLOR_SCHEME_DIRS ==='
 ls -d /usr/share/qtermwidget*/color-schemes 2>/dev/null

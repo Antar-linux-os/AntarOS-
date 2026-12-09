@@ -55,6 +55,6 @@ STRUCT='title:os:kernel:cpu:gpu:memory:locale:colors'
 SETENV='LC_CTYPE=C.UTF-8 COLORTERM=truecolor'
 [ -n "${ANTAR_WELCOME_NO_UTF8:-}" ] && SETENV='COLORTERM=truecolor'
 # shellcheck disable=SC2086
-timeout 12 env $SETENV fastfetch --logo-type chafa --logo "$LOGO" \
+timeout 12 env $SETENV fastfetch --pipe false --logo-type chafa --logo "$LOGO" \
 	--logo-width "$LOGO_W" --logo-height "$LOGO_H" --chafa-canvas-mode TRUECOLOR \
 	--logo-padding-right 3 --structure "$STRUCT" 2>/dev/null || true
