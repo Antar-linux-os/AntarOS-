@@ -34,11 +34,17 @@ run_vm() {
 		kill "$QPID" 2>/dev/null; wait "$QPID" 2>/dev/null
 		return 1
 	fi
-	# The boot menu is on screen for the loader's ten second timeout only, so
-	# the walk mode photographs it before anything else.
+	# The boot menu is on screen only for the loader's timeout, and a frame
+	# taken too late catches the kernel log instead. The walk mode photographs
+	# the first six seconds one second at a time, so the menu is caught wherever
+	# it is, and how long it stays up is measured rather than assumed.
 	if [ "$MODE" = walk ]; then
-		sleep 5
-		printf 'screendump evidence/screen-walk-00-boot-menu.ppm\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+		n=1
+		while [ "$n" -le 6 ]; do
+			sleep 1
+			printf 'screendump evidence/screen-walk-00-boot-menu-%ss.ppm\n' "$n" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+			n=$((n + 1))
+		done
 	fi
 	END=$(( $(date +%s) + LIMIT - 45 ))
 	while [ "$(date +%s)" -lt "$END" ]; do
