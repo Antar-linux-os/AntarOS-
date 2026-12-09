@@ -13,6 +13,18 @@ if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 	echo 'not a live session; nothing to walk through'
 	exit 0
 fi
+# This walkthrough erases the disk it installs to, so it must only ever run
+# against the throwaway virtio disk of the runner's own virtual machine: the
+# runner's DMI name above, and here a virtio disk that reports itself as QEMU.
+if [ ! -b /dev/vda ]; then
+	echo 'no virtio disk attached; nothing to install to'
+	exit 0
+fi
+MODEL=$(cat /sys/block/vda/device/model 2>/dev/null)
+case "$MODEL" in
+	*QEMU*|*qemu*) echo "target disk /dev/vda reports: $MODEL" ;;
+	*) echo "target disk is not a QEMU virtio disk ($MODEL); refusing to erase anything"; exit 0 ;;
+esac
 
 xorg_auth() {
 	pid=$(pgrep -x Xorg 2>/dev/null | head -n 1)
