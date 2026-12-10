@@ -7,3 +7,5 @@ work/
 scripts/
 __pycache__/
 *.pyc
+# run output, never committed: a stale frame in here is a fake proof
+evidence/

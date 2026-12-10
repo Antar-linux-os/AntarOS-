@@ -273,7 +273,7 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	# Keep installed system able to access official repositories after boot.
 	printf '%s\n' "$REPO/main" "$REPO/community" > "$ROOTDIR/etc/apk/repositories"
 	say "Live root source tree size: $(du -sh "$ROOTDIR" | awk '{print $1}')"
-	mksquashfs "$ROOTDIR" "$ROOTFS" -noappend -comp xz -b 128K
+	mksquashfs "$ROOTDIR" "$ROOTFS" -noappend -comp xz -b 1M
 	say "Live root SquashFS size: $(stat -c %s "$ROOTFS") bytes"
 	# The install entry in the desktop runs doas, and doas refuses to run unless
 	# its setuid bit is set. That bit is easy to lose to a later chown, which is

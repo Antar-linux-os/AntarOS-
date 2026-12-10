@@ -1,3 +1,0 @@
-Guest diagnostics captured on serial output
-X health confirmed before screenshot
-Thu Dec 10 06:23:08 UTC 2026: ANTAR_X_VERDICT healthy driver=fbdev (persistent Xorg PID and xdpyinfo :0 succeeded)

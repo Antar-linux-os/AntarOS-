@@ -13,7 +13,7 @@ profile_antarhome() {
 	profile_abbrev="antarhome"
 	image_name="antarlinuxos-home"
 
-	arch="x86 x86_64"
+	arch="x86_64"
 	image_ext="iso"
 	output_format="iso"
 
