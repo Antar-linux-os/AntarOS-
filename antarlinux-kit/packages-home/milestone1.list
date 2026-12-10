@@ -60,9 +60,10 @@ vlc-qt
 evince
 mousepad
 galculator
+# xarchiver هو مدير الملفات المضغوطة بالنقر المزدوج، و7zip يفتح rar و7z
+# (اسم الحزمة في ألباين 3.25 هو 7zip، وp7zip لم يبق منه شيء)
 xarchiver
-p7zip
-unrar
+7zip
 ristretto
 pavucontrol
 blueman
@@ -90,7 +91,10 @@ hplip
 # --- سطح المكتب XFCE (نسخة home: الأقرب لشكل ويندوز للمستخدم الجديد) ---
 xfce4
 xfce4-settings
-xfce4-network-manager-plugin
+# أيقونة الشبكة في الشريط: ألباين لا تحمل إضافة xfce4 لهذا، وnetwork-manager-applet
+# هي أيقونة NetworkManager الرسمية وتظهر في منطقة التنبيهات
+network-manager-applet
+network-manager-applet-lang
 sound-theme-freedesktop
 xfce4-whiskermenu-plugin
 xfce4-notifyd
