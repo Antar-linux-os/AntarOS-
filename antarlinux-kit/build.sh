@@ -294,6 +294,13 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	mkdir -p "$ROOTDIR/home/antar" "$ROOTDIR/root"
 	chown -R 1000:1000 "$ROOTDIR/home/antar"
 	chmod 700 "$ROOTDIR/root"
+	if [ "$MODE" = antarhome ]; then
+		# APK files under Desktop need the actual executable permission. Git
+		# stores the executable bit; preserve it through overlay and SquashFS.
+		for name in files terminal store firefox; do
+			[ -x "$ROOTDIR/home/antar/Desktop/$name.desktop" ] || die "Home shortcut is not executable: $name"
+		done
+	fi
 	# Overlay files were normalized before copying. Keep APK-installed owners
 	# and mode bits, including the system D-Bus helper and daemon state dirs.
 	# Alpine installs doas without the setuid bit, and doas refuses to run

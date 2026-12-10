@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=المتجر
+Comment=تثبيت البرامج
+Exec=/usr/local/bin/antar-store
+Icon=system-software-install
+Terminal=false
+Categories=System;PackageManager;

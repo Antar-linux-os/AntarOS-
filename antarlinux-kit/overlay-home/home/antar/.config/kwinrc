@@ -6,6 +6,8 @@ AnimationSpeed=3
 [org.kde.kdecoration2]
 ButtonsOnLeft=
 ButtonsOnRight=IAX
+BorderSizeAuto=false
+BorderSize=None
 library=org.kde.breeze
 theme=Breeze
 [Effect-Blur]

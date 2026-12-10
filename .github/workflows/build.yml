@@ -287,6 +287,9 @@ jobs:
           path: |
             evidence/screen-bios.ppm
             evidence/screen-bios-frame.ppm
+            evidence/screen-bios-desktop_late.ppm
+            evidence/screen-bios-menu.ppm
+            evidence/screen-bios-shortcut.ppm
             evidence/frame-check.txt
             evidence/serial-bios.log
             evidence/boot-bios.txt

@@ -45,7 +45,7 @@ boot_vm() {
 	DUMPED=' '
 	while [ "$n" -lt 700 ]; do
 		grep -q 'ANTAR_CI_GUEST_PROBE_END' "evidence/serial-$MODE.log" 2>/dev/null && break
-		for tag in FRAME MENU BROWSER STORE SETTINGS ARABIC; do
+		for tag in FRAME DESKTOP_LATE MENU SHORTCUT BROWSER STORE SETTINGS ARABIC; do
 			case "$DUMPED" in *" $tag "*) continue ;; esac
 			if grep -q "ANTAR_CI_${tag}_" "evidence/serial-$MODE.log" 2>/dev/null; then
 				# Six to eight seconds after the marker: a menu or a window that
