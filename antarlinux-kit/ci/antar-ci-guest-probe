@@ -72,30 +72,11 @@ if [ -x /etc/init.d/antar-home-display ]; then
 				echo 'ANTAR_CI_FRAME_READY'
 				sleep 75
 				echo 'ANTAR_CI_DESKTOP_LATE_READY'
-				sleep 12
-				uid_bus=$(tr '\000' '\n' </proc/$(pgrep -u "$user_id" -x plasmashell | head -n1)/environ | sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p')
-				if [ -n "$uid_bus" ]; then
-					export XDG_RUNTIME_DIR="/run/user/$user_id" WAYLAND_DISPLAY="$socket"
-					export DBUS_SESSION_BUS_ADDRESS="$uid_bus" QT_QPA_PLATFORM=wayland XDG_CURRENT_DESKTOP=KDE
-					# BusyBox su -m carries the existing session socket values;
-					# commands passed to the shell below are fixed literals.
-					if timeout 15 su -m -s /bin/sh -c 'export HOME=/home/antar USER=antar LOGNAME=antar; exec qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.activateLauncherMenu' antar; then
-						echo 'ANTAR_CI_MENU_READY'
-						sleep 14
-					fi
-					# Exercise the installed Desktop entry via KDE's own URL launcher.
-					# This is separate from the menu screenshot, not a click in it.
-					timeout 20 su -m -s /bin/sh -c 'export HOME=/home/antar USER=antar LOGNAME=antar; exec kioclient exec desktop:/files.desktop' antar
-					for attempt in $(seq 1 25); do
-						if pgrep -u "$user_id" -x dolphin >/dev/null; then
-							echo 'HOME_SHORTCUT_DOLPHIN_RUNNING=yes'
-							echo 'ANTAR_CI_SHORTCUT_READY'
-							sleep 12
-							break
-						fi
-						sleep 2
-					done
-				fi
+				# The host captures the late frame, then sends real pointer input
+				# through QEMU to open the menu and double-click Files.
+				sleep 95
+				echo '=== HOME_DOLPHIN_PROCESS ==='
+				ps -o pid,user,comm,args | grep '[d]olphin' || true
 				break
 			fi
 		fi

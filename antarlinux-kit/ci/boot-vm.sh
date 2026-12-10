@@ -6,8 +6,8 @@
 # serial socket cannot hold the job.
 boot_vm() {
 	MODE="$1"; VGA="$2"; shift 2
-	MON="/tmp/mon-$MODE.sock"; SER="/tmp/ser-$MODE.sock"
-	rm -f "$MON" "$SER" "/tmp/serial-$MODE.in"
+	MON="/tmp/mon-$MODE.sock"; SER="/tmp/ser-$MODE.sock"; QMP="/tmp/qmp-$MODE.sock"
+	rm -f "$MON" "$SER" "$QMP" "/tmp/serial-$MODE.in"
 	# The runner marks itself so the guest probe runs; without the marker the
 	# guest starts nothing. Set ANTAR_NO_MARKER=1 for the control boot.
 	MARKER="-smbios type=1,product=AntarCI"
@@ -22,7 +22,9 @@ boot_vm() {
 	# machine property in this QEMU (it failed with "Property ...thread not
 	# found"), and multi-threaded TCG is the default for x86 guests, so -smp
 	# alone is what is needed.
-	timeout 2700 ${QEMU_BIN:-qemu-system-i386} -machine accel=tcg -smp 4 -m "${ANTAR_RAM_MB:-768}" $MARKER "$@" -cdrom "$ISO" -boot d \
+	INPUT_ARGS=
+	[ "${EDITION_NAME:-}" != home ] || INPUT_ARGS="-device qemu-xhci -device usb-tablet -qmp unix:$QMP,server,nowait"
+	timeout 2700 ${QEMU_BIN:-qemu-system-i386} -machine accel=tcg -smp 4 -m "${ANTAR_RAM_MB:-768}" $MARKER $INPUT_ARGS "$@" -cdrom "$ISO" -boot d \
 		-display none -no-reboot -no-shutdown -vga "${VGA:-std}" \
 		-monitor unix:"$MON",server,nowait -serial unix:"$SER",server,nowait \
 		>"evidence/qemu-$MODE.stderr.log" 2>&1 &
@@ -55,6 +57,16 @@ boot_vm() {
 				sleep 7
 				LOWER=$(printf '%s' "$tag" | tr 'A-Z' 'a-z')
 				printf 'screendump evidence/screen-%s-%s.ppm\n' "$MODE" "$LOWER" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE-$LOWER.log" 2>&1 || true
+                if [ "$tag" = DESKTOP_LATE ] && [ "${EDITION_NAME:-}" = home ]; then
+                    python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-$LOWER.ppm" 530 769 1
+                    sleep 20
+                    printf 'screendump evidence/screen-%s-menu.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE-menu.log" 2>&1 || true
+                    printf 'sendkey esc\n' | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE-esc.log" 2>&1 || true
+                    sleep 2
+                    python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-$LOWER.ppm" 291 40 2
+                    sleep 25
+                    printf 'screendump evidence/screen-%s-shortcut.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE-shortcut.log" 2>&1 || true
+                fi
 				DUMPED="$DUMPED$tag "
 			fi
 		done

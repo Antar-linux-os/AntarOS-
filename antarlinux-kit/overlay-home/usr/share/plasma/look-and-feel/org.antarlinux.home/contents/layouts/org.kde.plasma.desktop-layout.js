@@ -21,11 +21,7 @@ left.currentConfigGroup = ["General"];
 left.writeConfig("expanding", true);
 
 /* start button, then the centred group of running and pinned programs */
-var start = p.addWidget("org.kde.plasma.kickoff");
-start.currentConfigGroup = ["General"];
-start.writeConfig("icon", "antar-start");
-start.writeConfig("useCustomButtonImage", true);
-start.writeConfig("customButtonImage", "/usr/share/icons/hicolor/48x48/apps/antar-start.png");
+p.addWidget("org.antarlinux.home.start");
 
 var tasks = p.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
