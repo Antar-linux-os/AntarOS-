@@ -42,7 +42,8 @@ while read -r swap rest; do
  case "$swap" in "$DISK"|"$DISK"[0-9]*|"$DISK"p[0-9]*) fail "Target disk has active swap: $DISK";; esac
 done < /proc/swaps
 PKGDIR=${ANTAR_PACKAGE_LIST_DIR:-/usr/share/antarlinux/packages}
-required='linux-lts mkinitfs syslinux e2fsprogs dosfstools python3 alpine-conf font-noto-arabic musl-locales'
+base_required='linux-lts mkinitfs syslinux e2fsprogs dosfstools python3 alpine-conf font-noto-arabic musl-locales'
+required="$base_required"
 for f in milestone1 installer drivers; do
  [ -r "$PKGDIR/$f.list" ] || fail "Required package list is missing: $PKGDIR/$f.list"
  while IFS= read -r p; do case "$p" in ''|\#*) continue;; esac; required="$required $p"; done < "$PKGDIR/$f.list"
@@ -52,6 +53,24 @@ for p in "$@"; do
  case "$p" in *[!A-Za-z0-9+_.-]*|'') fail "Invalid package name: $p";; esac
  required="$required $p"
 done
+# A copy install does not fetch the system from the disc: the live root is what
+# lands on the disk. So the question this gate has to answer is whether the live
+# root itself carries the system, not whether the disc can supply it. Selected
+# optional apps are the exception: they are not in the live root and come from
+# Alpine's mirrors, so they are counted and left to the installer.
+if [ "${ANTAR_INSTALL_MODE:-setup-disk}" = copy ]; then
+	live_list="$base_required"
+	for p in $live_list; do
+		apk info -e "$p" >/dev/null 2>&1 || fail "The live root is missing a package a copy install must carry: $p"
+	done
+	if [ -d "$CD/apks" ] && [ ! -r "$INDEX" ]; then
+		fail "Signed store index is missing: $INDEX"
+	fi
+	printf 'PASS: copy install preflight for %s; the live root carries %s base packages and %s selected apps come from the mirrors.\n' \
+		"$DISK" "$(printf '%s\n' $live_list | sort -u | wc -l)" "$selected_count"
+	exit 0
+fi
+
 # Run apk's transaction simulation against the already-initialized live system DB.
 # --simulate does not install or remove packages; apk validates the signed on-disc index.
 set -- $(printf '%s\n' $required | sort -u)

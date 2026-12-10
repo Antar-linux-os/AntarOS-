@@ -42,7 +42,19 @@ profile_antarhome() {
 	apkovl="genapkovl-antarhome.sh"
 	hostname="antarhome"
 
-	apks=$(antar_pkg_list)
+	# The disc repository is either everything a package install would need, or,
+	# when the installer copies the live root instead, only the programs the store
+	# adds on top of it. ANTAR_DISC_REPO comes from the build.
+	if [ "${ANTAR_DISC_REPO:-full}" = store-only ]; then
+		apks=$(antar_store_list)
+	else
+		apks=$(antar_pkg_list)
+	fi
+}
+
+antar_store_list() {
+	sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "${ANTAR_KIT:-.}/packages-home/store-only.list" |
+		tr '\n' ' '
 }
 
 antar_pkg_list() {

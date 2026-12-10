@@ -1,0 +1,16 @@
+# Programs the store offers offline that are NOT installed in the live root.
+#
+# A copy install writes the live root to the disk, so every package already in
+# it is on the installed system without the disc carrying it a second time. What
+# the disc still has to carry is the store's own additions, or the store would
+# promise a program it cannot install without a network.
+mousepad
+evince
+galculator
+mpv
+ristretto
+xarchiver
+pavucontrol
+blueman
+hplip
+wine

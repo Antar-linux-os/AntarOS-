@@ -114,6 +114,14 @@ else
     chmod +x "$HOME/.mkimage/genapkovl-antar.sh" "$HOME/.mkimage/mkimg.antar.sh"
 fi
 export ANTAR_KIT=$KIT
+# The disc repository follows the install path: a package install needs the
+# whole closure, a copy install needs only what the store adds to the live root.
+if [ "${ANTAR_CI_INSTALL_MODE:-setup-disk}" = copy ]; then
+	export ANTAR_DISC_REPO=store-only
+else
+	export ANTAR_DISC_REPO=full
+fi
+say "disc repository: $ANTAR_DISC_REPO"
 
 mkdir -p "$OUT" "$WORK"
 
