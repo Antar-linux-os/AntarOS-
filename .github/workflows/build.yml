@@ -5,13 +5,13 @@ on:
   workflow_dispatch:
     inputs:
       edition:
-        description: "النسخة: light (LXQt الخفيفة)، full (LXQt بمظهر Win 11، لم تُنتج بعد)، pro (KDE، 64 بت فقط)"
+        description: "النسخة: light (LXQt الخفيفة)، home (للقادم من ويندوز، لم تُنتج بعد)، pro (KDE، 64 بت فقط)"
         required: true
         default: light
         type: choice
         options:
           - light
-          - full
+          - home
           - pro
       preflight:
         description: "فحص سريع للمصدر والمستودعات فقط، بلا بناء صورة"
@@ -111,8 +111,8 @@ jobs:
             light) ;;
             pro)
               [ "$BUILD_ARCH" = x86_64 ] || { echo 'نسخة Pro لمعمارية 64 بت فقط؛ اختر x86_64 أو النسخة الخفيفة.' >&2; exit 1; } ;;
-            full)
-              echo 'النسخة الكاملة لم تُنتج بعد: مظهرها وتأثيراتها قيد البناء. النسخة الخفيفة هي المتاحة اليوم.' >&2
+            home)
+              echo 'نسخة home لم تُنتج بعد: مظهرها ومثبّتها الجديد قيد البناء. النسخة الخفيفة هي المتاحة اليوم.' >&2
               exit 1 ;;
             *) echo "نسخة غير معروفة: $BUILD_MODE" >&2; exit 1 ;;
           esac
@@ -148,7 +148,7 @@ jobs:
             -v "$PWD/antarlinux-kit:/kit" \
             -w /kit \
             -e ANTAR_ARCH="$BUILD_ARCH" \
-            -e ANTAR_MODE="$(case "$BUILD_MODE" in pro) echo antarpro ;; full) echo antarfull ;; *) echo antar ;; esac)" \
+            -e ANTAR_MODE="$(case "$BUILD_MODE" in pro) echo antarpro ;; home) echo antarhome ;; *) echo antar ;; esac)" \
             -e ANTAR_CI_PROBE=1 \
             alpine:3.25 sh -c 'apk add --no-progress bash && exec bash /kit/build.sh'
 
