@@ -371,12 +371,12 @@ EOF
 		for s in hostname loopback devfs cgroups udev udev-trigger udev-settle modules; do
 			ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/boot/$s"
 		done
-		for s in antar-setup networkmanager dnsmasq dbus antar-home-display; do
+		for s in antar-setup networkmanager dnsmasq dbus polkitd antar-home-display; do
 			ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/default/$s"
 		done
 	else
 		for s in hostname loopback cgroups elogind; do ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/boot/$s"; done
-		for s in antar-setup antar-x-fallback dhcpcd dnsmasq dbus lxdm; do ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/default/$s"; done
+		for s in antar-setup antar-x-fallback dhcpcd dnsmasq dbus polkitd lxdm; do ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/default/$s"; done
 	fi
 
 	# The live session gets its kernel modules from the modloop and its device

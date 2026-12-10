@@ -247,7 +247,7 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	NETSVC=dhcpcd
 	svc_exists networkmanager && NETSVC=networkmanager
 	say "خدمة الشبكة في هذه النسخة: $NETSVC"
-	for svc in antar-setup dnsmasq dbus "$NETSVC" $DISPLAY_SVCS; do
+	for svc in antar-setup dnsmasq dbus polkitd "$NETSVC" $DISPLAY_SVCS; do
 		if ! svc_exists "$svc"; then
 			die "خدمة التشغيل $svc غير موجودة في الجذر ولا في الطبقة"
 		fi

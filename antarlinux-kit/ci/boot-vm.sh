@@ -61,22 +61,32 @@ boot_vm() {
                     python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-$LOWER.ppm" 530 769 1
                     sleep 20
                     printf 'screendump evidence/screen-%s-menu.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE-menu.log" 2>&1 || true
-                    printf 'sendkey esc\n' | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE-esc.log" 2>&1 || true
-                    sleep 2
-                    python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-$LOWER.ppm" 291 40 2
-                    sleep 25
-                    printf 'screendump evidence/screen-%s-shortcut.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE-shortcut.log" 2>&1 || true
                     # The search field takes focus when the menu opens, so real
-                    # keystrokes go straight into it: the frame after typing shows
-                    # the results list, and Return launches the first result.
-                    python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-$LOWER.ppm" 530 769 1
-                    sleep 15
+                    # keystrokes go straight into it while it is still the front
+                    # window: the frame after typing shows the results list, and
+                    # Return launches the first result.
                     for k in k a t e; do printf 'sendkey %s\n' "$k" | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1; sleep 1; done
                     sleep 6
                     printf 'screendump evidence/screen-%s-search.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE-search.log" 2>&1 || true
                     printf 'sendkey ret\n' | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1
                     sleep 20
                     printf 'screendump evidence/screen-%s-launch.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE-launch.log" 2>&1 || true
+                    # Close what the search opened, then prove the two other ways
+                    # into an app separately, so no frame can be read as another
+                    # proof: a click on a pinned tile, then the desktop shortcut.
+                    printf 'sendkey alt-f4\n' | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1
+                    sleep 8
+                    python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-$LOWER.ppm" 530 769 1
+                    sleep 15
+                    # Kate, the first tile of the second row in the menu frame.
+                    python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-$LOWER.ppm" 398 635 1
+                    sleep 25
+                    printf 'screendump evidence/screen-%s-tile.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE-tile.log" 2>&1 || true
+                    printf 'sendkey alt-f4\n' | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1
+                    sleep 8
+                    python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-$LOWER.ppm" 291 40 2
+                    sleep 25
+                    printf 'screendump evidence/screen-%s-shortcut.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE-shortcut.log" 2>&1 || true
                 fi
 				DUMPED="$DUMPED$tag "
 			fi

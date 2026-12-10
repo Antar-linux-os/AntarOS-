@@ -175,3 +175,12 @@ gvfs
 imagemagick-libs
 # draws the terminal logo into a file for fastfetch to print
 chafa
+
+# polkit decides whether the session may reboot, shut down or suspend, and
+# whether a password prompt appears when the store installs something. Without
+# it elogind answers "no" to every one of those questions, and the Start menu
+# filtered the reboot and shutdown entries out instead of showing them.
+polkit
+polkit-elogind
+polkit-openrc
+polkit-kde-agent-1
