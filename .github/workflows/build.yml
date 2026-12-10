@@ -388,7 +388,7 @@ jobs:
           } | tee evidence/install-proof.txt
 
       - name: رفع ملفات الإصدار إلى مهمة النشر
-        if: ${{ inputs.publish == 'true' || inputs.publish == 'draft' }}
+        if: ${{ (inputs.publish == 'true' || inputs.publish == 'draft') && inputs.edition != 'home' }}
         uses: actions/upload-artifact@v7
         with:
           name: antar-${{ inputs.arch }}-release
@@ -397,6 +397,23 @@ jobs:
           compression-level: 0
           path: |
             antarlinux-kit/out/*.iso
+            evidence/*
+
+      # Home may be larger than one GitHub asset allows, so it travels as parts
+      # with a checksum each and one line that rejoins them. The whole ISO never
+      # leaves the runner.
+      - name: رفع أجزاء إصدار home إلى مهمة النشر
+        if: ${{ (inputs.publish == 'true' || inputs.publish == 'draft') && inputs.edition == 'home' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: antar-${{ inputs.arch }}-release
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+          path: |
+            antarlinux-kit/out/*.iso.part-*
+            antarlinux-kit/out/SHA256SUMS-parts.txt
+            antarlinux-kit/out/REJOIN.txt
             evidence/*
 
       - name: Upload x86 evidence

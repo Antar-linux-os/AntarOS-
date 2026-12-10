@@ -397,3 +397,26 @@ fi
 
 say "انتهى البناء. الملف الناتج:"
 ls -l "$OUT"/*.iso
+
+# GitHub refuses a release asset of 2 GiB or more. Home may now be larger than
+# that, so the image is published as parts under the limit, with a checksum for
+# each and one line that puts them back together. The whole ISO stays on disk:
+# it is what the boot test runs.
+if [ "$MODE" = antarhome ]; then
+	ISO_BYTES=$(stat -c %s "$ISO")
+	if [ "$ISO_BYTES" -ge 2147483648 ]; then
+		rm -f "$OUT"/*.part-* "$OUT"/SHA256SUMS-parts.txt "$OUT"/REJOIN.txt
+		# 1900 MiB per part keeps every asset clear of the 2 GiB limit.
+		split -b 1900M -d -a 2 --numeric-suffixes=0 "$ISO" "$ISO.part-"
+		( cd "$OUT" && sha256sum *.part-* > SHA256SUMS-parts.txt )
+		{
+			echo "AntarLinuxOS home is published as parts because GitHub refuses a single file of 2 GiB or more."
+			echo "Rejoin them into one ISO and check it:"
+			echo "  cat $(basename "$ISO").part-* > $(basename "$ISO")"
+			echo "  sha256sum -c SHA256SUMS-parts.txt"
+			echo "Whole image: $ISO_BYTES bytes, sha256 $(sha256sum "$ISO" | cut -d' ' -f1)"
+		} > "$OUT/REJOIN.txt"
+		say "الصورة أكبر من 2 GiB: قُسّمت إلى أجزاء"
+		ls -l "$OUT"/*.part-* "$OUT"/SHA256SUMS-parts.txt "$OUT"/REJOIN.txt
+	fi
+fi
