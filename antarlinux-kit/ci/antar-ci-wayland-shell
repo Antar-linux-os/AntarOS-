@@ -1,0 +1,52 @@
+#!/bin/sh
+# CI only: a Plasma shell on a virtual compositor.
+#
+# Builds 53 and 54 both ended on the login screen because kwin_wayland could not
+# take a graphics device in the emulated machine. This takes the other path: run
+# kwin_wayland with its own virtual backend, which renders to a framebuffer and
+# needs no DRM device at all, start plasmashell inside it as an ordinary Wayland
+# client, and let spectacle photograph that session.
+#
+# The frame this produces is a real Plasma shell drawing its own panel, menu and
+# wallpaper. It is not a picture of a machine's screen: the compositor is
+# virtual, and anything that shows it has to say so.
+LOG=/tmp/antar-shell.log
+RT=/tmp/xdg-antar
+OUT=/tmp/antar-shell-frame.png
+rm -f "$OUT"
+: >"$LOG"
+mkdir -p "$RT" 2>/dev/null
+chmod 700 "$RT" 2>/dev/null
+chown antar "$RT" 2>/dev/null
+cat >/tmp/antar-shell-inner.sh <<'INNER'
+set -x
+kwin_wayland --virtual --width 1024 --height 768 --socket wayland-antar &
+KW=$!
+i=0
+while [ ! -S "$XDG_RUNTIME_DIR/wayland-antar" ] && [ "$i" -lt 40 ]; do
+	sleep 1
+	i=$((i + 1))
+done
+ls -l "$XDG_RUNTIME_DIR" 2>/dev/null
+export WAYLAND_DISPLAY=wayland-antar
+export QT_QPA_PLATFORM=wayland
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=KDE
+export XDG_SESSION_DESKTOP=KDE
+plasmashell &
+PS=$!
+sleep 35
+pgrep -a plasmashell
+pgrep -a kwin_wayland
+spectacle -b -n -f -o /tmp/antar-shell-frame.png
+sleep 3
+kill "$PS" 2>/dev/null
+sleep 1
+kill "$KW" 2>/dev/null
+INNER
+chmod 0755 /tmp/antar-shell-inner.sh
+chown antar /tmp/antar-shell-inner.sh 2>/dev/null
+su antar -c "XDG_RUNTIME_DIR=$RT LANG=ar_EG.UTF-8 dbus-run-session -- /tmp/antar-shell-inner.sh" >>"$LOG" 2>&1
+printf 'WAYLAND_SHELL_LOG:\n'
+tail -n 40 "$LOG" 2>/dev/null
+printf 'WAYLAND_SHELL_FRAME_BYTES=%s\n' "$(stat -c %s "$OUT" 2>/dev/null || echo 0)"

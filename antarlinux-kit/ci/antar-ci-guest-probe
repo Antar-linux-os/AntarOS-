@@ -1005,5 +1005,19 @@ if [ -n "$WID" ]; then
 	echo "terminal $WID placed: $(xdo getwindowgeometry "$WID" 2>&1 | tr '\n' ' ')"
 fi
 sleep 5
+# A Plasma shell on a virtual compositor, so the desktop can be photographed
+# even when the machine offers no graphics device for kwin_wayland to take.
+echo '=== WAYLAND_SHELL ==='
+if [ -x /usr/local/bin/antar-ci-wayland-shell ]; then
+	/usr/local/bin/antar-ci-wayland-shell 2>&1 | tail -n 45
+	if [ -s /tmp/antar-shell-frame.png ]; then
+		echo 'WAYLAND_SHELL_PNG_BEGIN'
+		base64 -w 0 /tmp/antar-shell-frame.png
+		echo
+		echo 'WAYLAND_SHELL_PNG_END'
+	else
+		echo 'WAYLAND_SHELL_FRAME=none'
+	fi
+fi
 echo '=== ANTAR_CI_GUEST_PROBE_END ==='
 exit 0
