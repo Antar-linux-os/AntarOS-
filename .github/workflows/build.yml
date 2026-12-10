@@ -431,149 +431,50 @@ jobs:
             echo "walk_frames=$(ls -1 evidence/screen-walk-*.ppm 2>/dev/null | wc -l)"
           } | tee evidence/walk-proof.txt
 
-      - name: token probe inside the build job
-        # Temporary. The publish step in this job gets HTTP 403 Resource not
-        # accessible by integration on POST /releases, while the same command in
-        # the short token-probe job of the same workflow succeeds with the same
-        # token. This step runs the same command shapes at the end of a long job,
-        # with the real ISO on disk, and prints one line per shape so the cause
-        # is measured rather than guessed. It runs only when tag is token-probe,
-        # and deletes everything it creates.
-        if: ${{ inputs.tag == 'token-probe' }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set +e
-          echo "PROBE_SECONDS=$SECONDS probe_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          cleanup() {
-            gh release delete "$1" --yes --repo "$GITHUB_REPOSITORY" 2>/dev/null
-            gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$1" 2>/dev/null
-          }
-          echo '--- who is this token'
-          gh api user --jq '.login' 2>&1 | head -n 2
-          gh api "repos/$GITHUB_REPOSITORY/actions/permissions/workflow" 2>&1 | head -n 2
-          echo '--- control: short probe tag'
-          gh release create "probe-c-$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" --title 'probe c' --notes 'control' && echo PROBE_C=OK || echo PROBE_C=FAIL
-          cleanup "probe-c-$GITHUB_RUN_ID"
-          echo '--- the build tag name'
-          gh release create "build-29-probe" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" --title 'probe build-29' --notes 'tag name' && echo PROBE_TAG=OK || echo PROBE_TAG=FAIL
-          cleanup "build-29-probe"
-          echo '--- raw api, build tag'
-          gh api -X POST "repos/$GITHUB_REPOSITORY/releases" -f tag_name="build-29-raw" -f target_commitish="$GITHUB_SHA" -F draft=true -f name='raw probe' >/tmp/raw.json 2>&1 && echo PROBE_RAW=OK || { echo PROBE_RAW=FAIL; head -c 400 /tmp/raw.json; echo; }
-          cleanup "build-29-raw"
-          echo '--- the publish step shape, with the real iso'
-          { cat antarlinux-kit/release/body-0.0.7.md 2>/dev/null; printf '\n## Known issues in this release / مشاكل معروفة في هذه النسخة\n\n'; tr '\n' ' ' < evidence/install-proof.txt 2>/dev/null; printf '\n'; } > /tmp/probe-notes.md
-          echo "notes bytes: $(stat -c %s /tmp/probe-notes.md)"
-          ISO=$(find antarlinux-kit/out -maxdepth 1 -name '*.iso' -print -quit)
-          if [ -n "$ISO" ]; then
-            rm -rf /tmp/probe-dist; mkdir -p /tmp/probe-dist
-            cp "$ISO" /tmp/probe-dist/
-            ( cd /tmp/probe-dist && sha256sum ./*.iso > SHA256SUMS.txt )
-            echo "iso bytes: $(stat -c %s "$ISO")"
-            gh release create "probe-iso-$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'AntarLinuxOS 1.0.3' --latest=false --draft --prerelease --latest=false --notes-file /tmp/probe-notes.md /tmp/probe-dist/*.iso /tmp/probe-dist/SHA256SUMS.txt && echo PROBE_ISO=OK || echo PROBE_ISO=FAIL
-            cleanup "probe-iso-$GITHUB_RUN_ID"
-          else
-            echo 'PROBE_ISO=SKIPPED no iso'
-          fi
-          echo "PROBE_END_SECONDS=$SECONDS"
-
-      - name: نشر الإصدار على GitHub
+      - name: رفع ملفات الإصدار إلى مهمة النشر
         if: ${{ inputs.publish == 'true' || inputs.publish == 'draft' }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -eux
-          cat evidence/frame-check.txt
-          TERM_PX=$(awk '/^terminal_bright_pixels/ {print $2}' evidence/frame-check.txt)
-          # The bright-pixel count has read 0 on frames that clearly show the
-          # desktop, so it is recorded but no longer decides a release.
-          echo "terminal_bright_pixels=${TERM_PX:-0} (informational)"
-          for check in install_run installed_boot marker_gate installed_x_healthy installed_network; do
-            grep -qx "$check=PASS" evidence/install-proof.txt || {
-              echo "لم يُثبت مسار التثبيت ($check)؛ لا نشر." >&2
-              cat evidence/install-proof.txt >&2 || true
-              exit 1
-            }
-          done
-          ISO=$(find antarlinux-kit/out -maxdepth 1 -name '*.iso' -print -quit)
-          NAME=$(basename "$ISO")
-          BYTES=$(stat -c %s "$ISO")
-          SHA=$(sha256sum "$ISO" | awk '{print $1}')
-          # الصورة تُرفع ملفاً واحداً: قاعدة الإصدار أن كل نسخة ملف واحد، وحجم
-          # 0.0.7 أقل من حد الأصل الواحد على GitHub. إن تجاوز الحد نتوقف هنا
-          # ونبلّغ بالرقم بدل أن نقسّم بلا إذن.
-          LIMIT=2147483648
-          if [ "$BYTES" -ge "$LIMIT" ]; then
-            echo "الصورة $BYTES بايت، وهذا أكبر من حد الأصل الواحد ($LIMIT). توقف بلا نشر وبلا تقسيم." >&2
-            exit 1
-          fi
-          rm -rf dist && mkdir -p dist
-          cp "$ISO" "dist/$NAME"
-          ( cd dist && sha256sum "$NAME" > SHA256SUMS.txt && printf '# %s  %s\n' "$SHA" "$NAME" >> SHA256SUMS.txt )
-          BODY=$(mktemp)
-          UEFI_OK=no
-          grep -q 'X health confirmed' evidence/boot-uefi.txt 2>/dev/null && UEFI_OK=yes
-          VENTOY_OK=no
-          grep -q 'X health confirmed' evidence/boot-ventoy-file.txt 2>/dev/null && VENTOY_OK=yes
-          printf 'uefi_proven=%s\nventoy_proven=%s\n' "$UEFI_OK" "$VENTOY_OK" | tee evidence/boot-paths.txt
-          EDITION="$EDITION" ISO_BYTES="$BYTES" ISO_SHA="$SHA" UEFI_OK="$UEFI_OK" VENTOY_OK="$VENTOY_OK" VERSION="${{ inputs.version }}" ISO_NAME="$NAME" python3 - > "$BODY" <<'PY'
-          import os
-          from pathlib import Path
-          text = Path("antarlinux-kit/release/body-0.0.7.md").read_text(encoding="utf-8")
-          uefi = os.environ["UEFI_OK"] == "yes"
-          ventoy = os.environ["VENTOY_OK"] == "yes"
-          ar = ("الإقلاع من الصورة نفسها بنظامي BIOS وUEFI، وكلاهما مُتحقَّق منه في آلة افتراضية."
-                if uefi else
-                "الإقلاع من الصورة نفسها بنظام BIOS مُتحقَّق منه في آلة افتراضية، ومسار UEFI لم يُثبَت بعد.")
-          if ventoy:
-              ar += " والصورة تُقلع أيضاً من فلاشة Ventoy بنظام BIOS."
-          en = ("The same image boots under both BIOS and UEFI, each checked in a virtual machine."
-                if uefi else
-                "The same image boots under BIOS in a virtual machine; the UEFI path is not proven in this build yet.")
-          if ventoy:
-              en += " It also boots from a Ventoy USB stick on BIOS."
-          if os.environ.get("EDITION") == "x86_64":
-              text = text.replace("بمعمارية x86 (32 بت)", "بمعمارية x86_64 (64 بت)").replace("(full x86)", "(full x86_64)").replace("for 32-bit x86", "for 64-bit x86_64")
-          text = text.replace("1.0.0", os.environ["VERSION"]).replace("antarlinuxos-3.25-x86.iso", os.environ["ISO_NAME"])
-          text = (text.replace("@ISO_BYTES@", os.environ["ISO_BYTES"])
-                      .replace("@ISO_SHA256@", os.environ["ISO_SHA"])
-                      .replace("@UEFI_AR@", ar)
-                      .replace("@UEFI_EN@", en))
-          print(text)
-          PY
-          grep -q '@UEFI' "$BODY" && { echo 'body still has unfilled placeholders' >&2; exit 1; }
-          # Known issues are written from what this very run measured.
-          {
-            printf '\n## Known issues in this release / مشاكل معروفة في هذه النسخة\n\n'
-            printf 'Everything below was measured in this build'"'"'s own test run, not assumed.\n\n'
-            grep -q 'LOGO_BLOCKS=0' evidence/serial-bios.log 2>/dev/null && printf -- '- The logo in the terminal is drawn from ordinary letters instead of the penguin picture. The fix comes in the next build. / شعار الطرفية مرسوم بحروف عادية بدل صورة البطريق، والإصلاح في النسخة التالية.\n'
-            grep -qx 'store_works=PASS' evidence/install-proof.txt || printf -- '- The store is on the installed system and its search and install work from the command line, but installing through its window was not confirmed by this test. / المتجر موجود ويعمل البحث والتثبيت منه من سطر الأوامر، لكن التثبيت من نافذته لم يتأكد في الاختبار.\n'
-            grep -qx 'start_menu_opens=yes' evidence/install-proof.txt || printf -- '- The start menu opening was not confirmed in this build'"'"'s installed-system test. / فتح قائمة ابدأ لم يتأكد في اختبار النظام المثبَّت.\n'
-            grep -qx 'plain_boot_login_prompt=yes' evidence/install-proof.txt || printf -- '- The plain boot to a login prompt was not confirmed. / الإقلاع العادي حتى شاشة الدخول لم يتأكد.\n'
-            if [ "$EDITION" = x86_64 ]; then printf -- '- This is the 64-bit edition. The 32-bit edition is a separate release. / هذه نسخة 64 بت، ونسخة 32 بت إصدار منفصل.\n'; else printf -- '- This is the 32-bit x86 edition only. A 64-bit edition is a separate release. / هذه نسخة 32 بت فقط، ونسخة 64 بت إصدار منفصل.\n'; fi
-            printf -- '- Test results for this build: '; tr '\n' ' ' < evidence/install-proof.txt; printf '\n'
-          } >> "$BODY"
+        uses: actions/upload-artifact@v7
+        with:
+          name: antar-${{ inputs.arch }}-release
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+          path: |
+            antarlinux-kit/out/*.iso
+            evidence/*
 
-          DRAFT="--prerelease --latest=false"
-          if [ "${{ inputs.publish }}" = "draft" ]; then
-            DRAFT="--draft --prerelease --latest=false"
-            echo "إصدار مسوّدة: لا يراه أحد خارج المستودع ولا يُنشأ وسم حتى يُنشر." >&2
-          fi
-          TITLE="AntarLinuxOS ${{ inputs.version }}"
-          if [ "$EDITION" = x86_64 ]; then TITLE="AntarLinuxOS 64 ${{ inputs.version }}"; fi
-          gh release create "${{ inputs.tag }}" \
-            --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" \
-            --title "$TITLE" \
-            --latest=false \
-            $DRAFT \
-            --notes-file "$BODY" \
-            dist/*.iso dist/SHA256SUMS.txt
-          echo "RELEASE_TAG=${{ inputs.tag }}" >> evidence/release.txt
-          ( cd dist && ls -l ./*.iso SHA256SUMS.txt >> ../evidence/release.txt && sha256sum ./*.iso SHA256SUMS.txt >> ../evidence/release.txt )
       - name: Upload x86 evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
           name: antar-${{ inputs.arch }}-evidence
           path: evidence/*
+
+  # النشر يجري في مهمة قصيرة منفصلة عن البناء. البناء يرفع الصورة وملفات الإثبات
+  # كأصل عمل، وهذه المهمة تنشئ الإصدار منها. هذا ما قاسته التجربة: إنشاء الإصدار
+  # من داخل مهمة البناء الطويلة يُرفض بـ 403 «Resource not accessible by
+  # integration» بنفس الرمز ونفس الصلاحيات المعلنة، ومن مهمة قصيرة ينجح.
+  publish:
+    name: نشر الإصدار على GitHub
+    needs: build
+    if: ${{ (inputs.publish == 'true' || inputs.publish == 'draft') && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - name: تنزيل ملفات المستودع
+        uses: actions/checkout@v7
+      - name: تنزيل ملفات الإصدار من مهمة البناء
+        uses: actions/download-artifact@v8
+        with:
+          name: antar-${{ inputs.arch }}-release
+      - name: نشر الإصدار
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EDITION: ${{ inputs.arch }}
+          VERSION: ${{ inputs.version }}
+          TAG: ${{ inputs.tag }}
+          MODE: ${{ inputs.publish }}
+        run: |
+          sh antarlinux-kit/ci/publish-release.sh
