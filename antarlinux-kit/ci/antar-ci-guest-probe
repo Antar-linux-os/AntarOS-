@@ -154,6 +154,9 @@ sleep 20
 echo '=== SESSION_HANDOVER ==='
 printf 'xsession-errors:\n'; tail -n 25 /home/antar/.xsession-errors 2>/dev/null || echo none
 printf 'lxdm log:\n'; tail -n 15 /var/log/lxdm.log 2>/dev/null || echo none
+printf 'session wrapper: '; ls -l /usr/local/bin/antar-start-xfce 2>&1 | head -n 1
+printf 'lxdm session line: '; grep -i '^session=' /etc/lxdm/lxdm.conf 2>/dev/null || echo none
+printf 'session log:\n'; tail -n 20 /tmp/antar-session.log 2>/dev/null || echo none
 echo '=== ANTAR_CI_GUEST_PROBE_BEGIN ==='
 date
 echo "X verdict: $(grep 'ANTAR_X_VERDICT' "$FLOG" 2>/dev/null | tail -n 1)"

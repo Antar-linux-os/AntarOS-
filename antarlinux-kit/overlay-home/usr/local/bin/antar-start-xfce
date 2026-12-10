@@ -1,17 +1,17 @@
 #!/bin/sh
 # The session lxdm starts. It exists so the handover can be seen: without it a
 # failed start leaves only a greeter on the screen and no record of why.
-LOG="${HOME:-/home/antar}/.xsession-errors"
+LOG=/tmp/antar-session.log
 {
 	printf '=== %s antar-start-xfce ===\n' "$(date)"
-	printf 'user=%s home=%s display=%s\n' "$(id -un)" "$HOME" "${DISPLAY:-unset}"
-	printf 'xdg_runtime_dir=%s dbus=%s\n' "${XDG_RUNTIME_DIR:-unset}" "$(command -v dbus-launch || echo missing)"
-	printf 'startxfce4=%s\n' "$(command -v startxfce4 || echo missing)"
+	printf 'user=%s home=%s display=%s\n' "$(id -un)" "${HOME:-unset}" "${DISPLAY:-unset}"
+	printf 'xdg_runtime_dir=%s dbus=%s startxfce4=%s\n' "${XDG_RUNTIME_DIR:-unset}" \
+		"$(command -v dbus-launch || echo missing)" "$(command -v startxfce4 || echo missing)"
 } >>"$LOG" 2>&1
 # xfce4-session wants a runtime dir it owns; lxdm does not create one.
 if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -d "${XDG_RUNTIME_DIR:-}" ]; then
 	XDG_RUNTIME_DIR="/tmp/xdg-$(id -un)"
-	mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
+	mkdir -p "$XDG_RUNTIME_DIR" 2>/dev/null && chmod 700 "$XDG_RUNTIME_DIR" 2>/dev/null
 	export XDG_RUNTIME_DIR
 fi
 export XDG_CURRENT_DESKTOP=XFCE XDG_SESSION_DESKTOP=xfce XDG_SESSION_TYPE=x11

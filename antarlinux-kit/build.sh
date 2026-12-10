@@ -361,7 +361,13 @@ if [ -n "$IMAGE" ]; then
 	# Where the ISO's bytes actually go. An ISO close to the 2 GiB ceiling has to
 	# be explainable from the log, not guessed at.
 	say "largest ISO entries:"
-	du -sb "$IMAGE"/* 2>/dev/null | sort -n | tail -6 | while read -r _b _p; do
+	du -sbL "$IMAGE"/* 2>/dev/null | sort -n | tail -6 | while read -r _b _p; do
+		say "  $_b $_p"
+	done
+	# What the finished ISO actually holds, dereferenced, so a size that cannot be
+	# explained by the tree above shows up as a duplicate instead of a mystery.
+	say "largest files inside the ISO:"
+	xorriso -indev "$ISO" -find / -type f -exec lsdl 2>/dev/null | awk '{print $2, $NF}' | sort -n | tail -8 | while read -r _b _p; do
 		say "  $_b $_p"
 	done
 	# syslinux draws the BIOS boot menu only with menu.c32 present, and without a
