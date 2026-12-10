@@ -49,7 +49,7 @@ AntarLinuxOS is an Arabic desktop system on [Alpine Linux](https://alpinelinux.o
 | | الحد الذي جُرِّب / What was tested |
 |---|---|
 | المعالج / CPU | 32 بت (i686) و64 بت (x86_64)، داخل آلة افتراضية / 32-bit (i686) and 64-bit (x86_64), in a virtual machine |
-| الذاكرة / RAM | __RAM32__ ميجابايت لنسخة 32 بت و__RAM64__ لنسخة 64 بت، ونحو ثلثها مستخدم مع نافذة مفتوحة / __RAM32__ MiB on the 32-bit edition and __RAM64__ on the 64-bit, about a third of it used with a window open |
+| الذاكرة / RAM | __RAM32__ ميجابايت لنسخة 32 بت و__RAM64__ لنسخة 64 بت، والمستخدم منها مع نافذة مفتوحة __MEM32__ و__MEM64__ على الترتيب / __RAM32__ MiB on the 32-bit edition and __RAM64__ on the 64-bit, with __MEM32__ and __MEM64__ MiB in use with a window open |
 | القرص / Disk | 8 جيجابايت أو أكثر / 8 GB or more |
 | الشاشة / Display | شاشة VESA أو UEFI عادية؛ مع كرت قديم جداً اختر **safe graphics (VESA)** / a plain VESA or UEFI display; with a very old card choose **safe graphics (VESA)** |
 | الإقلاع / Boot | BIOS القديم، أو UEFI، أو فلاشة Ventoy / legacy BIOS, UEFI, or a Ventoy stick |
