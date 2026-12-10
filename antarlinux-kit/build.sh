@@ -197,15 +197,18 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		[ -d "$EDITION_OVL" ] || die "طبقة الإصدار غير موجودة: $EDITION_OVL"
 		cp -a "$EDITION_OVL/." "$LIVE_OVL/"
 		say "طبقة $MODE طُبّقت على الجذر الحيّ من $EDITION_OVL"
-		# The two files that make a home image a home image: without the wrapper
-		# lxdm starts nothing, and without the panel config the desktop comes up
-		# with XFCE's default top bar.
-		[ -x "$LIVE_OVL/usr/local/bin/antar-start-xfce" ] || die "غلاف جلسة home لم يصل إلى الجذر الحيّ"
-		[ -s "$LIVE_OVL/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml" ] || die "إعداد شريط home لم يصل إلى الجذر الحيّ"
-		grep -q 'session=/usr/local/bin/antar-start-xfce' "$LIVE_OVL/etc/lxdm/lxdm.conf" || die "lxdm في home لا يشير إلى غلاف جلسة home"
+		# What makes a home image a home image: the Plasma session wrapper, the
+		# script that shapes the shell into the Windows 11 layout, the wallpaper he
+		# chose, and lxdm pointing at that wrapper. Any of them missing and the
+		# edition boots into a desktop that is not the one he approved.
+		[ -x "$LIVE_OVL/usr/local/bin/antar-start-plasma" ] || die "غلاف جلسة بلازما لم يصل إلى الجذر الحيّ"
+		[ -x "$LIVE_OVL/usr/local/bin/antar-apply-look" ] || die "سكربت مظهر home لم يصل إلى الجذر الحيّ"
+		[ -s "$LIVE_OVL/usr/local/share/antar/look.js" ] || die "وصف شريط home لم يصل إلى الجذر الحيّ"
+		[ -s "$LIVE_OVL/usr/share/backgrounds/antar/00-arabic-green.jpg" ] || die "خلفية home المختارة غير موجودة في الجذر الحيّ"
+		grep -q 'session=/usr/local/bin/antar-start-plasma' "$LIVE_OVL/etc/lxdm/lxdm.conf" || die "lxdm في home لا يشير إلى غلاف جلسة بلازما"
 	fi
 	chown -R 0:0 "$LIVE_OVL"
-	chmod 0755 "$LIVE_OVL/etc/init.d/antar-setup" "$LIVE_OVL/etc/init.d/antar-x-fallback" "$LIVE_OVL/usr/local/bin/antar-x-fallback-monitor" "$LIVE_OVL/usr/local/bin/antar-store" "$LIVE_OVL/usr/local/bin/antar-installer" "$LIVE_OVL/usr/local/bin/antar-installer-legacy" "$LIVE_OVL/usr/local/bin/antar-preflight"
+	chmod 0755 "$LIVE_OVL/etc/init.d/antar-setup" "$LIVE_OVL/etc/init.d/antar-x-fallback" "$LIVE_OVL/usr/local/bin/antar-x-fallback-monitor" "$LIVE_OVL/usr/local/bin/antar-store" "$LIVE_OVL/usr/local/bin/antar-apply-look" "$LIVE_OVL/usr/local/bin/antar-start-plasma" "$LIVE_OVL/usr/local/bin/antar-installer" "$LIVE_OVL/usr/local/bin/antar-installer-legacy" "$LIVE_OVL/usr/local/bin/antar-preflight"
 	chmod 0755 "$KIT/overlay/etc/init.d/antar-x-fallback" "$KIT/overlay/usr/local/bin/antar-x-fallback-monitor"
 	chmod 0440 "$LIVE_OVL/etc/sudoers.d/antar" 2>/dev/null || true
 	chmod 0640 "$LIVE_OVL/etc/doas.conf" 2>/dev/null || true

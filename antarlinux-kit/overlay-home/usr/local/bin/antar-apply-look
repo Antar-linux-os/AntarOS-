@@ -1,0 +1,30 @@
+#!/bin/sh
+# Builds the panel of the home edition once per home directory.
+#
+# The layout is applied to the running shell instead of shipping a hand-written
+# appletsrc: the shell's own config file is full of activity and containment
+# ids that differ on every machine, and a wrong id means no bar at all. The
+# scripting API works on whatever ids this machine actually made.
+LOG=/tmp/antar-look.log
+MARKER="${HOME:-/home/antar}/.config/antar-look-applied"
+[ -e "$MARKER" ] && exit 0
+QDBUS=$(command -v qdbus6 || command -v qdbus || true)
+[ -n "$QDBUS" ] || { echo "no qdbus, the panel keeps the shell default" >>"$LOG"; exit 0; }
+JS=$(cat /usr/local/share/antar/look.js 2>/dev/null) || exit 0
+i=0
+while [ "$i" -lt 90 ]; do
+	if "$QDBUS" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$JS" >>"$LOG" 2>&1; then
+		# A second pass removes the shell's own default panel, which is created
+		# just after the shell starts and would otherwise sit next to ours.
+		sleep 3
+		"$QDBUS" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$JS" >>"$LOG" 2>&1
+		mkdir -p "$(dirname "$MARKER")" 2>/dev/null
+		: >"$MARKER" 2>/dev/null
+		echo "look applied after ${i}s" >>"$LOG"
+		exit 0
+	fi
+	sleep 1
+	i=$((i + 1))
+done
+echo "plasmashell never answered, gave up after ${i}s" >>"$LOG"
+exit 0

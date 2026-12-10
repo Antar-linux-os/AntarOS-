@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Exec=/usr/local/bin/antar-start-plasma
+TryExec=startplasma-x11
+DesktopNames=KDE
+Name=Plasma
+Name[ar]=بلازما
+Comment=AntarLinuxOS home desktop
+Comment[ar]=سطح مكتب نسخة home

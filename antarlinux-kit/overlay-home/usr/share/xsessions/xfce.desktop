@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Exec=startxfce4
-TryExec=xfce4-session
-DesktopNames=XFCE
-Name=XFCE Desktop
-Name[ar]=سطح مكتب XFCE
-Comment=Desktop of the home edition
-Comment[ar]=سطح مكتب نسخة home

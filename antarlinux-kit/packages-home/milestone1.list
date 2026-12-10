@@ -88,30 +88,54 @@ qbittorrent
 simple-scan
 hplip
 
-# --- سطح المكتب XFCE (نسخة home: الأقرب لشكل ويندوز للمستخدم الجديد) ---
-xfce4
-xfce4-settings
-# أيقونة الشبكة في الشريط: ألباين لا تحمل إضافة xfce4 لهذا، وnetwork-manager-applet
-# هي أيقونة NetworkManager الرسمية وتظهر في منطقة التنبيهات
-network-manager-applet
-network-manager-applet-lang
+# --- سطح المكتب: KDE Plasma 6 بمظهر ويندوز 11 (قرار المستخدم 2026-12-10) ---
+# XFCE خرج من نسخة home؛ النسخة الخفيفة 32-بت تبقى على XFCE كما هي.
+plasma-desktop
+plasma-workspace
+plasma-workspace-lang
+plasma-desktop-lang
+kwin
+kwin-lang
+kscreen
+kscreen-lang
+powerdevil
+plasma-nm
+plasma-nm-lang
+plasma-pa
+plasma-pa-lang
+plasma-systemmonitor
+kdeplasma-addons
+systemsettings
+systemsettings-lang
+kinfocenter
+kinfocenter-lang
+dolphin
+dolphin-lang
+konsole
+konsole-lang
+kate
+kate-lang
+ark
+ark-lang
+spectacle
+spectacle-lang
+breeze
+breeze-lang
+breeze-icons
+qqc2-desktop-style
+plasma-integration
+kde-cli-tools
+bluedevil
+kwallet
+kwallet-pam
+# qdbus6 is how the look is applied to a running shell; it ships in qt6-qttools
+qt6-qttools
+# أيقونة الشبكة في الشريط تأتي من plasmoid الشبكة داخل plasma-nm
 sound-theme-freedesktop
-xfce4-whiskermenu-plugin
-xfce4-notifyd
-xfce4-screenshooter
-xfce4-power-manager
-thunar
-thunar-volman
-xfce4-terminal
-tumbler
-garcon
-exo
-libxfce4ui
-libxfce4util
 
 # --- الأيقونات: Papirus هي الافتراضية في home ---
-papirus-icon-theme
 adwaita-icon-theme
+papirus-icon-theme
 
 # --- الخطوط ---
 font-noto-arabic
@@ -124,15 +148,6 @@ fribidi
 # --- اللغات: عربي أولاً + إنجليزي وفرنسي وألماني ---
 musl-locales
 glib-lang
-xfce4-session-lang
-xfce4-panel-lang
-xfce4-settings-lang
-xfce4-terminal-lang
-xfce4-notifyd-lang
-xfce4-screenshooter-lang
-xfce4-whiskermenu-plugin-lang
-xfce4-power-manager-lang
-thunar-lang
 musl-locales-lang
 xkeyboard-config-lang
 
