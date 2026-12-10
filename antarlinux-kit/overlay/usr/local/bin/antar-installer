@@ -237,7 +237,14 @@ EOF
 	[ -f "$TARGET/boot/vmlinuz-lts" ] || { say "ERROR: no kernel in the installed root"; return 1; }
 	# extlinux in the root filesystem, then the BIOS boot code in the disk's first
 	# 440 bytes: without both the disk has a system on it and still will not boot.
-	chroot "$TARGET" extlinux --install /boot >>"$LOG" 2>&1 || { say "ERROR: extlinux --install failed"; return 1; }
+	# It runs from the live system, not inside the chroot: it finds the partition
+	# it installs to through /proc/mounts, which the chroot does not have yet.
+	# Syslinux 6 keeps the loader in ldlinux.c32, so the modules ship beside it.
+	for _c in /usr/share/syslinux/*.c32; do
+		[ -f "$_c" ] || continue
+		cp -a "$_c" "$TARGET/boot/"
+	done
+	extlinux --install "$TARGET/boot" >>"$LOG" 2>&1 || { say "ERROR: extlinux --install failed"; return 1; }
 	cat > "$TARGET/boot/extlinux.conf" <<EOF
 DEFAULT antar
 PROMPT 0
