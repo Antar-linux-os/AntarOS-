@@ -4,6 +4,25 @@ Recorded 2026-12-10. Home is for the ordinary user who knows nothing, on a moder
 machine: **4 GB of RAM or more, with GPU compositing**. The question here is which
 desktop that user should meet, and what the answer rests on.
 
+## The decision
+
+**Home runs XFCE 4.20, modified until it looks like Windows 11.** That was chosen
+directly, before the recommendation below reached the conversation, and it is not
+reopened here. The light edition stays LXQt, unchanged.
+
+`xfce4-session` 4.20.4-r0 and `xfwm4` 4.20.0-r1 are in v3.25 community for x86_64, so
+the desktop itself needs no packaging of our own. What home adds on top is ours: one
+bottom panel with the start menu at the left, Papirus icons, a proper Arabic face with
+right-to-left layout, window shadows and effects, and the Windows 11 shape.
+
+Because XFCE is not the desktop 1.0.0 proves, the first home build has to prove its own
+session before anything is claimed about it: a 4 GB guest, a session that reaches the
+desktop on its own, a frame taken after it settles, and an idle memory figure read from
+that guest. Until that exists, nothing in this repository says XFCE home works.
+
+The Plasma research below stays as the alternative that was recommended and not taken,
+with the evidence it rested on, so the decision carries its reasoning.
+
 The answer below is a recommendation with its evidence, not a decision already taken.
 Nothing has been installed or measured yet; the one number that decides between the
 options, idle memory after login, is produced by the first home build.

@@ -5,16 +5,17 @@ Every edition is a separate image, a separate release and a separate ISO, built 
 | Edition | Desktop | Look | Machine it is for | Status |
 |---|---|---|---|---|
 | **Light** (`antar`) | LXQt with Openbox | As it ships today: the green Arabic wallpaper, the Arabic login, the current panel and theme | Old hardware: Pentium 4-class, about 768 MB, SiS 330 or similar, no usable GPU compositing | Shipping. 1.0.0 is this edition. |
-| **home** (`antarhome`) | LXQt with Openbox, plus Kvantum and picom | The Windows 11-ish look, and the Windows habits a new user arrives with | **4 GB of RAM or more, with GPU compositing.** Home is for the ordinary user who knows nothing, not for a weak machine | Next: starts the moment 1.0.0 is published, ahead of armv7 |
+| **home** (`antarhome`) | XFCE 4.20, modified to look like Windows 11 | The Windows 11-ish look, and the Windows habits a new user arrives with | **4 GB of RAM or more, with GPU compositing.** Home is for the ordinary user who knows nothing, not for a weak machine | Next: starts the moment 1.0.0 is published, ahead of armv7 |
 | **Pro** (`antarpro`) | KDE Plasma | KDE's own | A modern 64-bit machine | Exists in the kit, x86_64 only, not rebuilt on the current installer yet |
 | **armv7** | LXQt | As the light edition | 32-bit ARM boards | Planned after home, described as verified under emulation only until it has run on real ARM hardware |
 
 ## Which desktop home runs
 
-Home's desktop is under a recorded evaluation: Plasma 6.8.4 on 3.25, started by our
-own login screen rather than SDDM, against the LXQt plan already written here. The
-evidence, the two open SDDM defects and what is still unmeasured are in
-`docs/HOME-DESKTOP.md`. Nothing in that file is a decision taken yet.
+**XFCE 4.20, modified until it looks like Windows 11.** Chosen on 2026-12-10. Plasma
+was the alternative recommended for its Windows-shaped defaults and is recorded, with
+the evidence and the two open SDDM defects behind it, in `docs/HOME-DESKTOP.md`. XFCE is
+not the desktop 1.0.0 proves, so home's own build has to prove its session, its frame
+and its idle memory before anything is claimed for it.
 
 ## The machine each edition is built for
 
