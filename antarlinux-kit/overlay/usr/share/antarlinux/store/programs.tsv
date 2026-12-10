@@ -31,6 +31,6 @@
 الأدوات	Utilities	blueman	البلوتوث	وصل السماعات والهاتف	Bluetooth
 الأدوات	Utilities	system-config-printer	الطابعات	إضافة طابعة وضبطها	Printer setup
 الأدوات	Utilities	hplip	طابعات HP	تعريفات طابعات HP	HP printer drivers
-الأدوات	Utilities	xfce4-terminal	الطرفية	سطر الأوامر، للمتقدمين	Terminal
-النظام	System	xfce4-settings	الإعدادات	كل إعدادات النظام في نافذة واحدة	All system settings
+الأدوات	Utilities	konsole	الطرفية	سطر الأوامر، للمتقدمين	Terminal
+النظام	System	systemsettings	الإعدادات	كل إعدادات النظام في نافذة واحدة	All system settings
 ويندوز	Windows	wine	تشغيل برامج ويندوز	يشغّل برامج .exe التي تعمل على ويندوز	Run Windows programs

@@ -217,17 +217,25 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	# Without it the guest came up with no network card at all: no interface, no
 	# link, and a browser whose first page is "problem loading page". It is in
 	# Alpine's default boot runlevel and this list had left it out.
+	# A service can come from an installed package (the root) or from the overlay
+	# (antar-setup and the fallback monitor), so both trees are consulted.
+	svc_exists() { [ -e "$ROOTDIR/etc/init.d/$1" ] || [ -e "$LIVE_OVL/etc/init.d/$1" ]; }
 	for svc in hostname loopback devfs cgroups elogind mdev hwdrivers; do
-		if [ ! -e "$ROOTDIR/etc/init.d/$svc" ]; then
-			if [ "$svc" = hwdrivers ]; then say "لا يوجد $svc في هذه الشجرة، يُتخطّى"; continue; fi
-			die "خدمة الإقلاع $svc غير موجودة في الجذر"
+		if ! svc_exists "$svc"; then
+			say "خدمة الإقلاع $svc غير موجودة في هذه الشجرة، تُتخطّى"
+			continue
 		fi
 		ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/boot/$svc"
 	done
-	# NetworkManager, not dhcpcd: this edition carries a tray icon for networks and
-	# a beginner has to be able to join a wireless network, which dhcpcd cannot do.
-	for svc in antar-setup dnsmasq dbus networkmanager lxdm antar-x-fallback; do
-		[ -e "$ROOTDIR/etc/init.d/$svc" ] || die "خدمة التشغيل $svc غير موجودة في الجذر"
+	# NetworkManager where the edition carries it, dhcpcd otherwise: home needs to
+	# join a wireless network from the tray, which dhcpcd cannot do.
+	NETSVC=dhcpcd
+	svc_exists networkmanager && NETSVC=networkmanager
+	say "خدمة الشبكة في هذه النسخة: $NETSVC"
+	for svc in antar-setup dnsmasq dbus "$NETSVC" lxdm antar-x-fallback; do
+		if ! svc_exists "$svc"; then
+			die "خدمة التشغيل $svc غير موجودة في الجذر ولا في الطبقة"
+		fi
 		ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/default/$svc"
 	done
 	# CI-only Xorg fallback monitor retries vesa, then fbdev when X is unhealthy.
