@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       edition:
-        description: "النسخة: light (LXQt الخفيفة)، home (للقادم من ويندوز، لم تُنتج بعد)، pro (KDE، 64 بت فقط)"
+        description: "النسخة: light (LXQt الخفيفة)، home (للقادم من ويندوز، XFCE)، pro (KDE، 64 بت فقط)"
         required: true
         default: light
         type: choice
@@ -118,8 +118,7 @@ jobs:
             pro)
               [ "$BUILD_ARCH" = x86_64 ] || { echo 'نسخة Pro لمعمارية 64 بت فقط؛ اختر x86_64 أو النسخة الخفيفة.' >&2; exit 1; } ;;
             home)
-              echo 'نسخة home لم تُنتج بعد: مظهرها ومثبّتها الجديد قيد البناء. النسخة الخفيفة هي المتاحة اليوم.' >&2
-              exit 1 ;;
+              [ "$BUILD_ARCH" = x86_64 ] || { echo 'نسخة home لمعمارية 64 بت فقط؛ اختر x86_64.' >&2; exit 1; } ;;
             *) echo "نسخة غير معروفة: $BUILD_MODE" >&2; exit 1 ;;
           esac
 

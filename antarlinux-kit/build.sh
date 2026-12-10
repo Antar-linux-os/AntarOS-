@@ -27,7 +27,7 @@ die() { printf '\n\033[1;31m!!! %s\033[0m\n' "$*" >&2; exit 1; }
 # المعمارية: تُقرأ من الجهاز، ويمكن تحديدها صراحةً (بناء 32 بت على جهاز 64 بت)
 ARCH=${ANTAR_ARCH:-$(apk --print-arch)}
 MODE=${ANTAR_MODE:-antar}
-case "$MODE" in antar|antarpro) ;; *) die "Unknown build mode: $MODE" ;; esac
+case "$MODE" in antar|antarhome|antarpro) ;; *) die "Unknown build mode: $MODE" ;; esac
 [ "$MODE" != antarpro ] || [ "$ARCH" = x86_64 ] || die "AntarLinuxOS Pro is x86_64 only"
 REL=$(cat /etc/alpine-release 2>/dev/null || echo "?")
 say "جهاز البناء: ألباين $REL، المعمارية $ARCH"
@@ -94,7 +94,11 @@ sed -i 's/ --no-chown//g' "$KIT/scripts/mkimage.sh"
 # فيتغلب على دواله الافتراضية، مثل قائمة الإقلاع)
 # mkimage يشغّل genapkovl بـ fakeroot، فلازم يكون قابل للتنفيذ.
 # التشفير في الحزمة قد يفقد صلاحية التنفيذ، فنضبطها هنا صراحةً.
-if [ "$MODE" = antarpro ]; then
+if [ "$MODE" = antarhome ]; then
+    chmod +x "$KIT/genapkovl-antarhome.sh" "$KIT/mkimg.antarhome.sh"
+    cp "$KIT/mkimg.antarhome.sh" "$KIT/genapkovl-antarhome.sh" "$HOME/.mkimage/"
+    chmod +x "$HOME/.mkimage/genapkovl-antarhome.sh" "$HOME/.mkimage/mkimg.antarhome.sh"
+elif [ "$MODE" = antarpro ]; then
     apk add --no-progress alpine-conf e2fsprogs dosfstools sfdisk util-linux zenity grub grub-efi
     chmod +x "$KIT/genapkovl-antarpro.sh" "$KIT/mkimg.antarpro.sh" "$KIT/overlay-pro/usr/local/bin/antarpro-installer" "$KIT/overlay-pro/etc/init.d/antarpro-setup"
     cp "$KIT/mkimg.antarpro.sh" "$KIT/genapkovl-antarpro.sh" "$HOME/.mkimage/"
@@ -111,7 +115,7 @@ mkdir -p "$OUT" "$WORK"
 # Build the ordinary live system once into an installed root, then squash it.
 # At boot mkinitfs mounts this read-only root from the ISO; it does not install
 # packages into RAM. Runtime writes use a tmpfs overlay only.
-if [ "$MODE" = antar ]; then
+if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	ROOTFS="$WORK/antar-rootfs.squashfs"
 	ROOTDIR="$WORK/antar-rootfs"
 	LIVE_OVL="$WORK/live-overlay"

@@ -1,0 +1,21 @@
+# ============================================================
+#  الأدوات اليومية: تُثبَّت تلقائياً على القرص من الوسائط
+#  (بلا إنترنت)، ولا تدخل النظام الحيّ (الذي يعمل في الرام).
+#  سطر واحد لكل برنامج.
+# ============================================================
+qps
+gparted
+htop
+gedit
+7zip
+ffmpeg
+mpv
+evince
+file-roller
+pavucontrol
+qbittorrent
+networkmanager
+network-manager-applet
+blueman
+hplip
+system-config-printer
