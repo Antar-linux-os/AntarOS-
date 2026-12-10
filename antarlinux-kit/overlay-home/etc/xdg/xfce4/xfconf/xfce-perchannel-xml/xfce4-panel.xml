@@ -9,7 +9,7 @@
       <property name="position" type="string" value="p=12;x=0;y=0"/>
       <property name="length" type="double" value="100"/>
       <property name="position-locked" type="bool" value="true"/>
-      <property name="size" type="uint" value="40"/>
+      <property name="size" type="uint" value="46"/>
       <property name="background-style" type="uint" value="1"/>
       <property name="background-rgba" type="array">
         <value type="double" value="0.11"/>
@@ -32,7 +32,7 @@
   <property name="plugins" type="empty">
     <property name="plugin-1" type="string" value="whiskermenu">
       <property name="launcher-show-name" type="bool" value="false"/>
-      <property name="button-icon" type="string" value="start-here"/>
+      <property name="button-icon" type="string" value="antar-start"/>
       <property name="show-button-title" type="bool" value="false"/>
       <property name="favorites" type="array">
         <value type="string" value="firefox.desktop"/>
