@@ -176,6 +176,86 @@ run_install() {
 	# refuses to run.
 	[ -e "$TARGET/usr/bin/doas" ] && chmod u+s "$TARGET/usr/bin/doas" 2>/dev/null || true
 
+	configure_target
+}
+
+# Copy install: the installed system is the live root itself, written to the disk.
+# This is the path that lets the disc stop carrying packages for programs that are
+# already inside the SquashFS. BIOS only for now: a UEFI install still needs
+# grub-efi in the image, and the image does not carry it yet.
+run_install_copy() {
+	set -e
+	SQUASH=
+	for cand in "$CD/antar-rootfs.squashfs" /media/*/antar-rootfs.squashfs; do
+		[ -f "$cand" ] || continue
+		SQUASH=$cand
+		break
+	done
+	[ -n "${SQUASH:-}" ] || { say "ERROR: the live root image is not on the boot medium: $CD"; return 1; }
+	[ ! -d /sys/firmware/efi ] || { say "ERROR: copy install covers BIOS machines only; this machine booted UEFI"; return 1; }
+	for t in sfdisk mkfs.ext4 blkid tar; do
+		command -v "$t" >/dev/null 2>&1 || { say "ERROR: $t is missing from the live system"; return 1; }
+	done
+	say "== copy install: $SQUASH -> $DISK"
+	swapoff -a >>"$LOG" 2>&1 || true
+	wipefs -a "$DISK" >>"$LOG" 2>&1 || true
+	printf 'label: dos\n, , 83, *\n' | sfdisk --force -q "$DISK" >>"$LOG" 2>&1
+	PART=
+	for _i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+		PART=$(lsblk -lnpo NAME,TYPE "$DISK" 2>/dev/null | awk '$2 == "part" {print $1; exit}')
+		[ -n "$PART" ] && break
+		sleep 1
+	done
+	[ -n "$PART" ] || { say "ERROR: no partition appeared on $DISK"; return 1; }
+	mkfs.ext4 -F -L ANTARROOT "$PART" >>"$LOG" 2>&1
+	mount "$PART" "$TARGET"
+	say "== writing the live root to $PART"
+	# Everything the live system runs with, minus the virtual filesystems and the
+	# state a live session writes: logs, package cache, network lease, mount table.
+	( cd / && tar -cf - \
+		--exclude=./proc --exclude=./sys --exclude=./dev --exclude=./run \
+		--exclude=./tmp --exclude=./mnt --exclude=./media \
+		--exclude=./var/log --exclude=./var/cache/apk --exclude=./home \
+		--exclude=./root --exclude=./etc/mtab --exclude=./etc/resolv.conf . ) |
+		( cd "$TARGET" && tar -xf - ) >>"$LOG" 2>&1
+	ROOT_UUID=$(blkid -s UUID -o value "$PART")
+	[ -n "$ROOT_UUID" ] || { say "ERROR: no UUID for $PART"; return 1; }
+	cat > "$TARGET/etc/fstab" <<EOF
+UUID=$ROOT_UUID / ext4 rw,relatime 0 1
+EOF
+	: > "$TARGET/etc/resolv.conf"
+	cat /etc/hostname > "$TARGET/etc/hostname" 2>/dev/null || printf '%s\n' antarhome > "$TARGET/etc/hostname"
+	cat > "$TARGET/etc/apk/repositories" <<EOF
+https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+EOF
+	# The kernel and its initramfs come with the copied root; a disc built without
+	# them there still has them in the ISO's boot directory.
+	if [ ! -f "$TARGET/boot/vmlinuz-lts" ] && [ -f "$CD/boot/vmlinuz-lts" ]; then
+		cp -a "$CD/boot/vmlinuz-lts" "$TARGET/boot/"
+	fi
+	[ -f "$TARGET/boot/vmlinuz-lts" ] || { say "ERROR: no kernel in the installed root"; return 1; }
+	# extlinux in the root filesystem, then the BIOS boot code in the disk's first
+	# 440 bytes: without both the disk has a system on it and still will not boot.
+	chroot "$TARGET" extlinux --install /boot >>"$LOG" 2>&1 || { say "ERROR: extlinux --install failed"; return 1; }
+	cat > "$TARGET/boot/extlinux.conf" <<EOF
+DEFAULT antar
+PROMPT 0
+TIMEOUT 30
+LABEL antar
+  LINUX /vmlinuz-lts
+  INITRD /initramfs-lts
+  APPEND root=UUID=$ROOT_UUID rootfstype=ext4 modules=ata_piix,ahci,libahci,sd-mod,usb-storage,ext4,virtio_blk quiet
+EOF
+	[ -f "$TARGET/usr/share/syslinux/mbr.bin" ] || { say "ERROR: mbr.bin is missing from the image"; return 1; }
+	dd if="$TARGET/usr/share/syslinux/mbr.bin" of="$DISK" bs=440 count=1 conv=notrunc >>"$LOG" 2>&1
+	configure_target
+}
+
+# Everything both install paths do to the mounted target: the Antar files, the
+# account, the locale and keyboard, the runlevels, the kernel modules and the
+# initramfs. Kept in one place so a change cannot land in only one path.
+configure_target() {
 	say "== Copying Antar configuration and package lists"
 	# The installed system must carry the same customisation the live session
 	# runs with. The list comes from the image itself: build.sh writes it from
@@ -328,11 +408,14 @@ EOF
 	say "== Install and package checks complete"
 }
 
+INSTALL_FN=run_install
+[ "${ANTAR_INSTALL_MODE:-}" = copy ] && INSTALL_FN=run_install_copy
+
 if [ "${ANTAR_NONINTERACTIVE:-0}" = 1 ]; then
-	run_install >>"$LOG" 2>&1
+	$INSTALL_FN >>"$LOG" 2>&1
 	RC=$?
 else
-	run_install >>"$LOG" 2>&1 &
+	$INSTALL_FN >>"$LOG" 2>&1 &
 	PID=$!
 	zenity --progress --title="جارٍ التثبيت" \
 		--text="يهيّئ Alpine القرص ويثبّت النظام والبرامج. لا تُطفئ الجهاز." \

@@ -335,6 +335,9 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		install -D -m 0755 "$KIT/ci/antar-ci-getty" "$ROOTDIR/usr/local/bin/antar-ci-getty"
 		install -D -m 0755 "$KIT/ci/antar-ci-install-walk" "$ROOTDIR/usr/local/bin/antar-ci-install-walk"
 		install -D -m 0755 "$KIT/ci/antar-ci-wayland-shell" "$ROOTDIR/usr/local/bin/antar-ci-wayland-shell"
+		# Which install path the guest should exercise. The probe reads this from
+		# the image, because the guest cannot see the runner's environment.
+		printf '%s\n' "${ANTAR_CI_INSTALL_MODE:-setup-disk}" > "$ROOTDIR/etc/antar-ci-install-mode"
 		# A local copy of our own site, so the CI frame can show our Arabic page
 		# in the browser with no network in the guest. CI-only: it never enters a
 		# normal build.

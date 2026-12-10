@@ -35,7 +35,10 @@ if [ -b /dev/vda ] && grep -q squashfs /proc/mounts 2>/dev/null; then
 		apk --no-network --repository "$d" search -x xorg-server 2>&1 | head -n 5
 		break
 	done
+	INSTALL_MODE=$(cat /etc/antar-ci-install-mode 2>/dev/null || echo setup-disk)
+	echo "install mode: $INSTALL_MODE"
 	ANTAR_NONINTERACTIVE=1 \
+	ANTAR_INSTALL_MODE="$INSTALL_MODE" \
 	ANTAR_LANGUAGE=ar ANTAR_KEYBOARD=us,ara ANTAR_APPS= \
 	ANTAR_USER=antar ANTAR_PASSWORD=antar ANTAR_PASSWORD_CONFIRM=antar \
 	ANTAR_DISK=/dev/vda ANTAR_CONFIRM_ERASE=yes \

@@ -34,6 +34,14 @@ on:
         options:
           - capture
           - all
+      installmode:
+        description: "setup-disk = المثبّت الحالي (الاحتياطي)، copy = نسخ الجذر الحيّ إلى القرص"
+        required: true
+        default: setup-disk
+        type: choice
+        options:
+          - setup-disk
+          - copy
       publish:
         description: "false = بناء فقط، draft = بناء ورفع الملفات إلى إصدار مسوّدة يراه من يملك الصلاحية، true = نشر عام"
         required: true
@@ -151,6 +159,7 @@ jobs:
           BUILD_MODE: ${{ inputs.edition }}
           BUILD_ARCH: ${{ inputs.arch }}
           ANTAR_IMAGE_VERSION: ${{ inputs.version }}
+          INSTALL_MODE: ${{ inputs.installmode }}
         run: |
           docker run --privileged --rm \
             -v "$PWD/antarlinux-kit:/kit" \
@@ -158,6 +167,7 @@ jobs:
             -e ANTAR_ARCH="$BUILD_ARCH" \
             -e ANTAR_MODE="$(case "$BUILD_MODE" in pro) echo antarpro ;; home) echo antarhome ;; *) echo antar ;; esac)" \
             -e ANTAR_CI_PROBE=1 \
+            -e ANTAR_CI_INSTALL_MODE="$INSTALL_MODE" \
             -e ANTAR_IMAGE_VERSION \
             alpine:3.25 sh -c 'apk add --no-progress bash && exec bash /kit/build.sh'
 
