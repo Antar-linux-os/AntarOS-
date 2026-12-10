@@ -24,17 +24,30 @@ fi
 export USER="$_me" LOGNAME="$_me"
 [ -n "${SHELL:-}" ] || export SHELL=/bin/sh
 
-# The graphics device first: virtio_gpu when the machine offers it, and a short
-# wait for udev to create the node before the session gives up on it.
+# The graphics device first. Plasma 6 on Alpine has no X11 session, so
+# kwin_wayland needs a KMS node at /dev/dri/card0. The guest can offer one four
+# ways and each is tried in turn, recording which one produced the node:
+# virtio-gpu when the machine has that device, cirrus-qemu and bochs for QEMU's
+# own displays, and vkms, the kernel's software KMS driver, as the last resort.
+# Build 53 showed why this list matters: virtio_gpu's own probe failed with
+# error -22, the session fell through to a login screen, and the frame looked
+# like a desktop only because the probe had opened windows on the greeter.
+# vkms has no output of its own, so a session on it is real but headless: the
+# frame then has to be taken from inside the guest.
 if [ ! -e /dev/dri/card0 ]; then
-	modprobe virtio_gpu >>"$LOG" 2>&1
-	_i=0
-	while [ ! -e /dev/dri/card0 ] && [ "$_i" -lt 10 ]; do
-		sleep 1
-		_i=$((_i + 1))
+	for _m in virtio-gpu cirrus-qemu bochs vkms; do
+		modprobe "$_m" >>"$LOG" 2>&1
+		_i=0
+		while [ ! -e /dev/dri/card0 ] && [ "$_i" -lt 5 ]; do
+			sleep 1
+			_i=$((_i + 1))
+		done
+		printf 'modprobe %s -> dri=%s\n' "$_m" "$(ls /dev/dri 2>/dev/null | tr '\n' ' ')" >>"$LOG"
+		[ -e /dev/dri/card0 ] && break
 	done
 fi
 printf 'dri=%s\n' "$(ls /dev/dri 2>/dev/null | tr '\n' ' ')" >>"$LOG"
+printf 'dri_node=%s\n' "$(readlink -f /dev/dri/card0 2>/dev/null || echo none)" >>"$LOG"
 
 # Wayland puts its socket in the session's runtime directory, and kwin refuses
 # to start without one.
