@@ -15,7 +15,12 @@ as it happens rather than at the end.
    English with real frames of every installer screen, and a README that claims
    nothing the test runs have not shown.
 3. **The extra editions, in this order.** Each one is published and the repository is
-   tidy before the next one starts:
+   tidy before the next one starts. What each edition contains, and which machine it
+   is for, is in `docs/EDITIONS.md`.
+   - **The Full edition**, asked for on 2026-12-10: the same LXQt system with the
+     Windows 11-ish look he sent, for a modern machine with GPU compositing. The light
+     edition keeps the look it has, because the look he asked for does not run on the
+     machine the light edition is for. The per-item cost is in `docs/DESKTOP-LOOK.md`.
    - **armv7**, the 32-bit ARM edition, described as verified under emulation only
      until it has run on real ARM hardware.
    - **an ease edition**, for a person who wants the everyday things already there.
