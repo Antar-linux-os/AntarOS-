@@ -173,6 +173,7 @@ sudo dd if=antarlinuxos-3.25-x86.iso of=/dev/sdX bs=4M status=progress oflag=syn
 - [RELEASE-NOTES-TEMPLATE.md](RELEASE-NOTES-TEMPLATE.md) — شكل ملاحظات الإصدار / the shape of every release body.
 - [docs/EDITIONS.md](docs/EDITIONS.md) — ما تحتويه كل نسخة / what each edition contains.
 - [docs/DESKTOP-LOOK.md](docs/DESKTOP-LOOK.md) — قرار لكل عنصر مظهر مقترح، وتكلفته / a decision and a cost for every proposed look item.
+- [docs/HOME-DESKTOP.md](docs/HOME-DESKTOP.md) — أي سطح مكتب للنسخة القادمة، والأدلة / which desktop the home edition runs, and the evidence.
 - [docs/BOOT-ADVICE.md](docs/BOOT-ADVICE.md) — نصائح إقلاع وصلت من خارج المشروع، مُجابة بنداً بنداً / boot advice from outside, answered item by item.
 - [LICENSE](LICENSE) — MIT.
 

@@ -9,6 +9,13 @@ Every edition is a separate image, a separate release and a separate ISO, built 
 | **Pro** (`antarpro`) | KDE Plasma | KDE's own | A modern 64-bit machine | Exists in the kit, x86_64 only, not rebuilt on the current installer yet |
 | **armv7** | LXQt | As the light edition | 32-bit ARM boards | Planned after home, described as verified under emulation only until it has run on real ARM hardware |
 
+## Which desktop home runs
+
+Home's desktop is under a recorded evaluation: Plasma 6.8.4 on 3.25, started by our
+own login screen rather than SDDM, against the LXQt plan already written here. The
+evidence, the two open SDDM defects and what is still unmeasured are in
+`docs/HOME-DESKTOP.md`. Nothing in that file is a decision taken yet.
+
 ## The machine each edition is built for
 
 Two numbers, kept apart on purpose, because mixing them is how an edition stops being
