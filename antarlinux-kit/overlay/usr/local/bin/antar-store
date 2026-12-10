@@ -225,7 +225,7 @@ fi
 #  البحث: نافذة دخول، ثم قائمة النتائج، ثم التثبيت
 # ============================================================
 
-QUERY=$(zenity --entry --title="متجر التطبيقات / App store" \
+QUERY=$(zenity --entry --title="بحث في الحزم / Search packages" \
 	--text="ابحث باسم الحزمة أو جزء منه. يبحث المتجر في مستودعات Alpine الرسمية.\nSearch official Alpine repositories by package name or substring." \
 	--entry-text="" --width=640) || exit 0
 [ -n "${QUERY:-}" ] || exit 0

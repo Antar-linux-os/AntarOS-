@@ -35,10 +35,14 @@ boot_vm() {
 	DUMPED=' '
 	while [ "$n" -lt 150 ]; do
 		grep -q 'ANTAR_CI_GUEST_PROBE_END' "evidence/serial-$MODE.log" 2>/dev/null && break
-		for tag in MENU BROWSER STORE; do
+		for tag in FRAME MENU BROWSER STORE SETTINGS ARABIC; do
 			case "$DUMPED" in *" $tag "*) continue ;; esac
 			if grep -q "ANTAR_CI_${tag}_" "evidence/serial-$MODE.log" 2>/dev/null; then
-				sleep 2
+				# Six to eight seconds after the marker: a menu or a window that
+				# was asked for at that instant has finished drawing by then, so
+				# the frame shows what a person actually sees, not a half-painted
+				# rectangle.
+				sleep 7
 				LOWER=$(printf '%s' "$tag" | tr 'A-Z' 'a-z')
 				printf 'screendump evidence/screen-%s-%s.ppm\n' "$MODE" "$LOWER" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE-$LOWER.log" 2>&1 || true
 				DUMPED="$DUMPED$tag "

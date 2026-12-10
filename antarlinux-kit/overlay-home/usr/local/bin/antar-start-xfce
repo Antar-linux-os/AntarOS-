@@ -25,5 +25,13 @@ if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -d "${XDG_RUNTIME_DIR:-}" ]; then
 	export XDG_RUNTIME_DIR
 fi
 export XDG_CURRENT_DESKTOP=XFCE XDG_SESSION_DESKTOP=xfce XDG_SESSION_TYPE=x11
+# The edition is Arabic-first: without a language in the session's own
+# environment, GTK draws every window left to right in English even when the
+# Arabic translations are installed. lxdm hands the session whatever it happens
+# to hold, so the language is set here, once, for every program the session
+# starts. musl-locales supplies the locale data.
+export LANG=ar_EG.UTF-8
+export LANGUAGE=ar
+unset LC_ALL LC_MESSAGES 2>/dev/null || true
 printf 'exec startxfce4\n' >>"$LOG"
 exec /usr/bin/startxfce4 >>"$LOG" 2>&1
