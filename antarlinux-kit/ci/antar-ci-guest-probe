@@ -61,7 +61,9 @@ if [ -x /etc/init.d/antar-home-display ]; then
 		if [ -f "$ready" ] && pgrep -u "$user_id" -x plasmashell >/dev/null && \
 			pgrep -u "$user_id" -x kwin_wayland >/dev/null && pgrep -u "$user_id" -x konsole >/dev/null; then
 			socket=$(cat "$ready")
-			if [ -S "/run/user/$user_id/$socket" ] && [ -e /home/antar/.config/antar-look-applied ]; then
+			layout=/home/antar/.config/plasma-org.kde.plasma.desktop-appletsrc
+			if [ -S "/run/user/$user_id/$socket" ] && [ -s "$layout" ] &&
+				grep -q '^plugin=org.kde.panel$' "$layout" && grep -q '00-arabic-green.jpg' "$layout"; then
 				sleep 15
 				echo '=== MEMORY_WITH_WINDOW ==='
 				free -m
@@ -81,11 +83,14 @@ if [ -x /etc/init.d/antar-home-display ]; then
 		loginctl --no-pager show-session "$unit" -p Name -p Type -p Seat -p State -p Active -p Service 2>&1
 	done
 	ps -o pid,user,rss,comm | grep -E 'sddm|elogind|kwin|plasmashell|konsole|udevd' | grep -v grep
-	for log in /home/antar/.local/share/sddm/wayland-session.log /var/log/messages /tmp/antar-look.log; do
+	for log in /home/antar/.local/share/sddm/wayland-session.log /var/log/messages; do
 		[ -f "$log" ] || continue
 		echo "=== $log ==="
 		tail -n 75 "$log"
 	done
+	echo '=== HOME_LAYOUT_CONFIG ==='
+	grep -E '^(plugin|Image|wallpaperplugin|location|lastScreen)=' \
+		/home/antar/.config/plasma-org.kde.plasma.desktop-appletsrc 2>&1
 	echo '=== HOME_GUEST_DRIVERS ==='
 	lsmod
 	lspci -nnk

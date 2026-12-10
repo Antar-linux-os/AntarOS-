@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=AntarLinuxOS look
-Comment=Builds the panel of the home edition
-Exec=/usr/local/bin/antar-apply-look
-OnlyShowIn=KDE;
-NoDisplay=true
-X-KDE-autostart-after=panel

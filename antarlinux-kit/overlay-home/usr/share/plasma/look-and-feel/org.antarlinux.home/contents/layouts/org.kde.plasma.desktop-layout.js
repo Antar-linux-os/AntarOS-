@@ -1,10 +1,13 @@
-/* AntarLinuxOS home: the Windows 11 shape, applied to the running shell.
-   Every property here is one the Plasma scripting API owns, so a Plasma
-   upgrade changes what this looks like at worst, never whether it starts. */
-var existingPanels = panels();
-var p = existingPanels.length ? existingPanels[0] : new Panel("org.kde.panel");
-var oldWidgets = p.widgets();
-for (var n = 0; n < oldWidgets.length; n++) { oldWidgets[n].remove(); }
+// First-run layout, called by Plasma during startup after outputs are added.
+var desktopList = desktopsForActivity(currentActivity());
+for (var i = 0; i < desktopList.length; i++) {
+    var desktop = desktopList[i];
+    desktop.wallpaperPlugin = "org.kde.image";
+    desktop.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
+    desktop.writeConfig("Image", "file:///usr/share/backgrounds/antar/00-arabic-green.jpg");
+}
+
+var p = new Panel;
 p.location = "bottom";
 p.height = 46;
 p.alignment = "center";
@@ -42,14 +45,3 @@ var tray = p.addWidget("org.kde.plasma.systemtray");
 var clock = p.addWidget("org.kde.plasma.digitalclock");
 clock.currentConfigGroup = ["Appearance"];
 clock.writeConfig("use24hFormat", 2);
-
-/* The wallpaper he chose stays: the green Arabic calligraphy. */
-try {
-	var ds = desktops();
-	for (var i = 0; i < ds.length; i++) {
-		ds[i].wallpaperPlugin = "org.kde.image";
-		ds[i].currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
-		ds[i].writeConfig("Image", "file:///usr/share/backgrounds/antar/00-arabic-green.jpg");
-		ds[i].reloadConfig();
-	}
-} catch (e) {}

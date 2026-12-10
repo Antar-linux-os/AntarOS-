@@ -75,7 +75,7 @@ build_syslinux() {
 }
 
 syslinux_gen_config() {
-	_ver=$(cat "${ANTAR_KIT:-.}/VERSION" 2>/dev/null || echo 1.0.2)
+	_ver=${ANTAR_IMAGE_VERSION:-$(cat "${ANTAR_KIT:-.}/VERSION" 2>/dev/null || echo 1.0.2)}
 	echo "UI menu.c32"
 	echo "TIMEOUT ${syslinux_timeout:-100}"
 	echo "PROMPT ${syslinux_prompt:-0}"
@@ -102,7 +102,7 @@ syslinux_gen_config() {
 # ثانية واحدة، فيرى مستخدم UEFI شيئاً مختلفاً تماماً عن مستخدم BIOS.
 grub_gen_config() {
 	local _f _initrd
-	_ver=$(cat "${ANTAR_KIT:-.}/VERSION" 2>/dev/null || echo 1.0.2)
+	_ver=${ANTAR_IMAGE_VERSION:-$(cat "${ANTAR_KIT:-.}/VERSION" 2>/dev/null || echo 1.0.2)}
 	echo "set timeout=10"
 	echo "set default=0"
 	for _f in $kernel_flavors; do

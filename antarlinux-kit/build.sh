@@ -202,8 +202,7 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		# chose, and SDDM selecting the native Wayland session. Any of them missing and the
 		# edition boots into a desktop that is not the one he approved.
 		[ -x "$LIVE_OVL/etc/init.d/antar-home-display" ] || die "home display service missing"
-		[ -x "$LIVE_OVL/usr/local/bin/antar-apply-look" ] || die "سكربت مظهر home لم يصل إلى الجذر الحيّ"
-		[ -s "$LIVE_OVL/usr/local/share/antar/look.js" ] || die "وصف شريط home لم يصل إلى الجذر الحيّ"
+		[ -s "$LIVE_OVL/usr/share/plasma/look-and-feel/org.antarlinux.home/contents/layouts/org.kde.plasma.desktop-layout.js" ] || die "وصف شريط home لم يصل إلى الجذر الحيّ"
 		[ -s "$LIVE_OVL/usr/share/backgrounds/antar/00-arabic-green.jpg" ] || die "خلفية home المختارة غير موجودة في الجذر الحيّ"
 		[ -s "$ROOTDIR/usr/share/wayland-sessions/plasma.desktop" ] || die "Plasma Wayland session missing"
 		# بلازما ألباين بلا جلسة X11: الحزمة تحمل startplasma-wayland فقط، فالجلسة
@@ -217,7 +216,7 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		ls "$ROOTDIR"/lib/modules/*/kernel/drivers/gpu/drm/virtio/virtio[-_]gpu.ko* >/dev/null 2>&1 || die "وحدة virtio-gpu غير موجودة في الجذر"
 	fi
 	chown -R 0:0 "$LIVE_OVL"
-	chmod 0755 "$LIVE_OVL/etc/init.d/antar-setup" "$LIVE_OVL/etc/init.d/antar-x-fallback" "$LIVE_OVL/usr/local/bin/antar-x-fallback-monitor" "$LIVE_OVL/usr/local/bin/antar-store" "$LIVE_OVL/usr/local/bin/antar-apply-look" "$LIVE_OVL/usr/local/bin/antar-installer" "$LIVE_OVL/usr/local/bin/antar-installer-legacy" "$LIVE_OVL/usr/local/bin/antar-preflight"
+	chmod 0755 "$LIVE_OVL/etc/init.d/antar-setup" "$LIVE_OVL/etc/init.d/antar-x-fallback" "$LIVE_OVL/usr/local/bin/antar-x-fallback-monitor" "$LIVE_OVL/usr/local/bin/antar-store" "$LIVE_OVL/usr/local/bin/antar-installer" "$LIVE_OVL/usr/local/bin/antar-installer-legacy" "$LIVE_OVL/usr/local/bin/antar-preflight"
 	chmod 0755 "$KIT/overlay/etc/init.d/antar-x-fallback" "$KIT/overlay/usr/local/bin/antar-x-fallback-monitor"
 	chmod 0440 "$LIVE_OVL/etc/sudoers.d/antar" 2>/dev/null || true
 	chmod 0640 "$LIVE_OVL/etc/doas.conf" 2>/dev/null || true
@@ -269,6 +268,10 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	# One version string for the whole image: the boot menus, the login motd and
 	# the terminal banner all read it instead of each carrying its own number.
 	ANTAR_VERSION=$(cat "$KIT/VERSION" 2>/dev/null || echo 1.0.2)
+	if [ "$MODE" = antarhome ] && [ -n "${ANTAR_IMAGE_VERSION:-}" ]; then
+		printf '%s\n' "$ANTAR_IMAGE_VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || die "invalid Home image version"
+		ANTAR_VERSION=$ANTAR_IMAGE_VERSION
+	fi
 	printf '%s\n' "$ANTAR_VERSION" > "$ROOTDIR/etc/antar-version"
 	sed -i "s/^   AntarLinuxOS [0-9][0-9.]* (safe graphics - VESA)/   AntarLinuxOS $ANTAR_VERSION (safe graphics - VESA)/" "$ROOTDIR/etc/motd" 2>/dev/null || true
 	# One list of the live customisation set, written from the overlay itself.
