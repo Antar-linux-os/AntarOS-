@@ -10,7 +10,7 @@
 
 <div align="center">
 
-<img src="docs/store-1.0.0-32bit.png" alt="متجر التطبيقات في AntarLinuxOS 1.0.0 نسخة 32 بت: نافذة حزم Alpine تعرض حزمتي figlet وfiglet-doc بأعمدتها، والطرفية خلفها بشعار البطريق" width="860">
+<img src="docs/store-1.0.0-32bit.png" alt="متجر التطبيقات في AntarLinuxOS 1.0.0 نسخة 32 بت: نافذة تقول تم التثبيت وfglet installed and verified، وخلفها فايرفوكس على موقع Alpine، والطرفية مفتوحة بشعار البطريق" width="860">
 
 <sub>متجر التطبيقات في نسخة 1.0.0 (32 بت) داخل آلة افتراضية: قائمة حزم من مستودعات Alpine الرسمية، وحزمة figlet اختيرت من القائمة وثُبِّتت من النافذة نفسها. / The application store in the 1.0.0 32-bit build inside a virtual machine: a package list from Alpine's official repositories, with figlet picked from the list and installed from the same window.</sub>
 
@@ -21,7 +21,7 @@
 <img src="docs/desktop-1.0.0-32bit.png" alt="سطح مكتب AntarLinuxOS 1.0.0 نسخة 32 بت: خلفية خضراء بخط عربي، ونافذة طرفية بشعار البطريق، وقائمة مهام عربية" width="420">
 <img src="docs/login-1.0.0-32bit.png" alt="شاشة الدخول العربية في AntarLinuxOS 1.0.0 نسخة 32 بت على الخلفية الخضراء نفسها" width="420">
 
-<sub>نسخة 1.0.0 (32 بت) داخل آلة افتراضية: الطرفية تُظهر __MEM32__ ميجابايت مستخدمة من __RAM32__، وشاشة الدخول العربية بالخلفية نفسها. / The 1.0.0 32-bit build in a virtual machine: the terminal showing __MEM32__ MiB in use of __RAM32__, and the Arabic login screen with the same wallpaper.</sub>
+<sub>نسخة 1.0.0 (32 بت) داخل آلة افتراضية: الطرفية تُظهر 236 ميجابايت مستخدمة من 739، وشاشة الدخول العربية بالخلفية نفسها. / The 1.0.0 32-bit build in a virtual machine: the terminal showing 236 MiB in use of 739, and the Arabic login screen with the same wallpaper.</sub>
 
 </div>
 
@@ -29,9 +29,9 @@
 
 ## ما هذه؟ / What is it?
 
-AntarLinuxOS نظام سطح مكتب عربي على [Alpine Linux](https://alpinelinux.org) 3.25 بسطح مكتب LXQt، مبني ليعمل على الأجهزة القديمة. جذر النظام يُقرأ من ملف الصورة نفسه (squashfs) للقراءة فقط، وكل كتابة تذهب إلى طبقة صغيرة في الذاكرة، فلا تُنسخ الحزم إلى الرام عند الإقلاع. مع نافذة مفتوحة يستخدم __MEM32__ ميجابايت من __RAM32__ في نسخة 32 بت، والملف كله ISO واحد نحو __SIZE32_GB__ جيجابايت. العربية من أول إقلاع: الجلسة وشاشة الدخول بالعربية وخلفية عربية. وداخل الصورة متجر تطبيقات يثبّت الحزم من مستودعات Alpine الرسمية، والصورة نفسها تُقلع على BIOS القديم وعلى UEFI ومن فلاشة Ventoy.
+AntarLinuxOS نظام سطح مكتب عربي على [Alpine Linux](https://alpinelinux.org) 3.25 بسطح مكتب LXQt، مبني ليعمل على الأجهزة القديمة. جذر النظام يُقرأ من ملف الصورة نفسه (squashfs) للقراءة فقط، وكل كتابة تذهب إلى طبقة صغيرة في الذاكرة، فلا تُنسخ الحزم إلى الرام عند الإقلاع. مع نافذة مفتوحة يستخدم 236 ميجابايت من 739 في نسخة 32 بت، والملف كله ISO واحد نحو 1.9 جيجابايت. العربية من أول إقلاع: الجلسة وشاشة الدخول بالعربية وخلفية عربية. وداخل الصورة متجر تطبيقات يثبّت الحزم من مستودعات Alpine الرسمية، والصورة نفسها تُقلع على BIOS القديم وعلى UEFI ومن فلاشة Ventoy.
 
-AntarLinuxOS is an Arabic desktop system on [Alpine Linux](https://alpinelinux.org) 3.25 with the LXQt desktop, built to run on old machines. The root filesystem is read from the image itself (squashfs) read-only and every write goes to a small layer in memory, so nothing is copied into RAM at boot. With a window open it uses __MEM32__ MiB of __RAM32__ on the 32-bit edition, and the whole thing is one ISO of about __SIZE32_GB__ GB. Arabic works from the first boot: the session, the login screen and the wallpaper are Arabic. The image carries an application store that installs from Alpine's official repositories, and the same image boots on legacy BIOS, on UEFI and from a Ventoy stick.
+AntarLinuxOS is an Arabic desktop system on [Alpine Linux](https://alpinelinux.org) 3.25 with the LXQt desktop, built to run on old machines. The root filesystem is read from the image itself (squashfs) read-only and every write goes to a small layer in memory, so nothing is copied into RAM at boot. With a window open it uses 236 MiB of 739 on the 32-bit edition, and the whole thing is one ISO of about 1.9 GB. Arabic works from the first boot: the session, the login screen and the wallpaper are Arabic. The image carries an application store that installs from Alpine's official repositories, and the same image boots on legacy BIOS, on UEFI and from a Ventoy stick.
 
 ## لمن هذه النسخة / Who it is for
 
@@ -40,7 +40,7 @@ AntarLinuxOS is an Arabic desktop system on [Alpine Linux](https://alpinelinux.o
 - **اللغة:** الجلسة وشاشة الدخول بالعربية، بخطوط Noto Arabic وتشكيل حروف عبر HarfBuzz وFriBidi. / **Language:** the session and the login screen are in Arabic, with Noto Arabic fonts and letter shaping through HarfBuzz and FriBidi.
 - **الإقلاع:** صورة واحدة تُقلع على BIOS القديم وعلى UEFI، ومن فلاشة Ventoy. / **Boot:** one image boots on legacy BIOS, on UEFI, and from a Ventoy stick.
 - **القرص:** 8 جيجابايت على الأقل، والمثبّت يرفض أي قرص أصغر قبل أن يمسحه. / **Disk:** 8 GB minimum; the installer refuses a smaller disk before erasing it.
-- **الذاكرة:** مع نافذة مفتوحة، __MEM32__ ميجابايت من __RAM32__ في نسخة 32 بت، و__MEM64__ ميجابايت من __RAM64__ في نسخة 64 بت. / **Memory:** with a window open, __MEM32__ MiB of __RAM32__ on the 32-bit edition and __MEM64__ MiB of __RAM64__ on the 64-bit edition.
+- **الذاكرة:** مع نافذة مفتوحة، 236 ميجابايت من 739 في نسخة 32 بت، و279 ميجابايت من 715 في نسخة 64 بت. / **Memory:** with a window open, 236 MiB of 739 on the 32-bit edition and 279 MiB of 715 on the 64-bit edition.
 
 ## المتطلبات / Requirements
 
@@ -49,7 +49,7 @@ AntarLinuxOS is an Arabic desktop system on [Alpine Linux](https://alpinelinux.o
 | | الحد الذي جُرِّب / What was tested |
 |---|---|
 | المعالج / CPU | 32 بت (i686) و64 بت (x86_64)، داخل آلة افتراضية / 32-bit (i686) and 64-bit (x86_64), in a virtual machine |
-| الذاكرة / RAM | __RAM32__ ميجابايت لنسخة 32 بت و__RAM64__ لنسخة 64 بت، والمستخدم منها مع نافذة مفتوحة __MEM32__ و__MEM64__ على الترتيب / __RAM32__ MiB on the 32-bit edition and __RAM64__ on the 64-bit, with __MEM32__ and __MEM64__ MiB in use with a window open |
+| الذاكرة / RAM | 739 ميجابايت لنسخة 32 بت و715 لنسخة 64 بت، والمستخدم منها مع نافذة مفتوحة 236 و279 على الترتيب / 739 MiB on the 32-bit edition and 715 on the 64-bit, with 236 and 279 MiB in use with a window open |
 | القرص / Disk | 8 جيجابايت أو أكثر / 8 GB or more |
 | الشاشة / Display | شاشة VESA أو UEFI عادية؛ مع كرت قديم جداً اختر **safe graphics (VESA)** / a plain VESA or UEFI display; with a very old card choose **safe graphics (VESA)** |
 | الإقلاع / Boot | BIOS القديم، أو UEFI، أو فلاشة Ventoy / legacy BIOS, UEFI, or a Ventoy stick |
@@ -60,8 +60,8 @@ AntarLinuxOS is an Arabic desktop system on [Alpine Linux](https://alpinelinux.o
 
 | النسخة / Edition | الأجهزة / Machines | الملف / File | الإصدار / Release |
 |---|---|---|---|
-| **1.0.0** — 32 بت | أجهزة 32 بت، وتشمل أجهزة الجيل القديم مثل Pentium 4 / 32-bit machines, including older hardware such as Pentium 4 | `antarlinuxos-3.25-x86.iso` — __SIZE32_GB__ جيجا / GB | [build-29](../../releases/tag/build-29) |
-| **1.0.0** — 64 بت | أجهزة 64 بت / 64-bit machines | `antarlinuxos-3.25-x86_64.iso` — __SIZE64_GB__ جيجا / GB | [build-30](../../releases/tag/build-30) |
+| **1.0.0** — 32 بت | أجهزة 32 بت، وتشمل أجهزة الجيل القديم مثل Pentium 4 / 32-bit machines, including older hardware such as Pentium 4 | `antarlinuxos-3.25-x86.iso` — 1.9 جيجا / GB | [build-29](../../releases/tag/build-29) |
+| **1.0.0** — 64 بت | أجهزة 64 بت / 64-bit machines | `antarlinuxos-3.25-x86_64.iso` — 2.1 جيجا / GB | [build-30](../../releases/tag/build-30) |
 | **beta 0.1.7** — 32 بت | النسخة السابقة / the previous 32-bit edition | `antarlinuxos-3.25-x86.iso` — 1.94 جيجا / GB | [build-27](../../releases/tag/build-27) |
 | **beta 0.1.8** — 64 بت | النسخة السابقة / the previous 64-bit edition | `antarlinuxos-3.25-x86_64.iso` — 2.13 جيجا / GB | [build-28](../../releases/tag/build-28) |
 | **beta 0.1.5** — 32 بت | الأقدم / older | `antarlinuxos-3.25-x86.iso` — 1.94 جيجا / GB | [build-25](../../releases/tag/build-25) |
@@ -79,7 +79,7 @@ AntarLinuxOS is an Arabic desktop system on [Alpine Linux](https://alpinelinux.o
 - الإقلاع من الصورة نفسها على BIOS القديم، وعلى UEFI، ومن فلاشة Ventoy. / The same image booting on legacy BIOS, on UEFI, and from a Ventoy stick.
 - المثبّت شُغّل حتى النهاية بلا إنترنت، ونظام مثبَّت على قرص افتراضي أقلع بعد التثبيت ووصل إلى سطح مكتبه. / The installer ran to the end with no network, and an installed system on a virtual disk booted afterwards and reached its desktop.
 - الشبكة تعمل في النظام المثبَّت. / The network works on the installed system.
-- الذاكرة مع نافذة مفتوحة: __MEM32__ ميجابايت من __RAM32__ في نسخة 32 بت، و__MEM64__ ميجابايت من __RAM64__ في نسخة 64 بت. / Memory with a window open: __MEM32__ MiB of __RAM32__ on the 32-bit edition, __MEM64__ MiB of __RAM64__ on the 64-bit edition.
+- الذاكرة مع نافذة مفتوحة: 236 ميجابايت من 739 في نسخة 32 بت، و279 ميجابايت من 715 في نسخة 64 بت. / Memory with a window open: 236 MiB of 739 on the 32-bit edition, 279 MiB of 715 on the 64-bit edition.
 - زر Print Screen يلتقط صورة فعلاً ويحفظها في مجلد الصور. / The Print Screen key really captures a picture and saves it in the Pictures folder.
 - تثبيت البرامج من المتجر يعمل، من نافذته الرسومية ومن سطر الأوامر: يبحث، ويعرض القائمة، ويطلب كلمة السر، ويثبّت، ويظهر نافذة نتيجة. / Installing applications from the store works, from its own window and from the command line: it searches, shows the list, asks for the password, installs, and shows a result window.
 - كل نسخة ملف واحد: __SIZE32__ بايت لنسخة 32 بت، و__SIZE64__ بايت لنسخة 64 بت. / Each edition is one file: __SIZE32__ bytes for the 32-bit edition and __SIZE64__ bytes for the 64-bit edition.
