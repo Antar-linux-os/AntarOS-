@@ -49,6 +49,52 @@ On a machine with a working GPU the same arithmetic comes out differently, which
 | Deliver through `/etc/skel` | Yes, and it is the right mechanism | New users inherit the look; reverting is deleting our files. Nothing is patched after install. |
 | Ubuntu layout (top bar plus dock) or Windows/KDE layout | Windows/KDE | He asked for Windows 11, and one bottom taskbar is also the cheapest: no second panel, no dock. |
 
+## The 29 candidates from the research list, decided
+
+A research list of 29 projects arrived on 2026-12-10, with licences and a cost note for each. Yahya then said to forget the list and decide ourselves, so every line below is a decision this repository owns, not his tick. Where the list and the build disagree, the measured build wins and the line says so.
+
+| # | Item | Verdict | One line |
+|---|---|---|---|
+| 1 | alpine-conf | Already the base | `setup-alpine` and `setup-disk` are what our installer already writes through. Nothing to add. |
+| 2 | alpine-desktop-setup | Shape and wording only | Its own README needs a network at install time, so it goes beside our installer as a model, never instead of it. The list's cost note ("ISO size only") is wrong on that point. |
+| 3 | yad | No | zenity is already in the image and its dialogs are in the 1.0.0 install run. A second dialog toolkit is another package for the same job. |
+| 4 | IceWM | No | The LXQt panel already gives the single bottom taskbar and left start button the edition is judged on, and swapping the window manager would throw away the window behaviour 1.0.0 proves. |
+| 5 | Papirus | Yes, both editions | Icon lookup is cached, so the cost is ISO bytes and not processor. It ships with its licence file. |
+| 6 | Kvantum | Ships in home, default decided by the number | It costs ISO bytes always and RAM only in the Qt programs that load it. The home measurement against Fusion decides whether it becomes the default style. |
+| 7 | Rofi | No | The start menu already opens (`start_menu_opens=yes` in 1.0.0). A second launcher is one more thing to learn, not one less. |
+| 8 | Cairo (Arabic face) | Yes, and tried as the interface face in home | A modern Arabic sans built for screens. Noto Sans Arabic stays installed as the fallback, and the frame decides which one the menus use. |
+| 9 | Noto Sans Arabic | Already there | Three Arabic Noto faces are in the image and fontconfig already binds Arabic script to them. |
+| 10 | Amiri | No in the image, one store click | A classical naskh for documents and printing, not for menus and buttons. |
+| 11 | Scheherazade New | No in the image, one store click | Built for full diacritics in books. It is not an interface face. |
+| 12 | bicon | No | It makes Arabic appear on the text console, and the edition's own rule is that nothing needs the console. |
+| 13 | FeatherPad | No for now | mousepad is in the image and appears in the 1.0.0 frame. A swap needs its own proof and buys a beginner nothing visible. |
+| 14 | zathura | Yes | The image ships no PDF viewer at all, and a Windows user double-clicks a PDF on the first day. It is keyboard-driven and loads only when a file is opened. |
+| 15 | mpv | Already there | It is in the image and in the menu. |
+| 16 | Audacious | Already there | It is in the image and in the menu. |
+| 17 | apk-gtk3 | No | Last change in its code was 2017, and the store's own install already works (`store_works=PASS`). |
+| 18 | AppStream | No | Its descriptions have to come from Alpine's own packaging and are not guaranteed per package, so the store would promise text it may not have. |
+| 19 | apk-tools | Already the engine | The store calls it; nothing to add. |
+| 20 | hblock | The one to use if filtering is asked for, off by default | It writes a hosts file once at boot and runs nothing afterwards, so it is the only filter in the list that costs nothing at runtime. |
+| 21 | dnscrypt-proxy | No | Tens of megabytes of RAM held all the time, for a filter the family DNS filter already tries to be. |
+| 22 | blocky | No | A Go daemon with a browser interface is the heaviest of the three on a machine with 1.25 GB. |
+| 23 | alpine-make-vm-image | Not applicable | The kit builds its own image and the workflow already reproduces it from the same scripts. |
+| 24 | squashfs-tools | Already used | It produces the filesystem the live image boots from. |
+| 25 | QEMU | Already used | Every build boots the image in it before anything is published. |
+| 26 | Ventoy | Already used | The Ventoy boot is a proven path in every release body. |
+| 27 | zram-init | Yes, first item after 1.0.0 | On 1.25 GB it is the largest gain available, and it ships with before-and-after memory numbers rather than a claim. |
+| 28 | earlyoom | Yes, with its own measurement | On 1.25 GB a freeze is the worst thing that can happen; this turns it into one closed program. It is proven not to take the desktop down before it is kept. |
+| 29 | haveged | No | It spends processor all the time on a single core, and the kernel has collected enough entropy by the time the desktop starts. |
+
+### The one item he added himself
+
+**LibreOffice** ships in the store, not in the image. There is a hard number behind that beyond the freeze risk: the 32-bit ISO is 1,940,455,424 bytes and the one-file release rule stops at 2,147,483,648, which leaves about 207 MB, and a LibreOffice writer install is larger than that. It cannot ship in the 32-bit image even if it were free to run. Whether it installs cleanly and opens on that image is being tested, and the answer goes in the release notes rather than in a hope.
+
+### Where the list was right, and where it was not
+
+- Right: Papirus and Kvantum cost ISO bytes rather than idle memory; hblock is the cheap filter and dnscrypt-proxy and blocky are not; Calamares drags in KDE's tools; KWin and picom are per-frame work on a SiS 330.
+- Not right: alpine-desktop-setup costs more than "ISO size only", because it needs a network while installing; and AppStream cannot fill a store with descriptions Alpine does not package.
+- Missing from it: nothing in the image can be shipped that pushes the ISO past 2 GiB, which is the constraint that decides LibreOffice before any measurement does.
+
 ## What the home edition carries
 
 1. **Palette.** A neutral light default and a dark variant, expressed in three places from one set of colours: the Qt palette for LXQt, our own Kvantum theme, and our own GTK3 CSS.

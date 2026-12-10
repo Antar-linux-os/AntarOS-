@@ -17,16 +17,16 @@ as it happens rather than at the end.
 3. **The extra editions, in this order.** Each one is published and the repository is
    tidy before the next one starts. What each edition contains, and which machine it
    is for, is in `docs/EDITIONS.md`.
+   - **The home edition**, first in this order by his instruction of 2026-12-10 09:41:
+     it starts the moment 1.0.0 is published, with no gap and no waiting for a fresh
+     instruction. He called it Full at first and renamed it home the same morning. The
+     same LXQt system with the Windows 11-ish look he sent, made easy for someone
+     arriving from Windows, for a modern machine with GPU compositing. The light edition
+     keeps the look it has, because the look he asked for does not run on the machine the
+     light edition is for. The per-item cost and the decision on every candidate is in
+     `docs/DESKTOP-LOOK.md`; what the edition contains is in `docs/EDITIONS.md`.
    - **armv7**, the 32-bit ARM edition, described as verified under emulation only
-     until it has run on real ARM hardware.
-   - **The home edition**, asked for on 2026-12-10 (he called it Full at first and
-     renamed it home the same morning): the same LXQt system with the Windows 11-ish
-     look he sent, made easy for someone arriving from Windows, for a modern machine
-     with GPU compositing. It keeps its place in this order; the request was for it to
-     exist, not to jump ahead. The light edition keeps the look it has, because the look
-     he asked for does not run on the machine the light edition is for. The per-item
-     cost is in `docs/DESKTOP-LOOK.md`; what the edition contains is in
-     `docs/EDITIONS.md`.
+     until it has run on real ARM hardware. It moves behind home.
    - **an ease edition**, for a person who wants the everyday things already there.
    - **a complete edition**, with everything a new user needs on first boot.
 4. **The Alpine rule.** Alpine's releases are checked every day. When a new Alpine

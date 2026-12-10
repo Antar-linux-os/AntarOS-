@@ -5,9 +5,9 @@ Every edition is a separate image, a separate release and a separate ISO, built 
 | Edition | Desktop | Look | Machine it is for | Status |
 |---|---|---|---|---|
 | **Light** (`antar`) | LXQt with Openbox | As it ships today: the green Arabic wallpaper, the Arabic login, the current panel and theme | Old hardware: Pentium 4-class, about 768 MB, SiS 330 or similar, no usable GPU compositing | Shipping. 1.0.0 is this edition. |
-| **home** (`antarhome`) | LXQt with Openbox, plus Kvantum and picom | The Windows 11-ish look, and the Windows habits a new user arrives with | A modern machine with working GPU compositing and at least 2 GB of RAM | Planned: after armv7 in the order of work |
+| **home** (`antarhome`) | LXQt with Openbox, plus Kvantum and picom | The Windows 11-ish look, and the Windows habits a new user arrives with | A modern machine with working GPU compositing and at least 2 GB of RAM | Next: starts the moment 1.0.0 is published, ahead of armv7 by his instruction of 2026-12-10 09:41 |
 | **Pro** (`antarpro`) | KDE Plasma | KDE's own | A modern 64-bit machine | Exists in the kit, x86_64 only, not rebuilt on the current installer yet |
-| **armv7** | LXQt | As the light edition | 32-bit ARM boards | Planned, described as verified under emulation only until it has run on real ARM hardware |
+| **armv7** | LXQt | As the light edition | 32-bit ARM boards | Planned after home, described as verified under emulation only until it has run on real ARM hardware |
 
 ## What the home edition is for
 
