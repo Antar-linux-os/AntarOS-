@@ -13,11 +13,11 @@ boot_vm() {
 	MARKER="-smbios type=1,product=AntarCI"
 	[ "${ANTAR_NO_MARKER:-0}" = 1 ] && MARKER=""
 	# The guest probe walks the desktop: it opens the start menu, the browser, the
-	# settings, the store and an Arabic window, holding each state long enough for
-	# a frame. That takes about fifteen minutes of guest time, so the cap has to
-	# be above it: at seven minutes the run was killed just as the first frame was
-	# due, and the artifact held one picture of a half-finished probe.
-	timeout 1500 ${QEMU_BIN:-qemu-system-i386} -machine accel=tcg -m "${ANTAR_RAM_MB:-768}" $MARKER "$@" -cdrom "$ISO" -boot d \
+	# settings, an Arabic window and then the store, holding each state long enough
+	# for a frame, and a software-rendered guest is slow. At 1500 s the run was
+	# killed while the store was still installing and every frame after it was
+	# lost, so the cap now sits well above a full walk.
+	timeout 2700 ${QEMU_BIN:-qemu-system-i386} -machine accel=tcg -m "${ANTAR_RAM_MB:-768}" $MARKER "$@" -cdrom "$ISO" -boot d \
 		-display none -no-reboot -no-shutdown -vga "${VGA:-std}" \
 		-monitor unix:"$MON",server,nowait -serial unix:"$SER",server,nowait \
 		>"evidence/qemu-$MODE.stderr.log" 2>&1 &
