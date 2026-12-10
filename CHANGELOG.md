@@ -18,13 +18,19 @@ The bar every release is judged by is in [QA-CHECKLIST.md](QA-CHECKLIST.md).
   The result was checked by extracting it into an empty directory and diffing the
   result against `antarlinux-kit/`: 154 files, no content differences apart from a
   trailing newline on ten SVG icons.
-- The validation workflow has a `boots=walk` mode: it boots the live image, opens the
-  installer from the start menu and holds each screen long enough to photograph it, so
-  the installer's own screens can be shown in `INSTALL.md` from real frames.
+- The validation workflow has a `boots=walk` mode that tries to photograph the
+  installer one screen at a time. It does not work yet: the run of 2026-12-10 opened no
+  installer window at all, so there are no installer frames and nothing is claimed from
+  them. Screenshots of the installer are not a requirement for a release.
 
 ---
 
-## 1.0.0 — 2026-12-10 — 32-bit `build-29`, 64-bit `build-30` (draft, not published yet)
+## 1.0.0 — 2026-12-10 — 32-bit `build-29`, 64-bit `build-30` (published)
+
+32-bit `antarlinuxos-3.25-x86.iso`, 1,940,455,424 bytes, sha256
+`14b1a8f9b411cd4605124af914e9e799972a83530eb1e82d7f6004b4279672ac`.
+64-bit `antarlinuxos-3.25-x86_64.iso`, 2,128,625,664 bytes, sha256
+`badd98394a48ed533746cc63dfcfb8ceb4d65c988d8b8a9d8c28c39b5c55ae10`.
 
 The first stable release. Everything published before it is a beta, beta 0.1.1
 through beta 0.1.8, and this release supersedes all of them.
