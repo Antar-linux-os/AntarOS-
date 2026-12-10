@@ -1007,6 +1007,17 @@ if [ -n "$WID" ]; then
 	echo "terminal $WID placed: $(xdo getwindowgeometry "$WID" 2>&1 | tr '\n' ' ')"
 fi
 sleep 5
+# The KMS node has to exist before a Wayland session can start, and the session
+# runs as an unprivileged user, where modprobe is refused. Build 57's log says it
+# plainly: "modprobe: ERROR: could not insert 'vkms': Operation not permitted".
+# This runs as root, before the session, and says what each driver did.
+echo '=== KMS_MODULES ==='
+for _m in virtio-gpu cirrus-qemu bochs vkms; do
+	printf 'modprobe %s: %s\n' "$_m" "$(modprobe "$_m" 2>&1 || true)"
+done
+printf 'dri_after_root_modprobe: '; ls /dev/dri 2>&1 | tr '\n' ' '; echo
+printf 'drm_cards: '; ls -d /sys/class/drm/card* 2>/dev/null | tr '\n' ' '; echo
+
 # A Plasma shell on a virtual compositor, so the desktop can be photographed
 # even when the machine offers no graphics device for kwin_wayland to take.
 echo '=== WAYLAND_SHELL ==='

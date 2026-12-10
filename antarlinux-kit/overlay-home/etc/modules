@@ -1,0 +1,12 @@
+# KMS drivers for the home edition, loaded at boot by hwdrivers.
+#
+# Plasma 6 on Alpine has no X11 session, so kwin_wayland needs a DRM node at
+# /dev/dri/card0. Build 57 showed the session wrapper cannot create one: it runs
+# as the logged-in user, and modprobe there fails with "Operation not permitted".
+# for every driver. So the modules are loaded here, as root, before any session
+# starts. Missing modules are ignored, which is what a real machine with its own
+# driver will hit.
+virtio-gpu
+cirrus-qemu
+bochs
+vkms
