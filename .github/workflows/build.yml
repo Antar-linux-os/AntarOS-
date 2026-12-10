@@ -264,7 +264,7 @@ jobs:
           print("panel_bright_pixels", bright(0, 1040, 1920, 1080))
           print("screen_bright_pixels", bright(0, 0, w, h))
           PY
-          echo "QEMU RAM configured: 768 MiB" | tee evidence/vm-ram.txt
+          echo "QEMU RAM configured: ${GUEST_RAM_MB} MiB" | tee evidence/vm-ram.txt
 
       - name: رفع لقطة الشاشة مبكراً
         if: ${{ always() }}
@@ -322,7 +322,7 @@ jobs:
           else
             echo 'No 32-bit UEFI firmware could be found or fetched; UEFI not proven in this run' | tee evidence/uefi-skip.txt
           fi
-          echo "QEMU RAM configured: 768 MiB" | tee evidence/vm-ram.txt
+          echo "QEMU RAM configured: ${GUEST_RAM_MB} MiB" | tee evidence/vm-ram.txt
 
       - name: تثبيت النظام على قرص افتراضي وإقلاع النظام المثبَّت
         if: ${{ inputs.boots == 'all' }}
