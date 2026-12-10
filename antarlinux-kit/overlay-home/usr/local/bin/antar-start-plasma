@@ -2,12 +2,18 @@
 # The session lxdm starts for the home edition: KDE Plasma 6.
 # It exists for the same reason the XFCE one did: without it a failed start
 # leaves only a greeter and no record of why.
+#
+# Plasma on Alpine has no X11 session at all: the plasma-workspace package
+# carries startplasma-wayland, ksmserver and plasmashell, and the kwin package
+# carries kwin_wayland only. So this is a Wayland session, and a Wayland
+# session needs a KMS graphics device. The CI guest gets one from virtio-gpu;
+# a real machine has whatever driver it has.
 LOG=/tmp/antar-session.log
 {
 	printf '=== %s antar-start-plasma ===\n' "$(date)"
 	printf 'user=%s home=%s display=%s\n' "$(id -un)" "${HOME:-unset}" "${DISPLAY:-unset}"
-	printf 'xdg_runtime_dir=%s startplasma=%s\n' "${XDG_RUNTIME_DIR:-unset}" \
-		"$(command -v startplasma-x11 || echo missing)"
+	printf 'xdg_runtime_dir=%s startplasma_wayland=%s\n' "${XDG_RUNTIME_DIR:-unset}" \
+		"$(command -v startplasma-wayland || echo missing)"
 } >>"$LOG" 2>&1
 _me=$(id -un)
 if [ -z "${HOME:-}" ] || [ ! -d "${HOME:-}" ]; then
@@ -17,12 +23,32 @@ if [ -z "${HOME:-}" ] || [ ! -d "${HOME:-}" ]; then
 fi
 export USER="$_me" LOGNAME="$_me"
 [ -n "${SHELL:-}" ] || export SHELL=/bin/sh
-if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -d "${XDG_RUNTIME_DIR:-}" ]; then
-	XDG_RUNTIME_DIR="/tmp/xdg-$(id -un)"
-	mkdir -p "$XDG_RUNTIME_DIR" 2>/dev/null && chmod 700 "$XDG_RUNTIME_DIR" 2>/dev/null
-	export XDG_RUNTIME_DIR
+
+# The graphics device first: virtio_gpu when the machine offers it, and a short
+# wait for udev to create the node before the session gives up on it.
+if [ ! -e /dev/dri/card0 ]; then
+	modprobe virtio_gpu >>"$LOG" 2>&1
+	_i=0
+	while [ ! -e /dev/dri/card0 ] && [ "$_i" -lt 10 ]; do
+		sleep 1
+		_i=$((_i + 1))
+	done
 fi
-export XDG_CURRENT_DESKTOP=KDE XDG_SESSION_DESKTOP=KDE XDG_SESSION_TYPE=x11
+printf 'dri=%s\n' "$(ls /dev/dri 2>/dev/null | tr '\n' ' ')" >>"$LOG"
+
+# Wayland puts its socket in the session's runtime directory, and kwin refuses
+# to start without one.
+_rt="/run/user/$(id -u 2>/dev/null)"
+[ -d /run/user ] || _rt="/tmp/xdg-$_me"
+if [ ! -d "$_rt" ]; then
+	mkdir -p "$_rt" 2>/dev/null
+	chmod 700 "$_rt" 2>/dev/null
+	chown "$_me" "$_rt" 2>/dev/null
+fi
+[ -d "$_rt" ] && export XDG_RUNTIME_DIR="$_rt"
+
+export XDG_CURRENT_DESKTOP=KDE XDG_SESSION_DESKTOP=KDE XDG_SESSION_TYPE=wayland
+export QT_QPA_PLATFORM=wayland
 # The edition is Arabic-first: the session's own environment decides the
 # direction GTK and Qt draw in, and lxdm hands over whatever it happens to hold.
 export LANG=ar_EG.UTF-8
@@ -35,5 +61,8 @@ unset LC_ALL LC_MESSAGES 2>/dev/null || true
 if [ ! -e /dev/dri/card0 ]; then
 	export QT_QUICK_BACKEND=software
 fi
-printf 'exec startplasma-x11\n' >>"$LOG"
-exec /usr/bin/startplasma-x11 >>"$LOG" 2>&1
+printf 'exec startplasma-wayland\n' >>"$LOG"
+if command -v dbus-run-session >/dev/null 2>&1; then
+	exec dbus-run-session -- /usr/bin/startplasma-wayland >>"$LOG" 2>&1
+fi
+exec /usr/bin/startplasma-wayland >>"$LOG" 2>&1

@@ -30,8 +30,6 @@
 
 6) الخلفيات
    overlay/usr/share/backgrounds/antar/
-   01-win10-pharaoh.jpg  (الافتراضية)
-   02-winxp-pharaoh.jpg
    04-glyphs.jpg  05-desert-camels.jpg  06-desert-stars.jpg
    07-calligraphy-teal.jpg  08-calligraphy-gold.jpg
    default.png           (بديل بسيط: تدرّج أسود إلى برونزي)

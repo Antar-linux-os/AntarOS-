@@ -136,10 +136,25 @@ if ! pgrep -x lxqt-session >/dev/null 2>&1 && [ -n "$GREETER" ]; then
 		printf '  %s %s\n' "$w" "$(xdo getwindowname "$w" 2>/dev/null)"
 	done
 fi
-if ! pgrep -x lxqt-session >/dev/null 2>&1 && ! pgrep -x xfce4-session >/dev/null 2>&1; then
+# The environment of the running session. Plasma on Alpine is a Wayland
+# session, and Xwayland's display and cookie live inside that environment, not
+# in the fixed DISPLAY=:0 the X11 editions use. Read them from the shell
+# process itself, which is the one thing that is always right.
+session_env() {
+	_p=$(pgrep -x plasmashell 2>/dev/null | head -n 1)
+	[ -n "$_p" ] || return 1
+	tr '\0' '\n' <"/proc/$_p/environ" 2>/dev/null |
+		grep -E '^(DISPLAY|WAYLAND_DISPLAY|XDG_RUNTIME_DIR|XAUTHORITY|XDG_SESSION_TYPE|DBUS_SESSION_BUS_ADDRESS|QT_QPA_PLATFORM|LANG|LANGUAGE)=' |
+		tr '\n' ' '
+}
+if ! pgrep -x lxqt-session >/dev/null 2>&1 && ! pgrep -x xfce4-session >/dev/null 2>&1 && ! pgrep -x plasmashell >/dev/null 2>&1; then
 	echo "No desktop session after the autologin window; starting one as antar (auth=$AUTH)"
 	[ -n "$AUTH" ] && chmod 0644 "$AUTH" 2>/dev/null
-	if command -v startxfce4 >/dev/null 2>&1; then
+	if command -v startplasma-wayland >/dev/null 2>&1; then
+		RT="/run/user/$(id -u antar)"
+		mkdir -p "$RT" 2>/dev/null; chmod 700 "$RT" 2>/dev/null; chown antar "$RT" 2>/dev/null
+		su antar -c "XDG_RUNTIME_DIR=$RT XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE LANG=ar_EG.UTF-8 dbus-run-session -- startplasma-wayland" >/tmp/antar-ci-session.log 2>&1 &
+	elif command -v startxfce4 >/dev/null 2>&1; then
 		su antar -c "DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} LANG=ar_EG.UTF-8 startxfce4" >/tmp/antar-ci-session.log 2>&1 &
 	else
 		su antar -c "DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} LANG=ar_EG.UTF-8 startlxqt" >/tmp/antar-ci-session.log 2>&1 &
@@ -611,12 +626,21 @@ if :; then
 	# Everything below runs after the desktop frame has been taken, so it cannot
 	# dirty the picture.
 	echo '=== LOOK_FRAMES ==='
+# A Wayland session draws its windows where xdotool cannot see them unless it
+# talks to Xwayland with the session's own display and cookie, so take those
+# from the running shell before any frame is judged.
+ENVV=$(session_env 2>/dev/null)
+[ -n "$ENVV" ] && eval "export $ENVV"
+echo "LOOK_DISPLAY=${DISPLAY:-unset} WAYLAND=${WAYLAND_DISPLAY:-unset}"
 # The frames the user judges the look by, one state at a time, each held long
 # enough for the host to take it: the settings in one place, and a window with
 # Arabic text drawn right to left. Nothing here is composed by hand; the probe
 # opens what a person would open.
 as_antar() {
-	if [ "$(id -u)" = 0 ]; then
+	ENVV=$(session_env 2>/dev/null)
+	if [ -n "$ENVV" ]; then
+		su antar -c "$ENVV $1" >/tmp/antar-look.log 2>&1 &
+	elif [ "$(id -u)" = 0 ]; then
 		su antar -c "DISPLAY=:0 XAUTHORITY=/home/antar/.Xauthority $1" >/tmp/antar-look.log 2>&1 &
 	else
 		sh -c "DISPLAY=:0 $1" >/tmp/antar-look.log 2>&1 &

@@ -206,6 +206,11 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		[ -s "$LIVE_OVL/usr/local/share/antar/look.js" ] || die "وصف شريط home لم يصل إلى الجذر الحيّ"
 		[ -s "$LIVE_OVL/usr/share/backgrounds/antar/00-arabic-green.jpg" ] || die "خلفية home المختارة غير موجودة في الجذر الحيّ"
 		grep -q 'session=/usr/local/bin/antar-start-plasma' "$LIVE_OVL/etc/lxdm/lxdm.conf" || die "lxdm في home لا يشير إلى غلاف جلسة بلازما"
+		# بلازما ألباين بلا جلسة X11: الحزمة تحمل startplasma-wayland فقط، فالجلسة
+		# Wayland وتحتاج جهاز KMS. الاثنان يُفحصان هنا، لأن غيابهما لا يظهر إلا
+		# بعد إقلاع كامل في الضيف.
+		[ -x "$LIVE_OVL/usr/bin/startplasma-wayland" ] || die "startplasma-wayland غير موجود في الجذر الحيّ"
+		ls "$LIVE_OVL"/lib/modules/*/kernel/drivers/gpu/drm/virtio/virtio_gpu.ko* >/dev/null 2>&1 || die "وحدة virtio_gpu غير موجودة في الجذر الحيّ"
 	fi
 	chown -R 0:0 "$LIVE_OVL"
 	chmod 0755 "$LIVE_OVL/etc/init.d/antar-setup" "$LIVE_OVL/etc/init.d/antar-x-fallback" "$LIVE_OVL/usr/local/bin/antar-x-fallback-monitor" "$LIVE_OVL/usr/local/bin/antar-store" "$LIVE_OVL/usr/local/bin/antar-apply-look" "$LIVE_OVL/usr/local/bin/antar-start-plasma" "$LIVE_OVL/usr/local/bin/antar-installer" "$LIVE_OVL/usr/local/bin/antar-installer-legacy" "$LIVE_OVL/usr/local/bin/antar-preflight"
