@@ -6,14 +6,17 @@ in that build, the release is not published.
 
 ## 1. Build
 - [ ] The image is built inside Alpine Linux 3.25 from the committed kit, on a
-      dispatch of `.github/workflows/build.yml` with `build=full`, `boots=all`,
-      `publish=draft`, the tag and the version.
+      dispatch of `.github/workflows/build.yml` with `edition=light`, `preflight=false`,
+      `boots=all`, `publish=draft`, the tag and the version. A dispatch that stops on
+      "نسخة غير معروفة" never reached the build: the guard reads its variables from the
+      step's own `env` block, and that is what broke on 2026-12-10.
 - [ ] The SquashFS and initramfs check passes before QEMU starts.
 - [ ] The ISO is one file, under 2 GiB (2,147,483,648 bytes). It is never split.
-- [ ] `usr/bin/doas` is setuid inside the produced image (`ls -l` shows `rws`).
-      The install entry in the desktop runs it, and doas refuses to run without
-      that bit, so the entry does nothing at all. A chown late in the build clears
-      the bit; the build and the workflow both fail now if it is missing.
+- [ ] Both `usr/bin/doas` and `usr/bin/sudo` are setuid inside the produced image
+      (`ls -l` shows `rws`). The install entry runs doas, and sudo is what the store
+      and the terminal use; neither works without that bit, so the entry and the store
+      do nothing at all. The same chown late in the build clears both bits; the build
+      and the workflow both fail now if either is missing.
 - [ ] `boot/syslinux/menu.c32` is in the ISO and `syslinux.cfg` starts with
       `UI menu.c32`. Without them syslinux draws no menu, and the safe-graphics
       entry cannot be chosen on a BIOS machine.
@@ -54,9 +57,9 @@ in that build, the release is not published.
 - [ ] The test-results line is the real one from this build.
 - [ ] The 64-bit edition carries the `latest` label; the 32-bit one does not.
 - [ ] The release is published from its draft only after every line above is true.
-- [ ] The publish step had write permission. Check the repository's Actions
-      workflow permission first: `403 Resource not accessible by integration` on
-      `POST /releases` is what a read-only setting produces. If the setting is
-      already read and write, the fault is in the publish path itself, not in the
-      image, and nothing is published from that build until it is measured and
-      fixed.
+- [ ] The files were published the way that is measured to work: creating a release
+      from inside a workflow returns `403 Resource not accessible by integration` even
+      with `contents: write`, so the release is created with the owner's own key and
+      its files are uploaded by `.github/workflows/publish-assets.yml` from the build's
+      own artifact. Uploading to an existing release from a runner is proven; creating
+      one is not.
