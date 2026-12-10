@@ -490,7 +490,7 @@ if :; then
 		echo "closing the screenshot dialog $wid"
 		xdo windowclose "$wid"
 	done
-	for cls in xfce4-terminal qterminal; do
+	for cls in konsole xfce4-terminal qterminal; do
 		for wid in $(xdo search --class "$cls"); do
 			xdo windowsize "$wid" 900 520
 			xdo windowmove "$wid" 40 60
@@ -507,7 +507,7 @@ if :; then
 	echo '=== MEMORY_WITH_WINDOW ==='
 	echo "visible_windows=$(xdo search --onlyvisible --name '.' 2>/dev/null | wc -l)"
 	free -m
-	ps -o pid,rss,args 2>/dev/null | grep -E 'gvfsd|pcmanfm-qt|lxqt-panel|qterminal|fastfetch' | grep -v grep
+	ps -o pid,rss,args 2>/dev/null | grep -E 'gvfsd|pcmanfm-qt|lxqt-panel|qterminal|plasmashell|kwin|konsole|fastfetch' | grep -v grep
 	echo "gvfsd_rss_kb_total=$(ps -o rss,args 2>/dev/null | grep gvfsd | grep -v grep | awk '{s+=$1} END {print s+0}')"
 	echo '=== START_MENU ==='
 	# The start button sits at one end of the bottom panel, and which end depends
@@ -527,7 +527,9 @@ if :; then
 		done
 		printf '%s' "$_best"
 	}
-	PW2=$(panel_window lxqt-panel)
+	# Plasma's bar is a window of the plasmashell process.
+	PW2=$(panel_window plasmashell)
+	[ -n "$PW2" ] || PW2=$(panel_window lxqt-panel)
 	[ -n "$PW2" ] || PW2=$(panel_window xfce4-panel)
 	echo "START_MENU_PANEL_WINDOW=${PW2:-none} WIDTH=${_bw:-0}"
 	echo "START_MENU_PANEL_CLASS=$(xprop -id "${PW2:-0}" WM_CLASS 2>/dev/null | head -n 1)"
@@ -630,10 +632,10 @@ wait_look_win() {
 	done
 	printf '%s' "$_w"
 }
-echo "LOOK_SESSION=$(pgrep -x xfce4-session >/dev/null 2>&1 && echo xfce4-session || echo none)"
-echo "LOOK_PANEL=$(pgrep -x xfce4-panel >/dev/null 2>&1 && echo xfce4-panel || echo none)"
+echo "LOOK_SESSION=$(pgrep -x plasmashell >/dev/null 2>&1 && echo plasmashell || (pgrep -x xfce4-session >/dev/null 2>&1 && echo xfce4-session || echo none))"
+echo "LOOK_PANEL=$(pgrep -x plasmashell >/dev/null 2>&1 && echo plasmashell || (pgrep -x xfce4-panel >/dev/null 2>&1 && echo xfce4-panel || echo none))"
 echo "LOOK_LANG=${LANG:-unset} LANGUAGE=${LANGUAGE:-unset}"
-SETBIN=$(command -v xfce4-settings-manager 2>/dev/null || echo /usr/bin/xfce4-settings-manager)
+SETBIN=$(command -v systemsettings 2>/dev/null || command -v xfce4-settings-manager 2>/dev/null || echo /usr/bin/xfce4-settings-manager)
 echo "LOOK_SETTINGS_BIN=$SETBIN"
 as_antar "$SETBIN"
 SW=$(wait_look_win 'Settings' 40)
