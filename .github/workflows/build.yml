@@ -106,7 +106,13 @@ jobs:
     timeout-minutes: 350
     steps:
       - name: التحقق من اختيار النسخة
+        # Without this env block the two variables are empty here and every
+        # dispatch stops on "نسخة غير معروفة" before it builds anything.
+        env:
+          BUILD_MODE: ${{ inputs.edition }}
+          BUILD_ARCH: ${{ inputs.arch }}
         run: |
+          echo "edition=$BUILD_MODE arch=$BUILD_ARCH"
           case "$BUILD_MODE" in
             light) ;;
             pro)
