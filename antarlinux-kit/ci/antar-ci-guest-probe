@@ -60,31 +60,48 @@ if [ -x /etc/init.d/antar-home-display ]; then
 	echo '=== ANTAR_CI_GUEST_PROBE_BEGIN ==='
 	user_id=$(id -u antar 2>/dev/null || echo 1000)
 	ready="/run/user/$user_id/antar-ci-terminal-ready"
-	for i in $(seq 1 240); do
-		if [ -f "$ready" ] && pgrep -u "$user_id" -x plasmashell >/dev/null && \
-			pgrep -u "$user_id" -x kwin_wayland >/dev/null && pgrep -u "$user_id" -x konsole >/dev/null; then
-			socket=$(cat "$ready")
-			layout=/home/antar/.config/plasma-org.kde.plasma.desktop-appletsrc
-			if [ -S "/run/user/$user_id/$socket" ] && [ -s "$layout" ] &&
-				grep -q '^plugin=org.kde.panel$' "$layout" && grep -q '00-arabic-green.jpg' "$layout"; then
-				# Preserve a late framebuffer as well as the normal capture to
-				# distinguish slow first startup from a permanently absent panel.
-				sleep 15
-				echo '=== MEMORY_WITH_WINDOW ==='
-				free -m
-				echo 'ANTAR_CI_FRAME_READY'
-				sleep 75
-				echo 'ANTAR_CI_DESKTOP_LATE_READY'
-				# The host captures the late frame, then sends real pointer input
-				# through QEMU to open the menu and double-click Files.
-				sleep 95
-				echo '=== HOME_DOLPHIN_PROCESS ==='
-				ps -o pid,user,comm,args | grep '[d]olphin' || true
-				break
-			fi
+	layout=/home/antar/.config/plasma-org.kde.plasma.desktop-appletsrc
+	# The session itself is the condition: plasmashell and kwin_wayland owned by
+	# the user, our panel in the layout, his wallpaper on it. The CI terminal
+	# socket only exists in a live boot and an installed system has no konsole
+	# running, so neither can gate the session check: waiting on them is why the
+	# installed boot reported nothing at all.
+	session_up() {
+		pgrep -u "$user_id" -x plasmashell >/dev/null 2>&1 || return 1
+		pgrep -u "$user_id" -x kwin_wayland >/dev/null 2>&1 || return 1
+		[ -s "$layout" ] || return 1
+		grep -q '^plugin=org.kde.panel$' "$layout" || return 1
+		grep -q '00-arabic-green.jpg' "$layout" || return 1
+		# In a live boot the CI terminal is the window the memory sample is taken
+		# with; if it is not up yet, the sample would be of an empty desktop.
+		if [ -f "$ready" ]; then
+			pgrep -u "$user_id" -x konsole >/dev/null 2>&1 || return 1
 		fi
+		return 0
+	}
+	for i in $(seq 1 240); do
+		session_up && break
 		sleep 2
 	done
+	if session_up; then
+		# Preserve a late framebuffer as well as the normal capture to
+		# distinguish slow first startup from a permanently absent panel.
+		sleep 15
+		echo '=== MEMORY_WITH_WINDOW ==='
+		echo "windows: $(ps -o comm= -u "$user_id" | grep -E '^(konsole|dolphin|firefox|kate)$' | tr '\n' ' ')"
+		free -m
+		echo 'ANTAR_CI_FRAME_READY'
+		sleep 75
+		echo 'ANTAR_CI_DESKTOP_LATE_READY'
+		# The host captures the late frame, then sends real pointer input
+		# through QEMU to open the menu and double-click Files.
+		sleep 95
+		echo '=== HOME_DOLPHIN_PROCESS ==='
+		ps -o pid,user,comm,args | grep '[d]olphin' || true
+	else
+		echo '=== SESSION_UP=no ==='
+		pgrep -a -u "$user_id" plasmashell kwin_wayland 2>&1 | head -n 5
+	fi
 	echo '=== HOME_SESSION ==='
 	export SYSTEMD_PAGER=cat PAGER=cat
 	cat /proc/cmdline
@@ -112,8 +129,25 @@ if [ -x /etc/init.d/antar-home-display ]; then
 		[ -e "$card" ] && readlink -f "$card"
 	done
 	dmesg | grep -iE 'drm|bochs|virtio_gpu|qxl' | tail -n 50
-	echo '=== ANTAR_CI_GUEST_PROBE_END ==='
-	exit 0
+	# A live boot stops here: the desktop it runs is the whole proof. The
+	# installed boot has to answer for what the install actually put on the disk,
+	# so it carries on to the package and network checks below.
+	if grep -q squashfs /proc/mounts 2>/dev/null; then
+		echo '=== ANTAR_CI_GUEST_PROBE_END ==='
+		exit 0
+	fi
+	echo '=== INSTALLED_HOME_PACKAGES ==='
+	for p in plasma-desktop plasma-workspace kwin dolphin konsole kate firefox \
+		libreoffice-writer gimp inkscape vlc telegram-desktop qbittorrent \
+		networkmanager polkit polkit-kde-agent-1 linux-lts mkinitfs syslinux; do
+		if apk info -e "$p" >/dev/null 2>&1; then
+			echo "INSTALLED_PACKAGE=$p ok"
+		else
+			echo "INSTALLED_PACKAGE=$p missing"
+		fi
+	done
+	echo "INSTALLED_ROOT=$(awk '$2 == "/" {print $1, $3; exit}' /proc/mounts)"
+	echo "INSTALLED_APKDB=$(apk info 2>/dev/null | wc -l) packages"
 fi
 
 xorg_auth() {
