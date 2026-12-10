@@ -66,7 +66,9 @@ boot_vm() {
 	else
 		echo 'Guest diagnostic getty output missing' >>"evidence/boot-$MODE.txt"
 	fi
-	if grep -q 'ANTAR_X_VERDICT healthy' "evidence/serial-$MODE.log"; then
+	if grep -q '^=== HOME_SESSION ===' "evidence/serial-$MODE.log"; then
+		echo 'Native Wayland path: judge the actual screenshot and HOME_SESSION evidence' >>"evidence/boot-$MODE.txt"
+	elif grep -q 'ANTAR_X_VERDICT healthy' "evidence/serial-$MODE.log"; then
 		echo 'X health confirmed before screenshot' >>"evidence/boot-$MODE.txt"
 	else
 		echo 'X health not confirmed before screenshot' >>"evidence/boot-$MODE.txt"

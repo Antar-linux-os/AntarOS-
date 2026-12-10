@@ -8,7 +8,7 @@
 if [ -x /etc/init.d/antar-home-display ]; then
 	[ "$XDG_SESSION_TYPE" = wayland ] && [ -n "$WAYLAND_DISPLAY" ] || exit 1
 	export QT_QPA_PLATFORM=wayland
-	exec konsole --separate --hold -p TerminalColumns=65 -p TerminalRows=15 \
+	exec konsole --separate --hold -p TerminalColumns=90 -p TerminalRows=15 \
 		-e /usr/local/bin/antar-ci-terminal
 fi
 (

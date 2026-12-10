@@ -1,7 +1,10 @@
 /* AntarLinuxOS home: the Windows 11 shape, applied to the running shell.
    Every property here is one the Plasma scripting API owns, so a Plasma
    upgrade changes what this looks like at worst, never whether it starts. */
-var p = new Panel("org.kde.panel");
+var existingPanels = panels();
+var p = existingPanels.length ? existingPanels[0] : new Panel("org.kde.panel");
+var oldWidgets = p.widgets();
+for (var n = 0; n < oldWidgets.length; n++) { oldWidgets[n].remove(); }
 p.location = "bottom";
 p.height = 46;
 p.alignment = "center";
@@ -26,8 +29,8 @@ tasks.currentConfigGroup = ["General"];
 tasks.writeConfig("launchers", [
   "applications:firefox.desktop",
   "applications:org.kde.dolphin.desktop",
-  "applications:konsole.desktop",
-  "applications:systemsettings.desktop"
+  "applications:org.kde.konsole.desktop",
+  "applications:org.kde.systemsettings.desktop"
 ]);
 tasks.writeConfig("showOnlyCurrentScreen", true);
 

@@ -291,7 +291,8 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	mkdir -p "$ROOTDIR/home/antar" "$ROOTDIR/root"
 	chown -R 1000:1000 "$ROOTDIR/home/antar"
 	chmod 700 "$ROOTDIR/root"
-	chown -R 0:0 "$ROOTDIR/etc" "$ROOTDIR/usr" "$ROOTDIR/var" "$ROOTDIR/bin" "$ROOTDIR/sbin" 2>/dev/null || true
+	# Overlay files were normalized before copying. Keep APK-installed owners
+	# and mode bits, including the system D-Bus helper and daemon state dirs.
 	# Alpine installs doas without the setuid bit, and doas refuses to run
 	# without it ("doas: not installed setuid"). Every entry that starts the
 	# installer from the desktop runs it through doas as the live user, so

@@ -57,12 +57,12 @@ if [ -x /etc/init.d/antar-home-display ]; then
 	echo '=== ANTAR_CI_GUEST_PROBE_BEGIN ==='
 	user_id=$(id -u antar 2>/dev/null || echo 1000)
 	ready="/run/user/$user_id/antar-ci-terminal-ready"
-	for i in $(seq 1 120); do
+	for i in $(seq 1 240); do
 		if [ -f "$ready" ] && pgrep -u "$user_id" -x plasmashell >/dev/null && \
 			pgrep -u "$user_id" -x kwin_wayland >/dev/null && pgrep -u "$user_id" -x konsole >/dev/null; then
 			socket=$(cat "$ready")
-			if [ -S "/run/user/$user_id/$socket" ]; then
-				sleep 5
+			if [ -S "/run/user/$user_id/$socket" ] && [ -e /home/antar/.config/antar-look-applied ]; then
+				sleep 15
 				echo '=== MEMORY_WITH_WINDOW ==='
 				free -m
 				echo 'ANTAR_CI_FRAME_READY'
@@ -73,13 +73,14 @@ if [ -x /etc/init.d/antar-home-display ]; then
 		sleep 2
 	done
 	echo '=== HOME_SESSION ==='
+	export SYSTEMD_PAGER=cat PAGER=cat
 	cat /proc/cmdline
 	rc-status -a 2>&1
-	loginctl list-sessions 2>&1
-	for unit in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{print $1}'); do
-		loginctl show-session "$unit" -p Name -p Type -p Seat -p State -p Active -p Service 2>&1
+	loginctl --no-pager list-sessions 2>&1
+	for unit in $(loginctl --no-pager list-sessions --no-legend 2>/dev/null | awk '{print $1}'); do
+		loginctl --no-pager show-session "$unit" -p Name -p Type -p Seat -p State -p Active -p Service 2>&1
 	done
-	ps -o pid,user,rss,args | grep -E 'sddm|elogind|kwin|plasmashell|konsole|udevd' | grep -v grep
+	ps -o pid,user,rss,comm | grep -E 'sddm|elogind|kwin|plasmashell|konsole|udevd' | grep -v grep
 	for log in /home/antar/.local/share/sddm/wayland-session.log /var/log/messages /tmp/antar-look.log; do
 		[ -f "$log" ] || continue
 		echo "=== $log ==="
