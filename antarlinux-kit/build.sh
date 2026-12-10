@@ -378,10 +378,10 @@ if [ -n "$IMAGE" ]; then
 	du -sbL "$IMAGE"/boot/* 2>/dev/null | sort -n | while read -r _b _p; do
 		say "  $_b $_p"
 	done
-	say "largest files inside the ISO:"
-	xorriso -indev "$ISO" -find / -type f -exec lsdl 2>/dev/null | awk '{print $2, $NF}' | sort -n | tail -8 | while read -r _b _p; do
-		say "  $_b $_p"
-	done
+	# The composition above is the evidence for the size. An earlier attempt to
+	# list the largest files inside the ISO parsed xorriso's own listing wrongly
+	# and printed ones, so it is gone rather than kept as a number that cannot
+	# be trusted.
 	# syslinux draws the BIOS boot menu only with menu.c32 present, and without a
 	# menu the safe-graphics entry cannot be chosen on a BIOS machine. mkimage
 	# does not copy that module, so the profile adds it; this checks that the
@@ -406,8 +406,27 @@ if [ "$MODE" = antarhome ]; then
 	ISO_BYTES=$(stat -c %s "$ISO")
 	if [ "$ISO_BYTES" -ge 2147483648 ]; then
 		rm -f "$OUT"/*.part-* "$OUT"/SHA256SUMS-parts.txt "$OUT"/REJOIN.txt
-		# 1900 MiB per part keeps every asset clear of the 2 GiB limit.
-		split -b 1900M -d -a 2 --numeric-suffixes=0 "$ISO" "$ISO.part-"
+		# 1900 MiB per part keeps every asset clear of the 2 GiB limit. BusyBox
+		# split has no -d, so the parts are cut with dd: the build container is
+		# Alpine, and a GNU-only option here failed the whole run after the ISO
+		# was already finished.
+		PART_MB=1900
+		PART_BYTES=$((PART_MB * 1048576))
+		PARTS=$(( (ISO_BYTES + PART_BYTES - 1) / PART_BYTES ))
+		PART_INDEX=0
+		while [ "$PART_INDEX" -lt "$PARTS" ]; do
+			OUTPART=$(printf '%s.part-%02d' "$ISO" "$PART_INDEX")
+			dd if="$ISO" of="$OUTPART" bs=1048576 skip=$((PART_INDEX * PART_MB)) count=$PART_MB 2>/dev/null ||
+				die "فشل تقسيم الصورة إلى أجزاء"
+			PART_INDEX=$((PART_INDEX + 1))
+		done
+		# The split is only useful if it is correct: every part under the limit
+		# GitHub enforces, and the parts adding up to the image they came from.
+		for part in "$ISO".part-*; do
+			[ "$(stat -c %s "$part")" -lt 2147483648 ] || die "جزء أكبر من حد GitHub: $part"
+		done
+		[ "$(cat "$ISO".part-* | wc -c)" -eq "$ISO_BYTES" ] || die "مجموع الأجزاء لا يساوي حجم الصورة"
+		say "قُسّمت الصورة إلى $PARTS أجزاء، كل جزء تحت 2 GiB، ومجموعها حجم الصورة نفسه"
 		( cd "$OUT" && sha256sum *.part-* > SHA256SUMS-parts.txt )
 		{
 			echo "AntarLinuxOS home is published as parts because GitHub refuses a single file of 2 GiB or more."
