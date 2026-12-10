@@ -93,6 +93,38 @@ Why:
 LXQt with picom and Kvantum. It keeps every promise already written down, and it is the
 option whose behaviour is measured.
 
+## How the first home build will be made
+
+Packages, checked on the v3.25 index rather than assumed:
+
+| Package | Version | Why |
+|---|---|---|
+| `xfce4` | 4.20-r0 | The meta package for the desktop itself |
+| `xfce4-whiskermenu-plugin` | 2.10.1-r1 | The start menu that reads like Windows' own: one button, a search box, favourites |
+| `xfce4-notifyd` | 0.9.7-r2 | Notifications |
+| `xfce4-screenshooter` | 1.11.3-r0 | Screenshots, which 1.0.0 already promises on the Print Screen key |
+| `thunar`, `thunar-volman`, `xfce4-terminal` | 4.20.x | Files and the terminal |
+
+The display manager stays **lxdm**, which 1.0.0 proves, so home inherits a login screen
+that works and avoids SDDM and its two open defects entirely.
+
+Kit changes, in this order:
+
+1. `packages-home/`: a copy of `packages/` whose live list carries XFCE where the light
+   list carries LXQt, and everything else unchanged (Arabic fonts, drivers, installer,
+   store, tools).
+2. `genapkovl-antar.sh` and `mkimg.antar.sh` read the package directory and the overlay
+   directory from the environment, defaulting to `packages/` and `overlay/`, so the
+   light build is byte-for-byte the build it is today.
+3. `overlay-home/`: the look. Empty at first, so the first build proves the stock XFCE
+   session and nothing else.
+4. `build.sh` accepts `antarhome` and uses those two directories; the workflow guard
+   stops refusing `edition=home`.
+
+The first build has to show, before any look work: the session reaching the XFCE desktop
+on its own in a 4 GB guest, a frame taken after it settles, `free -m` read from that
+guest, and the boot and install proofs still passing. Only then does the look go on top.
+
 ## What is not known yet
 
 - **Idle memory after login, for Plasma and for the fallback.** Not measured. This is
