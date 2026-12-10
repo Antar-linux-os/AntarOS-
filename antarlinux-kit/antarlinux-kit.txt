@@ -739,7 +739,9 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		# Packages land in ROOTDIR; LIVE_OVL holds only the overlays. Looking in
 		# the wrong tree is how the first version of this check failed a good build.
 		[ -x "$ROOTDIR/usr/bin/startplasma-wayland" ] || die "startplasma-wayland غير موجود في الجذر (حزمة plasma-workspace)"
-		ls "$ROOTDIR"/lib/modules/*/kernel/drivers/gpu/drm/virtio/virtio_gpu.ko* >/dev/null 2>&1 || die "وحدة virtio_gpu غير موجودة في الجذر"
+		# The file is virtio-gpu.ko.gz; the module name is virtio_gpu. Both spellings
+		# are accepted here so a rename upstream does not fail a good image.
+		ls "$ROOTDIR"/lib/modules/*/kernel/drivers/gpu/drm/virtio/virtio[-_]gpu.ko* >/dev/null 2>&1 || die "وحدة virtio-gpu غير موجودة في الجذر"
 	fi
 	chown -R 0:0 "$LIVE_OVL"
 	chmod 0755 "$LIVE_OVL/etc/init.d/antar-setup" "$LIVE_OVL/etc/init.d/antar-x-fallback" "$LIVE_OVL/usr/local/bin/antar-x-fallback-monitor" "$LIVE_OVL/usr/local/bin/antar-store" "$LIVE_OVL/usr/local/bin/antar-apply-look" "$LIVE_OVL/usr/local/bin/antar-start-plasma" "$LIVE_OVL/usr/local/bin/antar-installer" "$LIVE_OVL/usr/local/bin/antar-installer-legacy" "$LIVE_OVL/usr/local/bin/antar-preflight"
