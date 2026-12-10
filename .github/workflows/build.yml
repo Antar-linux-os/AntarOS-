@@ -98,7 +98,7 @@ jobs:
   build:
     if: ${{ !inputs.preflight }}
     name: بناء صورة النظام
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       QEMU_BIN: ${{ inputs.arch == 'x86_64' && 'qemu-system-x86_64' || 'qemu-system-i386' }}
       EDITION: ${{ inputs.arch == 'x86_64' && 'x86_64' || 'x86' }}
@@ -223,7 +223,6 @@ jobs:
         # minutes of guest time plus the download of QEMU and the boot: 25
         # minutes cut it off before the first marker.
         timeout-minutes: 40
-        continue-on-error: true
         run: |
           set +e
           mkdir -p evidence
@@ -232,7 +231,7 @@ jobs:
           command -v $QEMU_BIN || echo "$QEMU_BIN unavailable" | tee evidence/qemu-unavailable.txt
           command -v socat || echo 'socat unavailable' | tee evidence/socat-unavailable.txt
           ISO=$(find antarlinux-kit/out -maxdepth 1 -name "*.iso" -print -quit)
-          if [ -z "$ISO" ]; then echo 'ISO missing; cannot boot' | tee evidence/boot-status.txt; exit 0; fi
+          if [ -z "$ISO" ]; then echo 'ISO missing; cannot boot' | tee evidence/boot-status.txt; exit 1; fi
           export ISO
           BYTES=$(stat -c %s "$ISO")
           echo "ISO bytes: $BYTES" | tee evidence/iso-size.txt
@@ -243,7 +242,7 @@ jobs:
           if [ "$EDITION_NAME" = "home" ] && [ "$BYTES" -ge 2147483648 ]; then echo "home ISO is $BYTES bytes; a single release asset cannot hold it" | tee evidence/size-note.txt; fi
           if ! command -v $QEMU_BIN >/dev/null || ! command -v socat >/dev/null; then
             echo 'QEMU/socat unavailable; boot test cannot be verified' | tee evidence/boot-status.txt
-            exit 0
+            exit 1
           fi
           . antarlinux-kit/ci/boot-vm.sh
           VGA_DEVICE=std
