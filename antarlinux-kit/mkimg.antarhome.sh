@@ -46,10 +46,11 @@ profile_antarhome() {
 }
 
 antar_pkg_list() {
-	# مستودع القرص = الأساس + الدرايفرات والفيرموير + خيارات المتصفح.
-	# ما يُثبَّت فعلياً في النظام الحيّ هو الأساس وحده (ملف world في
-	# genapkovl)، والباقي ينقله المُثبِّت إلى النظام المُنصَّب.
-	_lists="milestone1 installer drivers target extras"
+	# مستودع القرص = الأساس + الدرايفرات والفيرموير + ما يُثبَّت من المتجر.
+	# ما يُثبَّت فعلياً في النظام الحيّ هو ما في milestone1، والباقي يُنقل مع
+	# المُثبِّت أو يُثبَّت من المتجر بلا إنترنت: extras فيه ليبرأوفيس، وheavy
+	# فيه wine، فيستطيع المستخدم تثبيتهما من القرص بعد الإقلاع.
+	_lists="milestone1 installer drivers target extras heavy"
 	for f in $_lists; do
 		sed -e 's/#.*//' -e '/^[[:space:]]*$/d' \
 			"${ANTAR_KIT:-.}/packages-home/$f.list"
