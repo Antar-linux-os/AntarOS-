@@ -57,16 +57,9 @@ lxdm-openrc
 # --- برامج نسخة home: برنامج واحد لكل مهمة، كلها داخل الصورة وتعمل بلا شبكة ---
 vlc
 vlc-qt
-evince
-mousepad
-galculator
 # xarchiver هو مدير الملفات المضغوطة بالنقر المزدوج، و7zip يفتح rar و7z
 # (اسم الحزمة في ألباين 3.25 هو 7zip، وp7zip لم يبق منه شيء)
-xarchiver
 7zip
-ristretto
-pavucontrol
-blueman
 bluez
 bluez-openrc
 networkmanager
@@ -86,7 +79,6 @@ thunderbird
 telegram-desktop
 qbittorrent
 simple-scan
-hplip
 
 # --- سطح المكتب: KDE Plasma 6 بمظهر ويندوز 11 (قرار المستخدم 2026-12-10) ---
 # XFCE خرج من نسخة home؛ النسخة الخفيفة 32-بت تبقى على XFCE كما هي.
@@ -115,6 +107,15 @@ konsole
 konsole-lang
 kate
 kate-lang
+# The KDE programs that replace the XFCE ones for the same jobs. Each of
+# these was a package the old HOME-APPS.md refused as a duplicate of an
+# XFCE program; with Plasma as the desktop it is the other way round.
+gwenview
+gwenview-lang
+okular
+okular-lang
+kcalc
+kcalc-lang
 ark
 ark-lang
 spectacle
@@ -159,10 +160,8 @@ scrot
 fastfetch
 chafa-libs
 xdotool
-mpv
 audacious
 firefox
-mousepad
 # gvfs holds the metadata thunar reads to know a launcher is trusted;
 # without it the desktop icons carry a warning emblem that cannot be cleared.
 gvfs

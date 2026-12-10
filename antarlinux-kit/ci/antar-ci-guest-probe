@@ -690,10 +690,12 @@ cat >"$ARFILE" <<'AREOF'
 اللغة العربية: ١٢٣٤٥٦٧٨٩٠
 AREOF
 chmod 0644 "$ARFILE"
-MP=$(command -v mousepad 2>/dev/null || echo /usr/bin/mousepad)
-echo "LOOK_MOUSEPAD_BIN=$MP"
+# kate is the editor this edition ships; mousepad is kept as the fallback
+# only so an older image still yields this frame.
+MP=$(command -v kate 2>/dev/null || command -v mousepad 2>/dev/null || echo /usr/bin/kate)
+echo "LOOK_EDITOR_BIN=$MP"
 as_antar "$MP $ARFILE"
-AW=$(wait_look_win 'antar-arabic-demo' 40)
+AW=$(wait_look_win 'antar-arabic-demo' 70)
 [ -n "$AW" ] || AW=$(wait_look_win 'أنتار' 10)
 echo "LOOK_ARABIC_WINDOW=${AW:-none}"
 if [ -n "$AW" ]; then
