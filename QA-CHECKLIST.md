@@ -10,6 +10,13 @@ in that build, the release is not published.
       `publish=draft`, the tag and the version.
 - [ ] The SquashFS and initramfs check passes before QEMU starts.
 - [ ] The ISO is one file, under 2 GiB (2,147,483,648 bytes). It is never split.
+- [ ] `usr/bin/doas` is setuid inside the produced image (`ls -l` shows `rws`).
+      The install entry in the desktop runs it, and doas refuses to run without
+      that bit, so the entry does nothing at all. A chown late in the build clears
+      the bit; the build and the workflow both fail now if it is missing.
+- [ ] `boot/syslinux/menu.c32` is in the ISO and `syslinux.cfg` starts with
+      `UI menu.c32`. Without them syslinux draws no menu, and the safe-graphics
+      entry cannot be chosen on a BIOS machine.
 
 ## 2. Boot
 - [ ] BIOS: the image boots to the Arabic LXQt desktop.
@@ -47,7 +54,9 @@ in that build, the release is not published.
 - [ ] The test-results line is the real one from this build.
 - [ ] The 64-bit edition carries the `latest` label; the 32-bit one does not.
 - [ ] The release is published from its draft only after every line above is true.
-- [ ] The publish step had write permission. A `403 Resource not accessible by
-      integration` there is a repository settings fault (Actions workflow permissions
-      set to read), not a build fault; fix the setting and re-run before touching the
-      kit.
+- [ ] The publish step had write permission. Check the repository's Actions
+      workflow permission first: `403 Resource not accessible by integration` on
+      `POST /releases` is what a read-only setting produces. If the setting is
+      already read and write, the fault is in the publish path itself, not in the
+      image, and nothing is published from that build until it is measured and
+      fixed.
