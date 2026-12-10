@@ -127,6 +127,13 @@ done
 sleep 20
 AUTH=$(xorg_auth)
 [ -n "$AUTH" ] && chmod 0644 "$AUTH" 2>/dev/null
+# lxdm keeps its cookie under /var/run/lxdm, and chmod on the file is not enough
+# if antar cannot traverse that directory: the session then starts but every GTK
+# program it launches dies with "Failed to open display". A copy in /tmp removes
+# the directory from the question.
+if [ -n "$AUTH" ] && [ -r "$AUTH" ]; then
+	cp "$AUTH" /tmp/antar-walk.xauth 2>/dev/null && chmod 0644 /tmp/antar-walk.xauth 2>/dev/null && AUTH=/tmp/antar-walk.xauth
+fi
 export DISPLAY=:0
 [ -n "$AUTH" ] && export XAUTHORITY="$AUTH"
 # Passed inside a su -c string, where it is re-parsed as a real assignment. Do
@@ -194,8 +201,13 @@ while [ "$i" -lt 30 ]; do
 	sleep 2
 	i=$((i + 2))
 done
-if [ -n "$(top_title)" ]; then
-	echo "MENU_LAUNCH=window shown after ${i}s"
+# The desktop, its panel and pcmanfm are windows too, so "a window exists" is
+# true before the installer starts. Only a window whose title names the installer
+# counts, otherwise the fallback below never runs and the run ends with frames of
+# an empty desktop.
+installer_title() { win_list | cut -f2 | grep -i -m1 -E 'تثبيت AntarLinuxOS|AntarLinuxOS install|لوحة المفاتيح|حساب المستخدم' ; }
+if [ -n "$(installer_title)" ]; then
+	echo "MENU_LAUNCH=window shown after ${i}s title=$(installer_title)"
 else
 	echo "MENU_LAUNCH=no window after ${i}s; installer log: $(tail -n 3 /tmp/antar-walk-installer.log 2>/dev/null | tr '\n' ' ')"
 	echo "menu launch produced no window; starting the installer directly as root for the frames"
