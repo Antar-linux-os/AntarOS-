@@ -64,11 +64,13 @@ if [ -x /etc/init.d/antar-home-display ]; then
 			layout=/home/antar/.config/plasma-org.kde.plasma.desktop-appletsrc
 			if [ -S "/run/user/$user_id/$socket" ] && [ -s "$layout" ] &&
 				grep -q '^plugin=org.kde.panel$' "$layout" && grep -q '00-arabic-green.jpg' "$layout"; then
+				# Preserve a late framebuffer as well as the normal capture to
+				# distinguish slow first startup from a permanently absent panel.
 				sleep 15
 				echo '=== MEMORY_WITH_WINDOW ==='
 				free -m
 				echo 'ANTAR_CI_FRAME_READY'
-				sleep 15
+				sleep 75
 				break
 			fi
 		fi
@@ -86,11 +88,13 @@ if [ -x /etc/init.d/antar-home-display ]; then
 	for log in /home/antar/.local/share/sddm/wayland-session.log /var/log/messages; do
 		[ -f "$log" ] || continue
 		echo "=== $log ==="
-		tail -n 75 "$log"
+		tail -n 140 "$log"
 	done
 	echo '=== HOME_LAYOUT_CONFIG ==='
 	grep -E '^(plugin|Image|wallpaperplugin|location|lastScreen)=' \
 		/home/antar/.config/plasma-org.kde.plasma.desktop-appletsrc 2>&1
+	echo '=== HOME_PANEL_VIEW_CONFIG ==='
+	grep -A12 '^\[PlasmaViews' /home/antar/.config/plasmashellrc 2>&1
 	echo '=== HOME_GUEST_DRIVERS ==='
 	lsmod
 	lspci -nnk
