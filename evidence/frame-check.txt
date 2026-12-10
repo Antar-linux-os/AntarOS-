@@ -1,0 +1,3 @@
+terminal_bright_pixels 75103
+panel_bright_pixels 3999
+screen_bright_pixels 538986

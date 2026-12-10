@@ -1,0 +1,4 @@
+/tmp/ovmf32/usr/share/OVMF/OVMF32_VARS_4M.fd
+/tmp/ovmf32/usr/share/OVMF/OVMF32_CODE_4M.secboot.strictnx.fd
+/tmp/ovmf32/usr/share/OVMF/OVMF32_CODE_4M.secboot.fd
+/tmp/ovmf32/usr/share/OVMF/OVMF32_CODE_4M.fd

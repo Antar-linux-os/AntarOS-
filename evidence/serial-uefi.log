@@ -1,0 +1,1105 @@
+[2J[001;001H[=3h[2J[001;001H[2J[001;001H[8;056;240t[2J[001;001H[2J[001;001H[=3h[2J[001;001H[2J[001;001H[8;042;160t[2J[001;001HBdsDxe: loading Boot0002 "UEFI QEMU DVD-ROM QM00003 " from PciRoot(0x0)/Pci(0x1,0x1)/Ata(Secondary,Master,0x0)
+BdsDxe: starting Boot0002 "UEFI QEMU DVD-ROM QM00003 " from PciRoot(0x0)/Pci(0x1,0x1)/Ata(Secondary,Master,0x0)
+[0m[30m[40m[2J[001;001H[0m[37m[40m[002;070HGNU GRUB  version 2.16
+
+[004;002H┌────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐[005;002H│[005;159H│[006;002H│[006;159H│[007;002H│[007;159H│[008;002H│[008;159H│[009;002H│[009;159H│[010;002H│[010;159H│[011;002H│[011;159H│[012;002H│[012;159H│[013;002H│[013;159H│[014;002H│[014;159H│[015;002H│[015;159H│[016;002H│[016;159H│[017;002H│[017;159H│[018;002H│[018;159H│[019;002H│[019;159H│[020;002H│[020;159H│[021;002H│[021;159H│[022;002H│[022;159H│[023;002H│[023;159H│[024;002H│[024;159H│[025;002H│[025;159H│[026;002H│[026;159H│[027;002H│[027;159H│[028;002H│[028;159H│[029;002H│[029;159H│[030;002H│[030;159H│[031;002H│[031;159H│[032;002H│[032;159H│[033;002H│[033;159H│[034;002H│[034;159H│[035;002H│[035;159H│[036;002H└────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘[037;002H[038;002H     Use the ▲ and ▼ keys to select which entry is highlighted.                                                                                          
+      Press enter to boot the selected OS, `e' to edit the commands before booting or `c' for a command-line.                                             [005;160H [0m[30m[47m[005;003H*AntarLinuxOS 1.0.0 (normal)                                                                                                                                [0m[37m[40m[005;158H[006;003H AntarLinuxOS 1.0.0 (safe graphics - VESA)                                                                                                                  [006;158H[007;003H                                                                                                                                                            [007;158H[008;003H                                                                                                                                                            [008;158H[009;003H                                                                                                                                                            [009;158H[010;003H                                                                                                                                                            [010;158H[011;003H                                                                                                                                                            [011;158H[012;003H                                                                                                                                                            [012;158H[013;003H                                                                                                                                                            [013;158H[014;003H                                                                                                                                                            [014;158H[015;003H                                                                                                                                                            [015;158H[016;003H                                                                                                                                                            [016;158H[017;003H                                                                                                                                                            [017;158H[018;003H                                                                                                                                                            [018;158H[019;003H                                                                                                                                                            [019;158H[020;003H                                                                                                                                                            [020;158H[021;003H                                                                                                                                                            [021;158H[022;003H                                                                                                                                                            [022;158H[023;003H                                                                                                                                                            [023;158H[024;003H                                                                                                                                                            [024;158H[025;003H                                                                                                                                                            [025;158H[026;003H                                                                                                                                                            [026;158H[027;003H                                                                                                                                                            [027;158H[028;003H                                                                                                                                                            [028;158H[029;003H                                                                                                                                                            [029;158H[030;003H                                                                                                                                                            [030;158H[031;003H                                                                                                                                                            [031;158H[032;003H                                                                                                                                                            [032;158H[033;003H                                                                                                                                                            [033;158H[034;003H                                                                                                                                                            [034;158H[035;003H                                                                                                                                                            [035;158H[035;160H [005;158H[040;001H   The highlighted entry will be executed automatically in 10s.                                                                                                [005;158H[040;001H   The highlighted entry will be executed automatically in 9s.                                                                                                 [005;158H[040;001H   The highlighted entry will be executed automatically in 8s.                                                                                                 [005;158H[040;001H   The highlighted entry will be executed automatically in 7s.                                                                                                 [005;158H[040;001H   The highlighted entry will be executed automatically in 6s.                                                                                                 [005;158H[040;001H   The highlighted entry will be executed automatically in 5s.                                                                                                 [005;158H[040;001H   The highlighted entry will be executed automatically in 4s.                                                                                                 [005;158H[040;001H   The highlighted entry will be executed automatically in 3s.                                                                                                 [005;158H[040;001H   The highlighted entry will be executed automatically in 2s.                                                                                                 [005;158H[040;001H   The highlighted entry will be executed automatically in 1s.                                                                                                 [005;158H[040;001H   The highlighted entry will be executed automatically in 0s.                                                                                                 [005;158H[0m[30m[40m[2J[001;001H[0m[37m[40m  Booting `AntarLinuxOS 1.0.0 (normal)'
+
+[    0.000000] Linux version 7.3.8-0-lts (buildozer@build-3-25-x86_64) (cc (Alpine 15.2.0) 15.2.0, GNU ld (GNU Binutils) 2.45.1) #1-Alpine SMP PREEMPT_DYNAMIC 2026-12-07 20:36:12
+[    0.000000] Command line: BOOT_IMAGE=/boot/vmlinuz-lts modules=loop,squashfs,overlayfs,sd-mod,usb-storage,iso9660,sr_mod,ahci,libahci,ata_piix nomodeset console=tty0 console=ttyS0,115200 antar_squashfs_root=1
+[    0.000000] BIOS-provided physical RAM map:
+[    0.000000] BIOS-e820: [mem 0x0000000000000000-0x000000000009ffff]  System RAM
+[    0.000000] BIOS-e820: [gap 0x00000000000a0000-0x00000000000fffff]
+[    0.000000] BIOS-e820: [mem 0x0000000000100000-0x00000000007fffff]  System RAM
+[    0.000000] BIOS-e820: [mem 0x0000000000800000-0x0000000000807fff]  ACPI NVS
+[    0.000000] BIOS-e820: [mem 0x0000000000808000-0x000000000080afff]  System RAM
+[    0.000000] BIOS-e820: [mem 0x000000000080b000-0x000000000080bfff]  ACPI NVS
+[    0.000000] BIOS-e820: [mem 0x000000000080c000-0x0000000000813fff]  System RAM
+[    0.000000] BIOS-e820: [mem 0x0000000000814000-0x00000000008fffff]  ACPI NVS
+[    0.000000] BIOS-e820: [mem 0x0000000000900000-0x000000002e93efff]  System RAM
+[    0.000000] BIOS-e820: [mem 0x000000002e93f000-0x000000002e9fffff]  device reserved
+[    0.000000] BIOS-e820: [mem 0x000000002ea00000-0x000000002f4ecfff]  System RAM
+[    0.000000] BIOS-e820: [mem 0x000000002f4ed000-0x000000002f76cfff]  device reserved
+[    0.000000] BIOS-e820: [mem 0x000000002f76d000-0x000000002f77efff]  ACPI data
+[    0.000000] BIOS-e820: [mem 0x000000002f77f000-0x000000002f7fefff]  ACPI NVS
+[    0.000000] BIOS-e820: [mem 0x000000002f7ff000-0x000000002fef3fff]  System RAM
+[    0.000000] BIOS-e820: [mem 0x000000002fef4000-0x000000002ff77fff]  device reserved
+[    0.000000] BIOS-e820: [mem 0x000000002ff78000-0x000000002fffffff]  ACPI NVS
+[    0.000000] BIOS-e820: [gap 0x0000000030000000-0x000000fcffffffff]
+[    0.000000] BIOS-e820: [mem 0x000000fd00000000-0x000000ffffffffff]  device reserved
+[    0.000000] NX (Execute Disable) protection: active
+[    0.000000] APIC: Static calls initialized
+[    0.000000] efi: EFI v2.7 by Ubuntu distribution of EDK II
+[    0.000000] efi: SMBIOS=0x2f586000 ACPI=0x2f77e000 ACPI 2.0=0x2f77e014 MEMATTR=0x2e463018 INITRD=0x2e465e98 
+[    0.000000] DMI: SMBIOS 2.8 present.
+[    0.000000] DMI: QEMU AntarCI, BIOS 2025.11-3ubuntu7.4 10/08/2026
+[    0.000000] DMI: Memory slots populated: 1/1
+[    0.000000] tsc: Fast TSC calibration using PIT
+[    0.000000] tsc: Detected 2596.075 MHz processor
+[    0.003700] AGP: No AGP bridge found
+[    0.004048] last_pfn = 0x2fef4 max_arch_pfn = 0x400000000
+[    0.004888] MTRR map: 4 entries (2 fixed + 2 variable; max 18), built from 8 variable MTRRs
+[    0.005113] x86/PAT: Configuration [0-7]: WB  WC  UC- UC  WB  WP  UC- WT  
+[    0.064973] Secure boot disabled
+[    0.065038] RAMDISK: [mem 0x28653000-0x29b6bfff]
+[    0.065560] ACPI: Early table checksum verification disabled
+[    0.066009] ACPI: RSDP 0x000000002F77E014 000024 (v02 BOCHS )
+[    0.066319] ACPI: XSDT 0x000000002F77D0E8 00004C (v01 BOCHS  BXPC     00000001      01000013)
+[    0.066938] ACPI: FACP 0x000000002F779000 000074 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.067601] ACPI: DSDT 0x000000002F77A000 0021A9 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.067673] ACPI: FACS 0x000000002F7DD000 000040
+[    0.067734] ACPI: APIC 0x000000002F778000 000078 (v03 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.067774] ACPI: HPET 0x000000002F777000 000038 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.067797] ACPI: WAET 0x000000002F776000 000028 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.067820] ACPI: BGRT 0x000000002F775000 000038 (v01 INTEL  EDK2     00000002      01000013)
+[    0.067925] ACPI: Reserving FACP table memory at [mem 0x2f779000-0x2f779073]
+[    0.067959] ACPI: Reserving DSDT table memory at [mem 0x2f77a000-0x2f77c1a8]
+[    0.067966] ACPI: Reserving FACS table memory at [mem 0x2f7dd000-0x2f7dd03f]
+[    0.067973] ACPI: Reserving APIC table memory at [mem 0x2f778000-0x2f778077]
+[    0.067979] ACPI: Reserving HPET table memory at [mem 0x2f777000-0x2f777037]
+[    0.067986] ACPI: Reserving WAET table memory at [mem 0x2f776000-0x2f776027]
+[    0.067992] ACPI: Reserving BGRT table memory at [mem 0x2f775000-0x2f775037]
+[    0.070965] No NUMA configuration found
+[    0.070987] Faking a node at [mem 0x0000000000000000-0x000000002fef3fff]
+[    0.071756] NODE_DATA(0) allocated [mem 0x2fe69a00-0x2fe6efff]
+[    0.072818] ACPI: PM-Timer IO Port: 0xb008
+[    0.073324] ACPI: LAPIC_NMI (acpi_id[0xff] dfl dfl lint[0x1])
+[    0.073745] IOAPIC[0]: apic_id 0, version 32, address 0xfec00000, GSI 0-23
+[    0.073883] ACPI: INT_SRC_OVR (bus 0 bus_irq 0 global_irq 2 dfl dfl)
+[    0.074190] ACPI: INT_SRC_OVR (bus 0 bus_irq 5 global_irq 5 high level)
+[    0.074239] ACPI: INT_SRC_OVR (bus 0 bus_irq 9 global_irq 9 high level)
+[    0.074361] ACPI: INT_SRC_OVR (bus 0 bus_irq 10 global_irq 10 high level)
+[    0.074369] ACPI: INT_SRC_OVR (bus 0 bus_irq 11 global_irq 11 high level)
+[    0.074633] ACPI: Using ACPI (MADT) for SMP configuration information
+[    0.074692] ACPI: HPET id: 0x8086a201 base: 0xfed00000
+[    0.076253] CPU topo: Max. logical packages:   1
+[    0.076334] CPU topo: Max. logical nodes:      1
+[    0.076345] CPU topo: Num. nodes per package:  1
+[    0.076407] CPU topo: Max. logical dies:       1
+[    0.076417] CPU topo: Max. dies per package:   1
+[    0.076495] CPU topo: Max. threads per core:   1
+[    0.076630] CPU topo: Num. cores per package:     1
+[    0.076645] CPU topo: Num. threads per package:   1
+[    0.076654] CPU topo: Allowing 1 present CPUs plus 0 hotplug CPUs
+[    0.077852] PM: hibernation: Registered nosave memory: [mem 0x00000000-0x00000fff]
+[    0.077895] PM: hibernation: Registered nosave memory: [mem 0x000a0000-0x000fffff]
+[    0.077907] PM: hibernation: Registered nosave memory: [mem 0x00800000-0x00807fff]
+[    0.077919] PM: hibernation: Registered nosave memory: [mem 0x0080b000-0x0080bfff]
+[    0.077930] PM: hibernation: Registered nosave memory: [mem 0x00814000-0x008fffff]
+[    0.077942] PM: hibernation: Registered nosave memory: [mem 0x2e369000-0x2e371fff]
+[    0.077959] PM: hibernation: Registered nosave memory: [mem 0x2e93f000-0x2e9fffff]
+[    0.077972] PM: hibernation: Registered nosave memory: [mem 0x2f4ed000-0x2f7fefff]
+[    0.078182] [gap 0x30000000-0xffffffff] available for PCI devices
+[    0.078288] Booting paravirtualized kernel on bare hardware
+[    0.078607] clocksource: refined-jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 1910969940391419 ns
+[    0.092271] Zone ranges:
+[    0.092306]   DMA      [mem 0x0000000000001000-0x0000000000ffffff]
+[    0.092386]   DMA32    [mem 0x0000000001000000-0x000000002fef3fff]
+[    0.092398]   Normal   empty
+[    0.092418]   Device   empty
+[    0.092433] Movable zone start for each node
+[    0.092481] Early memory node ranges
+[    0.092511]   node   0: [mem 0x0000000000001000-0x000000000009ffff]
+[    0.092526]   node   0: [mem 0x0000000000100000-0x00000000007fffff]
+[    0.092533]   node   0: [mem 0x0000000000808000-0x000000000080afff]
+[    0.092539]   node   0: [mem 0x000000000080c000-0x0000000000813fff]
+[    0.092544]   node   0: [mem 0x0000000000900000-0x000000002e93efff]
+[    0.092550]   node   0: [mem 0x000000002ea00000-0x000000002f4ecfff]
+[    0.092556]   node   0: [mem 0x000000002f7ff000-0x000000002fef3fff]
+[    0.092701] Initmem setup node 0 [mem 0x0000000000001000-0x000000002fef3fff]
+[    0.095865] On node 0, zone DMA: 1 pages in unavailable ranges
+[    0.096057] On node 0, zone DMA: 96 pages in unavailable ranges
+[    0.096069] On node 0, zone DMA: 8 pages in unavailable ranges
+[    0.096076] On node 0, zone DMA: 1 pages in unavailable ranges
+[    0.096126] On node 0, zone DMA: 236 pages in unavailable ranges
+[    0.108643] On node 0, zone DMA32: 193 pages in unavailable ranges
+[    0.108731] On node 0, zone DMA32: 786 pages in unavailable ranges
+[    0.108765] On node 0, zone DMA32: 268 pages in unavailable ranges
+[    0.109590] setup_percpu: NR_CPUS:256 nr_cpumask_bits:1 nr_cpu_ids:1 nr_node_ids:1
+[    0.111356] percpu: Embedded 58 pages/cpu s198040 r8192 d31336 u2097152
+[    0.113456] Kernel command line: BOOT_IMAGE=/boot/vmlinuz-lts modules=loop,squashfs,overlayfs,sd-mod,usb-storage,iso9660,sr_mod,ahci,libahci,ata_piix nomodeset console=tty0 console=ttyS0,115200 antar_squashfs_root=1
+[    0.114182] Booted with the nomodeset parameter. Only the system framebuffer will be available
+[    0.115044] Unknown kernel command line parameters "modules=loop,squashfs,overlayfs,sd-mod,usb-storage,iso9660,sr_mod,ahci,libahci,ata_piix antar_squashfs_root=1", will be passed to user space.
+[    0.115317] printk: log buffer data + meta data: 131072 + 557056 = 688128 bytes
+[    0.115729] Dentry cache hash table entries: 131072 (order: 8, 1048576 bytes, linear)
+[    0.115940] Inode-cache hash table entries: 65536 (order: 7, 524288 bytes, linear)
+[    0.119896] AGP: Checking aperture...
+[    0.121212] AGP: No AGP bridge found
+[    0.122483] Fallback order for Node 0: 0 
+[    0.122758] Built 1 zonelists, mobility grouping on.  Total pages: 195019
+[    0.122774] Policy zone: DMA32
+[    0.128287] mem auto-init: stack:all(zero), heap alloc:on, heap free:off
+[    0.176326] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+[    0.223206] ftrace: allocating 48033 entries in 188 pages
+[    0.223425] ftrace: allocated 188 pages with 5 groups
+[    0.233245] Dynamic Preempt: lazy
+[    0.236718] rcu: Preemptible hierarchical RCU implementation.
+[    0.236756] rcu: 	RCU restricting CPUs from NR_CPUS=256 to nr_cpu_ids=1.
+[    0.236992] 	Trampoline variant of Tasks RCU enabled.
+[    0.237001] 	Rude variant of Tasks RCU enabled.
+[    0.237012] 	Tracing variant of Tasks RCU enabled.
+[    0.237113] rcu: RCU calculated value of scheduler-enlistment delay is 100 jiffies.
+[    0.237143] rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=1
+[    0.238369] RCU Tasks: Setting shift to 0 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=1.
+[    0.238394] RCU Tasks Rude: Setting shift to 0 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=1.
+[    0.299488] NR_IRQS: 16640, nr_irqs: 256, preallocated irqs: 16
+[    0.309009] rcu: srcu_init: Setting srcu_struct sizes based on contention.
+[    0.309860] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 1911260446275000 ns
+[    0.314493] kfence: initialized - using 2097152 bytes for 255 objects at 0x(____ptrval____)-0x(____ptrval____)
+[    0.318529] Console: colour dummy device 80x25
+[    0.318955] printk: legacy console [tty0] enabled
+[    0.325582] printk: console [ttyS0] enabled
+[    0.352163] ACPI: Core revision 20260408
+[    0.358570] clocksource: hpet: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604467 ns
+[    0.363824] APIC: Switch to symmetric I/O mode setup
+[    0.369266] ..TIMER: vector=0x30 apic1=0 pin1=2 apic2=-1 pin2=-1
+[    0.375347] clocksource: tsc-early: mask: 0xffffffffffffffff max_cycles: 0x256bc06c6d8, max_idle_ns: 440795258741 ns
+[    0.376282] Calibrating delay loop (skipped), value calculated using timer frequency.. 5192.15 BogoMIPS (lpj=2596075)
+[    0.380242] Last level iTLB entries: 4KB 512, 2MB 255, 4MB 127
+[    0.380461] Last level dTLB entries: 4KB 512, 2MB 255, 4MB 127, 1GB 0
+[    0.381183] mitigations: Enabled attack vectors: user_kernel, user_user, guest_host, guest_guest, SMT mitigations: auto
+[    0.382181] Spectre V2 : Mitigation: Retpolines
+[    0.382548] Spectre V1 : Mitigation: usercopy/swapgs barriers and __user pointer sanitization
+[    0.383014] Spectre V2 : Spectre v2 / SpectreRSB: Filling RSB on context switch and VMEXIT
+[    0.386792] x86/fpu: x87 FPU will use FXSAVE
+[    0.557386] pid_max: default: 32768 minimum: 301
+[    0.574872] landlock: Up and running.
+[    0.575134] Yama: becoming mindful.
+[    0.578727] VFS: Disk quotas dquot_6.6.0
+[    0.579122] VFS: Dquot-cache hash table entries: 512 (4096 bytes)
+[    0.580228] Mount-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.580551] Mountpoint-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.590150] VFS: Finished mounting rootfs on nullfs
+[    0.722093] smpboot: CPU0: AMD QEMU Virtual CPU version 2.5+ (family: 0xf, model: 0x6b, stepping: 0x1)
+[    0.735076] Performance Events: PMU not available due to virtualization, using software events only.
+[    0.737389] signal: max sigframe size: 1440
+[    0.739278] rcu: Hierarchical SRCU implementation.
+[    0.739518] rcu: 	Max phase no-delay instances is 400.
+[    0.749900] NMI watchdog: Perf NMI watchdog permanently disabled
+[    0.752196] smp: Bringing up secondary CPUs ...
+[    0.754191] smp: Brought up 1 node, 1 CPU
+[    0.754485] smpboot: Total of 1 processors activated (5192.15 BogoMIPS)
+[    0.762617] Memory: 656296K/780076K available (17112K kernel code, 2228K rwdata, 12244K rodata, 3988K init, 708K bss, 119252K reserved, 0K cma-reserved)
+[    0.770576] devtmpfs: initialized
+[    0.774634] x86/mm: Memory block size: 128MB
+[    0.782426] ACPI: PM: Registering ACPI NVS region [mem 0x00800000-0x00807fff] (32768 bytes)
+[    0.782820] ACPI: PM: Registering ACPI NVS region [mem 0x0080b000-0x0080bfff] (4096 bytes)
+[    0.783113] ACPI: PM: Registering ACPI NVS region [mem 0x00814000-0x008fffff] (966656 bytes)
+[    0.783482] ACPI: PM: Registering ACPI NVS region [mem 0x2f77f000-0x2f7fefff] (524288 bytes)
+[    0.783758] ACPI: PM: Registering ACPI NVS region [mem 0x2ff78000-0x2fffffff] (557056 bytes)
+[    0.786171] posixtimers hash table entries: 512 (order: 1, 8192 bytes, linear)
+[    0.786828] futex hash table entries: 256 (16384 bytes on 1 NUMA nodes, total 16 KiB, linear).
+[    0.809256] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.812757] audit: initializing netlink subsys (disabled)
+[    0.815438] audit: type=2000 audit(1796883716.451:1): state=initialized audit_enabled=0 res=1
+[    0.868456] thermal_sys: Registered thermal governor 'fair_share'
+[    0.868517] thermal_sys: Registered thermal governor 'bang_bang'
+[    0.868801] thermal_sys: Registered thermal governor 'step_wise'
+[    0.868989] thermal_sys: Registered thermal governor 'user_space'
+[    0.869690] cpuidle: using governor ladder
+[    0.870282] cpuidle: using governor menu
+[    0.882536] efi: Freeing EFI boot services memory: 37804K
+[    0.882974] acpiphp: ACPI Hot Plug PCI Controller Driver version: 0.5
+[    0.886644] PCI: Using configuration type 1 for base access
+[    0.890891] kprobes: kprobe jump-optimization is enabled. All kprobes are optimized if possible.
+[    0.904261] HugeTLB: registered 2.00 MiB page size, pre-allocated 0 pages
+[    0.904327] HugeTLB: 28 KiB vmemmap can be freed for a 2.00 MiB page
+[    0.940627] fbcon: Taking over console
+[    0.942559] ACPI: Added _OSI(Module Device)
+[    0.942615] ACPI: Added _OSI(Processor Device)
+[    0.942641] ACPI: Added _OSI(Processor Aggregator Device)
+[    0.985587] ACPI: 1 ACPI AML tables successfully acquired and loaded
+[    1.023165] ACPI: \_SB_: platform _OSC: OS support mask [002e7eff]
+[    1.035577] ACPI: Interpreter enabled
+[    1.040788] ACPI: PM: (supports S0 S3 S4 S5)
+[    1.040893] ACPI: Using IOAPIC for interrupt routing
+[    1.043704] PCI: Using host bridge windows from ACPI; if necessary, use "pci=nocrs" and report a bug
+[    1.043796] PCI: Ignoring E820 reservations for host bridge windows
+[    1.048587] ACPI: Enabled 2 GPEs in block 00 to 0F
+[    1.106932] ACPI: PCI Root Bridge [PCI0] (domain 0000 [bus 00-ff])
+[    1.107878] acpi PNP0A03:00: fail to add MMCONFIG information, can't access extended configuration space under this bridge
+[    1.114569] acpiphp: Slot [3] registered
+[    1.114687] acpiphp: Slot [4] registered
+[    1.114775] acpiphp: Slot [5] registered
+[    1.114855] acpiphp: Slot [6] registered
+[    1.114916] acpiphp: Slot [7] registered
+[    1.114973] acpiphp: Slot [8] registered
+[    1.115031] acpiphp: Slot [9] registered
+[    1.115988] acpiphp: Slot [10] registered
+[    1.116271] acpiphp: Slot [11] registered
+[    1.116385] acpiphp: Slot [12] registered
+[    1.116452] acpiphp: Slot [13] registered
+[    1.116511] acpiphp: Slot [14] registered
+[    1.116568] acpiphp: Slot [15] registered
+[    1.116627] acpiphp: Slot [16] registered
+[    1.116685] acpiphp: Slot [17] registered
+[    1.116788] acpiphp: Slot [18] registered
+[    1.116860] acpiphp: Slot [19] registered
+[    1.116919] acpiphp: Slot [20] registered
+[    1.116977] acpiphp: Slot [21] registered
+[    1.117040] acpiphp: Slot [22] registered
+[    1.118490] acpiphp: Slot [23] registered
+[    1.118595] acpiphp: Slot [24] registered
+[    1.118660] acpiphp: Slot [25] registered
+[    1.118727] acpiphp: Slot [26] registered
+[    1.118806] acpiphp: Slot [27] registered
+[    1.118866] acpiphp: Slot [28] registered
+[    1.118924] acpiphp: Slot [29] registered
+[    1.118981] acpiphp: Slot [30] registered
+[    1.120016] acpiphp: Slot [31] registered
+[    1.120495] PCI host bridge to bus 0000:00
+[    1.120821] pci_bus 0000:00: root bus resource [io  0x0000-0x0cf7 window]
+[    1.120950] pci_bus 0000:00: root bus resource [io  0x0d00-0xffff window]
+[    1.120984] pci_bus 0000:00: root bus resource [mem 0x000a0000-0x000bffff window]
+[    1.121748] pci_bus 0000:00: root bus resource [mem 0x30000000-0xfebfffff window]
+[    1.121810] pci_bus 0000:00: root bus resource [mem 0x100000000-0x17fffffff window]
+[    1.121993] pci_bus 0000:00: root bus resource [bus 00-ff]
+[    1.122760] acpi PNP0A03:00: OS native features: SHPCHotplug- PCIeHotplug- PME- AER- DPC- LTR-
+[    1.124291] pci 0000:00:00.0: [8086:1237] type 00 class 0x060000 conventional PCI endpoint
+[    1.129375] pci 0000:00:01.0: [8086:7000] type 00 class 0x060100 conventional PCI endpoint
+[    1.129979] pci 0000:00:01.1: [8086:7010] type 00 class 0x010180 conventional PCI endpoint
+[    1.131276] pci 0000:00:01.1: BAR 4 [io  0xc040-0xc04f]
+[    1.131397] pci 0000:00:01.1: BAR 0 [io  0x01f0-0x01f7]: legacy IDE quirk
+[    1.131449] pci 0000:00:01.1: BAR 1 [io  0x03f6]: legacy IDE quirk
+[    1.131508] pci 0000:00:01.1: BAR 2 [io  0x0170-0x0177]: legacy IDE quirk
+[    1.131551] pci 0000:00:01.1: BAR 3 [io  0x0376]: legacy IDE quirk
+[    1.133173] pci 0000:00:01.3: [8086:7113] type 00 class 0x068000 conventional PCI endpoint
+[    1.133571] pci 0000:00:01.3: quirk: [io  0xb000-0xb03f] claimed by PIIX4 ACPI
+[    1.133659] pci 0000:00:01.3: quirk: [io  0xb100-0xb10f] claimed by PIIX4 SMB
+[    1.134795] pci 0000:00:02.0: [1234:1111] type 00 class 0x030000 conventional PCI endpoint
+[    1.135665] pci 0000:00:02.0: BAR 0 [mem 0x80000000-0x80ffffff pref]
+[    1.135765] pci 0000:00:02.0: BAR 2 [mem 0x810a0000-0x810a0fff]
+[    1.135835] pci 0000:00:02.0: ROM [mem 0xffff0000-0xffffffff pref]
+[    1.136827] pci 0000:00:02.0: Video device with shadowed ROM at [mem 0x000c0000-0x000dffff]
+[    1.137792] pci 0000:00:03.0: [8086:100e] type 00 class 0x020000 conventional PCI endpoint
+[    1.138702] pci 0000:00:03.0: BAR 0 [mem 0x81080000-0x8109ffff]
+[    1.138763] pci 0000:00:03.0: BAR 1 [io  0xc000-0xc03f]
+[    1.138795] pci 0000:00:03.0: ROM [mem 0xfff80000-0xffffffff pref]
+[    1.147678] ACPI: PCI: Interrupt link LNKA configured for IRQ 10
+[    1.148913] ACPI: PCI: Interrupt link LNKB configured for IRQ 10
+[    1.149496] ACPI: PCI: Interrupt link LNKC configured for IRQ 11
+[    1.149761] ACPI: PCI: Interrupt link LNKD configured for IRQ 11
+[    1.149889] ACPI: PCI: Interrupt link LNKS configured for IRQ 9
+[    1.153547] iommu: Default domain type: Translated
+[    1.153615] iommu: DMA domain TLB invalidation policy: lazy mode
+[    1.156229] pps_core: LinuxPPS API ver. 1 registered
+[    1.156273] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[    1.156440] PTP clock support registered
+[    1.157905] EDAC MC: Ver: 3.0.0
+[    1.160495] efivars: Registered efivars operations
+[    1.170238] PCI: Using ACPI for IRQ routing
+[    1.170945] e820: register RAM buffer resource [mem 0x0080b000-0x008fffff]
+[    1.171522] e820: register RAM buffer resource [mem 0x00814000-0x008fffff]
+[    1.171571] e820: register RAM buffer resource [mem 0x2e369000-0x2fffffff]
+[    1.171604] e820: register RAM buffer resource [mem 0x2e93f000-0x2fffffff]
+[    1.171636] e820: register RAM buffer resource [mem 0x2f4ed000-0x2fffffff]
+[    1.171666] e820: register RAM buffer resource [mem 0x2fef4000-0x2fffffff]
+[    1.176770] pci 0000:00:02.0: vgaarb: setting as boot VGA device
+[    1.176872] pci 0000:00:02.0: vgaarb: bridge control possible
+[    1.176948] pci 0000:00:02.0: vgaarb: VGA device added: decodes=io+mem,owns=io+mem,locks=none
+[    1.177019] vgaarb: loaded
+[    1.179413] hpet: 3 channels of 0 reserved for per-cpu timers
+[    1.179724] hpet0: at MMIO 0xfed00000, IRQs 2, 8, 0
+[    1.179835] hpet0: 3 comparators, 64-bit 100.000000 MHz counter
+[    1.185923] clocksource: Switched to clocksource tsc-early
+[    1.197284] pnp: PnP ACPI init
+[    1.200884] pnp: PnP ACPI: found 5 devices
+[    1.225814] clocksource: acpi_pm: mask: 0xffffff max_cycles: 0xffffff, max_idle_ns: 2085701024 ns
+[    1.227772] NET: Registered PF_INET protocol family
+[    1.229282] IP idents hash table entries: 16384 (order: 5, 131072 bytes, linear)
+[    1.235863] tcp_listen_portaddr_hash hash table entries: 512 (order: 1, 8192 bytes, linear)
+[    1.239875] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    1.240217] TCP established hash table entries: 8192 (order: 4, 65536 bytes, linear)
+[    1.247514] TCP bind hash table entries: 8192 (order: 6, 262144 bytes, linear)
+[    1.248001] TCP: Hash tables configured (established 8192 bind 8192)
+[    1.250511] MPTCP token hash table entries: 1024 (order: 3, 24576 bytes, linear)
+[    1.251187] UDP hash table entries: 512 (order: 3, 32768 bytes, linear)
+[    1.253134] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    1.253802] NET: Registered PF_XDP protocol family
+[    1.254062] pci 0000:00:03.0: ROM [mem 0xfff80000-0xffffffff pref]: can't claim; no compatible bridge window
+[    1.255653] pci 0000:00:03.0: ROM [mem 0x30000000-0x3007ffff pref]: assigned
+[    1.256083] pci_bus 0000:00: resource 4 [io  0x0000-0x0cf7 window]
+[    1.256121] pci_bus 0000:00: resource 5 [io  0x0d00-0xffff window]
+[    1.256152] pci_bus 0000:00: resource 6 [mem 0x000a0000-0x000bffff window]
+[    1.256183] pci_bus 0000:00: resource 7 [mem 0x30000000-0xfebfffff window]
+[    1.256215] pci_bus 0000:00: resource 8 [mem 0x100000000-0x17fffffff window]
+[    1.257845] pci 0000:00:01.0: PIIX3: Enabling Passive Release
+[    1.257974] pci 0000:00:00.0: Limiting direct PCI/PCI transfers
+[    1.258152] PCI: CLS 0 bytes, default 64
+[    1.271892] Trying to unpack rootfs image as initramfs...
+[    1.273921] Initialise system trusted keyrings
+[    1.281096] workingset: timestamp_bits=40 (anon: 35) max_order=18 bucket_order=0 (anon: 0)
+[    1.297847] NET: Registered PF_ALG protocol family
+[    1.298061] Key type asymmetric registered
+[    1.298153] Asymmetric key parser 'x509' registered
+[    1.298410] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 245)
+[    1.299885] io scheduler mq-deadline registered
+[    1.299977] io scheduler kyber registered
+[    1.300272] io scheduler bfq registered
+[    1.318393] ERST DBG: ERST support is disabled.
+[    1.342394] Serial: 8250/16550 driver, 4 ports, IRQ sharing enabled
+[    1.353074] 00:04: ttyS0 I/O:0x3f8 (irq = 4, base_baud = 115200) is a 16550A
+[    1.391687] ACPI: bus type drm_connector registered
+[    1.476257] brd: module loaded
+[    1.482123] i8042: PNP: PS/2 Controller [PNP0303:KBD,PNP0f13:MOU] at 0x60,0x64 irq 1,12
+[    1.491490] serio: i8042 KBD port at 0x60,0x64 irq 1
+[    1.491742] serio: i8042 AUX port at 0x60,0x64 irq 12
+[    1.495348] rtc_cmos PNP0B00:00: RTC can wake from S4
+[    1.503777] input: AT Translated Set 2 keyboard as /devices/platform/i8042/serio0/input/input0
+[    1.509359] rtc_cmos PNP0B00:00: registered as rtc0
+[    1.511570] rtc_cmos PNP0B00:00: setting system clock to 2026-12-10T06:21:57 UTC (1796883717)
+[    1.516141] rtc_cmos PNP0B00:00: alarms up to one day, y3k, 242 bytes nvram
+[    1.542687] [drm] Initialized simpledrm 1.0.0 for simple-framebuffer.0 on minor 0
+[    1.605027] Console: switching to colour frame buffer device 160x50
+[    1.636526] simple-framebuffer simple-framebuffer.0: [drm] fb0: simpledrmdrmfb frame buffer device
+[    1.643275] gre: GRE over IPv4 demultiplexer driver
+[    1.646451] NET: Registered PF_INET6 protocol family
+[    1.663560] Segment Routing with IPv6
+[    1.663917] In-situ OAM (IOAM) with IPv6
+[    1.665745] can: controller area network core
+[    1.667324] NET: Registered PF_CAN protocol family
+[    1.669140] Key type dns_resolver registered
+[    1.675371] IPI shorthand broadcast: enabled
+[    1.734739] sched_clock: Marking stable (1682041814, 52379988)->(1740030176, -5608374)
+[    1.745683] registered taskstats version 1
+[    1.753019] Loading compiled-in X.509 certificates
+[    2.315106] tsc: Refined TSC clocksource calibration: 2596.067 MHz
+[    2.315688] clocksource: tsc: mask: 0xffffffffffffffff max_cycles: 0x256bb8e6fcf, max_idle_ns: 440795286358 ns
+[    2.318258] clocksource: Switched to clocksource tsc
+[    2.551554] Freeing initrd memory: 21604K
+[    2.707495] Loaded X.509 cert 'alpinelinux.org: Alpine Linux kernel key: d76a695f66ad9cd28f5c22a8508f36e91f521f7a'
+[    2.725267] Demotion targets for Node 0: null
+[    2.726732] Key type .fscrypt registered
+[    2.726868] Key type fscrypt-provisioning registered
+[    2.733652] clk: Disabling unused clocks
+[    2.733980] PM: genpd: Disabling unused power domains
+[    2.828334] Freeing unused kernel image (initmem) memory: 3988K
+[    2.829530] Write protecting the kernel read-only data: 30720k
+[    2.832465] Freeing unused kernel image (text/rodata gap) memory: 1316K
+[    2.839555] Freeing unused kernel image (rodata/data gap) memory: 44K
+[    2.845986] Run /init as init process
+[    2.961555] Alpine Init 3.15.0-r0
+Alpine Init 3.15.0-r0
+[    2.973819] Loading boot drivers...
+ * Loading boot drivers: [    3.043207] loop: module loaded
+[    3.065558] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[    3.122536] SCSI subsystem initialized
+[    3.209587] ACPI: bus type USB registered
+[    3.217923] usbcore: registered new interface driver usbfs
+[    3.224876] usbcore: registered new interface driver hub
+[    3.231590] usbcore: registered new device driver usb
+[    3.251891] usbcore: registered new interface driver usb-storage
+[    3.393817] scsi host0: ata_piix
+[    3.403053] scsi host1: ata_piix
+[    3.410233] ata1: PATA max MWDMA2 cmd 0x1f0 ctl 0x3f6 bmdma 0xc040 irq 14 lpm-pol 0
+[    3.416519] ata2: PATA max MWDMA2 cmd 0x170 ctl 0x376 bmdma 0xc048 irq 15 lpm-pol 0
+[    3.587066] ata2: found unknown device (class 0)
+[    3.597457] ata2.00: ATAPI: QEMU DVD-ROM, 2.5+, max UDMA/100
+[    3.615268] scsi 1:0:0:0: CD-ROM            QEMU     QEMU DVD-ROM     2.5+ PQ: 0 ANSI: 5
+[    3.632914] sr 1:0:0:0: [sr0] scsi3-mmc drive: 4x/4x cd/rw xa/form2 tray
+[    3.642787] cdrom: Uniform CD-ROM driver Revision: 3.20
+[    3.691212] Loading boot drivers: ok.
+ok.
+[    3.712365] Mounting boot media...
+ * Mounting boot media: [    5.446940] block sr0: the capability attribute has been deprecated.
+[    6.033669] Mounting boot media: ok.
+ok.
+[    6.042950] Mounting Antar squashfs root from /media/sr0/antar-rootfs.squashfs...
+ * Mounting Antar squashfs root from /media/sr0/antar-rootfs.squashfs: [    6.058165] loop0: detected capacity change from 0 to 1506720
+[    6.097690] Mounting Antar squashfs root from /media/sr0/antar-rootfs.squashfs: ok.
+ok.
+
+   OpenRC 0.64.3 is starting up Linux 7.3.8-0-lts (x86_64)
+
+ * /proc is already mounted
+ * Mounting /run ... [ ok ]
+ * /run/openrc: creating directory
+ * /run/lock: creating directory
+ * /run/lock: correcting owner
+ * Caching service dependencies ... [ ok ]
+ * Remounting devtmpfs on /dev ... [ ok ]
+ * Mounting /dev/mqueue ... [ ok ]
+ * Checking local filesystems  ... [ ok ]
+ * Remounting filesystems ... * fstabinfo: empty fstab
+ [ ok ]
+ * Mounting local filesystems ... [ ok ]
+ * /run/dbus: creating directory
+ * /run/dbus: correcting owner
+ * Starting System Message Bus ... [ ok ]
+[    9.568224] random: crng init done
+ * Starting System login manager ... [ ok ]
+ * Setting hostname to antar from /etc/hostname ... [ ok ]
+ * Bringing up network interface lo ... [ ok ]
+[   12.217153] elogind[1467]: New seat seat0.
+ * Creating the live user ... [ ok ]
+ * Starting Display Manager ... [ ok ]
+ * Starting video fallback monitor ... [ ok ]
+ * /run/dhcpcd: creating directory
+ * Starting dhcpcd ... [ ok ]
+[   14.225215] 8021q: 802.1Q VLAN Support v1.8
+ * /var/lib/misc/dnsmasq.leases: creating file
+ * /var/lib/misc/dnsmasq.leases: correcting owner
+ * Starting dnsmasq ... [ ok ]
+[   15.667079] cfg80211: Loading compiled-in X.509 certificates for regulatory database
+[   15.680740] Loaded X.509 cert 'sforshee: 00b28ddf47aef9cea7'
+[   15.691958] Loaded X.509 cert 'wens: 61c038651aabdcf94bd0ac7ff06c7248db18c600'
+[   15.716850] faux_driver regulatory: Direct firmware load for regulatory.db failed with error -2
+[   15.729219] cfg80211: failed to load regulatory.db
+=== ANTAR_CI_GUEST_PROBE_BEGIN ===
+Thu Dec 10 06:23:50 UTC 2026
+X verdict: Thu Dec 10 06:23:08 UTC 2026: ANTAR_X_VERDICT healthy driver=fbdev (persistent Xorg PID and xdpyinfo :0 succeeded)
+xorg auth: /var/run/lxdm/lxdm-:0.auth
+xorg.conf.d: 00-keyboard.conf 20-video.conf 
+dev/null: crw-rw-rw-    1 root     root        1,   3 Dec 10 06:21 [1;35m/dev/null[m
+dev mounts: devtmpfs /dev devtmpfs rw,nosuid,noexec,relatime,size=10240k,nr_inodes=82603,mode=755,inode64 0 0 devpts /dev/pts devpts rw,nosuid,noexec,relatime,gid=5,mode=620,ptmxmode=666 0 0 shm /dev/shm tmpfs rw,nosuid,nodev,noexec,relatime,inode64 0 0 /dev/sr0 /media/sr0 iso9660 ro,relatime,nojoliet,check=s,map=n,blocksize=2048,iocharset=utf8 0 0 /dev/loop0 /media/antar-root-ro squashfs ro,relatime,errors=continue 0 0 mqueue /dev/mqueue mqueue rw,nosuid,nodev,noexec,relatime 0 0 /dev/sr0 /media/cdrom iso9660 ro,relatime,nojoliet,check=s,map=n,blocksize=2048,iocharset=utf8 0 0 
+x11 sockets: X0 
+xdpyinfo: name of display:    :0   dimensions:    1280x800 pixels (339x212 millimeters) 
+Xorg processes: 1901 /usr/libexec/Xorg
+LXDM processes: 1896 /usr/sbin/lxdm-binary
+qterminal processes: 2011 qterminal
+LXQt processes: 1926 lxqt-session
+openbox processes: 2005 /usr/bin/openbox
+panel processes: 2035 /usr/bin/lxqt-panel
+pcmanfm processes: 2029 /usr/bin/pcmanfm-qt
+tools: xdotool=/usr/bin/xdotool wmctrl=missing xwininfo=/usr/bin/xwininfo xprop=/usr/bin/xprop fastfetch=/usr/bin/fastfetch 
+autostart: antar-ci-open-app.desktop antar-trust-launchers.desktop at-spi-dbus-bus.desktop gnome-keyring-pkcs11.desktop gnome-keyring-secrets.desktop lxqt-desktop.desktop lxqt-globalkeyshortcuts.desktop lxqt-notifications.desktop lxqt-panel.desktop lxqt-policykit-agent.desktop lxqt-powermanagement.desktop lxqt-runner.desktop lxqt-xscreensaver-autostart.desktop xdg-user-dirs.desktop 
+desktop dir: . .. files.desktop firefox.desktop store.desktop terminal.desktop 
+panel.conf read by the panel: plugins=mainmenu, quicklaunch, taskbar, statusnotifier, clock position=Bottom width=100 width-percent=true 
+=== WINDOWS ===
+544 | WM_CLASS:  not found. | 
+Window 544   Position: 0,0 (screen: 0)   Geometry: 1280x800 
+10485860 | WM_CLASS:  not found. | 
+Window 10485860   Position: 0,0 (screen: 0)   Geometry: 1280x800 
+10485906 | WM_CLASS:  not found. | 
+Window 10485906   Position: 39,82 (screen: 0)   Geometry: 1012x659 
+10486020 | WM_CLASS:  not found. | 
+Window 10486020   Position: 0,760 (screen: 0)   Geometry: 1280x40 
+10485774 |  | Openbox
+Window 10485774   Position: -100,-100 (screen: 0)   Geometry: 1x1 
+10485861 | WM_CLASS:  not found. | 
+Window 10485861   Position: 0,0 (screen: 0)   Geometry: 1280x800 
+20971527 | "pcmanfm-qt", "pcmanfm-qt" | pcmanfm-desktop0
+Window 20971527   Position: 0,0 (screen: 0)   Geometry: 1280x800 
+10485862 | WM_CLASS:  not found. | 
+Window 10485862   Position: 0,0 (screen: 0)   Geometry: 1280x800 
+10485907 | WM_CLASS:  not found. | 
+Window 10485907   Position: 40,120 (screen: 0)   Geometry: 1010x620 
+10485917 | WM_CLASS:  not found. | 
+Window 10485917   Position: 40,83 (screen: 0)   Geometry: 1010x36 
+10485918 | WM_CLASS:  not found. | 
+Window 10485918   Position: 39,83 (screen: 0)   Geometry: 1x25 
+10485919 | WM_CLASS:  not found. | 
+Window 10485919   Position: 65,82 (screen: 0)   Geometry: 960x1 
+10485920 | WM_CLASS:  not found. | 
+Window 10485920   Position: 39,82 (screen: 0)   Geometry: 26x1 
+10485921 | WM_CLASS:  not found. | 
+Window 10485921   Position: 1025,82 (screen: 0)   Geometry: 26x1 
+10485922 | WM_CLASS:  not found. | 
+Window 10485922   Position: 1050,83 (screen: 0)   Geometry: 1x25 
+10485923 | WM_CLASS:  not found. | 
+Window 10485923   Position: 40,119 (screen: 0)   Geometry: 1010x1 
+10485929 | WM_CLASS:  not found. | 
+Window 10485929   Position: 39,108 (screen: 0)   Geometry: 1x609 
+10485930 | WM_CLASS:  not found. | 
+Window 10485930   Position: 1050,108 (screen: 0)   Geometry: 1x609 
+10485944 | WM_CLASS:  not found. | 
+Window 10485944   Position: 66,740 (screen: 0)   Geometry: 958x1 
+10485945 | WM_CLASS:  not found. | 
+Window 10485945   Position: 39,716 (screen: 0)   Geometry: 1x25 
+10485947 | WM_CLASS:  not found. | 
+Window 10485947   Position: 40,740 (screen: 0)   Geometry: 26x1 
+10485948 | WM_CLASS:  not found. | 
+Window 10485948   Position: 1050,716 (screen: 0)   Geometry: 1x25 
+10485950 | WM_CLASS:  not found. | 
+Window 10485950   Position: 1024,740 (screen: 0)   Geometry: 26x1 
+14680071 | "qterminal", "qterminal" | AntarLinuxOS 1.0.0 live session
+Window 14680071   Position: 40,120 (screen: 0)   Geometry: 1010x620 
+10485908 | WM_CLASS:  not found. | 
+Window 10485908   Position: 40,120 (screen: 0)   Geometry: 1010x620 
+10485924 | WM_CLASS:  not found. | 
+Window 10485924   Position: 65,83 (screen: 0)   Geometry: 960x5 
+10485925 | WM_CLASS:  not found. | 
+Window 10485925   Position: 40,83 (screen: 0)   Geometry: 25x5 
+10485926 | WM_CLASS:  not found. | 
+Window 10485926   Position: 40,83 (screen: 0)   Geometry: 5x36 
+10485927 | WM_CLASS:  not found. | 
+Window 10485927   Position: 1025,83 (screen: 0)   Geometry: 25x5 
+10485928 | WM_CLASS:  not found. | 
+Window 10485928   Position: 1045,83 (screen: 0)   Geometry: 5x36 
+10485931 | WM_CLASS:  not found. | 
+Window 10485931   Position: 78,87 (screen: 0)   Geometry: 874x28 
+10485932 | WM_CLASS:  not found. | 
+Window 10485932   Position: 988,88 (screen: 0)   Geometry: 26x26 
+10485933 | WM_CLASS:  not found. | 
+Window 10485933   Position: 1019,88 (screen: 0)   Geometry: 26x26 
+10485936 | WM_CLASS:  not found. | 
+Window 10485936   Position: 45,87 (screen: 0)   Geometry: 28x28 
+10485937 | WM_CLASS:  not found. | 
+Window 10485937   Position: 957,88 (screen: 0)   Geometry: 26x26 
+10486021 | WM_CLASS:  not found. | 
+Window 10486021   Position: 0,760 (screen: 0)   Geometry: 1280x40 
+29360136 | "lxqt-panel", "lxqt-panel" | LXQt Panel
+Window 29360136   Position: 0,760 (screen: 0)   Geometry: 1280x40 
+10486022 | WM_CLASS:  not found. | 
+Window 10486022   Position: 0,760 (screen: 0)   Geometry: 1280x40 
+=== XWININFO_TREE ===
+
+xwininfo: Window id: 0x220 (the root window) (has no name)
+
+  Root window id: 0x220 (the root window) (has no name)
+  Parent window id: 0x0 (none)
+     29 children:
+     0x1800006 (has no name): ()  1x1+0+0  +0+0
+     0x1c0000a "lxqt-panel": ()  1x1+0+0  +0+0
+     0xe00009 "qterminal": ()  1x1+0+0  +0+0
+     0x1400009 "pcmanfm-qt": ()  1x1+0+0  +0+0
+     0x1c00006 (has no name): ()  1x1+0+0  +0+0
+     0x1c00005 "Qt Selection Owner for lxqt-panel": ()  3x3+0+0  +0+0
+     0x1800005 "Qt Selection Owner for lxqt-runner": ()  3x3+0+0  +0+0
+     0x1600005 "Qt Selection Owner for lxqt-policykit-agent": ()  3x3+0+0  +0+0
+     0x1400005 "Qt Selection Owner for pcmanfm-qt": ()  3x3+0+0  +0+0
+     0x1200005 "Qt Selection Owner for lxqt-notificationd": ()  3x3+0+0  +0+0
+     0xe00005 "Qt Selection Owner for qterminal": ()  3x3+0+0  +0+0
+     0x1000001 (has no name): ()  1x1+0+0  +0+0
+     0xc00005 "Qt Selection Owner for lxqt-globalkeysd": ()  3x3+0+0  +0+0
+     0x800005 "Qt Selection Owner for lxqt-session": ()  3x3+0+0  +0+0
+     0x400001 (has no name): ()  10x10+-20+-20  +-20+-20
+     0xa0000e "Openbox": ("" (none))  1x1+-100+-100  +-100+-100
+     0xa00062 (has no name): ()  1x1+0+0  +0+0
+        1 child:
+        0xa00063 (has no name): ()  1x1+0+0  +1+1
+     0xa00060 (has no name): ()  1x1+0+0  +0+0
+        1 child:
+        0xa00061 (has no name): ()  1x1+0+0  +1+1
+     0xa0005d (has no name): ()  1x1+0+0  +0+0
+        1 child:
+        0xa0005e (has no name): ()  1x1+0+0  +1+1
+     0xa00059 (has no name): ()  1x1+0+0  +0+0
+        3 children:
+        0xa0005c (has no name): ()  1x1+0+0  +1+1
+        0xa0005b (has no name): ()  1x1+0+0  +1+1
+        0xa0005a (has no name): ()  1x1+0+0  +1+1
+     0xa00056 (has no name): ()  1x1+0+0  +0+0
+        2 children:
+        0xa00058 (has no name): ()  1x1+0+0  +1+1
+        0xa00057 (has no name): ()  1x1+0+0  +1+1
+     0xa00055 (has no name): ()  1x1+0+0  +0+0
+     0xa00054 (has no name): ()  1x1+0+0  +0+0
+     0xa00053 (has no name): ()  1x1+0+0  +0+0
+     0xa00052 (has no name): ()  1x1+0+0  +0+0
+     0xa00104 (has no name): ()  1280x40+0+760  +0+760
+        24 children:
+        0x1c00008 "LXQt Panel": ("lxqt-panel" "lxqt-panel")  1280x40+0+0  +0+760
+        0xa00130 (has no name): ()  1x1+0+0  +0+760
+        0xa0012f (has no name): ()  1x1+0+0  +0+760
+        0xa0012e (has no name): ()  1x1+0+0  +0+760
+        0xa0012d (has no name): ()  1x1+0+0  +0+760
+        0xa0012c (has no name): ()  1x1+0+0  +0+760
+        0xa0012b (has no name): ()  1x1+0+0  +0+760
+        0xa0012a (has no name): ()  1x1+0+0  +0+760
+        0xa00129 (has no name): ()  1x1+0+0  +0+760
+        0xa00124 (has no name): ()  1x1+0+0  +0+760
+           4 children:
+           0xa00128 (has no name): ()  1x1+0+0  +0+760
+           0xa00127 (has no name): ()  1x1+0+0  +0+760
+           0xa00126 (has no name): ()  1x1+0+0  +0+760
+=== PANEL_WINDOW ===
+panel 29360136: Window 29360136   Position: 0,760 (screen: 0)   Geometry: 1280x40 
+=== QTERMINAL_WINDOW ===
+qterminal 14680071: Window 14680071   Position: 40,120 (screen: 0)   Geometry: 1010x620 
+=== OPEN_APP_LOG ===
+wid=14680071
+Window 14680071
+  Position: 40,120 (screen: 0)
+  Geometry: 1010x620
+=== WALLPAPER ===
+-rw-r--r--    1 root     root        629405 Dec 10 06:01 [0;0m/usr/share/backgrounds/antar/default.png[m
+=== WINDOW_GEOMETRY ===
+no geometry file
+=== SESSION_LOG ===
+no ci session log
+=== LXDM_LOG ===
+** Message: 06:23:04.906: quit code 1
+
+=== XSESSION_ERRORS ===
+=== SESSION_BINARIES ===
+-rwxr-xr-x    1 root     root        147472 Apr 20  2026 [1;32m/usr/bin/lxqt-session[m
+-rwxr-xr-x    1 root     root        314912 Jun 18 14:08 [1;32m/usr/bin/openbox[m
+-rwxr-xr-x    1 root     root          1813 Apr 20  2026 [1;32m/usr/bin/startlxqt[m
+=== XORG_LOG_TAIL ===
+[    50.468] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.468] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.468] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.468] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.468] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.468] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.468] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.468] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.468] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.468] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.468] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.468] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.469] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.470] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.470] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.470] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.471] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.471] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.471] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.471] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.471] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.471] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.471] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.471] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.471] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.471] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.471] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.471] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.471] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.471] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.471] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.471] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.471] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.471] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.471] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.471] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.472] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.472] (EE) FBDEV(0): FBIOPUTCMAP: Invalid argument
+[    50.472] (==) FBDEV(0): DPMS enabled
+[    50.474] (II) Initializing extension Generic Event Extension
+[    50.477] (II) Initializing extension SHAPE
+[    50.480] (II) Initializing extension MIT-SHM
+[    50.483] (II) Initializing extension XInputExtension
+[    50.487] (II) Initializing extension XTEST
+[    50.490] (II) Initializing extension BIG-REQUESTS
+[    50.492] (II) Initializing extension SYNC
+[    50.494] (II) Initializing extension XKEYBOARD
+[    50.497] (II) Initializing extension XC-MISC
+[    50.503] (II) Initializing extension SECURITY
+[    50.505] (II) Initializing extension XFIXES
+[    50.510] (II) Initializing extension RENDER
+[    50.513] (II) Initializing extension RANDR
+[    50.518] (II) Initializing extension COMPOSITE
+[    50.521] (II) Initializing extension DAMAGE
+[    50.523] (II) Initializing extension MIT-SCREEN-SAVER
+[    50.528] (II) Initializing extension DOUBLE-BUFFER
+[    50.530] (II) Initializing extension RECORD
+[    50.533] (II) Initializing extension DPMS
+[    50.535] (II) Initializing extension Present
+[    50.539] (II) Initializing extension DRI3
+[    50.539] (II) Initializing extension X-Resource
+[    50.542] (II) Initializing extension XVideo
+[    50.546] (II) Initializing extension XVideo-MotionCompensation
+[    50.546] (II) Initializing extension GLX
+[    50.549] (II) AIGLX: Screen 0 is not DRI2 capable
+[    50.586] (II) IGLX: Loaded and initialized swrast
+[    50.588] (II) GLX: Initialized DRISWRAST GL provider for screen 0
+[    50.588] (II) Initializing extension XFree86-VidModeExtension
+[    50.590] (II) Initializing extension XFree86-DGA
+[    50.593] (II) Initializing extension DRI2
+=== FALLBACK_LOG ===
+[    32.398] (II) modeset(0): glamor initialization failed
+[    32.398] (II) modeset(0): ShadowFB: preferred NO, enabled NO
+[    32.402] (II) modeset(0): Output None-1 has no monitor section
+[    32.405] (II) modeset(0): EDID for output None-1
+[    32.406] (II) modeset(0): Printing probed modes for output None-1
+[    32.407] (II) modeset(0): Modeline "1280x800"x60.0   61.44  1280 1280 1280 1280  800 800 800 800 (48.0 kHz eP)
+[    32.407] (II) modeset(0): Output None-1 connected
+[    32.407] (II) modeset(0): Using exact sizes for initial modes
+[    32.407] (II) modeset(0): Output None-1 using initial mode 1280x800 +0+0
+[    32.409] (==) modeset(0): Using gamma correction (1.0, 1.0, 1.0)
+[    32.409] (==) modeset(0): DPI set to (96, 96)
+[    32.409] (II) Loading sub module "fb"
+[    32.409] (II) LoadModule: "fb"
+[    32.409] (II) Module "fb" already built-in
+[    32.415] (==) modeset(0): Backing store enabled
+[    32.415] (==) modeset(0): Silken mouse enabled
+[    32.421] (II) modeset(0): Initializing kms color map for depth 24, 8 bpc.
+[    32.425] (==) modeset(0): DPMS enabled
+[    32.426] (II) Initializing extension Generic Event Extension
+[    32.428] (II) Initializing extension SHAPE
+[    32.429] (II) Initializing extension MIT-SHM
+[    32.431] (II) Initializing extension XInputExtension
+[    32.432] (II) Initializing extension XTEST
+[    32.434] (II) Initializing extension BIG-REQUESTS
+[    32.435] (II) Initializing extension SYNC
+[    32.437] (II) Initializing extension XKEYBOARD
+[    32.438] (II) Initializing extension XC-MISC
+[    32.439] (II) Initializing extension SECURITY
+[    32.440] (II) Initializing extension XFIXES
+[    32.442] (II) Initializing extension RENDER
+[    32.443] (II) Initializing extension RANDR
+[    32.446] (II) Initializing extension COMPOSITE
+[    32.448] (II) Initializing extension DAMAGE
+[    32.450] (II) Initializing extension MIT-SCREEN-SAVER
+[    32.451] (II) Initializing extension DOUBLE-BUFFER
+[    32.452] (II) Initializing extension RECORD
+[    32.454] (II) Initializing extension DPMS
+[    32.455] (II) Initializing extension Present
+[    32.456] (II) Initializing extension DRI3
+[    32.456] (II) Initializing extension X-Resource
+[    32.458] (II) Initializing extension XVideo
+[    32.459] (II) Initializing extension XVideo-MotionCompensation
+[    32.459] (II) Initializing extension GLX
+[    32.462] (II) AIGLX: Screen 0 is not DRI2 capable
+[    32.486] (II) IGLX: Loaded and initialized swrast
+[    32.487] (II) GLX: Initialized DRISWRAST GL provider for screen 0
+[    32.487] (II) Initializing extension XFree86-VidModeExtension
+[    32.489] (II) Initializing extension XFree86-DGA
+[    32.490] (II) Initializing extension DRI2
+[    32.503] (II) modeset(0): Damage tracking initialized
+[    32.503] (II) modeset(0): Setting screen physical size to 338 x 211
+[    33.158] (II) Server terminated successfully (0). Closing log file.
+Thu Dec 10 06:22:29 UTC 2026: initial configuration unhealthy; switching to vesa
+ * Stopping Display Manager ... [ ok ]
+ * Starting Display Manager ... [ ok ]
+Thu Dec 10 06:22:45 UTC 2026: Xorg log tail follows (vesa fallback failed health check)
+[    42.210] (==) Using config directory: "/etc/X11/xorg.conf.d"
+[    42.210] (==) Using system config directory "/usr/share/X11/xorg.conf.d"
+[    42.213] (==) No Layout section.  Using the first Screen section.
+[    42.213] (**) |-->Screen "AntarScreen" (0)
+[    42.213] (**) |   |-->Monitor "<default monitor>"
+[    42.215] (**) |   |-->Device "AntarGraphics"
+[    42.215] (==) No monitor specified for screen "AntarScreen".
+	Using a default monitor configuration.
+[    42.215] (**) Allowing byte-swapped clients
+[    42.215] (==) Automatically adding devices
+[    42.215] (==) Automatically enabling devices
+[    42.215] (==) Automatically adding GPU devices
+[    42.215] (==) Automatically binding GPU devices
+[    42.215] (==) Max clients allowed: 256, resource mask: 0x1fffff
+[    42.215] (WW) The directory "/usr/share/fonts/TTF" does not exist.
+[    42.215] 	Entry deleted from font path.
+[    42.215] (WW) The directory "/usr/share/fonts/Type1" does not exist.
+[    42.215] 	Entry deleted from font path.
+[    42.215] (==) FontPath set to:
+	/usr/share/fonts/misc,
+	/usr/share/fonts/100dpi:unscaled,
+	/usr/share/fonts/75dpi:unscaled
+[    42.215] (==) ModulePath set to "/usr/lib/xorg/modules"
+[    42.215] (II) The server relies on udev to provide the list of input devices.
+	If no devices become available, reconfigure udev or disable AutoAddDevices.
+[    42.215] (II) Module ABI versions:
+[    42.215] 	X.Org ANSI C Emulation: 0.4
+[    42.215] 	X.Org Video Driver: 25.2
+[    42.216] 	X.Org XInput driver : 24.4
+[    42.216] 	X.Org Server Extension : 10.0
+[    42.217] (II) xfree86: Adding drm device (/dev/dri/card0)
+[    42.217] (II) Platform probe for /sys/devices/pci0000:00/0000:00:02.0/simple-framebuffer.0/drm/card0
+[    42.224] (--) PCI:*(0@0:2:0) 1234:1111:1af4:1100 rev 2, Mem @ 0x80000000/16777216, 0x810a0000/4096, BIOS @ 0x????????/131072
+[    42.224] (WW) Open ACPI failed (/var/run/acpid.socket) (No such file or directory)
+[    42.224] (II) LoadModule: "glx"
+[    42.226] (II) Loading /usr/lib/xorg/modules/extensions/libglx.so
+[    42.375] (II) Module glx: vendor="X.Org Foundation"
+[    42.375] 	compiled for 1.21.1.26, module version = 1.0.0
+[    42.375] 	ABI class: X.Org Server Extension, version 10.0
+[    42.376] (II) LoadModule: "vesa"
+[    42.376] (II) Loading /usr/lib/xorg/modules/drivers/vesa_drv.so
+[    42.377] (II) Module vesa: vendor="X.Org Foundation"
+[    42.377] 	compiled for 1.21.1.26, module version = 2.6.0
+[    42.377] 	Module class: X.Org Video Driver
+[    42.377] 	ABI class: X.Org Video Driver, version 25.2
+[    42.377] (II) VESA: driver for VESA chipsets: vesa
+[    42.377] (++) using VT number 7
+
+[    42.379] vesa: Refusing to run, Framebuffer or dri device present
+[    42.379] (EE) No devices detected.
+[    42.379] (EE) 
+Fatal server error:
+[    42.379] (EE) no screens found(EE) 
+[    42.379] (EE) 
+Please consult the The X.Org Foundation support 
+	 at http://wiki.x.org
+ for help. 
+[    42.379] (EE) Please also check the log file at "/var/log/Xorg.0.log" for additional information.
+[    42.379] (EE) 
+[    42.401] (EE) Server terminated with error (1). Closing log file.
+Thu Dec 10 06:22:45 UTC 2026: initial configuration unhealthy; switching to fbdev
+ * Stopping Display Manager ... [ ok ]
+ * Starting Display Manager ... [ ok ]
+Thu Dec 10 06:23:08 UTC 2026: ANTAR_X_VERDICT healthy driver=fbdev (persistent Xorg PID and xdpyinfo :0 succeeded)
+=== PROC_TREE ===
+ 1896     1 /usr/sbin/lxdm-binary
+ 1901  1896 /usr/libexec/Xorg :0 vt07 -nolisten tcp -novtswitch -auth /var/run/lxdm/lxdm-:0.auth
+ 1926  1896 lxqt-session
+ 2005  1926 /usr/bin/openbox
+ 2011  1926 qterminal -w /home/antar -e /usr/local/bin/antar-ci-terminal
+ 2029  1926 /usr/bin/pcmanfm-qt --desktop --profile=lxqt
+ 2030  1926 /usr/bin/lxqt-globalkeysd
+ 2032  1926 /usr/bin/lxqt-notificationd
+ 2035  1926 /usr/bin/lxqt-panel
+ 2039  1926 /usr/bin/lxqt-policykit-agent
+ 2040  1926 /usr/bin/lxqt-runner
+=== FREE_MB ===
+              total        used        free      shared  buff/cache   available
+Mem:            709         156          50          13         503         435
+Swap:             0           0           0
+=== DRIVER_CHECK ===
+xf86-video-sis installed
+xf86-video-vesa installed
+xf86-video-fbdev installed
+WARNING: opening from cache https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86_64/APKINDEX.tar.gz: No such file or directory
+WARNING: opening from cache https://dl-cdn.alpinelinux.org/alpine/v3.25/community/x86_64/APKINDEX.tar.gz: No such file or directory
+xf86-video-amdgpu-23.0.0-r3 - AMD Rx/HDxxxx video driver
+xf86-video-apm-1.3.0-r4 - Alliance ProMotion video driver
+xf86-video-ark-0.7.6-r3 - X.Org driver for ark cards
+xf86-video-ast-1.2.1-r0 - X.Org driver for ASpeedTech cards
+xf86-video-ati-22.0.0-r3 - ATI video driver
+xf86-video-chips-1.4.0-r4 - Chips and Technologies video driver
+xf86-video-dummy-0.4.1-r3 - X.Org driver for dummy cards
+xf86-video-fbdev-0.5.0-r6 - Video driver for framebuffer device
+xf86-video-i128-1.4.1-r3 - Number 9 I128 video driver
+xf86-video-i740-1.4.0-r4 - Intel i740 video driver
+xf86-video-intel-2.99.917_git20221028-r7 - X.Org driver for Intel cards
+xf86-video-nouveau-1.0.18-r0 - Open-source X.org drivers for nVidia video cards
+xf86-video-nv-2.1.23-r0 - Nvidia video driver
+xf86-video-qxl-0.1.6-r3 - Xorg X11 qxl video driver
+xf86-video-r128-6.13.0-r0 - ATI Rage128 video driver
+xf86-video-rendition-4.2.7-r5 - Rendition video driver
+xf86-video-s3virge-1.11.1-r3 - S3 ViRGE video driver
+xf86-video-savage-2.4.1-r0 - S3 Savage video driver
+xf86-video-siliconmotion-1.7.9-r7 - Silicon Motion video driver
+xf86-video-sis-0.12.0-r4 - X.org SiS video driver
+xf86-video-tdfx-1.5.0-r4 - 3Dfx video driver
+xf86-video-vesa-2.6.0-r4 - X.org generic VESA video driver
+xf86-video-vmware-13.4.0-r4 - X.org VMWare video driver
+=== TERMINAL_OUTPUT ===
+[?25l[0m [38;2;0;0;0m          [0m [38;2;122;96;52m▄[38;2;209;163;83m▄[38;2;236;182;91m▄[38;2;236;181;91;48;2;110;86;46m▄[48;2;159;123;63m▄[38;2;236;182;91;48;2;194;151;78m▄[38;2;236;181;91;48;2;219;170;87m▄[38;2;236;182;91;48;2;230;178;90m▄[38;2;236;183;91m▄[38;2;236;182;91;48;2;219;170;87m▄[38;2;236;181;91;48;2;194;150;77m▄[38;2;236;183;91;48;2;158;123;63m▄[38;2;236;182;90;48;2;110;85;45m▄[0m[38;2;236;183;91m▄[38;2;208;162;83m▄[38;2;122;96;52m▄[0m [38;2;25;21;13m           [0m   antar@antar
+[0m [38;2;0;0;0m       [0m [38;2;217;172;93m▄[38;2;237;183;91;48;2;135;109;62m▄[38;2;237;184;91;48;2;230;179;93m▄[48;2;237;183;91m [48;2;237;182;91m [48;2;237;183;91m [38;2;217;148;75;48;2;236;182;91m▄[38;2;181;80;43m▄[38;2;156;34;20;48;2;236;181;91m▄[38;2;148;16;10;48;2;229;171;88m▄[48;2;223;160;83m▄[38;2;149;16;11;48;2;224;162;83m▄[48;2;232;174;89m▄[38;2;164;48;27;48;2;236;181;91m▄[38;2;195;107;57;48;2;236;182;91m▄[38;2;231;174;89;48;2;235;182;91m▄[48;2;236;183;91m [48;2;236;182;91m [38;2;236;183;91;48;2;237;183;91m▄[38;2;237;184;92;48;2;229;179;92m▄[38;2;237;183;92;48;2;135;108;61m▄[0m[38;2;217;171;91m▄[0m [38;2;80;67;43m        [0m      OS: Alpine Linux v3.25 x86_64
+[0m [38;2;0;0;0m    [0m [38;2;168;139;87m▄[38;2;237;183;92;48;2;139;116;75m▄[38;2;237;183;91;48;2;236;184;94m▄[38;2;236;183;91;48;2;237;184;92m▄ [38;2;236;182;92m▄[38;2;187;145;78;48;2;236;183;91m▄[38;2;78;40;26;48;2;229;170;86m▄[38;2;27;14;14;48;2;176;74;40m▄[38;2;13;13;13;48;2;124;15;10m▄[38;2;14;14;14;48;2;98;16;13m▄[48;2;77;17;14m▄[48;2;66;17;14m▄[38;2;13;13;13;48;2;56;17;15m▄[38;2;14;14;14;48;2;54;17;16m▄[48;2;60;16;15m▄[48;2;71;17;15m▄[48;2;88;16;13m▄[38;2;13;13;13;48;2;121;35;22m▄[38;2;20;17;15;48;2;207;143;74m▄[38;2;91;73;45;48;2;236;182;90m▄[38;2;223;174;89;48;2;236;183;91m▄[48;2;237;183;91m [48;2;236;183;91m [48;2;237;184;92m [38;2;236;183;91;48;2;236;184;93m▄[38;2;237;183;91;48;2;138;114;72m▄[0m[38;2;167;137;82m▄[0m [38;2;7;7;5m     [0m      Memory: 270.99 MiB / 708.57 MiB (38%)
+[0m [38;2;0;0;0m   [38;2;139;118;81m▄[38;2;236;183;92;48;2;167;140;90m▄[38;2;237;184;92;48;2;237;183;92m▄[48;2;237;184;92m [38;2;235;182;91;48;2;237;183;91m▄[48;2;237;184;92m [38;2;223;173;89;48;2;236;184;92m▄[38;2;40;32;22;48;2;148;116;63m▄[38;2;47;12;11;48;2;13;13;13m▄[38;2;88;11;8;48;2;14;14;14m▄[38;2;128;14;11;48;2;14;13;13m▄[38;2;148;15;10;48;2;26;12;12m▄[38;2;148;15;11;48;2;49;13;12m▄[48;2;68;12;10m▄[38;2;148;16;10;48;2;78;12;9m▄[38;2;149;16;11;48;2;87;12;9m▄[48;2;89;11;9m▄[38;2;148;15;10;48;2;82;12;9m▄[38;2;149;16;11;48;2;71;11;9m▄[38;2;148;15;10;48;2;56;12;11m▄[38;2;149;16;11;48;2;33;12;11m▄[38;2;138;16;11;48;2;14;12;13m▄[38;2;96;11;8;48;2;13;13;13m▄[38;2;51;12;10;48;2;118;94;54m▄[38;2;197;146;77;48;2;234;181;91m▄[38;2;237;184;92;48;2;235;182;90m▄[48;2;237;183;91m▄[48;2;237;183;92m▄▄[48;2;237;183;91m [38;2;237;183;92;48;2;168;137;85m▄[0m[38;2;139;117;76m▄    [0m
+[0m [38;2;0;0;0m [0m [38;2;218;176;101m▄[38;2;237;184;92;48;2;236;185;96m▄[48;2;236;183;91m [38;2;237;183;92;48;2;237;183;91m▄ [48;2;236;183;92m [38;2;236;183;92;48;2;237;184;92m▄[38;2;167;53;30;48;2;214;144;75m▄[38;2;149;16;11;48;2;134;15;10m▄[48;2;149;16;11m [48;2;148;16;11m [38;2;219;186;184;48;2;151;26;22m▄[38;2;254;254;254;48;2;208;162;160m▄[48;2;246;242;242m▄[48;2;230;225;225m▄[38;2;248;248;248;48;2;170;149;148m▄[38;2;157;157;157;48;2;148;94;93m▄[38;2;138;138;138;48;2;148;86;83m▄[38;2;146;146;146;48;2;149;108;107m▄[38;2;194;194;194;48;2;149;131;130m▄[38;2;219;219;219;48;2;149;136;136m▄[38;2;217;217;217;48;2;148;109;108m▄[38;2;185;184;183;48;2;148;49;46m▄[38;2;145;63;60;48;2;148;15;10m▄[38;2;148;16;11;48;2;149;16;11m▄[48;2;178;74;40m▄[38;2;214;143;73;48;2;237;183;92m▄[38;2;237;183;91;48;2;237;184;92m▄  [48;2;236;183;91m  [38;2;237;184;92;48;2;236;184;95m▄[0m[38;2;218;174;98m▄[0m [38;2;18;17;15m  [0m
+[0m  [38;2;231;183;100;48;2;136;115;76m▄[38;2;236;183;91;48;2;237;184;92m▄[38;2;236;182;91m▄[38;2;236;183;92m▄  [38;2;236;184;92m▄[38;2;191;97;52;48;2;217;147;75m▄[48;2;149;16;11m  [38;2;149;15;10;48;2;149;15;11m▄[38;2;223;192;191;48;2;179;94;90m▄[38;2;254;254;254;48;2;253;253;253m▄[48;2;254;254;254m  [38;2;243;243;243m▄[38;2;133;133;133m▄[38;2;147;147;147;48;2;212;212;212m▄[38;2;203;203;203;48;2;140;140;140m▄[38;2;249;249;249;48;2;239;239;239m▄[48;2;254;254;254m    [38;2;254;254;253;48;2;225;221;220m▄[38;2;194;149;147;48;2;150;37;33m▄[48;2;149;16;11m [38;2;151;19;11;48;2;173;63;35m▄[38;2;230;170;86;48;2;237;183;92m▄[48;2;237;184;92m  [38;2;237;184;92;48;2;236;183;91m▄[38;2;236;183;91;48;2;237;184;92m▄▄▄[38;2;229;182;97;48;2;136;113;71m▄[0m [38;2;25;23;18m [0m
+[0m [38;2;209;168;96;48;2;122;103;67m▄[38;2;236;183;91;48;2;237;184;92m▄[48;2;236;183;91m   [48;2;236;184;92m▄[48;2;237;184;92m▄[48;2;236;184;92m▄[38;2;165;48;27;48;2;177;69;38m▄[38;2;149;15;11;48;2;150;16;11m▄[48;2;150;15;11m [38;2;173;74;71;48;2;152;28;24m▄[38;2;253;253;253;48;2;251;249;249m▄[48;2;254;254;254m   [38;2;237;237;237;48;2;180;180;180m▄[38;2;68;68;68;48;2;108;108;108m▄[38;2;120;120;120;48;2;24;24;24m▄[38;2;124;124;124;48;2;150;150;150m▄[38;2;177;177;177;48;2;105;105;105m▄[48;2;254;254;254m     [38;2;192;192;192;48;2;214;211;210m▄[38;2;117;38;35;48;2;145;22;18m▄[48;2;149;16;11m [38;2;189;92;49;48;2;208;130;67m▄[38;2;237;183;91;48;2;237;183;92m▄[38;2;237;183;92;48;2;237;183;91m▄[48;2;236;183;91m▄[48;2;237;184;92m [38;2;237;184;92;48;2;236;183;91m▄[38;2;237;183;92m▄▄[38;2;210;168;95;48;2;123;101;64m▄[0m [0m
+[0m[38;2;110;91;55m▄[38;2;237;182;91;48;2;236;183;92m▄[38;2;237;183;92;48;2;236;182;91m▄[48;2;237;183;91m [48;2;236;183;91m [48;2;237;182;91m [48;2;237;184;92m▄[48;2;236;183;91m [38;2;189;95;51;48;2;230;170;86m▄[38;2;150;16;11;48;2;151;21;13m▄[48;2;149;16;11m [48;2;150;16;11m [38;2;102;31;28;48;2;172;91;88m▄[38;2;191;191;191;48;2;253;253;253m▄[48;2;254;254;254m  [38;2;252;250;242;48;2;254;254;253m▄[38;2;249;206;66;48;2;253;252;245m▄[38;2;252;199;36;48;2;252;242;212m▄[48;2;210;194;145m▄[38;2;252;199;34;48;2;185;169;121m▄[38;2;252;199;35;48;2;251;245;222m▄[38;2;246;212;101;48;2;253;253;249m▄[38;2;253;253;253;48;2;254;254;254m▄▄[38;2;222;222;222m▄[38;2;100;100;100;48;2;249;249;249m▄[38;2;99;76;45;48;2;99;99;99m▄[38;2;216;159;76;48;2;99;52;41m▄[38;2;150;19;12;48;2;149;16;11m▄[38;2;149;16;9;48;2;161;41;23m▄[38;2;203;121;63;48;2;236;182;92m▄[48;2;237;183;91m  [48;2;237;184;92m  [38;2;236;183;91;48;2;237;183;91m▄[48;2;237;182;91m▄[48;2;236;183;92m [0m[38;2;110;91;56m▄[0m
+[0m[38;2;194;154;86;48;2;158;127;73m▄[38;2;237;182;91;48;2;237;183;91m▄[48;2;236;183;91m [38;2;237;183;91m▄[48;2;237;183;91m [38;2;236;183;91m▄[38;2;236;180;91;48;2;237;183;92m▄[38;2;162;42;23;48;2;216;145;74m▄[38;2;150;16;10;48;2;151;19;13m▄[38;2;151;16;12;48;2;150;16;11m▄[38;2;150;15;10;48;2;149;16;11m▄[38;2;150;16;10m▄[38;2;184;90;42;48;2;159;71;35m▄[38;2;231;177;84;48;2;82;63;38m▄[38;2;192;148;83;48;2;142;143;142m▄[38;2;162;143;117;48;2;233;233;234m▄[38;2;148;145;143;48;2;237;237;237m▄[38;2;146;146;146;48;2;213;201;164m▄[38;2;187;167;104;48;2;249;198;39m▄[48;2;252;199;37m [38;2;248;197;40;48;2;251;200;37m▄[38;2;167;156;123;48;2;239;192;49m▄[38;2;146;146;146;48;2;157;152;137m▄[38;2;163;143;116;48;2;160;160;160m▄[38;2;172;136;90;48;2;132;132;133m▄[38;2;217;166;81;48;2;49;43;36m▄[38;2;212;159;73;48;2;145;107;51m▄[38;2;93;66;31;48;2;229;174;82m▄[38;2;13;12;12;48;2;140;101;46m▄[38;2;91;14;12;48;2;123;16;11m▄[38;2;150;17;12;48;2;150;16;11m▄[38;2;149;16;10;48;2;155;29;17m▄[38;2;184;83;44;48;2;228;167;85m▄[38;2;237;184;91;48;2;236;183;91m▄[38;2;237;184;92;48;2;236;184;92m▄[48;2;237;184;92m  [48;2;237;183;91m [48;2;236;183;91m [38;2;194;155;85;48;2;158;127;73m▄[0m
+[0m[38;2;229;181;97;48;2;218;173;95m▄[48;2;237;183;91m [38;2;237;184;92;48;2;236;183;91m▄▄[48;2;237;184;92m [38;2;234;181;92;48;2;237;183;92m▄[38;2;102;69;39;48;2;218;147;74m▄[38;2;145;15;11;48;2;150;16;11m▄[38;2;150;16;11;48;2;150;16;10m▄[48;2;150;16;11m [48;2;150;15;11m [38;2;150;15;10;48;2;150;16;11m▄[38;2;149;60;57;48;2;111;29;23m▄[38;2;147;147;147;48;2;179;145;99m▄[38;2;152;142;131;48;2;227;173;84m▄[38;2;184;151;101;48;2;234;181;86m▄[38;2;214;165;85;48;2;222;169;82m▄[38;2;229;175;83;48;2;201;158;93m▄[38;2;234;181;85;48;2;187;153;101m▄[38;2;234;181;84;48;2;229;181;58m▄[38;2;234;180;85;48;2;211;169;73m▄[38;2;228;173;81;48;2;180;149;105m▄[38;2;207;160;86;48;2;193;153;94m▄[38;2;197;146;72;48;2;223;166;74m▄[38;2;208;149;63;48;2;222;165;73m▄[38;2;221;168;81;48;2;199;143;63m▄[38;2;216;165;83;48;2;136;127;119m▄[38;2;189;146;79;48;2;31;31;31m▄[38;2;198;146;66;48;2;14;14;14m▄[38;2;213;156;71;48;2;67;14;12m▄[38;2;192;111;47;48;2;150;16;11m▄[38;2;150;16;10m▄[38;2;136;18;12;48;2;158;33;19m▄[38;2;170;132;70;48;2;237;183;92m▄[38;2;237;183;91;48;2;237;184;92m▄ [38;2;237;184;92;48;2;236;183;91m▄▄[38;2;236;183;91;48;2;237;183;91m▄[38;2;230;180;95;48;2;219;172;92m▄[0m
+[0m[38;2;219;173;95;48;2;229;181;98m▄[48;2;237;182;91m [38;2;237;184;92;48;2;236;183;91m▄[38;2;235;181;91;48;2;236;183;92m▄[38;2;100;80;46;48;2;235;181;92m▄[38;2;24;24;24;48;2;92;72;42m▄[38;2;26;26;26;48;2;20;20;20m▄[38;2;29;26;26;48;2;80;18;18m▄[38;2;124;17;14;48;2;150;15;11m▄[38;2;150;16;11;48;2;151;16;11m▄[48;2;150;15;10m▄[48;2;150;16;11m [38;2;149;31;27;48;2;148;45;42m▄[38;2;147;146;146;48;2;146;147;147m▄[38;2;146;146;146;48;2;147;147;147m▄▄[38;2;147;147;147;48;2;147;146;146m▄[48;2;149;141;135m▄[48;2;157;141;121m▄[48;2;161;143;119m▄[48;2;158;141;120m▄[48;2;150;142;136m▄[48;2;147;146;146m▄[38;2;158;142;119;48;2;177;149;107m▄[38;2;234;181;88;48;2;232;179;87m▄[38;2;222;170;84;48;2;177;139;89m▄[38;2;171;140;102;48;2;219;167;82m▄[38;2;171;143;108;48;2;233;181;87m▄[38;2;168;144;113;48;2;233;180;87m▄[38;2;119;89;47;48;2;234;181;87m▄[38;2;141;30;15;48;2;210;140;62m▄[38;2;145;16;11;48;2;150;16;10m▄[38;2;42;24;24;48;2;98;17;15m▄[38;2;25;25;25;48;2;22;21;19m▄[38;2;24;22;20;48;2;169;131;70m▄[38;2;170;132;70;48;2;237;183;91m▄[38;2;236;182;91;48;2;237;183;92m▄[48;2;236;183;91m▄[38;2;236;183;91;48;2;237;183;91m▄[38;2;218;172;92;48;2;229;181;96m▄[0m
+[0m[38;2;158;126;72;48;2;194;155;86m▄[38;2;237;183;92;48;2;237;184;92m▄ [48;2;179;140;76m▄[38;2;237;184;92;48;2;90;73;44m▄[38;2;237;183;92;48;2;81;65;38m▄[38;2;237;183;91;48;2;72;58;38m▄[38;2;138;108;58;48;2;42;37;28m▄[38;2;38;38;38;48;2;54;30;29m▄[38;2;70;32;31;48;2;144;17;11m▄[38;2;146;21;17;48;2;149;16;11m▄[38;2;150;15;11;48;2;149;15;11m▄[38;2;148;18;13;48;2;148;21;16m▄[38;2;149;145;145;48;2;148;145;145m▄[48;2;146;146;146m [38;2;147;147;147m▄▄  [38;2;146;146;146;48;2;147;147;147m▄▄▄ [38;2;146;147;147;48;2;147;145;141m▄[38;2;158;144;126;48;2;215;165;82m▄[38;2;197;156;94;48;2;234;181;87m▄[38;2;210;162;87;48;2;234;181;88m▄[38;2;203;159;91;48;2;221;169;83m▄[38;2;208;161;87;48;2;181;149;103m▄[38;2;157;122;73;48;2;80;78;77m▄[38;2;57;35;34;48;2;107;21;18m▄[38;2;29;28;28;48;2;80;22;21m▄[38;2;203;158;81;48;2;112;88;48m▄[38;2;237;182;91;48;2;161;125;66m▄[38;2;237;183;91;48;2;165;129;68m▄[48;2;176;137;72m▄[38;2;237;183;92;48;2;236;182;91m▄[38;2;237;183;91;48;2;237;184;92m▄[48;2;237;183;92m [38;2;158;125;69;48;2;194;153;84m▄[0m
+[0m[7m[38;2;111;90;55m▄[0m[38;2;237;184;93;48;2;237;184;92m▄ [38;2;237;183;91;48;2;237;183;92m▄[38;2;237;183;92;48;2;237;184;92m▄[38;2;237;183;91m▄[38;2;236;182;91;48;2;237;183;91m▄[38;2;231;179;91;48;2;185;143;75m▄[38;2;43;40;35;48;2;35;35;35m▄[38;2;84;84;84;48;2;53;53;53m▄[38;2;147;147;147;48;2;147;131;130m▄[38;2;147;147;146;48;2;148;59;56m▄[38;2;147;140;140;48;2;147;31;27m▄[38;2;147;147;147;48;2;147;146;146m▄[48;2;147;147;147m [38;2;146;146;146m▄ [38;2;147;147;147;48;2;146;146;146m▄ [38;2;146;146;146;48;2;147;147;147m▄[48;2;146;146;146m  [48;2;147;147;147m [48;2;146;146;146m [48;2;147;147;147m  [38;2;147;147;147;48;2;147;146;146m▄[48;2;147;147;147m [48;2;147;147;146m▄[48;2;153;138;120m▄[38;2;85;85;85;48;2;55;54;54m▄[38;2;92;76;49;48;2;42;38;33m▄[38;2;237;184;92;48;2;235;182;93m▄[48;2;237;183;92m▄[38;2;237;183;91;48;2;237;184;92m▄[48;2;236;183;91m▄ [38;2;236;181;91;48;2;237;183;91m▄[48;2;237;183;92m [0m[7m[38;2;110;89;52m▄[0m
+[0m [38;2;122;102;64;48;2;209;167;95m▄[48;2;237;183;92m [38;2;236;182;91;48;2;237;182;91m▄[38;2;237;182;91;48;2;237;183;92m▄[38;2;237;183;92;48;2;237;183;91m▄[48;2;236;181;91m [38;2;237;182;91;48;2;236;182;91m▄[38;2;183;143;75;48;2;101;81;50m▄[38;2;111;111;111;48;2;106;106;106m▄[48;2;146;146;146m [38;2;146;146;146;48;2;147;147;147m▄▄[48;2;146;146;146m    [48;2;147;147;147m ▄▄▄▄▄▄▄[48;2;146;146;146m [48;2;147;147;147m   ▄[38;2;127;123;117;48;2;104;104;105m▄[38;2;230;178;90;48;2;155;121;65m▄[38;2;237;183;91;48;2;236;182;91m▄[38;2;237;183;92;48;2;237;183;91m▄[38;2;237;184;92;48;2;236;183;91m▄[38;2;236;183;91;48;2;236;182;91m▄[48;2;236;183;91m [48;2;237;183;91m [38;2;122;99;59;48;2;209;165;89m▄[0m [0m
+[0m  [38;2;136;113;71;48;2;230;180;97m▄[48;2;237;183;91m  [38;2;236;182;90;48;2;237;182;91m▄[48;2;236;182;91m [38;2;236;183;91;48;2;236;181;91m▄[48;2;236;183;92m [38;2;187;163;121;48;2;156;147;131m▄[38;2;146;146;146;48;2;147;147;147m▄ [38;2;147;147;147;48;2;146;146;146m▄                [38;2;153;149;142m▄[38;2;228;180;98;48;2;184;162;124m▄[38;2;236;182;91;48;2;237;182;91m▄[38;2;236;183;91;48;2;237;183;91m▄[48;2;236;183;91m [38;2;236;183;92m▄[48;2;237;184;92m [38;2;237;183;91m▄[38;2;136;111;67;48;2;230;181;96m▄[0m [38;2;0;0;0m [0m
+[0m [38;2;0;0;0m [0m [7m[38;2;218;174;98m▄[0m[38;2;237;184;95;48;2;237;183;92m▄[48;2;237;182;91m [38;2;236;183;91;48;2;236;182;91m▄[48;2;236;183;91m [38;2;236;183;92m▄[38;2;236;182;91;48;2;231;180;94m▄[38;2;219;177;103;48;2;158;151;140m▄[38;2;151;148;143;48;2;147;147;146m▄[38;2;147;147;147;48;2;146;146;146m▄▄              [38;2;190;165;120;48;2;147;146;146m▄[38;2;236;182;91;48;2;207;171;110m▄[38;2;237;182;91;48;2;237;182;92m▄[38;2;237;183;92;48;2;237;182;91m▄[38;2;236;182;91m▄[48;2;236;183;91m▄[48;2;237;183;91m▄[38;2;236;183;93;48;2;237;182;91m▄[0m[7m[38;2;218;172;95m▄[0m [38;2;0;0;0m  [0m
+[0m [38;2;0;0;0m   [7m[38;2;139;118;79m▄[0m[38;2;167;140;90;48;2;236;184;92m▄[48;2;236;183;92m [38;2;236;183;90;48;2;237;184;92m▄[38;2;241;189;70;48;2;237;183;92m▄[38;2;248;196;50;48;2;237;182;92m▄[38;2;253;200;37;48;2;237;183;90m▄[38;2;252;200;36;48;2;217;176;98m▄[38;2;251;200;37;48;2;171;159;124m▄[38;2;250;201;36;48;2;169;158;124m▄[38;2;252;201;36;48;2;160;153;133m▄[38;2;245;196;43;48;2;147;146;143m▄[38;2;217;182;73;48;2;146;146;146m▄[38;2;169;158;123m▄    [38;2;161;153;129m▄[38;2;215;181;73m▄[38;2;248;199;43;48;2;149;147;141m▄[38;2;252;200;36;48;2;166;156;126m▄[38;2;252;200;34;48;2;179;163;112m▄[38;2;251;200;36;48;2;199;172;98m▄[38;2;251;200;35;48;2;241;188;76m▄[38;2;252;200;36;48;2;240;185;82m▄[38;2;252;200;39;48;2;237;183;90m▄[38;2;247;194;56;48;2;236;182;91m▄[38;2;239;185;82;48;2;237;183;91m▄[48;2;237;182;91m [38;2;168;137;85;48;2;237;182;92m▄[0m[7m[38;2;138;115;74m▄[0m[38;2;5;4;4m    [0m
+[0m [38;2;0;0;0m    [0m [7m[38;2;167;140;91m▄[0m[38;2;146;118;28;48;2;245;193;59m▄[48;2;252;200;35m [48;2;251;200;37m [38;2;252;200;36;48;2;252;199;37m▄[38;2;252;200;35;48;2;252;200;37m▄[38;2;252;200;36m▄ [48;2;253;200;37m▄[48;2;251;201;37m [38;2;251;201;37;48;2;252;200;36m▄[38;2;253;200;35;48;2;251;199;37m▄[38;2;216;179;82;48;2;177;162;114m▄[38;2;174;158;130;48;2;146;146;146m▄[38;2;177;159;127m▄[38;2;196;167;111;48;2;154;150;137m▄[38;2;252;200;38;48;2;244;196;43m▄[38;2;252;200;36;48;2;252;200;34m▄[38;2;252;200;34;48;2;252;200;36m▄[48;2;250;200;37m▄[38;2;252;200;35;48;2;252;200;37m▄▄[38;2;251;201;35;48;2;251;200;37m▄[38;2;251;201;36;48;2;251;201;37m▄[48;2;252;200;36m [38;2;252;201;36m▄[38;2;146;117;23;48;2;251;199;39m▄[0m[7m[38;2;169;137;75m▄[0m [38;2;0;0;0m     [0m
+[0m [38;2;0;0;0m       [0m [7m[38;2;232;184;34m▄[0m[38;2;141;116;45;48;2;252;201;34m▄[38;2;238;187;64;48;2;252;201;35m▄[38;2;246;193;61;48;2;252;200;35m▄[38;2;245;192;61;48;2;252;200;36m▄[38;2;244;192;66;48;2;251;201;36m▄[38;2;242;189;75;48;2;252;201;36m▄[38;2;238;185;88;48;2;252;200;39m▄[38;2;236;183;91;48;2;246;193;61m▄[48;2;237;184;90m▄[38;2;236;183;92;48;2;236;183;91m▄[48;2;236;183;92m [38;2;236;183;91m▄[48;2;240;187;79m▄[38;2;237;183;92;48;2;249;196;50m▄[38;2;238;185;86;48;2;252;200;34m▄[38;2;241;188;75;48;2;252;201;34m▄[38;2;243;190;69;48;2;251;202;34m▄[38;2;243;191;67;48;2;252;201;35m▄[38;2;236;186;69;48;2;252;201;34m▄[38;2;140;114;47;48;2;252;200;36m▄[0m[7m[38;2;232;185;36m▄[0m [38;2;0;0;0m        [0m
+[0m [38;2;0;0;0m          [0m [7m[38;2;122;97;55m▄[38;2;209;163;86m▄[38;2;237;184;92m▄[0m[38;2;109;86;46;48;2;236;183;91m▄[38;2;158;123;65;48;2;237;183;92m▄[38;2;194;152;79m▄[38;2;219;170;87;48;2;236;183;91m▄[38;2;230;179;90m▄[38;2;229;177;90m▄[38;2;219;170;88m▄[38;2;194;152;78m▄[38;2;158;123;64;48;2;237;183;92m▄[38;2;109;86;46m▄[0m[7m[38;2;237;184;92m▄[38;2;208;163;86m▄[38;2;122;96;53m▄[0m [38;2;0;0;0m           [0m
+[0m[?25h
+AntarLinuxOS 1.0.0 - Alpine Linux 3.25 - LXQt
+=== TERMINAL_PROCS ===
+ 2011  1926 qterminal -w /home/antar -e /usr/local/bin/antar-ci-terminal
+ 2235  2011 {antar-ci-termin} /bin/sh /usr/local/bin/antar-ci-terminal
+ 2287  2235 sleep 900
+=== TERMINAL_FONTS ===
+schemes on disk:
+Antar.colorscheme BlackOnLightYellow.colorscheme BlackOnRandomLight.colorscheme BlackOnWhite.colorscheme BreezeModified.colorscheme DarkPastels.colorscheme Falcon.colorscheme GreenOnBlack.colorscheme Linux.colorscheme Nord.colorscheme Solarized.colorscheme SolarizedLight.colorscheme Tango.colorscheme Ubuntu.colorscheme WhiteOnBlack.colorscheme historic 
+user schemes:
+Antar.colorscheme 
+qterminal.ini:
+[General]
+%23="==========================================================="
+ChangeWindowTitle=true
+HideTabBarWithOneTab=true
+MenuVisible=false
+SavePosOnExit=false
+SaveSizeOnExit=false
+ScrollbarPosition=2
+ShowCloseTabButton=true
+Term=xterm-256color
+TerminalBackgroundImage=
+TerminalTransparency=0
+UseCWD=false
+colorScheme=Antar
+emulation=default
+fontFamily=DejaVu Sans Mono
+fontSize=12
+version=2.4.0
+
+[Shortcuts]
+Paste%20Clipboard=Ctrl+Shift+V
+DejaVuSansMono.ttf: "DejaVu Sans Mono" "Book"
+=== LOGO_DIAG ===
+lrwxrwxrwx    1 root     root            13 Dec 10 06:04 [1;36m/usr/lib/libchafa.so[m -> [1;32mlibchafa.so.0[m
+lrwxrwxrwx    1 root     root            18 Dec 10 06:03 [1;36m/usr/lib/libchafa.so.0[m -> [1;32mlibchafa.so.0.11.2[m
+-rwxr-xr-x    1 root     root        342392 Nov  8 07:21 [1;32m/usr/lib/libchafa.so.0.11.2[m
+-rw-r--r--    1 root     root        455431 Dec 10 06:01 [0;0m/usr/share/antarlinux/logo.png[m
+fastfetch 2.72.0 (x86_64)
+[18t[14t[m[1m       .hddddddddddddddddddddddh.[m          [m[1m[34mroot[m@[1m[34mantar[m
+[1m      :dddddddddddddddddddddddddd:[m         [m[1m[35mOS[m: [mAlpine Linux v3.25 x86_64
+[1m     /dddddddddddddddddddddddddddd/[m        [m[1m[35mMemory[m: [m276.14 MiB / 708.57 MiB ([32m39%[m)
+[1m    +dddddddddddddddddddddddddddddd+[m
+[1m  `sdddddddddddddddddddddddddddddddds`[m
+[1m `ydddddddddddd++hdddddddddddddddddddy`[m
+]10;?\]11;?\[18t[14t[16t[0cLOGO_BLOCKS=20
+lrwxrwxrwx    1 root     root            29 Dec 10 06:04 [1;36m/usr/lib/libMagickCore-7.Q16HDRI.so[m -> [1;32mlibMagickCore-7.Q16HDRI.so.10[m
+lrwxrwxrwx    1 root     root            33 Dec 10 06:03 [1;36m/usr/lib/libMagickCore-7.Q16HDRI.so.10[m -> [1;32mlibMagickCore-7.Q16HDRI.so.10.0.3[m
+-rwxr-xr-x    1 root     root       3038672 Dec  4 02:23 [1;32m/usr/lib/libMagickCore-7.Q16HDRI.so.10.0.3[m
+lrwxrwxrwx    1 root     root            29 Dec 10 06:04 [1;36m/usr/lib/libMagickWand-7.Q16HDRI.so[m -> [1;32mlibMagickWand-7.Q16HDRI.so.10[m
+lrwxrwxrwx    1 root     root            33 Dec 10 06:03 [1;36m/usr/lib/libMagickWand-7.Q16HDRI.so.10[m -> [1;32mlibMagickWand-7.Q16HDRI.so.10.0.3[m
+-rwxr-xr-x    1 root     root       1390600 Dec  4 02:23 [1;32m/usr/lib/libMagickWand-7.Q16HDRI.so.10.0.3[m
+[18t[14tLogo: getCharacterPixelDimensions() failed
+LOGO_DIAG_END
+=== COLOR_SCHEME_DIRS ===
+[1;34m/usr/share/qtermwidget6/color-schemes[m
+Antar.colorscheme
+=== ICON_NAMES ===
+utilities-terminal: /usr/share/icons/Tango/16x16/apps/utilities-terminal.png
+
+system-file-manager: /usr/share/icons/Tango/16x16/apps/system-file-manager.png
+
+system-software-install: /usr/share/icons/Yaru/16x16/apps/system-software-install.png
+
+firefox: /usr/share/icons/hicolor/128x128/apps/firefox.png
+
+qterminal: /usr/share/icons/hicolor/64x64/apps/qterminal.png
+
+pcmanfm-qt: /usr/share/icons/hicolor/scalable/apps/pcmanfm-qt.svg
+
+=== MEDIA ===
+[1;34mantar-root-ro[m
+[1;34mantar-root-rw[m
+[1;34mcdrom[m
+[1;34mfloppy[m
+[1;34msr0[m
+[1;34musb[m
+=== WINDOW_NAME_PROPERTIES ===
+_NET_WM_NAME(UTF8_STRING) = "AntarLinuxOS 1.0.0 live session"
+WM_NAME(STRING) = "AntarLinuxOS 1.0.0 live session"
+pid cwd: /home/antar
+=== DISPLAY_INFO ===
+  dimensions:    1280x800 pixels (339x212 millimeters)
+  resolution:    96x96 dots per inch
+xterm: missing
+qterminal-2.4.0-r0 - Lightweight Qt-based terminal emulator
+qterminal-lang-2.4.0-r0 - Lightweight Qt-based terminal emulator
+qtermwidget-2.4.0-r0 - Terminal widget for QTerminal
+=== PTY_STATE ===
+crw-rw-rw-    1 root     root        5,   2 Dec 10 06:23 [1;35m/dev/ptmx[m
+crw-rw-rw-    1 root     root        5,   2 Dec 10 06:21 [1;35m/dev/pts/ptmx[m
+0
+ptmx
+devpts mount: devpts /dev/pts devpts rw,nosuid,noexec,relatime,gid=5,mode=620,ptmxmode=666 0 0
+tty group members: tty:x:5:
+=== PANEL_TREE ===
+
+xwininfo: Window id: 0x1c00008 "LXQt Panel"
+
+  Root window id: 0x220 (the root window) (has no name)
+  Parent window id: 0xa00104 (has no name)
+     0 children.
+
+=== DESKTOP_ICONS ===
+files.desktop Icon=system-file-manager resolved=/usr/share/icons/Tango/16x16/apps/system-file-manager.png
+firefox.desktop Icon=firefox resolved=/usr/share/icons/hicolor/128x128/apps/firefox.png
+store.desktop Icon=system-software-install resolved=/usr/share/icons/Yaru/16x16/apps/system-software-install.png
+terminal.desktop Icon=utilities-terminal resolved=/usr/share/icons/Tango/16x16/apps/utilities-terminal.png
+icon themes on disk:
+Adwaita Tango Yaru Yaru-dark hicolor 
+=== CUSTOMISATION ===
+/usr/share/lxqt/themes/Black Beauty by Nudnik/lxqt-panel.qss: present
+/usr/share/lxqt/themes/Black Beauty by Nudnik/mainmenu.svg: present
+/usr/share/lxqt/themes/Black Beauty by Nudnik/preview.png: present
+/usr/share/applications/antar-screenshot.desktop: present
+/usr/share/applications/antar-store.desktop: present
+/usr/local/bin/antar-x-fallback-monitor: present
+/etc/runlevels/default/antar-x-fallback: present
+active lxqt theme: panel theme dirs: Arch-Colors|Black Beauty by Nudnik|Clearlooks|KDE-Plasma|Leech|Valendas|ambiance|dark|frost|graphite|kvantum|light|silver|system|win-eleven-dark|
+user groups: antar wheel audio input video netdev
+wheel line: wheel:x:10:root,antar|
+sudoers.d files: antar|
+sudoers.d/antar: # Local live session requires no password; installed accounts use their password.|%wheel ALL=(ALL:ALL) NOPASSWD: ALL|
+sudoers includedir: @includedir /etc/sudoers.d|
+sudo package: sudo
+sudo -n as antar: sudo: /usr/bin/sudo must be owned by uid 0 and have the setuid bit set|
+wallpaper settings.conf: Wallpaper=/usr/share/backgrounds/antar/00-arabic-green.jpg
+wallpaper desktop-items: 
+lxdm bg: bg=/usr/share/backgrounds/antar/00-arabic-green.jpg
+backgrounds on disk: 00-arabic-green.jpg|01-win10-pharaoh.jpg|02-winxp-pharaoh.jpg|04-glyphs.jpg|05-desert-camels.jpg|06-desert-stars.jpg|07-calligraphy-teal.jpg|08-calligraphy-gold.jpg|default.png|
+powermanagement autostart: Hidden=true
+=== FAMILY_FILTER ===
+resolv.conf: # dhcpcd rewrites this file as soon as it takes a lease; these are the|# fallback nameservers for the minutes before that, so a name still resolves.|nameserver 1.1.1.1|nameserver 9.9.9.9|
+dnsmasq process: running
+blocklist lines: /usr/local/bin/antar-ci-guest-probe: line 311: can't open /etc/dnsmasq.d/antar-blocklist.conf: no such file
+missing
+dnsmasq safe-search config: 0
+none
+FILTER_BLOCKED=none FAIL
+FILTER_SAFESEARCH=missing FAIL
+Server:		127.0.0.1
+Address:	127.0.0.1:53
+
+** server can't find www.google.com: REFUSED
+mainmenu icon: lxqt-panel package: lxqt-panel
+start button icon: icon=/usr/share/antarlinux/start-button.png
+start button icon file: -rw-r--r--    1 root     root          8026 Dec 10 06:01 /usr/share/antarlinux/start-button.png
+gvfs package: gvfs
+--- launcher trust log ---
+trusted files.desktop
+trusted firefox.desktop
+trusted store.desktop
+trusted terminal.desktop
+--- readback ---
+files.desktop trusted=true
+firefox.desktop trusted=true
+store.desktop trusted=true
+terminal.desktop trusted=true
+panel plugins: backend libbacklight.so libcolorpicker.so libcpuload.so libcustomcommand.so libdirectorymenu.so libdom.so libkbindicator.so libmount.so libnetworkmonitor.so libqeyes.so libsensors.so libsysstat.so libvolume.so 
+firefox package: firefox
+=== SCREENSHOT_KEY_TEST ===
+SCREENSHOT_KEY=PASS /home/antar/Pictures/Screenshot-20261210-062418.png 373578 bytes magic= 211 P N G
+=== ANTAR_CI_DESKTOP_READY ===
+ANTAR_CI_FRAME_READY
+=== MEMORY_WITH_WINDOW ===
+visible_windows=3
+              total        used        free      shared  buff/cache   available
+Mem:            709         164          63          14         482         408
+Swap:             0           0           0
+ 2011  81m qterminal -w /home/antar -e /usr/local/bin/antar-ci-terminal
+ 2029  91m /usr/bin/pcmanfm-qt --desktop --profile=lxqt
+ 2035  88m /usr/bin/lxqt-panel
+ 2038 5608 /usr/libexec/gvfs/gvfsd
+ 2080 4196 /usr/libexec/gvfs/gvfsd-metadata
+ 2099 6400 /usr/libexec/gvfs/gvfsd-trash --spawner :1.8 /org/gtk/gvfs/exec_spaw/0
+gvfsd_rss_kb_total=16204
+=== START_MENU ===
+START_MENU_PANEL x=0 y=760 w=1280 h=40
+START_MENU_CLICK x=30 y=780 windows_before=172 windows_after=172 new_windows=0
+START_MENU_CLICK x=1250 y=780 windows_before=172 windows_after=173 new_windows=1
+START_MENU_OPEN=yes
+ANTAR_CI_MENU_OPEN
+  menuwin 20971527 name=pcmanfm-desktop0 geom=WINDOW=20971527 X=0 Y=0 WIDTH=1280 HEIGHT=800 SCREEN=0 
+  menuwin 14680071 name=AntarLinuxOS 1.0.0 live session geom=WINDOW=14680071 X=40 Y=120 WIDTH=1010 HEIGHT=620 SCREEN=0 
+  menuwin 29360136 name=LXQt Panel geom=WINDOW=29360136 X=0 Y=760 WIDTH=1280 HEIGHT=40 SCREEN=0 
+START_MENU_SCROT_BYTES=249879
+START_MENU_ARABIC_ENTRIES=33
+=== BROWSER ===

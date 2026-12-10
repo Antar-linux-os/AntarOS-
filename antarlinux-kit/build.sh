@@ -216,6 +216,12 @@ if [ "$MODE" = antar ]; then
 	# is what the first attempt at this fix did. The rules in etc/doas.conf stay
 	# as they are: wheel may run the installer as root and nothing else.
 	chmod u+s "$ROOTDIR/usr/bin/doas" 2>/dev/null || true
+	# The same chown cleared sudo's setuid bit, and sudo refuses to run without
+	# it: "sudo: /usr/bin/sudo must be owned by uid 0 and have the setuid bit
+	# set". Every sudo in the live session failed, including the store's own
+	# install path (sudo -A apk), while the description promised sudo. The
+	# installed system gets sudo from its own package, so this is the live root.
+	chmod u+s "$ROOTDIR/usr/bin/sudo" 2>/dev/null || true
 	# The on-disc repository index is signed with the build key. The live system
 	# has to trust that key: apk drops an index it cannot verify, and then the
 	# installer finds no packages at all on a perfectly good disc. The target
@@ -270,12 +276,16 @@ if [ "$MODE" = antar ]; then
 	# exactly what happened once: the image shipped with an install entry that
 	# did nothing when clicked. Check the produced image, not the intent, and
 	# fail the build instead of shipping it.
-	if ! unsquashfs -ll "$ROOTFS" 2>/dev/null | grep -q '^-rws.*usr/bin/doas$'; then
-		say "FAIL: usr/bin/doas is not setuid inside $ROOTFS"
-		unsquashfs -ll "$ROOTFS" 2>/dev/null | grep 'usr/bin/doas' || true
-		die "الصورة تحمل doas بلا بت setuid: مدخل التثبيت في القائمة لن يفعل شيئاً"
-	fi
-	say "تحقق: doas داخل الصورة يحمل بت setuid"
+	# sudo lost its bit to the same chown, and the live session's sudo and the
+	# store's install path both need it, so both are checked in the image.
+	for su in doas sudo; do
+		if ! unsquashfs -ll "$ROOTFS" 2>/dev/null | grep -q "^-rws.*usr/bin/$su\$"; then
+			say "FAIL: usr/bin/$su is not setuid inside $ROOTFS"
+			unsquashfs -ll "$ROOTFS" 2>/dev/null | grep "usr/bin/$su" || true
+			die "الصورة تحمل $su بلا بت setuid: رفع الصلاحية في الجلسة الحية لن يعمل"
+		fi
+		say "تحقق: $su داخل الصورة يحمل بت setuid"
+	done
 	export ANTAR_ROOTFS="$ROOTFS"
 	# Intercept the mkinitfs invocation used by update-kernel. It always passes
 	# -b ROOTFS, so install the custom init at mkinitfs's compiled datadir path

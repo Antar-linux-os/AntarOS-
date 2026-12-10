@@ -1,0 +1,8 @@
+install_run=PASS
+installed_boot=PASS
+installed_x_healthy=PASS
+installed_network=PASS
+marker_gate=PASS
+plain_boot_login_prompt=yes
+store_works=PASS
+start_menu_opens=yes
