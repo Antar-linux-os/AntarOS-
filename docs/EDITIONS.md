@@ -5,9 +5,25 @@ Every edition is a separate image, a separate release and a separate ISO, built 
 | Edition | Desktop | Look | Machine it is for | Status |
 |---|---|---|---|---|
 | **Light** (`antar`) | LXQt with Openbox | As it ships today: the green Arabic wallpaper, the Arabic login, the current panel and theme | Old hardware: Pentium 4-class, about 768 MB, SiS 330 or similar, no usable GPU compositing | Shipping. 1.0.0 is this edition. |
-| **home** (`antarhome`) | LXQt with Openbox, plus Kvantum and picom | The Windows 11-ish look, and the Windows habits a new user arrives with | A modern machine with working GPU compositing and at least 2 GB of RAM | Next: starts the moment 1.0.0 is published, ahead of armv7 by his instruction of 2026-12-10 09:41 |
+| **home** (`antarhome`) | LXQt with Openbox, plus Kvantum and picom | The Windows 11-ish look, and the Windows habits a new user arrives with | **4 GB of RAM or more, with GPU compositing.** Home is for the ordinary user who knows nothing, not for a weak machine | Next: starts the moment 1.0.0 is published, ahead of armv7 |
 | **Pro** (`antarpro`) | KDE Plasma | KDE's own | A modern 64-bit machine | Exists in the kit, x86_64 only, not rebuilt on the current installer yet |
 | **armv7** | LXQt | As the light edition | 32-bit ARM boards | Planned after home, described as verified under emulation only until it has run on real ARM hardware |
+
+## The machine each edition is built for
+
+Two numbers, kept apart on purpose, because mixing them is how an edition stops being
+honest about what it will run on:
+
+- **Light: Pentium 4-class, about 768 MB of RAM, SiS 330 or similar, no usable GPU
+  compositing.** That is the machine the light edition exists for, and it is the machine
+  every light decision is measured against.
+- **Home: 4 GB of RAM or more, with GPU compositing.** Home is for the ordinary user who
+  knows nothing, on a modern machine. 4 GB is the number it is built to, and a decision
+  that would cost more than that class of machine affords is not a home decision.
+
+A refusal recorded in `docs/DESKTOP-LOOK.md` that rested only on the light edition's
+processor does not carry over to home. Those were revisited when home's number was set,
+and each one now says what it costs on a 4 GB machine.
 
 ## What the home edition is for
 

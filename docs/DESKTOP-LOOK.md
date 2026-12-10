@@ -15,6 +15,19 @@ He then asked for it in full, and named it: the home edition, carrying the whole
 
 That split is the honest reading of both messages: he wants the whole plan, and the machine he actually uses cannot carry it. The rest of this file is the record of why, item by item, so the difference between the editions is a written decision rather than an accident of packaging.
 
+## What the home edition is built for
+
+Home is for the ordinary user who knows nothing, on a modern machine. The number is
+**4 GB of RAM or more, with GPU compositing**; a machine of that class is what every
+home decision is measured against. It is not the machine the light edition is for, and
+the light edition's own figure (Pentium 4-class, about 768 MB, SiS 330, no usable GPU
+compositing) stays separate and unchanged.
+
+The rule that follows: a refusal whose stated reason was the old machine's processor is
+not a refusal any more. Each one is restated below with the cost measured on home's own
+class, and a refusal that survives says what it costs on a 4 GB machine rather than on
+a Prescott.
+
 ## The machine the light edition targets
 
 Pentium 4 Prescott, about 768 MB of RAM, SiS 330 graphics with no usable GPU compositing. Two consequences decide almost every line below:
@@ -35,8 +48,8 @@ On a machine with a working GPU the same arithmetic comes out differently, which
 | LXQt Onyxian Rounded (panel theme) | Idea only, and it is free | A panel theme is QSS plus a background image. We write our own; rounded panel ends are a drawing, not a compositor feature. |
 | Openbox theme collections (Arc-Clone, Pelangi, Raven) | No | Dozens of third-party themes with mixed licences, none packaged. One Openbox theme of our own gives the flat, thin, light titlebar at zero cost. |
 | Terroo Openbox themes (Yaru, Dracula, Nord) | No | Same reason. |
-| Replace Openbox with KWin for blur and animations | home edition: measured; light edition: never | KWin pulls a large part of KDE as dependencies, and its compositor needs OpenGL or XRender. On the light edition's hardware that is per-frame CPU work on a single-core Prescott. |
-| Picom: shadows, blur, anti-tearing | home edition: measured; light edition: never | Blur and shadows are compositor effects: per-frame work with no GPU to do it on the old machine. The anti-tearing claim needs a GLX vsync path the SiS 330 does not have, so on that machine it would cost without delivering. |
+| Replace Openbox with KWin for blur and animations | Reconsidered on home's class, still no | The old reason was the Prescott, and it no longer applies: a 4 GB machine with GPU compositing runs KWin. The reason now is that KWin replaces the window management the edition is built on and brings a large part of KDE with it to draw shadows that picom draws without any of it. |
+| Picom: shadows, blur, anti-tearing | Yes in home, measured there; never in light | Home's machine composites on the GPU, so the effects are drawn where they belong and the cost is measured on that class before the edition ships. On the light edition there is no GPU to draw them, so it stays out there. |
 | Papirus icon theme | Both editions | `papirus-icon-theme` is in Alpine (GPL-3.0-only). Icon lookup is cached, so the cost is ISO size, not CPU. Ships with its licence. |
 | Tela icon theme | No | Not in Alpine; another vendored set for a look Papirus already covers. |
 | Inter or Noto Sans for the interface | Both editions | `font-inter` is in Alpine (OFL-1.1). Rendering cost is the same as any other face once cached. |
@@ -81,9 +94,9 @@ A research list of 29 projects arrived on 2026-12-10, with licences and a cost n
 | 24 | squashfs-tools | Already used | It produces the filesystem the live image boots from. |
 | 25 | QEMU | Already used | Every build boots the image in it before anything is published. |
 | 26 | Ventoy | Already used | The Ventoy boot is a proven path in every release body. |
-| 27 | zram-init | Yes, first item after 1.0.0 | On 1.25 GB it is the largest gain available, and it ships with before-and-after memory numbers rather than a claim. |
-| 28 | earlyoom | Yes, with its own measurement | On 1.25 GB a freeze is the worst thing that can happen; this turns it into one closed program. It is proven not to take the desktop down before it is kept. |
-| 29 | haveged | No | It spends processor all the time on a single core, and the kernel has collected enough entropy by the time the desktop starts. |
+| 27 | zram-init | Yes, first item after 1.0.0 | Worth having on 4 GB as well as on 1.25 GB, and it ships with before-and-after memory numbers rather than a claim. |
+| 28 | earlyoom | Yes, with its own measurement | A freeze is the worst thing that can happen on any machine; this turns it into one closed program. It is proven not to take the desktop down before it is kept. |
+| 29 | haveged | Reconsidered on home's class, still no | The old reason was the single Prescott core. On a modern machine its cost is affordable, and it still buys nothing: the kernel gathers entropy on its own long before the desktop starts. |
 
 ### The one item he added himself
 
