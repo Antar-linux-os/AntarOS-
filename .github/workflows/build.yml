@@ -4,14 +4,20 @@ name: بناء AntarLinuxOS
 on:
   workflow_dispatch:
     inputs:
-      build:
-        description: "اختر الناتج: full (نسخة LXQt)، pro (نسخة KDE الحديثة)"
+      edition:
+        description: "النسخة: light (LXQt الخفيفة)، full (LXQt بمظهر Win 11، لم تُنتج بعد)، pro (KDE، 64 بت فقط)"
         required: true
-        default: full
+        default: light
         type: choice
         options:
+          - light
           - full
-          - preflight
+          - pro
+      preflight:
+        description: "فحص سريع للمصدر والمستودعات فقط، بلا بناء صورة"
+        required: true
+        default: false
+        type: boolean
       arch:
         description: "المعمارية (x86 = 32 بت، وهو الأرجح لجهازك)"
         required: true
@@ -54,7 +60,7 @@ permissions:
 
 jobs:
   apk-bootstrap:
-    if: ${{ inputs.build == 'preflight' && inputs.arch == 'x86' }}
+    if: ${{ inputs.preflight && inputs.arch == 'x86' && inputs.edition == 'light' }}
     name: Fast signed x86 apk bootstrap using official minirootfs
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -91,7 +97,7 @@ jobs:
 
 
   build:
-    if: ${{ inputs.build == 'full' && (inputs.arch == 'x86' || inputs.arch == 'x86_64') }}
+    if: ${{ !inputs.preflight }}
     name: بناء صورة النظام
     runs-on: ubuntu-latest
     env:
@@ -99,6 +105,18 @@ jobs:
       EDITION: ${{ inputs.arch == 'x86_64' && 'x86_64' || 'x86' }}
     timeout-minutes: 350
     steps:
+      - name: التحقق من اختيار النسخة
+        run: |
+          case "$BUILD_MODE" in
+            light) ;;
+            pro)
+              [ "$BUILD_ARCH" = x86_64 ] || { echo 'نسخة Pro لمعمارية 64 بت فقط؛ اختر x86_64 أو النسخة الخفيفة.' >&2; exit 1; } ;;
+            full)
+              echo 'النسخة الكاملة لم تُنتج بعد: مظهرها وتأثيراتها قيد البناء. النسخة الخفيفة هي المتاحة اليوم.' >&2
+              exit 1 ;;
+            *) echo "نسخة غير معروفة: $BUILD_MODE" >&2; exit 1 ;;
+          esac
+
       - name: تنزيل ملفات المستودع
         uses: actions/checkout@v7
 
@@ -123,14 +141,14 @@ jobs:
 
       - name: بناء الصورة داخل ألباين
         env:
-          BUILD_MODE: ${{ inputs.build }}
+          BUILD_MODE: ${{ inputs.edition }}
           BUILD_ARCH: ${{ inputs.arch }}
         run: |
           docker run --privileged --rm \
             -v "$PWD/antarlinux-kit:/kit" \
             -w /kit \
             -e ANTAR_ARCH="$BUILD_ARCH" \
-            -e ANTAR_MODE="$([ "$BUILD_MODE" = pro ] && echo antarpro || echo antar)" \
+            -e ANTAR_MODE="$(case "$BUILD_MODE" in pro) echo antarpro ;; full) echo antarfull ;; *) echo antar ;; esac)" \
             -e ANTAR_CI_PROBE=1 \
             alpine:3.25 sh -c 'apk add --no-progress bash && exec bash /kit/build.sh'
 
