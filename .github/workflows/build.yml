@@ -104,6 +104,7 @@ jobs:
       EDITION: ${{ inputs.arch == 'x86_64' && 'x86_64' || 'x86' }}
       # home is built to a 4 GB machine (his number); light keeps the 768 MiB probe
       ANTAR_RAM_MB: ${{ inputs.edition == 'home' && '4096' || '768' }}
+      EDITION_NAME: ${{ inputs.edition }}
     timeout-minutes: 350
     steps:
       - name: التحقق من اختيار النسخة
@@ -229,7 +230,11 @@ jobs:
           export ISO
           BYTES=$(stat -c %s "$ISO")
           echo "ISO bytes: $BYTES" | tee evidence/iso-size.txt
-          if [ "$BYTES" -ge 2147483648 ]; then echo 'ISO exceeds 2 GiB (2147483648 bytes)' | tee evidence/size-failure.txt; exit 0; fi
+          # home is allowed past 2 GiB by his decision: the ceiling that remains is
+          # GitHub's 2 GiB limit on a single release asset, which the publish path
+          # handles by splitting. The light edition keeps its own one-file rule.
+          if [ "$EDITION_NAME" != "home" ] && [ "$BYTES" -ge 2147483648 ]; then echo 'ISO exceeds 2 GiB (2147483648 bytes)' | tee evidence/size-failure.txt; exit 0; fi
+          if [ "$EDITION_NAME" = "home" ] && [ "$BYTES" -ge 2147483648 ]; then echo "home ISO is $BYTES bytes; a single release asset cannot hold it" | tee evidence/size-note.txt; fi
           if ! command -v $QEMU_BIN >/dev/null || ! command -v socat >/dev/null; then
             echo 'QEMU/socat unavailable; boot test cannot be verified' | tee evidence/boot-status.txt
             exit 0

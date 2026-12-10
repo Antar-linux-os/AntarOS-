@@ -54,9 +54,43 @@ lxdm
 lxdm-lang
 lxdm-openrc
 
+# --- برامج نسخة home: برنامج واحد لكل مهمة، كلها داخل الصورة وتعمل بلا شبكة ---
+vlc
+vlc-qt
+evince
+mousepad
+galculator
+xarchiver
+p7zip
+unrar
+ristretto
+pavucontrol
+blueman
+bluez
+bluez-openrc
+networkmanager
+networkmanager-openrc
+cups
+cups-openrc
+system-config-printer
+libreoffice-writer
+libreoffice-calc
+libreoffice-impress
+gimp
+inkscape
+audacity
+obs-studio
+kdenlive
+thunderbird
+telegram-desktop
+qbittorrent
+simple-scan
+hplip
+
 # --- سطح المكتب XFCE (نسخة home: الأقرب لشكل ويندوز للمستخدم الجديد) ---
 xfce4
 xfce4-settings
+xfce4-network-manager-plugin
 sound-theme-freedesktop
 xfce4-whiskermenu-plugin
 xfce4-notifyd
