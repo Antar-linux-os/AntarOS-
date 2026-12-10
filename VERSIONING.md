@@ -13,11 +13,23 @@ body all read it.
 - One release per edition per version. The tag is `build-<n>`, counting up across the
   whole project, never reused.
 - The title is `AntarLinuxOS <version>` for 32-bit and `AntarLinuxOS 64 <version>` for
-  64-bit.
+  64-bit. A build published before the first stable release is a beta, and its title
+  says so: `AntarLinuxOS beta <version>`, `AntarLinuxOS 64 beta <version>`,
+  `AntarLinuxOS Pro beta <version>`.
+- The betas are numbered in the order they were published, not in the order they were
+  built: `build-21` is beta 0.1.1, `build-20` is beta 0.1.2, `build-22` is Pro beta
+  0.1.3, `build-23` is beta 0.1.4, `build-25` is beta 0.1.5, `build-26` is beta 0.1.6,
+  `build-27` is beta 0.1.7, `build-28` is beta 0.1.8. `build-20` and `build-21` were
+  created at the same second and published fifteen seconds apart, which is why the
+  publication order puts 21 first.
 - One ISO and one `SHA256SUMS.txt` per release, under 2 GiB. An image is never split.
 - The 64-bit edition carries the `latest` label. The 32-bit one does not.
-- A published release is final. Its tag, its title and its files never change. If a
-  release is wrong, the next version fixes it.
+- A published release is final. Its tag and its files never change. If a release is
+  wrong, the next version fixes it.
+- A title or body may be corrected in place when the text is wrong, and the correction
+  is recorded here. On 2026-12-10 the owner renamed every published build that came
+  before 1.0.0 to the beta numbering above. Tags, files, sizes and checksums were not
+  touched, and each body now says that 1.0.0 supersedes it.
 - A release body may be corrected in place when its text is wrong, and the correction
   is committed to this repository in the same breath.
 - Drafts are made by the workflow, checked against [QA-CHECKLIST.md](QA-CHECKLIST.md),

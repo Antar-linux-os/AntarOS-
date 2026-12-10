@@ -6,8 +6,9 @@ What is next, in plain language. Nothing here is promised for a date.
 Work is done in stages, one at a time, and each stage is committed to this repository
 as it happens rather than at the end.
 
-1. **1.0.3, the last release of the 1.x line.** Unless something in 1.0.3 turns out to
-   be genuinely broken, the next release after it is a major one.
+1. **1.0.0, the first stable release.** Every build published before it is a beta,
+   beta 0.1.1 through beta 0.1.8, and 1.0.0 supersedes them. Unless something in 1.0.0
+   turns out to be genuinely broken, the next release after it is a major one.
 2. **The professional set-up.** The changelog, the roadmap, this file's neighbours, an
    issue for every known defect with its evidence and affected versions, a QA checklist
    a release must pass, a stated version and tag policy, `INSTALL.md` in Arabic and
