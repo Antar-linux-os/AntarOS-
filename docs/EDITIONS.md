@@ -90,14 +90,7 @@ What 3.25 does not package: `winetricks` and `wine-mono`. Programs that need .NE
 Framework will fail, and with no network in home there is no in-OS way to fix that.
 `wine_gecko` 2.47.4 is packaged, so embedded HTML works once it is installed.
 
-**A `.deb` cannot be installed by double-click, and home says so.** `dpkg` 1.23.7-r0
-is in `main` (1.0 MiB installed) and unpacks a `.deb` and runs its maintainer
-scripts, but those scripts call Debian tools that are not here, and the binaries
-inside are built against glibc while this system is musl. `gcompat` 1.1.0-r5
-(87.8 KiB) runs a fair number of simple glibc binaries and is not a Debian userland.
-The workable path, if it is ever wanted, is a store entry that installs `proot`
-5.4.0-r2 (193.9 KiB, no root needed) plus a prepared Debian rootfs of 300 to 400 MB,
-with a wrapper that installs the `.deb` into that rootfs and adds a menu entry that
-launches it inside. It is not the same thing as installing a `.deb` into the system,
-it is a few days of work, and it must be proven in a guest before it is promised.
-It is not in the first home release.
+**A `.deb` cannot be installed by double-click. Dropped, not planned.** Debian
+programs are built against glibc and this system is musl, so their installers and
+their binaries fail here; `dpkg` unpacks the files and the program still does not
+start. No Debian compatibility layer is planned for home.
