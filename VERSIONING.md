@@ -45,25 +45,36 @@ body all read it.
 - `main` is protected: no force-pushes, no deletion. History is not rewritten.
 
 ## What the publish step needs
-The workflow creates the draft with its own `GITHUB_TOKEN`, so the repository's
-Actions setting **Workflow permissions** must be *Read and write*. With the read-only
-default the run goes all the way through the build, the boot tests and the install
-test, and then stops at the publish step with
-`HTTP 403: Resource not accessible by integration`. Nothing is lost: the image is
-rebuilt on the next attempt, but an hour is. The setting lives at Settings → Actions
-→ General → Workflow permissions, or:
+A workflow cannot create a release here. Measured on 2026-12-10: the publish job
+reaches `POST /releases` with `Contents: write` printed by the runner and the
+repository set to read and write, and GitHub answers
+`HTTP 403: Resource not accessible by integration`, in a long job and a short one
+alike. Changing the workflow permission setting does not move it.
 
-```sh
-curl -X PUT -H "Authorization: Bearer $TOKEN" \
-  https://api.github.com/repos/OWNER/REPO/actions/permissions/workflow \
-  -d '{"default_workflow_permissions":"write","can_approve_pull_request_reviews":false}'
-```
+What does work, and is what every release now uses:
+1. The release is created with the owner's own key, as a draft, with the body the
+   kit's `antarlinux-kit/ci/publish-release.sh` generates from the build's own
+   evidence. The script's checks run for real: the proof lines, the ISO size against
+   the size the build booted, one file, under 2 GiB.
+2. The files are uploaded by `.github/workflows/publish-assets.yml`, which downloads
+   the build's own `antar-<arch>-release` artifact and uploads the ISO and
+   `SHA256SUMS.txt` to that release. Uploading to an existing release from a runner
+   works; creating one does not. The runner also prints the byte count and the
+   SHA256 it computed from the file it received, so the body's hash is evidence, not
+   a number typed by hand.
+3. The draft is published with the title, the `latest` label for 64-bit, and no
+   pre-release flag.
 
 ## How a release is made
 1. Change the kit, commit it, push to `test/live-x86`.
-2. Dispatch `build.yml` with the tag, the version, `boots=all` and `publish=draft`.
+2. Dispatch `build.yml` with `edition=light|pro`, `preflight=false`, `arch`,
+   `boots=all`, `publish=false`, the tag and the version. `publish=draft` and
+   `publish=true` cannot work, for the reason above; the build's own artifact is what
+   gets published.
 3. Download the evidence, look at every frame, and check
    [QA-CHECKLIST.md](QA-CHECKLIST.md).
-4. Publish the draft with the title, the `latest` label for 64-bit, and no
-   pre-release flag.
+4. Create the draft with the owner's key using `antarlinux-kit/ci/publish-release.sh`,
+   dispatch `publish-assets.yml` with the tag, the run id and the artifact name, then
+   publish the draft with the title, the `latest` label for 64-bit, and no pre-release
+   flag.
 5. Add the version to [CHANGELOG.md](CHANGELOG.md).
