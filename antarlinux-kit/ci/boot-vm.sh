@@ -66,6 +66,17 @@ boot_vm() {
                     python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-$LOWER.ppm" 291 40 2
                     sleep 25
                     printf 'screendump evidence/screen-%s-shortcut.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE-shortcut.log" 2>&1 || true
+                    # The search field takes focus when the menu opens, so real
+                    # keystrokes go straight into it: the frame after typing shows
+                    # the results list, and Return launches the first result.
+                    python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-$LOWER.ppm" 530 769 1
+                    sleep 15
+                    for k in k a t e; do printf 'sendkey %s\n' "$k" | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1; sleep 1; done
+                    sleep 6
+                    printf 'screendump evidence/screen-%s-search.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE-search.log" 2>&1 || true
+                    printf 'sendkey ret\n' | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1
+                    sleep 20
+                    printf 'screendump evidence/screen-%s-launch.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE-launch.log" 2>&1 || true
                 fi
 				DUMPED="$DUMPED$tag "
 			fi

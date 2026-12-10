@@ -17,6 +17,17 @@ PlasmoidItem {
                     "antar-settings.desktop", "antar-store.desktop", "org.kde.kate.desktop"]
     }
 
+    Kicker.RunnerModel {
+        id: searchResults
+        appletInterface: root
+        mergeResults: true
+        runners: ["krunner_services"]
+    }
+    Kicker.SimpleFavoritesModel {
+        id: powerActions
+        favorites: ["lock-screen", "reboot", "shutdown"]
+    }
+
     compactRepresentation: PC3.ToolButton {
         Layout.minimumWidth: Kirigami.Units.iconSizes.medium
         Layout.minimumHeight: Kirigami.Units.iconSizes.medium
@@ -40,12 +51,59 @@ PlasmoidItem {
             Layout.rightMargin: Kirigami.Units.largeSpacing
             Layout.topMargin: Kirigami.Units.largeSpacing
         }
+        PC3.TextField {
+            id: searchField
+            placeholderText: "ابحث عن تطبيق"
+            Accessible.name: placeholderText
+            Layout.fillWidth: true
+            Layout.leftMargin: Kirigami.Units.largeSpacing
+            Layout.rightMargin: Kirigami.Units.largeSpacing
+            onTextChanged: searchResults.query = text.trim()
+            onAccepted: {
+                const matches = searchResults.modelForRow(0)
+                if (matches && matches.trigger(0, "", null)) root.expanded = false
+            }
+            Connections {
+                target: root
+                function onExpandedChanged() {
+                    if (root.expanded) {
+                        searchField.clear()
+                        searchField.forceActiveFocus()
+                    }
+                }
+            }
+        }
+        ListView {
+            id: resultsView
+            visible: searchField.text.trim().length > 0
+            Layout.fillWidth: true
+            Layout.preferredHeight: Kirigami.Units.gridUnit * 8
+            Layout.leftMargin: Kirigami.Units.largeSpacing
+            Layout.rightMargin: Kirigami.Units.largeSpacing
+            clip: true
+            model: visible ? searchResults.modelForRow(0) : null
+            Connections {
+                target: searchResults
+                function onCountChanged() { resultsView.model = resultsView.visible ? searchResults.modelForRow(0) : null }
+            }
+            delegate: PC3.Button {
+                required property int index
+                required property var model
+                width: ListView.view.width
+                text: model.display
+                onClicked: {
+                    if (resultsView.model.trigger(index, "", null)) root.expanded = false
+                }
+            }
+        }
         PC3.Label {
+            visible: !resultsView.visible
             text: "التطبيقات المثبّتة"
             Layout.leftMargin: Kirigami.Units.largeSpacing
             Layout.rightMargin: Kirigami.Units.largeSpacing
         }
         GridLayout {
+            visible: !resultsView.visible
             columns: 3
             Layout.fillWidth: true
             Layout.leftMargin: Kirigami.Units.largeSpacing
@@ -71,5 +129,24 @@ PlasmoidItem {
             }
         }
         Item { Layout.fillHeight: true }
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: Kirigami.Units.largeSpacing
+            Layout.rightMargin: Kirigami.Units.largeSpacing
+            Layout.bottomMargin: Kirigami.Units.largeSpacing
+            Repeater {
+                model: powerActions
+                delegate: PC3.Button {
+                    required property int index
+                    required property var model
+                    Layout.fillWidth: true
+                    text: model.display
+                    icon.name: typeof model.decoration === "string" ? model.decoration : "system-shutdown"
+                    onClicked: {
+                        if (powerActions.trigger(index, "", null)) root.expanded = false
+                    }
+                }
+            }
+        }
     }
 }
