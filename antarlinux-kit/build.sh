@@ -358,6 +358,12 @@ ISO=$(find "$OUT" -maxdepth 1 -name '*.iso' -print -quit)
 IMAGE=$(find "$WORK" -maxdepth 1 -type d -name 'image-*' -print -quit)
 if [ -n "$IMAGE" ]; then
 	say "ISO components: apk repository=$(du -sb "$IMAGE/apks" | awk '{print $1}') bytes, boot=$(du -sb "$IMAGE/boot" | awk '{print $1}') bytes"
+	# Where the ISO's bytes actually go. An ISO close to the 2 GiB ceiling has to
+	# be explainable from the log, not guessed at.
+	say "largest ISO entries:"
+	du -sb "$IMAGE"/* 2>/dev/null | sort -n | tail -6 | while read -r _b _p; do
+		say "  $_b $_p"
+	done
 	# syslinux draws the BIOS boot menu only with menu.c32 present, and without a
 	# menu the safe-graphics entry cannot be chosen on a BIOS machine. mkimage
 	# does not copy that module, so the profile adds it; this checks that the
