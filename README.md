@@ -12,7 +12,7 @@
 
 <img src="docs/store-1.0.0-32bit.png" alt="متجر التطبيقات في AntarLinuxOS 1.0.0 نسخة 32 بت: نافذة تقول تم التثبيت وfglet installed and verified، وخلفها فايرفوكس على موقع Alpine، والطرفية مفتوحة بشعار البطريق" width="860">
 
-<sub>متجر التطبيقات في نسخة 1.0.0 (32 بت) داخل آلة افتراضية: قائمة حزم من مستودعات Alpine الرسمية، وحزمة figlet اختيرت من القائمة وثُبِّتت من النافذة نفسها. / The application store in the 1.0.0 32-bit build inside a virtual machine: a package list from Alpine's official repositories, with figlet picked from the list and installed from the same window.</sub>
+<sub>متجر التطبيقات في نسخة 1.0.0 (32 بت) داخل آلة افتراضية: نافذة المتجر تقول تم التثبيت وأن fglet ثُبِّت وتحقّق منه، وفايرفوكس خلفها يفتح موقع Alpine، فالقرص والشبكة يعملان في النظام المثبَّت. / The application store in the 1.0.0 32-bit build inside a virtual machine: the store's window saying the package fglet was installed and verified, with Firefox behind it loading alpinelinux.org, so the disc and the network both work on the installed system.</sub>
 
 </div>
 

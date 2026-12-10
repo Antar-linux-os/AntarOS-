@@ -1,6 +1,6 @@
 # A modern look on this hardware
 
-The wish, in Yahya's own words (09:18, 2026-12-10):
+The wish, in the words of the person this edition is for (2026-12-10):
 
 > فالخطة شكل Win 11 من غير التقل: شريط سفلي، ألوان هادية، زوايا مدوّرة لو رخصت، أيقونات متناسقة، وخط عربي مظبوط. وهقيس الرام قبل وبعد وأوريك الصور، وكل ثيم هتتأكد رخصته قبل ما يدخل.
 
@@ -51,7 +51,7 @@ On a machine with a working GPU the same arithmetic comes out differently, which
 
 ## The 29 candidates from the research list, decided
 
-A research list of 29 projects arrived on 2026-12-10, with licences and a cost note for each. Yahya then said to forget the list and decide ourselves, so every line below is a decision this repository owns, not his tick. Where the list and the build disagree, the measured build wins and the line says so.
+A research list of 29 projects arrived on 2026-12-10, with licences and a cost note for each. The list was then set aside, so every line below is a decision this repository owns rather than a tick on somebody's page. Where the list and the build disagree, the measured build wins and the line says so.
 
 | # | Item | Verdict | One line |
 |---|---|---|---|

@@ -20,7 +20,7 @@ Not a showpiece: the edition for a person who has just come from Windows and wan
 
 ## The installer, and what we take from the project he sent
 
-Yahya sent `netrunner01/alpine-desktop-setup` (MIT, x86_64 only) as a model. What we take is its **approach**: a graphical front end that wraps Alpine's own `setup-alpine` and `setup-disk` instead of carrying its own partitioning code. Our installer already works that way, which is why the 1.0.0 installer writes through `setup-disk` and not through code of ours.
+`netrunner01/alpine-desktop-setup` (MIT, x86_64 only) was sent as a model for the installer. What we take is its **approach**: a graphical front end that wraps Alpine's own `setup-alpine` and `setup-disk` instead of carrying its own partitioning code. Our installer already works that way, which is why the 1.0.0 installer writes through `setup-disk` and not through code of ours.
 
 What we do **not** take is its installer itself, for one concrete reason: its own README says a network connection is required, and it downloads the desktop at first start. Our installer's proven property is that it installs a complete desktop from the disc with no network at all. Swapping that for a network-dependent installer would undo the one thing the release exists to fix.
 
@@ -30,7 +30,7 @@ So the home edition keeps our installer, and takes from theirs what does not nee
 
 **The home edition will not run acceptably on the machine the light edition is for.** Picom composites on the processor when there is no GPU to composite on, and Kvantum paints widgets from SVG; on a Pentium 4 with about 768 MB and a SiS 330 that is slower than the desktop it would replace. The light edition keeps the look it has, and that is a decision, not an omission. `docs/DESKTOP-LOOK.md` records the per-item cost behind it.
 
-The green Arabic wallpaper and the Arabic login screen stay in every edition unless Yahya says otherwise.
+The green Arabic wallpaper and the Arabic login screen stay in every edition unless a later decision recorded here changes them.
 
 ## How they differ in the build
 

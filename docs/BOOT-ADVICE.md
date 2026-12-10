@@ -1,6 +1,6 @@
 # Boot advice from outside, checked
 
-On 2026-12-10 Yahya passed on a list of suggestions written by another chatbot: replace our boot scripts with Alpine's mkimage, switch to Limine, add initramfs modules, add `nomodeset`, add mesa and more display drivers, install Calamares, and change how the store asks for root. This file is the answer, item by item, checked against the kit itself rather than against memory, with the file each answer comes from.
+On 2026-12-10 a list of suggestions written by another chatbot was passed on: replace our boot scripts with Alpine's mkimage, switch to Limine, add initramfs modules, add `nomodeset`, add mesa and more display drivers, install Calamares, and change how the store asks for root. This file is the answer, item by item, checked against the kit itself rather than against memory, with the file each answer comes from.
 
 The short version: most of it we already do, two items are wrong for this project, and **none of it was the cause of the boot faults we had.**
 
