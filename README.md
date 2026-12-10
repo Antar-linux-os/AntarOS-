@@ -82,7 +82,7 @@ AntarLinuxOS is an Arabic desktop system on [Alpine Linux](https://alpinelinux.o
 - الذاكرة مع نافذة مفتوحة: 236 ميجابايت من 739 في نسخة 32 بت، و279 ميجابايت من 715 في نسخة 64 بت. / Memory with a window open: 236 MiB of 739 on the 32-bit edition, 279 MiB of 715 on the 64-bit edition.
 - زر Print Screen يلتقط صورة فعلاً ويحفظها في مجلد الصور. / The Print Screen key really captures a picture and saves it in the Pictures folder.
 - تثبيت البرامج من المتجر يعمل، من نافذته الرسومية ومن سطر الأوامر: يبحث، ويعرض القائمة، ويطلب كلمة السر، ويثبّت، ويظهر نافذة نتيجة. / Installing applications from the store works, from its own window and from the command line: it searches, shows the list, asks for the password, installs, and shows a result window.
-- كل نسخة ملف واحد: __SIZE32__ بايت لنسخة 32 بت، و__SIZE64__ بايت لنسخة 64 بت. / Each edition is one file: __SIZE32__ bytes for the 32-bit edition and __SIZE64__ bytes for the 64-bit edition.
+- كل نسخة ملف واحد: 1,940,455,424 بايت لنسخة 32 بت، و2,128,625,664 بايت لنسخة 64 بت. / Each edition is one file: 1,940,455,424 bytes for the 32-bit edition and 2,128,625,664 bytes for the 64-bit edition.
 
 ## ما الموجود فيه / What is inside
 
