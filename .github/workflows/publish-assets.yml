@@ -1,0 +1,67 @@
+# يرفع ملفات الإصدار من أثر البناء إلى إصدار موجود بالفعل.
+# السبب: إنشاء إصدار من داخل مهمة البناء يُرفض بـ 403، فيُنشأ الإصدار بمفتاح المالك
+# ثم تُرفع ملفاته من هنا، لأن شبكة التشغيل ترفع 2 جيجابايت أسرع من أي جهاز.
+name: نشر ملفات الإصدار
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "وسم الإصدار الذي تُرفع إليه الملفات"
+        required: true
+      run_id:
+        description: "رقم التشغيل الذي يحمل أثر الصورة"
+        required: true
+      artifact:
+        description: "اسم أثر الإصدار"
+        required: true
+        default: "antar-x86-release"
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: التحقق من صلاحية الرفع قبل تنزيل جيجابايتين
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -eux
+          printf 'probe\n' > probe.txt
+          gh release upload "$TAG" probe.txt --repo "$GITHUB_REPOSITORY" --clobber
+          gh release delete-asset "$TAG" probe.txt --repo "$GITHUB_REPOSITORY" --yes
+
+      - name: تنزيل أثر الإصدار
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eux
+          gh run download "${{ inputs.run_id }}" --repo "$GITHUB_REPOSITORY" -n "${{ inputs.artifact }}" -D rel
+          ls -lR rel
+
+      - name: رفع الصورة وبصمتها
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -eux
+          ISO=$(find rel -name '*.iso' -type f -print -quit)
+          NAME=$(basename "$ISO")
+          SHA=$(sha256sum "$ISO" | awk '{print $1}')
+          BYTES=$(stat -c %s "$ISO")
+          echo "iso=$NAME bytes=$BYTES sha256=$SHA"
+          printf '%s  %s\n' "$SHA" "$NAME" > SHA256SUMS.txt
+          printf '# %s  %s\n' "$SHA" "$NAME" >> SHA256SUMS.txt
+          gh release upload "$TAG" "$ISO" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: قراءة ما رُفع فعلاً
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '.assets[] | "\(.name) \(.size) \(.state)"'
