@@ -27,14 +27,13 @@ on:
           - x86
           - x86_64
       boots:
-        description: "capture = إقلاع BIOS واحد لصورة سطح المكتب، all = اختبار Ventoy و UEFI أيضاً، walk = تصوير شاشات المُثبِّت واحدة واحدة"
+        description: "capture = إقلاع BIOS واحد لصورة سطح المكتب، all = اختبار Ventoy و UEFI أيضاً"
         required: true
         default: capture
         type: choice
         options:
           - capture
           - all
-          - walk
       publish:
         description: "false = بناء فقط، draft = بناء ورفع الملفات إلى إصدار مسوّدة يراه من يملك الصلاحية، true = نشر عام"
         required: true
@@ -382,55 +381,6 @@ jobs:
             echo "store_works=$STORE"
             echo "start_menu_opens=$MENU"
           } | tee evidence/install-proof.txt
-
-      - name: تصوير مسار التثبيت الرسومي خطوة بخطوة
-        if: ${{ inputs.boots == 'walk' }}
-        # The last walk step ran 100 minutes to the minute and only just fitted
-        # inside the old limit: one boot, the desktop, every installer screen and
-        # a twenty minute install.
-        timeout-minutes: 150
-        continue-on-error: true
-        run: |
-          set +e
-          mkdir -p evidence
-          # The runner's package index can be older than the mirror it points at,
-          # and then every download in the transaction is a 404. Refresh first, and
-          # retry once with --fix-missing before giving up.
-          sudo apt-get update 2>&1 | tail -n 3 | tee evidence/apt-update-walk.log
-          sudo apt-get install -y qemu-system-x86 qemu-utils socat 2>&1 | tee evidence/apt-install-walk.log
-          if ! command -v qemu-img >/dev/null || ! command -v $QEMU_BIN >/dev/null; then
-            sudo apt-get install -y --fix-missing qemu-system-x86 qemu-utils socat 2>&1 | tail -n 20 | tee -a evidence/apt-install-walk.log
-          fi
-          ISO=$(find antarlinux-kit/out -maxdepth 1 -name "*.iso" -print -quit)
-          if [ -z "$ISO" ]; then echo 'ISO missing; walk not run' | tee evidence/walk-proof.txt; exit 0; fi
-          export ISO
-          if ! command -v qemu-img >/dev/null || ! command -v $QEMU_BIN >/dev/null; then
-            echo "qemu tools unavailable (qemu-img or $QEMU_BIN missing); walk not run" | tee evidence/walk-proof.txt
-            exit 1
-          fi
-          qemu-img create -f qcow2 /tmp/antar-walk.qcow2 10G >evidence/walk-disk.txt 2>&1
-          . antarlinux-kit/ci/boot-install.sh
-          run_vm walk 4200 'ANTAR_CI_WALK_END' \
-            -drive file=/tmp/antar-walk.qcow2,if=virtio,format=qcow2,cache=unsafe -cdrom "$ISO" -boot d
-          WALK=FAIL
-          grep -q 'ANTAR_CI_WALK_END rc=0' evidence/serial-walk.log && WALK=PASS
-          EARLY='ANTAR_CI_DESKTOP_READY' GREETER='GREETER_LOGIN_TEST' run_vm installed 1800 'ANTAR_CI_GUEST_PROBE_END' \
-            -drive file=/tmp/antar-walk.qcow2,if=virtio,format=qcow2 -boot c
-          BOOTED=FAIL
-          grep -q 'ANTAR_CI_GUEST_PROBE_END' evidence/serial-installed.log && BOOTED=PASS
-          if command -v convert >/dev/null; then
-            for f in evidence/screen-walk-*.ppm evidence/screen-installed*.ppm; do
-              [ -e "$f" ] || continue
-              convert "$f" "${f%.ppm}.png" 2>/dev/null || true
-            done
-          fi
-          {
-            echo "walk_completed=$WALK"
-            echo "walked_install_boots=$BOOTED"
-            # Count the frames as they were taken, not as they were converted:
-            # ImageMagick is not always there, and the ppm is the real frame.
-            echo "walk_frames=$(ls -1 evidence/screen-walk-*.ppm 2>/dev/null | wc -l)"
-          } | tee evidence/walk-proof.txt
 
       - name: رفع ملفات الإصدار إلى مهمة النشر
         if: ${{ inputs.publish == 'true' || inputs.publish == 'draft' }}

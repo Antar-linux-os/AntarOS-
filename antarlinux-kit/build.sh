@@ -28,6 +28,11 @@ die() { printf '\n\033[1;31m!!! %s\033[0m\n' "$*" >&2; exit 1; }
 ARCH=${ANTAR_ARCH:-$(apk --print-arch)}
 MODE=${ANTAR_MODE:-antar}
 case "$MODE" in antar|antarhome|antarpro) ;; *) die "Unknown build mode: $MODE" ;; esac
+# كل نسخة تبني من قائمة حزمها: home لا يجب أن يرى حزماً من packages/ إطلاقاً.
+PKGDIR="$KIT/packages"
+[ "$MODE" = antarhome ] && PKGDIR="$KIT/packages-home"
+if [ "$MODE" = antarpro ] && [ -d "$KIT/packages-pro" ]; then PKGDIR="$KIT/packages-pro"; fi
+export PKGDIR
 [ "$MODE" != antarpro ] || [ "$ARCH" = x86_64 ] || die "AntarLinuxOS Pro is x86_64 only"
 REL=$(cat /etc/alpine-release 2>/dev/null || echo "?")
 say "جهاز البناء: ألباين $REL، المعمارية $ARCH"
@@ -144,7 +149,7 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	mount -t sysfs sysfs "$ROOTDIR/sys"
 	chroot "$ROOTDIR" /sbin/apk update
 	chroot "$ROOTDIR" /sbin/apk add --no-progress alpine-base
-	LIVE_PKGS=$(for f in milestone1 installer drivers target; do sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$KIT/packages/$f.list"; done | sort -u | tr '\n' ' ')
+	LIVE_PKGS=$(for f in milestone1 installer drivers target; do sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$PKGDIR/$f.list"; done | sort -u | tr '\n' ' ')
 	chroot "$ROOTDIR" /sbin/apk add --no-progress $LIVE_PKGS
 	# fastfetch draws image logos by dlopening libchafa.so, while Alpine's
 	# chafa-libs package installs only the versioned SONAME. Without this link
@@ -170,7 +175,7 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	# Unmount virtual filesystems before the image is squashed.
 	cleanup_root_mounts
 	trap - EXIT HUP INT TERM
-	cp "$KIT"/packages/*.list "$ROOTDIR/usr/share/antarlinux/packages/"
+	cp "$PKGDIR"/*.list "$ROOTDIR/usr/share/antarlinux/packages/"
 	# Apply the live config as an overlay on the installed root, without producing an apkovl.
 	cp -a "$KIT/overlay/." "$LIVE_OVL/"
 	chown -R 0:0 "$LIVE_OVL"

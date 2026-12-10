@@ -14,5 +14,6 @@ if [ -n "$SZ" ]; then
 	export ANTAR_WELCOME_ROWS ANTAR_WELCOME_COLS
 fi
 /usr/local/bin/antar-welcome --always | tee /tmp/antar-ci-terminal.out
-echo "AntarLinuxOS $VER - Alpine Linux 3.25 - LXQt" | tee -a /tmp/antar-ci-terminal.out
+_de=$(pgrep -x xfce4-session >/dev/null 2>&1 && echo XFCE || echo LXQt)
+echo "AntarLinuxOS $VER - Alpine Linux 3.25 - $_de" | tee -a /tmp/antar-ci-terminal.out
 sleep 900

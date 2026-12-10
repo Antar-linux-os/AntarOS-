@@ -132,16 +132,20 @@ if ! pgrep -x lxqt-session >/dev/null 2>&1 && [ -n "$GREETER" ]; then
 		printf '  %s %s\n' "$w" "$(xdotool getwindowname "$w" 2>/dev/null)"
 	done
 fi
-if ! pgrep -x lxqt-session >/dev/null 2>&1; then
-	echo "No LXQt session after the autologin window; starting one as antar (auth=$AUTH)"
+if ! pgrep -x lxqt-session >/dev/null 2>&1 && ! pgrep -x xfce4-session >/dev/null 2>&1; then
+	echo "No desktop session after the autologin window; starting one as antar (auth=$AUTH)"
 	[ -n "$AUTH" ] && chmod 0644 "$AUTH" 2>/dev/null
-	su antar -c "DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} LANG=ar_EG.UTF-8 startlxqt" >/tmp/antar-ci-session.log 2>&1 &
+	if command -v startxfce4 >/dev/null 2>&1; then
+		su antar -c "DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} LANG=ar_EG.UTF-8 startxfce4" >/tmp/antar-ci-session.log 2>&1 &
+	else
+		su antar -c "DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} LANG=ar_EG.UTF-8 startlxqt" >/tmp/antar-ci-session.log 2>&1 &
+	fi
 fi
 
 # Wait until the session has actually drawn a window before the host screenshots.
 t=0
 while [ "$t" -lt 60 ]; do
-	pgrep -x qterminal >/dev/null 2>&1 && break
+	{ pgrep -x qterminal >/dev/null 2>&1 || pgrep -x xfce4-terminal >/dev/null 2>&1; } && break
 	sleep 2
 	t=$((t + 2))
 done
@@ -157,8 +161,10 @@ printf 'x11 sockets: '; ls -1 /tmp/.X11-unix/ 2>/dev/null | tr '\n' ' '; echo
 printf 'xdpyinfo: '; XAUTHORITY="$AUTH" xdpyinfo -display :0 2>&1 | grep -E 'dimensions|name of display' | tr '\n' ' '; echo
 printf 'Xorg processes: '; pgrep -a Xorg || echo none
 printf 'LXDM processes: '; pgrep -a lxdm || echo none
-printf 'qterminal processes: '; pgrep -a qterminal || echo none
-printf 'LXQt processes: '; pgrep -a lxqt-session || echo none
+printf 'terminal processes: '; pgrep -a qterminal || pgrep -a xfce4-terminal || echo none
+printf 'session processes: '; pgrep -a lxqt-session || pgrep -a xfce4-session || echo none
+printf 'XFCE window manager: '; pgrep -a xfwm4 || echo none
+printf 'XFCE panel: '; pgrep -a xfce4-panel || echo none
 printf 'openbox processes: '; pgrep -a openbox || echo none
 printf 'panel processes: '; pgrep -a lxqt-panel || echo none
 printf 'pcmanfm processes: '; pgrep -a pcmanfm-qt || echo none
@@ -183,7 +189,7 @@ for wid in $(xdotool search --class lxqt-panel 2>/dev/null); do
 	echo
 done
 echo '=== QTERMINAL_WINDOW ==='
-for wid in $(xdotool search --class qterminal 2>/dev/null); do
+for wid in $(xdotool search --class qterminal 2>/dev/null) $(xdotool search --class xfce4-terminal 2>/dev/null); do
 	printf 'qterminal %s: ' "$wid"
 	xdotool getwindowgeometry "$wid" 2>&1 | tr '\n' ' '
 	echo
@@ -250,9 +256,9 @@ done
 echo '=== MEDIA ==='
 ls -1 /media/ 2>/dev/null
 echo '=== WINDOW_NAME_PROPERTIES ==='
-WID=$(xdotool search --class qterminal 2>/dev/null | head -n 1)
+WID=$({ xdotool search --class qterminal 2>/dev/null; xdotool search --class xfce4-terminal 2>/dev/null; } | head -n 1)
 [ -n "$WID" ] && xprop -id "$WID" _NET_WM_NAME WM_NAME 2>&1
-[ -n "$WID" ] && printf 'pid cwd: ' && readlink "/proc/$(pgrep -x qterminal | head -n 1)/cwd" 2>&1
+[ -n "$WID" ] && printf 'pid cwd: ' && readlink "/proc/$(pgrep -x qterminal 2>/dev/null | head -n 1 || pgrep -x xfce4-terminal | head -n 1)/cwd" 2>&1
 echo '=== DISPLAY_INFO ==='
 xdpyinfo 2>/dev/null | grep -E 'dimensions|resolution|dots per inch'
 printf 'xterm: '; command -v xterm || echo missing

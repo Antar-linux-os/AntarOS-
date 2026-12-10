@@ -10,7 +10,7 @@
 	i=0
 	WID=
 	while [ "$i" -lt 40 ]; do
-		WID=$(xdotool search --class qterminal 2>/dev/null | head -n 1)
+		WID=$({ xdotool search --class qterminal 2>/dev/null; xdotool search --class xfce4-terminal 2>/dev/null; } | head -n 1)
 		[ -n "$WID" ] && break
 		sleep 1
 		i=$((i + 1))
@@ -28,4 +28,11 @@
 		xdotool getwindowgeometry "$WID" >>"$LOG" 2>&1
 	fi
 ) &
-exec qterminal -w /home/antar -e /usr/local/bin/antar-ci-terminal
+# The terminal is whatever the edition ships: LXQt has qterminal, XFCE has its own.
+if command -v qterminal >/dev/null 2>&1; then
+	exec qterminal -w /home/antar -e /usr/local/bin/antar-ci-terminal
+elif command -v xfce4-terminal >/dev/null 2>&1; then
+	exec xfce4-terminal --working-directory=/home/antar --title="Antar CI" -x /usr/local/bin/antar-ci-terminal
+else
+	exec xterm -e /usr/local/bin/antar-ci-terminal
+fi
