@@ -90,6 +90,92 @@ jobs:
           sudo umount "$ROOT/sys" "$ROOT/proc" "$ROOT/dev"
 
 
+  build:
+        description: "اختر الناتج: full (نسخة LXQt)، pro (نسخة KDE الحديثة)"
+        required: true
+        default: full
+        type: choice
+        options:
+          - full
+          - preflight
+      arch:
+        description: "المعمارية (x86 = 32 بت، وهو الأرجح لجهازك)"
+        required: true
+        default: x86
+        type: choice
+        options:
+          - x86
+          - x86_64
+      boots:
+        description: "capture = إقلاع BIOS واحد لصورة سطح المكتب، all = اختبار Ventoy و UEFI أيضاً، walk = تصوير شاشات المُثبِّت واحدة واحدة"
+        required: true
+        default: capture
+        type: choice
+        options:
+          - capture
+          - all
+          - walk
+      publish:
+        description: "false = بناء فقط، draft = بناء ورفع الملفات إلى إصدار مسوّدة يراه من يملك الصلاحية، true = نشر عام"
+        required: true
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "draft"
+          - "true"
+      tag:
+        description: "اسم الإصدار عند النشر أو المسوّدة"
+        required: true
+        default: "build-24"
+        type: string
+      version:
+        description: "رقم الإصدار كما يظهر في العنوان والوصف، مثال 1.0.0"
+        required: true
+        default: "1.0.0"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  apk-bootstrap:
+    if: ${{ inputs.build == 'preflight' && inputs.arch == 'x86' }}
+    name: Fast signed x86 apk bootstrap using official minirootfs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+      - name: Bootstrap official Alpine x86 minirootfs and validate build prerequisites
+        run: |
+          set -eux
+          ROOT=/tmp/rootfs-x86
+          URL=https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/x86/alpine-minirootfs-3.25.0-x86.tar.gz
+          curl -fsSL "$URL" -o /tmp/alpine-minirootfs-3.25.0-x86.tar.gz
+          curl -fsSL "$URL.sha256" -o /tmp/alpine-minirootfs-3.25.0-x86.tar.gz.sha256
+          cd /tmp
+          sha256sum -c alpine-minirootfs-3.25.0-x86.tar.gz.sha256
+          sudo mkdir -p "$ROOT"
+          sudo tar -xzf /tmp/alpine-minirootfs-3.25.0-x86.tar.gz -C "$ROOT"
+          sudo cp /etc/resolv.conf "$ROOT/etc/resolv.conf"
+          sudo mount --bind /dev "$ROOT/dev"
+          sudo mount -t proc proc "$ROOT/proc"
+          sudo mount -t sysfs sysfs "$ROOT/sys"
+          sudo tee "$ROOT/etc/apk/repositories" <<'EOF'
+          https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+          https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+          EOF
+          sudo chroot "$ROOT" /bin/sh -euxc '
+            apk update
+            apk add --no-progress alpine-base alpine-keys mkinitfs squashfs-tools linux-lts linux-firmware syslinux grub grub-efi xorriso mtools fakeroot abuild alpine-conf
+            apk info -e alpine-base linux-lts mkinitfs squashfs-tools syslinux grub grub-efi
+            mkinitfs -h 2>&1 | grep -E -- "-i|-P|-b"
+            echo "Preflight passed: official x86 minirootfs, signed repositories and build packages"
+          '
+          sudo umount "$ROOT/sys" "$ROOT/proc" "$ROOT/dev"
+
+
   token-probe:
     if: ${{ inputs.tag == 'token-probe' }}
     runs-on: ubuntu-latest
