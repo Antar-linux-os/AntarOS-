@@ -17,10 +17,12 @@ boot_vm() {
 	# for a frame, and a software-rendered guest is slow. At 1500 s the run was
 	# killed while the store was still installing and every frame after it was
 	# lost, so the cap now sits well above a full walk.
-	# thread=multi and four cores: the guest is emulated, and a Plasma session
-	# draws with the CPU. Without this the shell took so long to paint that the
-	# frames came out of a half-drawn screen.
-	timeout 2700 ${QEMU_BIN:-qemu-system-i386} -machine accel=tcg,thread=multi -smp 4 -m "${ANTAR_RAM_MB:-768}" $MARKER "$@" -cdrom "$ISO" -boot d \
+	# Four emulated cores: a Plasma session draws with the CPU, and on one core
+	# the shell could not paint a frame before the cap. thread=multi is not a
+	# machine property in this QEMU (it failed with "Property ...thread not
+	# found"), and multi-threaded TCG is the default for x86 guests, so -smp
+	# alone is what is needed.
+	timeout 2700 ${QEMU_BIN:-qemu-system-i386} -machine accel=tcg -smp 4 -m "${ANTAR_RAM_MB:-768}" $MARKER "$@" -cdrom "$ISO" -boot d \
 		-display none -no-reboot -no-shutdown -vga "${VGA:-std}" \
 		-monitor unix:"$MON",server,nowait -serial unix:"$SER",server,nowait \
 		>"evidence/qemu-$MODE.stderr.log" 2>&1 &
