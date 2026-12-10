@@ -48,6 +48,17 @@ if [ ! -e /dev/dri/card0 ]; then
 fi
 printf 'dri=%s\n' "$(ls /dev/dri 2>/dev/null | tr '\n' ' ')" >>"$LOG"
 printf 'dri_node=%s\n' "$(readlink -f /dev/dri/card0 2>/dev/null || echo none)" >>"$LOG"
+# What the kernel actually bound, and what a compositor says when it tries to
+# take the device. Build 54 showed Plasma dying with only Qt's side of the
+# story ("Loading shell integration failed") and no word from kwin_wayland
+# itself, which is the process that decides whether a session can exist. This
+# records both, so the next run answers the question instead of guessing at it.
+printf 'drm_class=%s\n' "$(for _d in /sys/class/drm/*; do printf '%s:%s ' "${_d##*/}" "$(cat "$_d/status" 2>/dev/null)"; done)" >>"$LOG"
+printf 'dmesg_drm=%s\n' "$(dmesg 2>/dev/null | grep -iE 'drm|virtio_gpu|cirrus' | tail -n 12 | tr '\n' '|')" >>"$LOG"
+printf 'logind=%s\n' "$(loginctl list-sessions 2>&1 | tr '\n' '|')" >>"$LOG"
+if [ ! -e /dev/dri/card0 ]; then
+	printf 'kwin_probe=%s\n' "$(timeout 20 kwin_wayland 2>&1 | head -n 25 | tr '\n' '|')" >>"$LOG"
+fi
 
 # Wayland puts its socket in the session's runtime directory, and kwin refuses
 # to start without one.

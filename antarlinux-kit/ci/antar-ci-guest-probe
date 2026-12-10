@@ -175,7 +175,7 @@ printf 'xsession-errors:\n'; tail -n 25 /home/antar/.xsession-errors 2>/dev/null
 printf 'lxdm log:\n'; tail -n 15 /var/log/lxdm.log 2>/dev/null || echo none
 printf 'session wrapper: '; ls -l /usr/local/bin/antar-start-xfce 2>&1 | head -n 1
 printf 'lxdm session line: '; grep -i '^session=' /etc/lxdm/lxdm.conf 2>/dev/null || echo none
-printf 'session log:\n'; tail -n 20 /tmp/antar-session.log 2>/dev/null || echo none
+printf 'session log:\n'; head -n 120 /tmp/antar-session.log 2>/dev/null || echo none
 echo '=== ANTAR_CI_GUEST_PROBE_BEGIN ==='
 date
 echo "X verdict: $(grep 'ANTAR_X_VERDICT' "$FLOG" 2>/dev/null | tail -n 1)"
@@ -185,6 +185,10 @@ printf 'dev/null: '; ls -l /dev/null 2>&1; printf 'dev mounts: '; grep -w '/dev'
 printf 'x11 sockets: '; ls -1 /tmp/.X11-unix/ 2>/dev/null | tr '\n' ' '; echo
 printf 'xdpyinfo: '; XAUTHORITY="$AUTH" xdpyinfo -display :0 2>&1 | grep -E 'dimensions|name of display' | tr '\n' ' '; echo
 printf 'Xorg processes: '; pgrep -a Xorg || echo none
+printf 'dev dri: '; ls -l /dev/dri 2>&1 | tr '\n' ' '; echo
+printf 'drm class: '; for _d in /sys/class/drm/*; do printf '%s:%s ' "${_d##*/}" "$(cat "$_d/status" 2>/dev/null)"; done; echo
+printf 'kwin: '; pgrep -a kwin_wayland || echo none
+printf 'plasmashell: '; pgrep -a plasmashell || echo none
 printf 'LXDM processes: '; pgrep -a lxdm || echo none
 printf 'terminal processes: '; pgrep -a qterminal || pgrep -a xfce4-terminal || echo none
 printf 'session processes: '; pgrep -a lxqt-session || pgrep -a xfce4-session || echo none
