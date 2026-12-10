@@ -178,6 +178,14 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	cp "$PKGDIR"/*.list "$ROOTDIR/usr/share/antarlinux/packages/"
 	# Apply the live config as an overlay on the installed root, without producing an apkovl.
 	cp -a "$KIT/overlay/." "$LIVE_OVL/"
+	# The live root is what the guest actually runs: the apkovl is not consulted on
+	# this image, so an edition's own overlay has to be in the SquashFS. The first
+	# home build proved that by booting with the light lxdm.conf and no session
+	# wrapper, while its apkovl held both.
+	if [ -d "$KIT/overlay-$MODE" ]; then
+		cp -a "$KIT/overlay-$MODE/." "$LIVE_OVL/"
+		say "طبقة $MODE طُبّقت على الجذر الحيّ"
+	fi
 	chown -R 0:0 "$LIVE_OVL"
 	chmod 0755 "$LIVE_OVL/etc/init.d/antar-setup" "$LIVE_OVL/etc/init.d/antar-x-fallback" "$LIVE_OVL/usr/local/bin/antar-x-fallback-monitor" "$LIVE_OVL/usr/local/bin/antar-store" "$LIVE_OVL/usr/local/bin/antar-installer" "$LIVE_OVL/usr/local/bin/antar-installer-legacy" "$LIVE_OVL/usr/local/bin/antar-preflight"
 	chmod 0755 "$KIT/overlay/etc/init.d/antar-x-fallback" "$KIT/overlay/usr/local/bin/antar-x-fallback-monitor"
@@ -366,6 +374,10 @@ if [ -n "$IMAGE" ]; then
 	done
 	# What the finished ISO actually holds, dereferenced, so a size that cannot be
 	# explained by the tree above shows up as a duplicate instead of a mystery.
+	say "boot tree:"
+	du -sbL "$IMAGE"/boot/* 2>/dev/null | sort -n | while read -r _b _p; do
+		say "  $_b $_p"
+	done
 	say "largest files inside the ISO:"
 	xorriso -indev "$ISO" -find / -type f -exec lsdl 2>/dev/null | awk '{print $2, $NF}' | sort -n | tail -8 | while read -r _b _p; do
 		say "  $_b $_p"

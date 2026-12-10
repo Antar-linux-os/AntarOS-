@@ -56,6 +56,8 @@ lxdm-openrc
 
 # --- سطح المكتب XFCE (نسخة home: الأقرب لشكل ويندوز للمستخدم الجديد) ---
 xfce4
+xfce4-settings
+sound-theme-freedesktop
 xfce4-whiskermenu-plugin
 xfce4-notifyd
 xfce4-screenshooter
@@ -75,8 +77,7 @@ adwaita-icon-theme
 
 # --- الخطوط ---
 font-noto-arabic
-font-noto-kufi-arabic
-font-noto-naskh-arabic
+font-inter
 font-dejavu
 font-liberation
 harfbuzz
