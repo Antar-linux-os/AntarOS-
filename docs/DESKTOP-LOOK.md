@@ -104,7 +104,7 @@ A research list of 29 projects arrived on 2026-12-10, with licences and a cost n
 5. **Fonts.** Inter for Latin, Noto Sans Arabic for Arabic, with fontconfig rules that bind Arabic script to the Arabic face and leave shaping alone.
 6. **Window decorations.** One Openbox theme of our own: flat, light, thin border, three small buttons on the right.
 7. **Effects.** Picom with shadows and blur, its configuration in `/etc/skel` so it can be reverted, and its cost measured on the home edition's own hardware class rather than assumed.
-8. **Unchanged in both editions.** The green Arabic wallpaper and the Arabic login screen stay exactly as they are.
+8. **Unchanged in both editions, and this is a rule rather than a default.** The green Arabic wallpaper and the Arabic login screen stay exactly as they are: not replaced, not recoloured, and no second default wallpaper added. A wallpaper changes only after the picture itself has been shown and approved, because a picture is the thing being decided.
 
 Everything above is either a file we write or a package from Alpine's own repositories. Nothing is copied from a third-party theme.
 

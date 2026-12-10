@@ -16,6 +16,7 @@ Not a showpiece: the edition for a person who has just come from Windows and wan
 - **Familiar places.** The start button at the left of a single bottom taskbar, the clock at the right, the desktop icons where a Windows user looks for them, and the window buttons on the right of the title bar.
 - **Settings where they are looked for.** Display, sound, network, keyboard, appearance and user account reachable from one obvious place, each opening the real setting rather than a stub.
 - **Nothing that needs a terminal.** Every task the edition advertises can be done with the mouse. A terminal is available and is not required.
+- **A store that explains itself.** Every program in the store carries a line saying what it is for, from an index built with the image itself rather than from AppStream, whose descriptions Alpine does not guarantee for every package.
 - **One installer, in the same style.** The graphical installer, in Arabic and English, with a summary before the disk is erased and an end screen that says what to do next.
 
 ## The installer, and what we take from the project he sent
@@ -30,7 +31,7 @@ So the home edition keeps our installer, and takes from theirs what does not nee
 
 **The home edition will not run acceptably on the machine the light edition is for.** Picom composites on the processor when there is no GPU to composite on, and Kvantum paints widgets from SVG; on a Pentium 4 with about 768 MB and a SiS 330 that is slower than the desktop it would replace. The light edition keeps the look it has, and that is a decision, not an omission. `docs/DESKTOP-LOOK.md` records the per-item cost behind it.
 
-The green Arabic wallpaper and the Arabic login screen stay in every edition unless a later decision recorded here changes them.
+The green Arabic wallpaper and the Arabic login screen stay in every edition: not replaced, not recoloured, and no second default wallpaper added. A wallpaper is changed only after the picture has been shown and approved.
 
 ## How they differ in the build
 
