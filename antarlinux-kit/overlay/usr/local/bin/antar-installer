@@ -235,6 +235,15 @@ EOF
 		cp -a "$CD/boot/vmlinuz-lts" "$TARGET/boot/"
 	fi
 	[ -f "$TARGET/boot/vmlinuz-lts" ] || { say "ERROR: no kernel in the installed root"; return 1; }
+	# Optional apps are the one thing a copy install cannot take from the disc,
+	# because they are not part of the live root: they come from Alpine's mirrors.
+	if [ -n "${PKGS:-}" ]; then
+		say "== تثبيت البرامج الاختيارية من مستودعات ألباين"
+		apk --root "$TARGET" add --no-progress \
+			--repository https://dl-cdn.alpinelinux.org/alpine/v3.25/main \
+			--repository https://dl-cdn.alpinelinux.org/alpine/v3.25/community \
+			$PKGS >>"$LOG" 2>&1 || { say "ERROR: optional apps could not be installed"; return 1; }
+	fi
 	# extlinux in the root filesystem, then the BIOS boot code in the disk's first
 	# 440 bytes: without both the disk has a system on it and still will not boot.
 	# It runs from the live system, not inside the chroot: it finds the partition
