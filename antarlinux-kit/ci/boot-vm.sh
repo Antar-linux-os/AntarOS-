@@ -12,7 +12,12 @@ boot_vm() {
 	# guest starts nothing. Set ANTAR_NO_MARKER=1 for the control boot.
 	MARKER="-smbios type=1,product=AntarCI"
 	[ "${ANTAR_NO_MARKER:-0}" = 1 ] && MARKER=""
-	timeout 420 ${QEMU_BIN:-qemu-system-i386} -machine accel=tcg -m "${ANTAR_RAM_MB:-768}" $MARKER "$@" -cdrom "$ISO" -boot d \
+	# The guest probe walks the desktop: it opens the start menu, the browser, the
+	# settings, the store and an Arabic window, holding each state long enough for
+	# a frame. That takes about fifteen minutes of guest time, so the cap has to
+	# be above it: at seven minutes the run was killed just as the first frame was
+	# due, and the artifact held one picture of a half-finished probe.
+	timeout 1500 ${QEMU_BIN:-qemu-system-i386} -machine accel=tcg -m "${ANTAR_RAM_MB:-768}" $MARKER "$@" -cdrom "$ISO" -boot d \
 		-display none -no-reboot -no-shutdown -vga "${VGA:-std}" \
 		-monitor unix:"$MON",server,nowait -serial unix:"$SER",server,nowait \
 		>"evidence/qemu-$MODE.stderr.log" 2>&1 &
@@ -33,7 +38,7 @@ boot_vm() {
 	# One frame per marker the guest raises, each saved on its own so a
 	# picture of the menu, the browser and the store can be checked apart.
 	DUMPED=' '
-	while [ "$n" -lt 150 ]; do
+	while [ "$n" -lt 700 ]; do
 		grep -q 'ANTAR_CI_GUEST_PROBE_END' "evidence/serial-$MODE.log" 2>/dev/null && break
 		for tag in FRAME MENU BROWSER STORE SETTINGS ARABIC; do
 			case "$DUMPED" in *" $tag "*) continue ;; esac

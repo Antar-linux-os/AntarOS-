@@ -182,9 +182,27 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	# this image, so an edition's own overlay has to be in the SquashFS. The first
 	# home build proved that by booting with the light lxdm.conf and no session
 	# wrapper, while its apkovl held both.
-	if [ -d "$KIT/overlay-$MODE" ]; then
-		cp -a "$KIT/overlay-$MODE/." "$LIVE_OVL/"
-		say "طبقة $MODE طُبّقت على الجذر الحيّ"
+	# The directories are named after the edition, not after the mkimage profile:
+	# the profile for home is called antarhome and its overlay is overlay-home.
+	# The first version of this check looked for overlay-antarhome, found nothing,
+	# said nothing, and shipped a home image whose panel, session wrapper and
+	# emblem were all missing while the frame looked like a desktop. A missing
+	# edition overlay is now a failed build.
+	case "$MODE" in
+	antarhome) EDITION_OVL="$KIT/overlay-home" ;;
+	antarpro) EDITION_OVL="$KIT/overlay-pro" ;;
+	*) EDITION_OVL="" ;;
+	esac
+	if [ -n "$EDITION_OVL" ]; then
+		[ -d "$EDITION_OVL" ] || die "طبقة الإصدار غير موجودة: $EDITION_OVL"
+		cp -a "$EDITION_OVL/." "$LIVE_OVL/"
+		say "طبقة $MODE طُبّقت على الجذر الحيّ من $EDITION_OVL"
+		# The two files that make a home image a home image: without the wrapper
+		# lxdm starts nothing, and without the panel config the desktop comes up
+		# with XFCE's default top bar.
+		[ -x "$LIVE_OVL/usr/local/bin/antar-start-xfce" ] || die "غلاف جلسة home لم يصل إلى الجذر الحيّ"
+		[ -s "$LIVE_OVL/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml" ] || die "إعداد شريط home لم يصل إلى الجذر الحيّ"
+		grep -q 'session=/usr/local/bin/antar-start-xfce' "$LIVE_OVL/etc/lxdm/lxdm.conf" || die "lxdm في home لا يشير إلى غلاف جلسة home"
 	fi
 	chown -R 0:0 "$LIVE_OVL"
 	chmod 0755 "$LIVE_OVL/etc/init.d/antar-setup" "$LIVE_OVL/etc/init.d/antar-x-fallback" "$LIVE_OVL/usr/local/bin/antar-x-fallback-monitor" "$LIVE_OVL/usr/local/bin/antar-store" "$LIVE_OVL/usr/local/bin/antar-installer" "$LIVE_OVL/usr/local/bin/antar-installer-legacy" "$LIVE_OVL/usr/local/bin/antar-preflight"

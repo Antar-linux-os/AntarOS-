@@ -216,7 +216,11 @@ jobs:
 
       - name: التقاط صورة سطح المكتب (إقلاع BIOS واحد)
         if: ${{ inputs.boots != 'walk' }}
-        timeout-minutes: 25
+        # The probe opens the menu, the browser, the settings, the store and an
+        # Arabic window in turn, and each state is held for a frame. Fifteen
+        # minutes of guest time plus the download of QEMU and the boot: 25
+        # minutes cut it off before the first marker.
+        timeout-minutes: 40
         continue-on-error: true
         run: |
           set +e
