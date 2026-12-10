@@ -19,7 +19,7 @@ mkdir -p '.'
 cat > 'CHANGES-HANDOFF.md' <<'ANTAR_EOF_1'
 # Installer work handoff
 
-Repository: `Omar-Abouelwafa-coding8/AntarOS-`
+Repository: `Antar-linux-os/AntarOS-`
 Branch: `test/zenity-installer-ci`
 This is a CI-only branch. No release workflow, tag, release, or upload is part of this work.
 
