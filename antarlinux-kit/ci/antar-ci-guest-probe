@@ -67,12 +67,16 @@ sleep 20
 AUTH=$(xorg_auth)
 [ -n "$AUTH" ] && chmod 0644 "$AUTH" 2>/dev/null
 export DISPLAY=:0
+# Every xdotool call is bounded. xdotool --sync waits for a window to become
+# active and waits for ever if that window never does, which is how one run sat
+# in the store until the machine was killed and lost every frame after it.
+xdo() { timeout 10 xdotool "$@" 2>/dev/null; }
 [ -n "$AUTH" ] && export XAUTHORITY="$AUTH"
 # The installed system shows a login screen and does not sign itself in, so the
 # desktop we proved was started by this probe, not by a login. Try the login the
 # way a person would, and print enough to tell a wrong password from input that
 # never reached the box.
-GREETER=$(xdotool search --class lxdm-greeter 2>/dev/null | head -n 1)
+GREETER=$(xdo search --class lxdm-greeter 2>/dev/null | head -n 1)
 greeter_wait() {
 	g=0
 	while [ "$g" -lt 25 ]; do
@@ -92,34 +96,34 @@ if ! pgrep -x lxqt-session >/dev/null 2>&1 && [ -n "$GREETER" ]; then
 	printf 'lxdm share dir: '; ls -1 /usr/share/lxdm/ 2>/dev/null | tr '\n' ' '; echo
 	printf 'lang.txt: '; head -n 6 /usr/share/lxdm/lang.txt 2>/dev/null | tr '\n' ' '; echo
 	printf 'locale.conf: '; cat /etc/locale.conf 2>/dev/null | tr '\n' ' '; echo
-	xdotool windowfocus --sync "$GREETER" 2>&1 | head -n 2
+	xdo windowfocus --sync "$GREETER" 2>&1 | head -n 2
 	sleep 2
-	printf 'focus: %s\n' "$(xdotool getwindowfocus getwindowname 2>&1)"
+	printf 'focus: %s\n' "$(xdo getwindowfocus getwindowname 2>&1)"
 	# A Tab first walks the focus into a combo box, and the popup it opens grabs
 	# the pointer and swallows every later keystroke: that is what the frame after
 	# the last attempt showed, an open session dropdown and an empty password box.
 	# Close anything open, click the box itself, type, and take a frame before the
 	# Return so a field that stayed empty is visible as such.
 	echo '--- attempt 1: Escape, click the password box, password, Return'
-	xdotool key Escape 2>&1 | head -n 2
+	xdo key Escape 2>&1 | head -n 2
 	sleep 1
-	xdotool mousemove 995 692 click 1 2>&1 | head -n 2
+	xdo mousemove 995 692 click 1 2>&1 | head -n 2
 	sleep 2
-	xdotool type --delay 150 'antar' 2>&1 | head -n 2
+	xdo type --delay 150 'antar' 2>&1 | head -n 2
 	sleep 2
 	echo '=== GREETER_TYPED ==='
-	xdotool key Return 2>&1 | head -n 2
+	xdo key Return 2>&1 | head -n 2
 	if greeter_wait; then
 		echo 'GREETER_LOGIN=PASS via password box'
 	else
 		echo '--- attempt 2: click the user row, then the password box'
-		xdotool mousemove 995 642 click 1 2>&1 | head -n 2
+		xdo mousemove 995 642 click 1 2>&1 | head -n 2
 		sleep 2
-		xdotool mousemove 995 692 click 1 2>&1 | head -n 2
+		xdo mousemove 995 692 click 1 2>&1 | head -n 2
 		sleep 2
-		xdotool type --delay 150 'antar' 2>&1 | head -n 2
+		xdo type --delay 150 'antar' 2>&1 | head -n 2
 		sleep 1
-		xdotool key Return 2>&1 | head -n 2
+		xdo key Return 2>&1 | head -n 2
 		if greeter_wait; then
 			echo 'GREETER_LOGIN=PASS via user row'
 		else
@@ -128,8 +132,8 @@ if ! pgrep -x lxqt-session >/dev/null 2>&1 && [ -n "$GREETER" ]; then
 	fi
 	echo '=== GREETER_AFTER ==='
 	echo 'windows after login attempt:'
-	xdotool search --onlyvisible --name '.' 2>/dev/null | while read -r w; do
-		printf '  %s %s\n' "$w" "$(xdotool getwindowname "$w" 2>/dev/null)"
+	xdo search --onlyvisible --name '.' 2>/dev/null | while read -r w; do
+		printf '  %s %s\n' "$w" "$(xdo getwindowname "$w" 2>/dev/null)"
 	done
 fi
 if ! pgrep -x lxqt-session >/dev/null 2>&1 && ! pgrep -x xfce4-session >/dev/null 2>&1; then
@@ -174,30 +178,30 @@ printf 'XFCE panel: '; pgrep -a xfce4-panel || echo none
 printf 'openbox processes: '; pgrep -a openbox || echo none
 printf 'panel processes: '; pgrep -a lxqt-panel || echo none
 printf 'pcmanfm processes: '; pgrep -a pcmanfm-qt || echo none
-printf 'tools: '; for t in xdotool wmctrl xwininfo xprop fastfetch; do printf '%s=%s ' "$t" "$(command -v $t || echo missing)"; done; echo
+printf 'tools: '; for t in xdo wmctrl xwininfo xprop fastfetch; do printf '%s=%s ' "$t" "$(command -v $t || echo missing)"; done; echo
 printf 'autostart: '; ls -1 /etc/xdg/autostart/ 2>/dev/null | tr '\n' ' '; echo
 printf 'desktop dir: '; ls -1a /home/antar/Desktop 2>/dev/null | tr '\n' ' '; echo
 printf 'panel.conf read by the panel: '; grep -E '^(plugins|position|height|width)' /home/antar/.config/lxqt/panel.conf 2>/dev/null | tr '\n' ' '; echo
 echo '=== WINDOWS ==='
-for wid in $(xdotool search --onlyvisible --name '.*' 2>/dev/null); do
+for wid in $(xdo search --onlyvisible --name '.*' 2>/dev/null); do
 	printf '%s | ' "$wid"
 	printf '%s | ' "$(xprop -id "$wid" WM_CLASS 2>/dev/null | sed 's/^WM_CLASS(STRING) = //')"
-	xdotool getwindowname "$wid" 2>/dev/null
-	xdotool getwindowgeometry "$wid" 2>/dev/null | tr '\n' ' '
+	xdo getwindowname "$wid" 2>/dev/null
+	xdo getwindowgeometry "$wid" 2>/dev/null | tr '\n' ' '
 	echo
 done
 echo '=== XWININFO_TREE ==='
 if command -v xwininfo >/dev/null 2>&1; then xwininfo -root -tree 2>&1 | head -n 60; else echo "xwininfo not installed"; fi
 echo '=== PANEL_WINDOW ==='
-for wid in $(xdotool search --class lxqt-panel 2>/dev/null); do
+for wid in $(xdo search --class lxqt-panel 2>/dev/null); do
 	printf 'panel %s: ' "$wid"
-	xdotool getwindowgeometry "$wid" 2>&1 | tr '\n' ' '
+	xdo getwindowgeometry "$wid" 2>&1 | tr '\n' ' '
 	echo
 done
 echo '=== QTERMINAL_WINDOW ==='
-for wid in $(xdotool search --class qterminal 2>/dev/null) $(xdotool search --class xfce4-terminal 2>/dev/null); do
+for wid in $(xdo search --class qterminal 2>/dev/null) $(xdo search --class xfce4-terminal 2>/dev/null); do
 	printf 'qterminal %s: ' "$wid"
-	xdotool getwindowgeometry "$wid" 2>&1 | tr '\n' ' '
+	xdo getwindowgeometry "$wid" 2>&1 | tr '\n' ' '
 	echo
 done
 echo '=== OPEN_APP_LOG ==='
@@ -262,7 +266,7 @@ done
 echo '=== MEDIA ==='
 ls -1 /media/ 2>/dev/null
 echo '=== WINDOW_NAME_PROPERTIES ==='
-WID=$({ xdotool search --class qterminal 2>/dev/null; xdotool search --class xfce4-terminal 2>/dev/null; } | head -n 1)
+WID=$({ xdo search --class qterminal 2>/dev/null; xdo search --class xfce4-terminal 2>/dev/null; } | head -n 1)
 [ -n "$WID" ] && xprop -id "$WID" _NET_WM_NAME WM_NAME 2>&1
 [ -n "$WID" ] && printf 'pid cwd: ' && readlink "/proc/$(pgrep -x qterminal 2>/dev/null | head -n 1 || pgrep -x xfce4-terminal | head -n 1)/cwd" 2>&1
 echo '=== DISPLAY_INFO ==='
@@ -277,7 +281,7 @@ ls -1 /dev/pts 2>&1 | head -n 5
 printf 'devpts mount: '; grep -w '/dev/pts' /proc/mounts 2>&1
 printf 'tty group members: '; grep '^tty:' /etc/group 2>&1
 echo '=== PANEL_TREE ==='
-PW=$(xdotool search --class lxqt-panel 2>/dev/null | head -n 1)
+PW=$(xdo search --class lxqt-panel 2>/dev/null | head -n 1)
 [ -n "$PW" ] && command -v xwininfo >/dev/null 2>&1 && xwininfo -id "$PW" -tree 2>&1 | head -n 40
 echo '=== DESKTOP_ICONS ==='
 for f in /home/antar/Desktop/*.desktop; do
@@ -357,7 +361,7 @@ printf 'firefox package: '; apk info -e firefox 2>&1 || echo missing
 echo '=== SCREENSHOT_KEY_TEST ==='
 shots() { ls -1 /home/antar/Pictures/*.png /root/Pictures/*.png 2>/dev/null; }
 before=$(shots | wc -l)
-xdotool key --clearmodifiers Print 2>&1 | head -n 3
+xdo key --clearmodifiers Print 2>&1 | head -n 3
 i=0
 while [ "$i" -lt 10 ]; do
 	[ "$(shots | wc -l)" -gt "$before" ] && break
@@ -473,18 +477,35 @@ if :; then
 	# rather than the login box.
 	for wid in $(xprop -root _NET_CLIENT_LIST 2>/dev/null | sed 's/.*# //' | tr ',' '\n' | tr -d ' '); do
 		case "$(xprop -id "$wid" WM_CLASS 2>/dev/null)" in
-		*lxdm-greeter*) echo "closing greeter $wid"; xdotool windowclose "$wid" 2>&1 ;;
+		*lxdm-greeter*) echo "closing greeter $wid"; xdo windowclose "$wid" 2>&1 ;;
 		esac
 	done
+	# The screenshot test above leaves its own dialog in the middle of the screen,
+	# and the frame is meant to show the desktop, not the machinery that took the
+	# picture. Close that dialog and give the open window a sensible size and
+	# place before the frame is taken.
+	for wid in $(xdo search --onlyvisible --name 'لقطة الشاشة') \
+	           $(xdo search --onlyvisible --name 'Screenshot') \
+	           $(xdo search --onlyvisible --name 'Capture'); do
+		echo "closing the screenshot dialog $wid"
+		xdo windowclose "$wid"
+	done
+	for cls in xfce4-terminal qterminal; do
+		for wid in $(xdo search --class "$cls"); do
+			xdo windowsize "$wid" 900 520
+			xdo windowmove "$wid" 40 60
+			xdo windowraise "$wid"
+		done
+	done
 	sleep 8
-	echo '=== ANTAR_CI_DESKTOP_READY ==='
+	echo '=== ANTAR_CI_DESKTOP_READY ===' 
 	sleep 45
 	echo 'ANTAR_CI_FRAME_READY'
 	sleep 20
 	# The memory reading has to be taken while the window is open, and so does
 	# the cost of the metadata daemon that clears the launcher emblems.
 	echo '=== MEMORY_WITH_WINDOW ==='
-	echo "visible_windows=$(xdotool search --onlyvisible --name '.' 2>/dev/null | wc -l)"
+	echo "visible_windows=$(xdo search --onlyvisible --name '.' 2>/dev/null | wc -l)"
 	free -m
 	ps -o pid,rss,args 2>/dev/null | grep -E 'gvfsd|pcmanfm-qt|lxqt-panel|qterminal|fastfetch' | grep -v grep
 	echo "gvfsd_rss_kb_total=$(ps -o rss,args 2>/dev/null | grep gvfsd | grep -v grep | awk '{s+=$1} END {print s+0}')"
@@ -492,12 +513,27 @@ if :; then
 	# The start button sits at one end of the bottom panel, and which end depends
 	# on the layout direction, so both ends are tried and the one that opens the
 	# menu is kept. The host takes a frame while the menu is held open.
-	PW2=$(xdotool search --class lxqt-panel 2>/dev/null | head -n 1)
-	[ -n "$PW2" ] || PW2=$(xdotool search --class xfce4-panel 2>/dev/null | head -n 1)
+	# The panel process owns several windows and the first one listed is a small
+	# helper, not the bar: taking it gave a 10x10 geometry and the menu clicks
+	# landed in the top-left corner of the screen. The widest window of the
+	# panel's class is the bar itself.
+	panel_window() {
+		_best=; _bw=0
+		for _w in $(xdo search --class "$1"); do
+			_geom=$(xdo getwindowgeometry --shell "$_w")
+			_wd=$(printf '%s\n' "$_geom" | sed -n 's/^WIDTH=//p')
+			[ -n "${_wd:-}" ] || continue
+			if [ "$_wd" -gt "$_bw" ]; then _bw=$_wd; _best=$_w; fi
+		done
+		printf '%s' "$_best"
+	}
+	PW2=$(panel_window lxqt-panel)
+	[ -n "$PW2" ] || PW2=$(panel_window xfce4-panel)
+	echo "START_MENU_PANEL_WINDOW=${PW2:-none} WIDTH=${_bw:-0}"
 	echo "START_MENU_PANEL_CLASS=$(xprop -id "${PW2:-0}" WM_CLASS 2>/dev/null | head -n 1)"
 	PX=0; PY=0; PWIDTH=0; PHT=0
 	if [ -n "$PW2" ]; then
-		GEOM=$(xdotool getwindowgeometry --shell "$PW2" 2>/dev/null)
+		GEOM=$(xdo getwindowgeometry --shell "$PW2" 2>/dev/null)
 		PX=$(printf '%s\n' "$GEOM" | sed -n 's/^X=//p')
 		PY=$(printf '%s\n' "$GEOM" | sed -n 's/^Y=//p')
 		PWIDTH=$(printf '%s\n' "$GEOM" | sed -n 's/^WIDTH=//p')
@@ -511,12 +547,12 @@ if :; then
 		if command -v xwininfo >/dev/null 2>&1; then
 			xwininfo -root -tree 2>/dev/null | sed -n 's/^ *\(0x[0-9a-f][0-9a-f]*\) .*/\1/p' | sort
 		else
-			xdotool search --onlyvisible --name '.' 2>/dev/null | sort
+			xdo search --onlyvisible --name '.' 2>/dev/null | sort
 		fi
 	}
 	menu_open() {
 		menu_ids >/tmp/antar-menu-before.txt
-		xdotool mousemove "$1" "$2" click 1 2>/dev/null
+		xdo mousemove "$1" "$2" click 1 2>/dev/null
 		sleep 3
 		menu_ids >/tmp/antar-menu-after.txt
 		NEW=$(comm -13 /tmp/antar-menu-before.txt /tmp/antar-menu-after.txt 2>/dev/null | wc -l)
@@ -528,7 +564,7 @@ if :; then
 		CY=$((PY + PHT / 2))
 		if menu_open $((PX + 30)) "$CY"; then MENUOPEN=yes; fi
 		if [ "$MENUOPEN" = no ]; then
-			xdotool key Escape 2>/dev/null; sleep 1
+			xdo key Escape 2>/dev/null; sleep 1
 			if menu_open $((PX + PWIDTH - 30)) "$CY"; then MENUOPEN=yes; fi
 		fi
 	fi
@@ -536,13 +572,13 @@ if :; then
 	if [ "$MENUOPEN" = yes ]; then
 		echo 'ANTAR_CI_MENU_OPEN'
 		sleep 20
-		xdotool search --onlyvisible --name '.' 2>/dev/null | while read -r w; do
-			printf '  menuwin %s name=%s geom=%s\n' "$w" "$(xdotool getwindowname "$w" 2>/dev/null)" "$(xdotool getwindowgeometry --shell "$w" 2>/dev/null | tr '\n' ' ')"
+		xdo search --onlyvisible --name '.' 2>/dev/null | while read -r w; do
+			printf '  menuwin %s name=%s geom=%s\n' "$w" "$(xdo getwindowname "$w" 2>/dev/null)" "$(xdo getwindowgeometry --shell "$w" 2>/dev/null | tr '\n' ' ')"
 		done
 		scrot /home/antar/Pictures/start-menu.png 2>/dev/null || true
 		echo "START_MENU_SCROT_BYTES=$(stat -c %s /home/antar/Pictures/start-menu.png 2>/dev/null || echo missing)"
 		echo "START_MENU_ARABIC_ENTRIES=$(grep -l '^Name\[ar\]=' /usr/share/applications/*.desktop 2>/dev/null | wc -l)"
-		xdotool key Escape 2>/dev/null
+		xdo key Escape 2>/dev/null
 		sleep 2
 	fi
 	# A browser that only starts is not a browser that works. This one has to
@@ -557,22 +593,97 @@ if :; then
 	fi
 	FF=; i=0
 	while [ "$i" -lt 120 ]; do
-		FF=$(xdotool search --onlyvisible --class firefox 2>/dev/null | head -n 1)
+		FF=$(xdo search --onlyvisible --class firefox 2>/dev/null | head -n 1)
 		[ -n "$FF" ] && break
 		sleep 2; i=$((i + 2))
 	done
 	echo "BROWSER_WINDOW=${FF:-none}"
 	if [ -n "$FF" ]; then
-		xdotool windowactivate --sync "$FF" 2>/dev/null
+		xdo windowactivate --sync "$FF" 2>/dev/null
 		sleep 25
-		echo "BROWSER_TITLE=$(xdotool getwindowname "$FF" 2>/dev/null)"
+		echo "BROWSER_TITLE=$(xdo getwindowname "$FF" 2>/dev/null)"
 		echo 'ANTAR_CI_BROWSER_READY'
 		sleep 12
 	fi
 	sleep 45
 	# Everything below runs after the desktop frame has been taken, so it cannot
 	# dirty the picture.
-	echo '=== STORE_NETWORK ==='
+	echo '=== LOOK_FRAMES ==='
+# The frames the user judges the look by, one state at a time, each held long
+# enough for the host to take it: the settings in one place, and a window with
+# Arabic text drawn right to left. Nothing here is composed by hand; the probe
+# opens what a person would open.
+as_antar() {
+	if [ "$(id -u)" = 0 ]; then
+		su antar -c "DISPLAY=:0 XAUTHORITY=/home/antar/.Xauthority $1" >/tmp/antar-look.log 2>&1 &
+	else
+		sh -c "DISPLAY=:0 $1" >/tmp/antar-look.log 2>&1 &
+	fi
+}
+look_win() { xdo search --onlyvisible --name "$1" 2>/dev/null | head -n 1; }
+wait_look_win() {
+	_w=; _i=0
+	while [ "$_i" -lt "$2" ]; do
+		_w=$(look_win "$1")
+		[ -n "$_w" ] && break
+		sleep 2; _i=$((_i + 2))
+	done
+	printf '%s' "$_w"
+}
+echo "LOOK_SESSION=$(pgrep -x xfce4-session >/dev/null 2>&1 && echo xfce4-session || echo none)"
+echo "LOOK_PANEL=$(pgrep -x xfce4-panel >/dev/null 2>&1 && echo xfce4-panel || echo none)"
+echo "LOOK_LANG=${LANG:-unset} LANGUAGE=${LANGUAGE:-unset}"
+SETBIN=$(command -v xfce4-settings-manager 2>/dev/null || echo /usr/bin/xfce4-settings-manager)
+echo "LOOK_SETTINGS_BIN=$SETBIN"
+as_antar "$SETBIN"
+SW=$(wait_look_win 'Settings' 40)
+[ -n "$SW" ] || SW=$(wait_look_win 'الإعدادات' 10)
+echo "LOOK_SETTINGS_WINDOW=${SW:-none}"
+if [ -n "$SW" ]; then
+	xdo windowactivate --sync "$SW" 2>/dev/null
+	echo "LOOK_SETTINGS_GEOM=$(xdo getwindowgeometry --shell "$SW" 2>/dev/null | tr '\n' ' ')"
+	echo 'ANTAR_CI_SETTINGS_READY'
+	sleep 20
+	xdo windowclose "$SW" 2>/dev/null
+	sleep 3
+fi
+# A window with Arabic in it, to show the direction the text runs in. The file
+# is written here so the frame holds text the run produced, not a picture.
+ARFILE=/tmp/antar-arabic-demo.txt
+cat >"$ARFILE" <<'AREOF'
+أنتار لينكس
+توزيعة عربية خفيفة تعمل على أجهزة قديمة وحديثة.
+
+هذه النافذة مكتوبة بالعربية من اليمين إلى اليسار.
+الشريط في الأسفل، وزر البدء على اليسار، والبرامج كلها في مكان واحد.
+
+اللغة العربية: ١٢٣٤٥٦٧٨٩٠
+AREOF
+chmod 0644 "$ARFILE"
+MP=$(command -v mousepad 2>/dev/null || echo /usr/bin/mousepad)
+echo "LOOK_MOUSEPAD_BIN=$MP"
+as_antar "$MP $ARFILE"
+AW=$(wait_look_win 'antar-arabic-demo' 40)
+[ -n "$AW" ] || AW=$(wait_look_win 'أنتار' 10)
+echo "LOOK_ARABIC_WINDOW=${AW:-none}"
+if [ -n "$AW" ]; then
+	xdo windowsize "$AW" 900 520 2>/dev/null
+	xdo windowmove "$AW" 500 240 2>/dev/null
+	xdo windowactivate --sync "$AW" 2>/dev/null
+	echo "LOOK_ARABIC_GEOM=$(xdo getwindowgeometry --shell "$AW" 2>/dev/null | tr '\n' ' ')"
+	# The memory figure that matters is the one taken while a window is open on
+	# this desktop, in the same breath as the window's own geometry.
+	echo '=== MEMORY_WITH_ARABIC_WINDOW ==='
+	echo "visible_windows=$(xdo search --onlyvisible --name '.' 2>/dev/null | wc -l)"
+	echo "open_window=$AW geom=$(xdo getwindowgeometry --shell "$AW" 2>/dev/null | tr '\n' ' ')"
+	free -m
+	echo 'ANTAR_CI_ARABIC_READY'
+	sleep 20
+	xdo windowclose "$AW" 2>/dev/null
+	sleep 3
+fi
+echo "LOOK_LOG_TAIL=$(tail -n 3 /tmp/antar-look.log 2>/dev/null | tr '\n' ' ')"
+echo '=== STORE_NETWORK ==='
 	# The menu entry launches the store by its absolute path, and a person
 	# typing antar-store has to find it too, so the file, the user's PATH and
 	# root's PATH are all checked and printed separately.
@@ -639,13 +750,13 @@ if :; then
 	apk del figlet >/dev/null 2>&1 || true
 	rm -f /tmp/antar-store-gui.log /tmp/antar-store.log
 	PWCOUNT=0
-	store_win() { xdotool search --onlyvisible --name "$1" 2>/dev/null | head -n 1; }
-	# xdotool --name matches case-insensitively, and this probe's own terminal is
+	store_win() { xdo search --onlyvisible --name "$1" 2>/dev/null | head -n 1; }
+	# xdo --name matches case-insensitively, and this probe's own terminal is
 	# titled "AntarLinuxOS <version> (installed)", so a plain 'Installed' search matched
 	# the probe's own window and the store check always reported FAIL.
 	store_win_dialog() {
-		for w in $(xdotool search --onlyvisible --name '.' 2>/dev/null); do
-			n=$(xdotool getwindowname "$w" 2>/dev/null) || continue
+		for w in $(xdo search --onlyvisible --name '.' 2>/dev/null); do
+			n=$(xdo getwindowname "$w" 2>/dev/null) || continue
 			if [ "$1" = success ]; then
 				case "$n" in *"تم التثبيت"*|*" / Installed") echo "$w"; return 0 ;; esac
 			else
@@ -661,11 +772,11 @@ if :; then
 		[ "$PWCOUNT" -ge 3 ] && return 1
 		PWCOUNT=$((PWCOUNT + 1))
 		echo "STORE_GUI_PASSWORD_DIALOG=seen attempt=$PWCOUNT"
-		xdotool windowactivate --sync "$PW" 2>/dev/null
+		xdo windowactivate --sync "$PW" 2>/dev/null
 		sleep 1
-		xdotool type --delay 120 'antar'
+		xdo type --delay 120 'antar'
 		sleep 1
-		xdotool key Return
+		xdo key Return
 		sleep 3
 		return 0
 	}
@@ -697,154 +808,67 @@ if :; then
 	}
 	# First the catalogue, which is the store as a beginner meets it: every
 	# program in the image with a line of Arabic. Its window is held still long
-	# enough for the host to take the frame.
+	# enough for the host to take the frame, and the install below happens in the
+	# same window: the row chosen is the first one the catalogue marks as not yet
+	# installed, so the run proves the path a beginner will actually walk, on a
+	# package that is not already there, from the disc and with no network.
+	AVAIL_ROW=$(antar-store --catalogue 2>/dev/null | awk -F'\t' 'index($4,"available"){print NR-1; exit}')
+	AVAIL_PKG=$(antar-store --catalogue 2>/dev/null | awk -F'\t' 'index($4,"available"){print $5; exit}')
+	echo "STORE_GUI_AVAILABLE_ROW=${AVAIL_ROW:-none} STORE_GUI_AVAILABLE_PKG=${AVAIL_PKG:-none}"
 	CHOICE=$(wait_store_win 'App store' 30)
 	echo "STORE_GUI_STEP0_CHOICE_WINDOW=${CHOICE:-none}"
 	CAT=none
 	if [ -n "$CHOICE" ]; then
-		xdotool windowactivate --sync "$CHOICE" 2>/dev/null
+		xdo windowactivate --sync "$CHOICE"
 		sleep 1
-		xdotool key Return
+		xdo key Return
 		CAT=$(wait_store_win 'System programs' 60)
 	fi
 	echo "STORE_GUI_STEP1_CATALOGUE_WINDOW=${CAT:-none}"
 	if [ -n "$CAT" ] && [ "$CAT" != none ]; then
-		xdotool windowactivate --sync "$CAT" 2>/dev/null
-		echo "STORE_GUI_CATALOGUE_GEOM=$(xdotool getwindowgeometry --shell "$CAT" 2>/dev/null | tr '\n' ' ')"
+		xdo windowactivate --sync "$CAT"
+		echo "STORE_GUI_CATALOGUE_GEOM=$(xdo getwindowgeometry --shell "$CAT" | tr '\n' ' ')"
 		echo 'ANTAR_CI_STORE_READY'
 		sleep 22
-		xdotool key Escape 2>/dev/null
-		sleep 3
-	fi
-	pkill -f antar-store 2>/dev/null || true
-	pkill zenity 2>/dev/null || true
-	sleep 3
-	# Then the search, which is where a package is actually installed.
-	launch_store
-	EW=$(wait_store_win 'App store' 30)
-	echo "STORE_GUI_STEP1_CHOICE_WINDOW=${EW:-none}"
-	if [ -n "$EW" ]; then
-		xdotool windowactivate --sync "$EW" 2>/dev/null
-		sleep 1
-		# The second row of the choice window is the search.
-		xdotool key Down
-		sleep 1
-		xdotool key Return
-		echo 'STORE_GUI_STEP1=chose the search'
-	fi
-	ENTRY=$(wait_store_win 'Search packages' 30)
-	echo "STORE_GUI_STEP2_ENTRY_WINDOW=${ENTRY:-none}"
-	if [ -n "$ENTRY" ]; then
-		xdotool windowactivate --sync "$ENTRY" 2>/dev/null
-		sleep 1
-		xdotool type --delay 120 'figlet'
-		sleep 1
-		xdotool key Return
-		echo 'STORE_GUI_STEP2=typed figlet and pressed Return'
-	fi
-	LIST=; i=0
-	while [ "$i" -lt 60 ]; do
-		store_fill_password && continue
-		LIST=$(store_win 'Alpine packages')
-		[ -n "$LIST" ] && break
-		if [ -n "$(store_win 'Connection failed')" ]; then
-			echo 'STORE_GUI_STEP2=connection failed dialog shown'
-			break
+		if [ -n "${AVAIL_ROW:-}" ]; then
+			n=0
+			while [ "$n" -lt "$AVAIL_ROW" ]; do xdo key Down; sleep 0.3; n=$((n + 1)); done
+			sleep 1
+			xdo key Return
+			echo 'STORE_GUI_STEP2=chose the first program that is not installed'
 		fi
-		if [ -n "$(store_win 'No matching')" ]; then
-			echo 'STORE_GUI_STEP2=no matching package dialog shown'
-			break
-		fi
-		sleep 2; i=$((i + 2))
-	done
-	echo "STORE_GUI_STEP2_LIST_WINDOW=${LIST:-none}"
-	if [ -n "$LIST" ]; then
-		echo 'ANTAR_CI_STORE_READY'
-		sleep 8
-	fi
-	echo "STORE_GUI_PROMPT_BEFORE_LIST=$PWCOUNT"
-	PW_BEFORE_LIST=$PWCOUNT
-	if [ -n "$LIST" ]; then
-		xdotool windowactivate --sync "$LIST" 2>/dev/null
-		sleep 1
-		xdotool key Down
-		sleep 1
-		xdotool key Return
-		echo 'STORE_GUI_STEP2=selected the first result and pressed Return'
 	fi
 	CONFIRMED=0; i=0
 	while [ "$i" -lt 150 ]; do
-		store_fill_password && continue
+		store_fill_password
 		if [ -n "$(store_win 'Confirm installation')" ] && [ "$CONFIRMED" = 0 ]; then
-			# The confirm dialog and the moment after the click are the pictures
-			# of the store actually installing, so each is held on screen long
-			# enough for the host to take its frame.
+			# The confirm dialog is the picture of the store about to install, so it
+			# is held long enough for the host to take its frame.
 			echo 'ANTAR_CI_STORE_CONFIRM'
-			sleep 14
-			xdotool key Return
+			sleep 12
+			xdo key Return
 			CONFIRMED=1
 			echo 'STORE_GUI_STEP3=confirmed the installation'
 			echo 'ANTAR_CI_STORE_INSTALLING'
-			sleep 2
-			NWIN=$(xdotool search --onlyvisible --name "جارٍ التثبيت" 2>/dev/null | head -n 1)
-			echo "STORE_GUI_NOTICE_WINDOW=${NWIN:-none}"
-			if [ -n "$NWIN" ]; then
-				xwininfo -id "$NWIN" | grep -E 'Absolute upper-left|Width|Height|Map State'
-			fi
-			sleep 8; i=$((i + 10)); continue
+			sleep 10; i=$((i + 10)); continue
 		fi
 		if [ -n "$(store_win_dialog success)" ]; then
 			echo 'STORE_GUI_STEP4=installed dialog shown'
 			echo 'ANTAR_CI_STORE_DONE'
-			sleep 12
+			sleep 10
 			break
 		fi
 		if [ -n "$(store_win_dialog failed)" ]; then
 			echo 'STORE_GUI_STEP4=install failed dialog shown'
 			echo 'ANTAR_CI_STORE_FAILED'
-			sleep 12
-			break
-		fi
-		if command -v figlet >/dev/null 2>&1; then
-			echo 'STORE_GUI_STEP4=binary appeared'
-			# The store's own result dialog comes after apk finishes, so wait for
-			# it instead of leaving with the dialog about to appear: the frame is
-			# the point of this step.
-			j=0
-			while [ "$j" -lt 24 ]; do
-				if [ -n "$(store_win_dialog success)" ]; then
-					echo 'STORE_GUI_STEP5=installed dialog shown after the binary'
-					echo 'ANTAR_CI_STORE_DONE'
-					sleep 12
-					break
-				fi
-				sleep 2; j=$((j + 2))
-			done
+			sleep 10
 			break
 		fi
 		sleep 2; i=$((i + 2))
 	done
-	i=0
-	while [ "$i" -lt 60 ]; do
-		command -v figlet >/dev/null 2>&1 && break
-		sleep 2; i=$((i + 2))
-	done
-	echo "STORE_GUI_BIN=$(command -v figlet || echo missing)"
-	echo "STORE_GUI_VERSION=$(figlet -v 2>&1 | head -n 1)"
-	echo "STORE_GUI_APK_RECORD=$(apk info -e figlet 2>&1 | head -n 1)"
 	echo "STORE_GUI_PROMPT_TOTAL=$PWCOUNT"
-	# The password belongs to the install, not to opening the store.
-	if [ "${PW_BEFORE_LIST:-0}" = 0 ] && [ "$PWCOUNT" -gt 0 ]; then
-		echo 'STORE_GUI_PROMPT_PLACEMENT=install'
-	elif [ "${PW_BEFORE_LIST:-0}" -gt 0 ]; then
-		echo 'STORE_GUI_PROMPT_PLACEMENT=search'
-	else
-		echo 'STORE_GUI_PROMPT_PLACEMENT=none'
-	fi
-	# The list holds figlet and figlet-doc; whichever row the Down key lands on,
-	# the store has installed a real package from the list when apk records it.
-	echo "STORE_GUI_APK_FIGLET=$(apk info -e figlet 2>&1 | head -n 1) DOC=$(apk info -e figlet-doc 2>&1 | head -n 1)"
-	if apk info -e figlet >/dev/null 2>&1 || apk info -e figlet-doc >/dev/null 2>&1; then
+	echo "STORE_GUI_APK_RECORD=$(apk info -e "${AVAIL_PKG:-none}" 2>&1 | head -n 1)"
+	if [ -n "${AVAIL_PKG:-}" ] && apk info -e "$AVAIL_PKG" >/dev/null 2>&1; then
 		echo 'STORE_GUI_RESULT=PASS'
 	else
 		echo 'STORE_GUI_RESULT=FAIL'
@@ -852,7 +876,7 @@ if :; then
 	echo '--- store gui log ---'; tail -n 10 /tmp/antar-store-gui.log 2>&1
 	echo '--- store log ---'; tail -n 40 /tmp/antar-store.log 2>&1
 	# Clear the dialogs so the desktop click test below is not clicking on them.
-	xdotool key Return 2>/dev/null || true
+	xdo key Return 2>/dev/null || true
 	sleep 1
 	pkill -f antar-store 2>/dev/null || true
 	pkill zenity 2>/dev/null || true
@@ -864,23 +888,23 @@ if :; then
 	for f in /home/antar/Desktop/*.desktop; do
 		printf '%s mode=%s owner=%s link=%s target=%s\n' "$(basename "$f")" "$(stat -c %a "$f" 2>/dev/null)" "$(stat -c %U "$f" 2>/dev/null)" "$([ -L "$f" ] && echo yes || echo no)" "$(readlink -f "$f" 2>/dev/null)"
 	done
-	BEFORE=$(xdotool search --onlyvisible --name '.' 2>/dev/null | wc -l)
-	xdotool mousemove 1815 45 click --repeat 2 --delay 140 1 2>&1 | head -n 2
+	BEFORE=$(xdo search --onlyvisible --name '.' 2>/dev/null | wc -l)
+	xdo mousemove 1815 45 click --repeat 2 --delay 140 1 2>&1 | head -n 2
 	sleep 8
-	AFTER=$(xdotool search --onlyvisible --name '.' 2>/dev/null | wc -l)
+	AFTER=$(xdo search --onlyvisible --name '.' 2>/dev/null | wc -l)
 	echo "DESKTOP_LAUNCH windows_before=$BEFORE windows_after=$AFTER"
-	xdotool search --onlyvisible --name '.' 2>/dev/null | while read -r w; do
-		printf '  win %s %s\n' "$w" "$(xdotool getwindowname "$w" 2>/dev/null)"
+	xdo search --onlyvisible --name '.' 2>/dev/null | while read -r w; do
+		printf '  win %s %s\n' "$w" "$(xdo getwindowname "$w" 2>/dev/null)"
 	done
 	echo "open-app log:"; cat /tmp/antar-ci-open-app.log 2>&1 | tail -n 12
 	echo "terminal output bytes: $(stat -c %s /tmp/antar-ci-terminal.out 2>/dev/null || echo missing)"
 	# The terminal that the double-click opened is on top of the frame the host
 	# takes at the end, and it is a default sized window: close it so the frame
 	# shows the sized one.
-	FIRSTQ=$(xdotool search --class qterminal 2>/dev/null | head -n 1)
-	for wid in $(xdotool search --class qterminal 2>/dev/null); do
+	FIRSTQ=$(xdo search --class qterminal 2>/dev/null | head -n 1)
+	for wid in $(xdo search --class qterminal 2>/dev/null); do
 		[ "$wid" = "$FIRSTQ" ] && continue
-		xdotool windowclose "$wid" 2>/dev/null
+		xdo windowclose "$wid" 2>/dev/null
 	done
 	echo '=== WELCOME_TEST ==='
 	# The welcome must draw when someone is looking at a terminal and stay
@@ -905,81 +929,6 @@ if :; then
 	echo "WELCOME_TERMINAL_WRAPPER=$(ls -l /usr/local/bin/antar-terminal 2>&1 | awk '{print $1, $NF}')"
 	echo "WELCOME_LAUNCHER_EXEC=$(grep -h '^Exec=' /home/antar/Desktop/terminal.desktop 2>/dev/null)"
 fi
-echo '=== LOOK_FRAMES ==='
-# The frames the user judges the look by, one state at a time, each held long
-# enough for the host to take it: the settings in one place, and a window with
-# Arabic text drawn right to left. Nothing here is composed by hand; the probe
-# opens what a person would open.
-as_antar() {
-	if [ "$(id -u)" = 0 ]; then
-		su antar -c "DISPLAY=:0 XAUTHORITY=/home/antar/.Xauthority $1" >/tmp/antar-look.log 2>&1 &
-	else
-		sh -c "DISPLAY=:0 $1" >/tmp/antar-look.log 2>&1 &
-	fi
-}
-look_win() { xdotool search --onlyvisible --name "$1" 2>/dev/null | head -n 1; }
-wait_look_win() {
-	_w=; _i=0
-	while [ "$_i" -lt "$2" ]; do
-		_w=$(look_win "$1")
-		[ -n "$_w" ] && break
-		sleep 2; _i=$((_i + 2))
-	done
-	printf '%s' "$_w"
-}
-echo "LOOK_SESSION=$(pgrep -x xfce4-session >/dev/null 2>&1 && echo xfce4-session || echo none)"
-echo "LOOK_PANEL=$(pgrep -x xfce4-panel >/dev/null 2>&1 && echo xfce4-panel || echo none)"
-echo "LOOK_LANG=${LANG:-unset} LANGUAGE=${LANGUAGE:-unset}"
-SETBIN=$(command -v xfce4-settings-manager 2>/dev/null || echo /usr/bin/xfce4-settings-manager)
-echo "LOOK_SETTINGS_BIN=$SETBIN"
-as_antar "$SETBIN"
-SW=$(wait_look_win 'Settings' 40)
-[ -n "$SW" ] || SW=$(wait_look_win 'الإعدادات' 10)
-echo "LOOK_SETTINGS_WINDOW=${SW:-none}"
-if [ -n "$SW" ]; then
-	xdotool windowactivate --sync "$SW" 2>/dev/null
-	echo "LOOK_SETTINGS_GEOM=$(xdotool getwindowgeometry --shell "$SW" 2>/dev/null | tr '\n' ' ')"
-	echo 'ANTAR_CI_SETTINGS_READY'
-	sleep 20
-	xdotool windowclose "$SW" 2>/dev/null
-	sleep 3
-fi
-# A window with Arabic in it, to show the direction the text runs in. The file
-# is written here so the frame holds text the run produced, not a picture.
-ARFILE=/tmp/antar-arabic-demo.txt
-cat >"$ARFILE" <<'AREOF'
-أنتار لينكس
-توزيعة عربية خفيفة تعمل على أجهزة قديمة وحديثة.
-
-هذه النافذة مكتوبة بالعربية من اليمين إلى اليسار.
-الشريط في الأسفل، وزر البدء على اليسار، والبرامج كلها في مكان واحد.
-
-اللغة العربية: ١٢٣٤٥٦٧٨٩٠
-AREOF
-chmod 0644 "$ARFILE"
-MP=$(command -v mousepad 2>/dev/null || echo /usr/bin/mousepad)
-echo "LOOK_MOUSEPAD_BIN=$MP"
-as_antar "$MP $ARFILE"
-AW=$(wait_look_win 'antar-arabic-demo' 40)
-[ -n "$AW" ] || AW=$(wait_look_win 'أنتار' 10)
-echo "LOOK_ARABIC_WINDOW=${AW:-none}"
-if [ -n "$AW" ]; then
-	xdotool windowsize "$AW" 900 520 2>/dev/null
-	xdotool windowmove "$AW" 500 240 2>/dev/null
-	xdotool windowactivate --sync "$AW" 2>/dev/null
-	echo "LOOK_ARABIC_GEOM=$(xdotool getwindowgeometry --shell "$AW" 2>/dev/null | tr '\n' ' ')"
-	# The memory figure that matters is the one taken while a window is open on
-	# this desktop, in the same breath as the window's own geometry.
-	echo '=== MEMORY_WITH_ARABIC_WINDOW ==='
-	echo "visible_windows=$(xdotool search --onlyvisible --name '.' 2>/dev/null | wc -l)"
-	echo "open_window=$AW geom=$(xdotool getwindowgeometry --shell "$AW" 2>/dev/null | tr '\n' ' ')"
-	free -m
-	echo 'ANTAR_CI_ARABIC_READY'
-	sleep 20
-	xdotool windowclose "$AW" 2>/dev/null
-	sleep 3
-fi
-echo "LOOK_LOG_TAIL=$(tail -n 3 /tmp/antar-look.log 2>/dev/null | tr '\n' ' ')"
 echo '=== DISC_REPO ==='
 # The programs that are on the disc but not installed (LibreOffice, Wine) have
 # to resolve from the disc alone, because the point of a store entry is that it
@@ -996,14 +945,14 @@ echo '=== WINDOW_CLEANUP ==='
 clients=$(xprop -root _NET_CLIENT_LIST 2>/dev/null | sed 's/.*# //' | tr ',' '\n' | tr -d ' ')
 for wid in $clients; do
 	cls=$(xprop -id "$wid" WM_CLASS 2>/dev/null | sed 's/^WM_CLASS(STRING) = //')
-	name=$(xdotool getwindowname "$wid" 2>/dev/null)
-	geo=$(xdotool getwindowgeometry "$wid" 2>/dev/null | tr '\n' ' ')
+	name=$(xdo getwindowname "$wid" 2>/dev/null)
+	geo=$(xdo getwindowgeometry "$wid" 2>/dev/null | tr '\n' ' ')
 	echo "client $wid class=$cls name=$name $geo"
 	case "$cls" in
 	*pcmanfm-qt*)
 		case "$name" in
 		pcmanfm-desktop*) ;;
-		*) echo "closing disc window $wid"; xdotool windowclose "$wid" 2>&1 ;;
+		*) echo "closing disc window $wid"; xdo windowclose "$wid" 2>&1 ;;
 		esac
 		;;
 	*lxqt-panel*|*xfce4-panel*) ;;
@@ -1012,18 +961,18 @@ for wid in $clients; do
 	# wallpaper and the launchers out of the frame that follows.
 	*xfdesktop*) ;;
 	*)
-		echo "closing stray window $wid ($name)"; xdotool windowclose "$wid" 2>&1
+		echo "closing stray window $wid ($name)"; xdo windowclose "$wid" 2>&1
 		;;
 	esac
 done
 sleep 2
-WID=$(xdotool search --class qterminal 2>/dev/null | head -n 1)
+WID=$(xdo search --class qterminal 2>/dev/null | head -n 1)
 if [ -n "$WID" ]; then
-	xdotool windowsize "$WID" 700 420 2>&1
-	xdotool windowmove "$WID" 880 140 2>&1
-	xdotool windowraise "$WID" 2>&1
-	xdotool windowactivate "$WID" 2>&1
-	echo "terminal $WID placed: $(xdotool getwindowgeometry "$WID" 2>&1 | tr '\n' ' ')"
+	xdo windowsize "$WID" 700 420 2>&1
+	xdo windowmove "$WID" 880 140 2>&1
+	xdo windowraise "$WID" 2>&1
+	xdo windowactivate "$WID" 2>&1
+	echo "terminal $WID placed: $(xdo getwindowgeometry "$WID" 2>&1 | tr '\n' ' ')"
 fi
 sleep 5
 echo '=== ANTAR_CI_GUEST_PROBE_END ==='

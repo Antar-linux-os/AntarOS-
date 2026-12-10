@@ -210,12 +210,35 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	chmod 0440 "$LIVE_OVL/etc/sudoers.d/antar" 2>/dev/null || true
 	chmod 0640 "$LIVE_OVL/etc/doas.conf" 2>/dev/null || true
 	mkdir -p "$LIVE_OVL/etc/runlevels/boot" "$LIVE_OVL/etc/runlevels/default"
-	for svc in hostname loopback devfs cgroups elogind; do ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/boot/$svc"; done
-	for svc in antar-setup dnsmasq dbus lxdm antar-x-fallback dhcpcd; do ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/default/$svc"; done
+	# mdev is what walks the devices at boot and loads the driver for each one.
+	# Without it the guest came up with no network card at all: no interface, no
+	# link, and a browser whose first page is "problem loading page". It is in
+	# Alpine's default boot runlevel and this list had left it out.
+	for svc in hostname loopback devfs cgroups elogind mdev hwdrivers; do
+		if [ ! -e "$ROOTDIR/etc/init.d/$svc" ]; then
+			if [ "$svc" = hwdrivers ]; then say "لا يوجد $svc في هذه الشجرة، يُتخطّى"; continue; fi
+			die "خدمة الإقلاع $svc غير موجودة في الجذر"
+		fi
+		ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/boot/$svc"
+	done
+	# NetworkManager, not dhcpcd: this edition carries a tray icon for networks and
+	# a beginner has to be able to join a wireless network, which dhcpcd cannot do.
+	for svc in antar-setup dnsmasq dbus networkmanager lxdm antar-x-fallback; do
+		[ -e "$ROOTDIR/etc/init.d/$svc" ] || die "خدمة التشغيل $svc غير موجودة في الجذر"
+		ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/default/$svc"
+	done
 	# CI-only Xorg fallback monitor retries vesa, then fbdev when X is unhealthy.
 	# CI-only serial getty is injected into ROOTDIR below before SquashFS; it
 	# must not be appended after the root image has already been packed.
 	cp -a "$LIVE_OVL/." "$ROOTDIR/"
+	# GTK reads an icon theme's cache file when one exists and does not rescan the
+	# directories, so an icon this edition adds after the cache was built stays
+	# invisible: the start button came up as the generic missing-image sheet while
+	# the emblem was sitting in hicolor. Dropping the stale caches makes GTK walk
+	# the directories again.
+	for theme in hicolor Papirus Papirus-Dark Adwaita; do
+		rm -f "$ROOTDIR/usr/share/icons/$theme/icon-theme.cache"
+	done
 	# One version string for the whole image: the boot menus, the login motd and
 	# the terminal banner all read it instead of each carrying its own number.
 	ANTAR_VERSION=$(cat "$KIT/VERSION" 2>/dev/null || echo 1.0.2)
