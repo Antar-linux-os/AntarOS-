@@ -5,7 +5,7 @@ Every edition is a separate image, a separate release and a separate ISO, built 
 | Edition | Desktop | Look | Machine it is for | Status |
 |---|---|---|---|---|
 | **Light** (`antar`) | LXQt with Openbox | As it ships today: the green Arabic wallpaper, the Arabic login, the current panel and theme | Old hardware: Pentium 4-class, about 768 MB, SiS 330 or similar, no usable GPU compositing | Shipping. 1.0.0 is this edition. |
-| **home** (`antarhome`) | XFCE 4.20, modified to look like Windows 11 | The Windows 11-ish look, and the Windows habits a new user arrives with | **4 GB of RAM or more, with GPU compositing.** Home is for the ordinary user who knows nothing, not for a weak machine | Next: starts the moment 1.0.0 is published, ahead of armv7 |
+| **home** (`antarhome`) | XFCE 4.20, modified to look like Windows 11 | The Windows 11-ish look, and the Windows habits a new user arrives with | **4 GB of RAM or more, with GPU compositing, on 64-bit x86 only.** Home is for the ordinary user who knows nothing, not for a weak machine; there is no 32-bit home, and the light edition keeps both architectures | Next: starts the moment 1.0.0 is published, ahead of armv7 |
 | **Pro** (`antarpro`) | KDE Plasma | KDE's own | A modern 64-bit machine | Exists in the kit, x86_64 only, not rebuilt on the current installer yet |
 | **armv7** | LXQt | As the light edition | 32-bit ARM boards | Planned after home, described as verified under emulation only until it has run on real ARM hardware |
 
@@ -62,11 +62,42 @@ The green Arabic wallpaper and the Arabic login screen stay in every edition: no
 - **Packages:** `packages/` for the light edition, `packages-pro/` for Pro, and `packages-home/` for home when it is built.
 - **Overlay:** `overlay/` for the light edition, `overlay-pro/` for Pro, and `overlay-home/` for home. The home edition's look and settings live in its overlay as files a new user inherits through `/etc/skel`, so they can be reverted by deleting them.
 - **Image scripts:** `genapkovl-antar.sh` and `mkimg.antar.sh` for the light edition, the `*pro*` pair for Pro, and a `*home*` pair for home.
-- **Build mode:** `build.sh` takes `antar`, `antarpro` and, when it exists, `antarhome`.
-- **Workflow input:** `edition: light | home | pro`, with `preflight` as its own boolean. Choosing an edition that is not built yet stops at the first step with a sentence saying so.
+- **Build mode:** `build.sh` takes `antar`, `antarhome` and `antarpro`.
+- **Workflow input:** `edition: light | home | pro`, with `preflight` as its own boolean. `home` builds on x86_64 and stops at the first step on any other architecture; `pro` does the same; `light` builds both.
 
 ## Licensing
 
 Nothing from a third-party theme is vendored into this repository. The panel theme, the Openbox theme, the Kvantum theme and the GTK CSS are ours. The third-party pieces are packages from Alpine's own repositories, and each one ships with its licence: Papirus icons (GPL-3.0-only), Kvantum (GPL-2.0-or-later), picom (MIT), Inter (OFL-1.1), Noto Sans Arabic (OFL-1.1).
 
 The one third-party project whose ideas we follow is `netrunner01/alpine-desktop-setup` (MIT, Copyright (c) 2026 Arthur Clark). No file from it is copied into this repository; the commit that implements anything taken from it says which idea and where it came from.
+
+## Windows and Debian programs in home
+
+Verified against Alpine 3.25 (`pkgs.alpinelinux.org`, v3.25, x86_64) on 2026-12-10.
+
+**Wine: a store entry, not preinstalled.** `wine` 11.21-r0 is in `community` for
+x86_64, 151.2 MiB to download and 478.5 MiB installed. The 3.25 APKBUILD builds it
+with `--enable-win64 --enable-archs=x86_64,i386` and i686-w64-mingw32 cross
+compilers, so 32-bit Windows programs run inside the 64-bit Wine through Wine's own
+WoW64, with no 32-bit host libraries and no multilib. It is a store entry because
+478.5 MiB would break the one-ISO-under-2-GiB rule on its own, and because a
+beginner gets a first-run wait they did not ask for from a preinstalled Wine.
+A right-click "Open with Wine" association ships in the image so a double-clicked
+`.exe` opens once Wine is installed. Not yet tested in a guest; the association is
+tested before it is described as working.
+
+What 3.25 does not package: `winetricks` and `wine-mono`. Programs that need .NET
+Framework will fail, and with no network in home there is no in-OS way to fix that.
+`wine_gecko` 2.47.4 is packaged, so embedded HTML works once it is installed.
+
+**A `.deb` cannot be installed by double-click, and home says so.** `dpkg` 1.23.7-r0
+is in `main` (1.0 MiB installed) and unpacks a `.deb` and runs its maintainer
+scripts, but those scripts call Debian tools that are not here, and the binaries
+inside are built against glibc while this system is musl. `gcompat` 1.1.0-r5
+(87.8 KiB) runs a fair number of simple glibc binaries and is not a Debian userland.
+The workable path, if it is ever wanted, is a store entry that installs `proot`
+5.4.0-r2 (193.9 KiB, no root needed) plus a prepared Debian rootfs of 300 to 400 MB,
+with a wrapper that installs the `.deb` into that rootfs and adds a menu entry that
+launches it inside. It is not the same thing as installing a `.deb` into the system,
+it is a few days of work, and it must be proven in a guest before it is promised.
+It is not in the first home release.
