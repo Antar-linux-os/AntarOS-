@@ -44,9 +44,9 @@ on:
         default: "build-24"
         type: string
       version:
-        description: "رقم الإصدار كما يظهر في العنوان والوصف، مثال 1.0.3"
+        description: "رقم الإصدار كما يظهر في العنوان والوصف، مثال 1.0.0"
         required: true
-        default: "1.0.3"
+        default: "1.0.0"
         type: string
 
 permissions:

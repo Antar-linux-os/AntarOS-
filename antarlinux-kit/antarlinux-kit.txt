@@ -178,8 +178,8 @@ cat > 'README.ar.txt' <<'ANTAR_EOF_3'
 ماذا يحدث عند الإقلاع
 ------------------------------------------------------------
 - تظهر قائمة إقلاع فيها مدخلان:
-    AntarLinuxOS 1.0.3 (normal)
-    AntarLinuxOS 1.0.3 (safe graphics - VESA)
+    AntarLinuxOS 1.0.0 (normal)
+    AntarLinuxOS 1.0.0 (safe graphics - VESA)
   اختر الأول. لو لم تظهر الشاشة الرسومية، أعد الإقلاع واختر الثاني.
 
 - بعد الإقلاع يظهر سطح المكتب مباشرة: الجلسة الحيّة تدخل تلقائياً
@@ -403,7 +403,7 @@ ANTAR_EOF_3
 
 mkdir -p '.'
 base64 -d > 'VERSION' <<'ANTAR_B64_4'
-MS4wLjMK
+MS4wLjAK
 ANTAR_B64_4
 
 mkdir -p '.'
@@ -73530,6 +73530,8 @@ cat > 'release/body-0.0.7.md' <<'ANTAR_EOF_153'
 
 نسخة سطح مكتب كاملة مبنية على Alpine Linux 3.25 بمعمارية x86 (32 بت)، مع سطح مكتب LXQt بالعربية ومظهر قريب من Windows 10.
 
+هذه أول نسخة مستقرة. كل ما نُشر قبلها نسخ تجريبية، من beta 0.1.1 إلى beta 0.1.8، وهذه النسخة تحل مكانها.
+
 ### ما تم إثباته في هذا الإصدار
 - الإقلاع من الصورة إلى سطح مكتب عربي كامل: الجلسة وشاشة الدخول بالعربية.
 - الطرفية تعرض مخرجاتها، وأيقونات سطح المكتب الأربع تظهر بصورها.
@@ -73572,6 +73574,8 @@ cat > 'release/body-0.0.7.md' <<'ANTAR_EOF_153'
 
 ### English summary
 A full LXQt desktop image on Alpine Linux 3.25 for 32-bit x86, with Arabic as the session and login language and a Windows 10-like panel and menu. Installed: Firefox; the PCManFM-Qt file manager and the LXQt File Archiver; mpv and Audacious; the LXImage-Qt image viewer; the Mousepad text editor; qterminal with a drop-down terminal, the application store, a Print Screen screenshot tool, the installer and the full LXQt settings; and fastfetch, scrot, alsamixer, vi, less, top, wget, unzip and python3 on the command line. It is deliberately light: LibreOffice, GIMP, VLC, qBittorrent, htop, gparted, gedit, evince and the rest are not installed, and install from the store, offline from the image's own disc repository or online from Alpine's official repositories. sudo, sis/vesa/fbdev display drivers with automatic fallback. @UEFI_EN@ This release has been booted to the Arabic desktop in a virtual machine, the installer has been run to the end with no network, the installed system has been booted and has come up to its desktop with a window open, and logging in at its Arabic login screen starts the LXQt session. Back up any disk before running the installer because installing erases the whole disk.
+
+This is the first stable release. Everything published before it was a beta, beta 0.1.1 through beta 0.1.8, and this release supersedes them.
 ANTAR_EOF_153
 
 mkdir -p 'tests'
