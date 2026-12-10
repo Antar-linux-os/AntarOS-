@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نصائح الإقلاع — AntarLinuxOS</title>
+<link rel="icon" href="../img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<style>
+:root{--bg:#0a0f0d;--panel:#111a16;--panel2:#0e1512;--line:rgba(255,255,255,.08);--ink:#eaf3ee;--dim:#9db3a8;--green:#3fbf7f;--green-d:#2f9e63;--teal:#1f7f6f;--gold:#e0b13c}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 700px at 85% -10%,rgba(63,191,127,.16),transparent 60%),radial-gradient(900px 600px at 10% 110%,rgba(31,127,111,.14),transparent 60%),var(--bg);color:var(--ink);font-family:"Noto Sans Arabic","Segoe UI","Inter",system-ui,sans-serif;line-height:1.8}
+a{color:var(--green)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+header{display:flex;align-items:center;gap:14px;padding:22px 0;flex-wrap:wrap}
+header img.mark{width:44px;height:44px;border-radius:50%}
+header .name{font-weight:700;font-size:19px}
+header .name small{display:block;font-weight:400;font-size:12px;color:var(--dim)}
+nav{margin-inline-start:auto;display:flex;gap:14px;font-size:14px;flex-wrap:wrap;align-items:center}
+nav a{color:var(--dim);text-decoration:none}
+nav a:hover,nav a.on{color:var(--green)}
+.langbtn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 12px;border-radius:999px;font-size:13px;cursor:pointer;font-family:inherit}
+main{padding:26px 0 60px}
+h1{font-size:34px;line-height:1.3;margin:0 0 14px;font-weight:800}
+h2{font-size:26px;margin:38px 0 10px;font-weight:800}
+h3{font-size:20px;margin:26px 0 8px}
+h4{font-size:17px;margin:20px 0 6px}
+p{color:#d3e2d9}
+li{color:#cfe0d6;margin-bottom:6px}
+code{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:#0b120f;border:1px solid var(--line);padding:2px 6px;border-radius:6px;direction:ltr;display:inline-block}
+pre{background:#0b120f;border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;direction:ltr;text-align:left}
+pre code{border:0;padding:0;background:none}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+.steps{display:grid;gap:14px;margin:16px 0}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.step h3{margin:0 0 6px;font-size:17px}
+.note{border-inline-start:3px solid var(--gold);background:rgba(224,177,60,.08);padding:12px 16px;border-radius:10px;margin:16px 0;color:#f0e3c2;font-size:15px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:16px 0}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+figure img{display:block;width:100%}
+figcaption{padding:10px 14px;font-size:14px;color:var(--dim)}
+figcaption b{display:block;color:var(--ink);font-size:15px}
+.chk{display:inline-block;width:16px;height:16px;border:1px solid var(--dim);border-radius:4px;text-align:center;line-height:14px;font-size:11px;color:transparent;margin-inline-end:6px}
+.chk.on{color:#05130c;background:var(--green);border-color:var(--green)}
+.rel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:14px 0}
+.btn{display:inline-block;padding:11px 20px;border-radius:11px;font-weight:700;text-decoration:none;font-size:15px}
+.btn.primary{background:linear-gradient(180deg,var(--green),var(--green-d));color:#05130c}
+.btn.ghost{border:1px solid var(--line);color:var(--ink);background:var(--panel)}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--dim);font-size:14px}
+footer .links{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+@media (max-width:820px){.two,.shots{grid-template-columns:1fr}h1{font-size:28px}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <a href="ar/index.html"><img class="mark" src="../img/mascot-256.png" alt="AntarLinuxOS"></a>
+  <div class="name">AntarLinuxOS<small>توزيعة عربية خفيفة على Alpine Linux</small></div>
+  <nav><a href="index.html">الرئيسية</a><a href="install.html">التثبيت</a><a href="editions.html">الإصدارات</a><a href="guide.html">الدليل</a><a href="changelog.html">سجل التغييرات</a><a href="qa.html">ضمان الجودة</a><a href="versioning.html">الإصدارات والوسوم</a><a href="roadmap.html">الخطة</a><a href="boot.html" class="on">نصائح الإقلاع</a>
+    <button class="langbtn" id="langbtn" data-slug="boot" data-lang="ar" data-other="../boot.html">English</button>
+  </nav>
+</header>
+<main class="wrap">
+<h1>نصائح الإقلاع من الخارج، مفحوصة</h1>
+<p>في 2026-12-10 وصلت قائمة اقتراحات كتبها روبوت محادثة آخر: استبدل سكربتات الإقلاع بـmkimage الرسمي من ألباين، وانتقل إلى Limine، وأضف وحدات initramfs، وأضف <code>nomodeset</code>، وأضف mesa ودرايفرات عرض أكثر، وثبّت Calamares، وغيّر طريقة طلب المتجر لصلاحية الجذر. هذا الملف هو الجواب، بنداً بنداً، مفحوصاً على العدة نفسها لا على الذاكرة، مع الملف الذي يأتي منه كل جواب.</p>
+<p>الخلاصة القصيرة: معظمه نفعله أصلاً، وبندان خطأ لهذا المشروع، و<b>لا شيء منه كان سبب أعطال الإقلاع التي واجهناها</b>.</p>
+<h2>ما كسر الإقلاع فعلاً</h2>
+<p>عطلان، كلاهما مُصلح الآن وكلاهما صار بوابة تفشل البناء:</p>
+<ul>
+<li><b>لم تُرسم قائمة إقلاع.</b> syslinux لا يرسم قائمة بلا <code>menu.c32</code> وسطر <code>UI</code>، وسكربت صورة ألباين لا يضمّ الوحدة. أُصلح في <code>mkimg.antar.sh</code> (الملفان التعريفيان يعرّفان القائمة والوحدة في شجرة الإقلاع)، وخطوة البوابة في سير العمل تفشل التشغيل إن غاب <code>boot/syslinux/menu.c32</code> أو سطر <code>UI</code> من الـISO الناتج.</li>
+<li><b>مدخل التثبيت والمتجر لم يفعلا شيئاً.</b> <code>doas</code> و<code>sudo</code> فقدا بت setuid من <code>chown -R 0:0</code> على <code>/usr</code> في بناء الصورة. أُصلح في <code>build.sh</code> (البتّان يُضبطان بعد الـchown)، وبوابة البناء تسرد SquashFS الناتج وتموت إن نقص البت من أي من الملفين. متتبَّع كمسألة رقم 8.</li>
+</ul>
+<p>ولا علاقة لأي منهما بمحمّل الإقلاع ولا بـinitramfs ولا بدرايفرات العرض.</p>
+<h2>البنود</h2>
+<h3>1. استخدم mkimage الرسمي من ألباين بدل بناء الـISO يدوياً</h3>
+<p><b>الحكم: صحيح جزئياً كنصيحة، وخطأ في حقنا. نحن نفعله أصلاً.</b> العدة تبني بـ<code>mkimage</code> الرسمي عبر ملف تعريفي لنا، <code>antarlinux-kit/mkimg.antar.sh</code>، يُنسخ إلى <code>~/.mkimage</code> ويتجاوز دوال الملف الأساسي حيث نحتاج (قائمة syslinux، وقائمة GRUB، وسطر أوامر النواة). وهذا بالضبط نهج "خذ <code>mkimg.standard.sh</code> وعدّله"، وهو البناء منذ وجود العدة.</p>
+<h3>2. استبدل GRUB وsyslinux بـLimine</h3>
+<p><b>الحكم: صحيح جزئياً، والتوصية غير مبرَّرة.</b> Limine موجود فعلاً ومحزوم في ألباين. والزعم بأن الجمع بين GRUB لـUEFI وsyslinux لـBIOS يسبب معظم مشاكل الإقلاع على العتاد الحقيقي وVentoy زعم بلا سند، ولا يصف أعطالنا (انظر أعلاه). والانتقال يلقي بمسار إقلاع أثبتناه على BIOS وUEFI وVentoy ويطلب إثبات الثلاثة مرة أخرى، مقابل عطل لا يصلحه. يبقى خياراً لا إصلاحاً.</p>
+<h3>3. أضف ata وscsi وusb وcdrom وsquashfs وoverlay إلى initramfs</h3>
+<p><b>الحكم: صحيح كمبدأ، ومنفَّذ أصلاً.</b> <code>mkimg.antar.sh</code> يضبط <code>initfs_cmdline</code> بـ<code>loop,squashfs,overlayfs,sd-mod,usb-storage,iso9660,sr_mod,ahci,libahci,ata_piix</code>، والعدة تحمل ملف ميزات mkinitfs خاصاً بها في <code>config/mkinitfs/features.d/antar.modules</code>. ولهذا تجد الصورة SquashFS الخاص بها من قرص صلب وفلاشة USB وقسم Ventoy.</p>
+<h3>4. أضف <code>nomodeset</code> إلى المدخل الآمن</h3>
+<p><b>الحكم: صحيح، ومنفَّذ أصلاً، وعلى نطاق أوسع مما اقترح.</b> <code>nomodeset</code> في سطر أوامر النواة الافتراضي للملف التعريفي، فالمدخل العادي يحمله كما الآمن، والآمن يضيف <code>antar_safe=1</code> فوقه. والسبب هو ما تذكره النصيحة: اترك درايفر X (<code>xf86-video-sis</code> وغيره) يقود الشاشة بدل ضبط النمط في النواة، وهو ما تحتاجه الكروت القديمة.</p>
+<h3>5. أضف mesa ودرايفرات intel وati وnouveau</h3>
+<p><b>الحكم: صحيح، ومنفَّذ أصلاً.</b> <code>mesa-dri-gallium</code> و<code>mesa-egl</code> و<code>mesa-gl</code> في الصورة، وقائمة الدرايفرات تحمل نحو عشرين حزمة <code>xf86-video-*</code>، منها intel وati وnouveau وsis وsiliconmotion وfbdev والشرائح الأقدم. وفارق واحد صادق: الصورة تحمل جزءاً من <code>linux-firmware</code> (i915 وamdgpu وradeon وbrcm وrtlwifi وrtw88)، لا الحزمة كلها، فهي هائلة.</p>
+<h3>6. ثبّت Calamares بدل مثبّتنا</h3>
+<p><b>الحكم: خطأ في حقنا.</b> Calamares غير محزوم في ألباين إطلاقاً: فهرس الحزم لا يعيد شيئاً عنه. وسيجلب KPMCore وQt وبايثون، وهو موجود لتقسيم الأقراص وإعداد الإقلاع المزدوج، وهذا هدف غير مقصود هنا عن قصد: مثبّتنا يكتب عبر <code>setup-disk</code> الخاص بألباين، ويمسح القرص كله، ويفعل ذلك بلا شبكة. وذلك التثبيت دون إنترنت هو الخاصية التي يوجد 1.0.0 ليثبتها.</p>
+<h3>7. غيّر أمر المتجر إلى <code>pkexec apk add</code> أو doas/sudo لإصلاح "فشل التثبيت"</h3>
+<p><b>الحكم: تشخيص خطأ؛ والعلاج لا يغيّر شيئاً.</b> المتجر يشغّل <code>sudo -A apk</code> أصلاً. والفشل جاء من فقدان sudo وdoas لبت setuid، فلم يكن شيء يستطيع الارتفاع إطلاقاً. وهذا مُصلح في <code>build.sh</code> ومحروس بالبناء. و<code>pkexec</code> سيضيف polkit وملف سياسة للوصول إلى المكان نفسه.</p>
+<h2>الرقم في السطر الأول</h2>
+<p>أثنت النصيحة على "232 ميجابايت من الذاكرة مستخدمة". ذلك الرقم ليس رقمنا وليس له مصدر هنا. صورتنا بـ64 بت تقرأ 277.79 م.ب من 714.50 مع نافذة طرفية مفتوحة، ورقم 32 بت مقيس بصورته الخاصة. والملف التعريفي يذكر الأرقام المقيسة لا كسراً.</p>
+</main>
+<footer class="wrap">
+  <div class="links">
+    <a href="https://archive.org/details/antarlinuxos-1.0.0">صفحة الإصدار على archive.org</a>
+    <a href="https://github.com/Antar-linux-os/AntarOS-">GitHub</a>
+    <a href="changelog.html">سجل التغييرات</a>
+  </div>
+  <div>AntarLinuxOS — ملفات الإصدار وبصماتها على archive.org. تحقّق من البصمة بعد التحميل.</div>
+</footer>
+<script>
+(function(){
+  var KEY='antar-lang';
+  var here=document.documentElement.lang;
+  try {
+    var want=localStorage.getItem(KEY);
+    if (want && want!==here) {
+      var btn=document.getElementById('langbtn');
+      if (want==='ar' && here==='en') location.replace(btn.dataset.other);
+      else if (want==='en' && here==='ar') location.replace(btn.dataset.other);
+    }
+  } catch(e) {}
+  var b=document.getElementById('langbtn');
+  b.addEventListener('click',function(){
+    try { localStorage.setItem(KEY, b.dataset.lang==='en' ? 'ar' : 'en'); } catch(e) {}
+    location.href=b.dataset.other;
+  });
+})();
+</script>
+</body>
+</html>

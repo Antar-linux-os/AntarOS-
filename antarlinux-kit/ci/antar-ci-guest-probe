@@ -607,10 +607,16 @@ if :; then
 	# window title is printed so the frame can be checked against it.
 	echo '=== BROWSER ==='
 	rm -f /tmp/antar-firefox.log
+	# The guest has no network, so the page the frame shows is our own site from
+	# a local copy carried into the image for CI only. It is the same pages that
+	# are served at https://antar-linux-os.github.io/, Arabic first.
+	SITE=file:///usr/share/antar-ci-site/ar/index.html
+	[ -f /usr/share/antar-ci-site/ar/index.html ] || SITE=file:///usr/share/antar-ci-site/index.html
+	echo "BROWSER_URL=$SITE"
 	if [ "$(id -u)" = 0 ]; then
-		( su antar -c 'DISPLAY=:0 XAUTHORITY=/home/antar/.Xauthority firefox --new-window https://alpinelinux.org/' >/tmp/antar-firefox.log 2>&1 & )
+		( su antar -c "DISPLAY=:0 XAUTHORITY=/home/antar/.Xauthority firefox --new-window $SITE" >/tmp/antar-firefox.log 2>&1 & )
 	else
-		( DISPLAY=:0 firefox --new-window https://alpinelinux.org/ >/tmp/antar-firefox.log 2>&1 & )
+		( DISPLAY=:0 firefox --new-window "$SITE" >/tmp/antar-firefox.log 2>&1 & )
 	fi
 	FF=; i=0
 	while [ "$i" -lt 120 ]; do
@@ -620,6 +626,10 @@ if :; then
 	done
 	echo "BROWSER_WINDOW=${FF:-none}"
 	if [ -n "$FF" ]; then
+		# Big enough that the page reads in the frame, and placed where the
+		# panel and the rest of the desktop stay visible around it.
+		xdo windowsize "$FF" 1000 700 2>/dev/null
+		xdo windowmove "$FF" 12 20 2>/dev/null
 		xdo windowactivate --sync "$FF" 2>/dev/null
 		sleep 25
 		echo "BROWSER_TITLE=$(xdo getwindowname "$FF" 2>/dev/null)"

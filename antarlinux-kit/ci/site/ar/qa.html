@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ضمان الجودة — AntarLinuxOS</title>
+<link rel="icon" href="../img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<style>
+:root{--bg:#0a0f0d;--panel:#111a16;--panel2:#0e1512;--line:rgba(255,255,255,.08);--ink:#eaf3ee;--dim:#9db3a8;--green:#3fbf7f;--green-d:#2f9e63;--teal:#1f7f6f;--gold:#e0b13c}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 700px at 85% -10%,rgba(63,191,127,.16),transparent 60%),radial-gradient(900px 600px at 10% 110%,rgba(31,127,111,.14),transparent 60%),var(--bg);color:var(--ink);font-family:"Noto Sans Arabic","Segoe UI","Inter",system-ui,sans-serif;line-height:1.8}
+a{color:var(--green)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+header{display:flex;align-items:center;gap:14px;padding:22px 0;flex-wrap:wrap}
+header img.mark{width:44px;height:44px;border-radius:50%}
+header .name{font-weight:700;font-size:19px}
+header .name small{display:block;font-weight:400;font-size:12px;color:var(--dim)}
+nav{margin-inline-start:auto;display:flex;gap:14px;font-size:14px;flex-wrap:wrap;align-items:center}
+nav a{color:var(--dim);text-decoration:none}
+nav a:hover,nav a.on{color:var(--green)}
+.langbtn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 12px;border-radius:999px;font-size:13px;cursor:pointer;font-family:inherit}
+main{padding:26px 0 60px}
+h1{font-size:34px;line-height:1.3;margin:0 0 14px;font-weight:800}
+h2{font-size:26px;margin:38px 0 10px;font-weight:800}
+h3{font-size:20px;margin:26px 0 8px}
+h4{font-size:17px;margin:20px 0 6px}
+p{color:#d3e2d9}
+li{color:#cfe0d6;margin-bottom:6px}
+code{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:#0b120f;border:1px solid var(--line);padding:2px 6px;border-radius:6px;direction:ltr;display:inline-block}
+pre{background:#0b120f;border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;direction:ltr;text-align:left}
+pre code{border:0;padding:0;background:none}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+.steps{display:grid;gap:14px;margin:16px 0}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.step h3{margin:0 0 6px;font-size:17px}
+.note{border-inline-start:3px solid var(--gold);background:rgba(224,177,60,.08);padding:12px 16px;border-radius:10px;margin:16px 0;color:#f0e3c2;font-size:15px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:16px 0}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+figure img{display:block;width:100%}
+figcaption{padding:10px 14px;font-size:14px;color:var(--dim)}
+figcaption b{display:block;color:var(--ink);font-size:15px}
+.chk{display:inline-block;width:16px;height:16px;border:1px solid var(--dim);border-radius:4px;text-align:center;line-height:14px;font-size:11px;color:transparent;margin-inline-end:6px}
+.chk.on{color:#05130c;background:var(--green);border-color:var(--green)}
+.rel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:14px 0}
+.btn{display:inline-block;padding:11px 20px;border-radius:11px;font-weight:700;text-decoration:none;font-size:15px}
+.btn.primary{background:linear-gradient(180deg,var(--green),var(--green-d));color:#05130c}
+.btn.ghost{border:1px solid var(--line);color:var(--ink);background:var(--panel)}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--dim);font-size:14px}
+footer .links{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+@media (max-width:820px){.two,.shots{grid-template-columns:1fr}h1{font-size:28px}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <a href="ar/index.html"><img class="mark" src="../img/mascot-256.png" alt="AntarLinuxOS"></a>
+  <div class="name">AntarLinuxOS<small>توزيعة عربية خفيفة على Alpine Linux</small></div>
+  <nav><a href="index.html">الرئيسية</a><a href="install.html">التثبيت</a><a href="editions.html">الإصدارات</a><a href="guide.html">الدليل</a><a href="changelog.html">سجل التغييرات</a><a href="qa.html" class="on">ضمان الجودة</a><a href="versioning.html">الإصدارات والوسوم</a><a href="roadmap.html">الخطة</a><a href="boot.html">نصائح الإقلاع</a>
+    <button class="langbtn" id="langbtn" data-slug="qa" data-lang="ar" data-other="../qa.html">English</button>
+  </nav>
+</header>
+<main class="wrap">
+<h1>قائمة ضمان الجودة</h1>
+<p>ما يجب أن يجتازه الإصدار قبل نشره. كل بند يُفحص في البناء الذي أنتج الـISO المنشور، لا في بناء سابق. وإن لم تُنفَّذ خطوة في ذلك البناء، فلا يُنشر الإصدار.</p>
+<h2>1. البناء</h2>
+<ul>
+<li><span class="chk"></span> الصورة مبنية داخل Alpine Linux 3.25 من العدة الملتزمة، بتشغيل <code>.github/workflows/build.yml</code> بـ<code>edition=light</code> و<code>preflight=false</code> و<code>boots=all</code> و<code>publish=draft</code> والوسم والإصدار. والتشغيل الذي يتوقف عند "نسخة غير معروفة" لم يصل إلى البناء: الحارس يقرأ متغيراته من كتلة <code>env</code> الخاصة بالخطوة، وهذا ما انكسر في 2026-12-10.</li>
+<li><span class="chk"></span> فحص SquashFS وinitramfs ينجح قبل أن يبدأ QEMU.</li>
+<li><span class="chk"></span> الـISO ملف واحد تحت 2 غيغابايت (2,147,483,648 بايت). ولا يُقسَّم أبداً.</li>
+<li><span class="chk"></span> كل من <code>usr/bin/doas</code> و<code>usr/bin/sudo</code> ببت setuid داخل الصورة الناتجة (<code>ls -l</code> يظهر <code>rws</code>). مدخل التثبيت يعمل بـdoas، وsudo هو ما يستخدمه المتجر والطرفية؛ ولا يعمل أي منهما بلا ذلك البت، فيصبح المدخل والمتجر بلا أثر. و<code>chown</code> المتأخر في البناء يمسح البتّين؛ والبناء وسير العمل يفشلان الآن إن غاب أحدهما.</li>
+<li><span class="chk"></span> <code>boot/syslinux/menu.c32</code> موجود في الـISO و<code>syslinux.cfg</code> يبدأ بـ<code>UI menu.c32</code>. بدونهما لا يرسم syslinux قائمة، ولا يمكن اختيار مدخل الرسوميات الآمن على جهاز BIOS.</li>
+</ul>
+<h2>2. الإقلاع</h2>
+<ul>
+<li><span class="chk"></span> BIOS: الصورة تقلع إلى سطح مكتب LXQt العربي.</li>
+<li><span class="chk"></span> UEFI: الصورة تقلع إلى سطح المكتب نفسه؛ وسطر صحة X يقول سليم.</li>
+<li><span class="chk"></span> Ventoy: الصورة تقلع من فلاشة Ventoy على BIOS.</li>
+<li><span class="chk"></span> مدخلات قائمة الإقلاع تحمل الإصدار المنشور.</li>
+</ul>
+<h2>3. التثبيت</h2>
+<ul>
+<li><span class="chk"></span> المثبّت يعمل حتى النهاية على قرص افتراضي بلا شبكة.</li>
+<li><span class="chk"></span> النظام المثبَّت يقلع إلى سطح مكتبه.</li>
+<li><span class="chk"></span> <code>install-proof.txt</code> يقول PASS لكل سطر فيه، والأسطر هي: <code>install_run</code>، <code>installed_boot</code>، <code>installed_x_healthy</code>، <code>installed_network</code>، <code>marker_gate</code>، <code>plain_boot_login_prompt</code>، <code>store_works</code>، <code>start_menu_opens</code>.</li>
+<li><span class="chk"></span> الدخول من شاشة الدخول يبدأ الجلسة.</li>
+</ul>
+<h2>4. المتجر</h2>
+<ul>
+<li><span class="chk"></span> البحث من نافذة المتجر يعيد صفوفاً.</li>
+<li><span class="chk"></span> القائمة تعرض صفوفها لا شبكة فارغة.</li>
+<li><span class="chk"></span> التثبيت من القائمة يطلب كلمة السر، ويثبّت، ويظهر نافذة نتيجة فيها نص.</li>
+<li><span class="chk"></span> الحزمة موجودة بعد ذلك وتُبلغ عن إصدارها.</li>
+</ul>
+<h2>5. الأدلة</h2>
+<ul>
+<li><span class="chk"></span> كل صورة تُنظر وتُوصف من الصورة وحدها.</li>
+<li><span class="chk"></span> صورة سطح المكتب تُظهر نافذة مفتوحة وسطر الذاكرة.</li>
+<li><span class="chk"></span> صورة تُظهر شاشة الدخول، وأخرى تُظهر قائمة الإقلاع.</li>
+<li><span class="chk"></span> إن اختلفت صورة وسجل، فملاحظات الإصدار تقول ذلك.</li>
+</ul>
+<h2>6. صفحة الإصدار</h2>
+<ul>
+<li><span class="chk"></span> العنوان يقرأ <code>AntarLinuxOS &lt;version&gt;</code> أو <code>AntarLinuxOS 64 &lt;version&gt;</code>.</li>
+<li><span class="chk"></span> المتن يذكر المعمارية الصحيحة للنسخة، باللغتين.</li>
+<li><span class="chk"></span> الحجم وSHA256 مذكوران، و<code>SHA256SUMS.txt</code> يطابق الـISO.</li>
+<li><span class="chk"></span> ملف ISO واحد و<code>SHA256SUMS.txt</code> واحد فقط مرفقان.</li>
+<li><span class="chk"></span> المشاكل المعروفة تسرد فقط ما قيس في هذا البناء.</li>
+<li><span class="chk"></span> سطر نتائج الاختبار هو الحقيقي من هذا البناء.</li>
+<li><span class="chk"></span> نسخة 64 بت تحمل وسم <code>latest</code>، ونسخة 32 بت لا تحمله.</li>
+<li><span class="chk"></span> الإصدار يُنشر من مسودته فقط بعد أن يصبح كل سطر أعلاه صحيحاً.</li>
+<li><span class="chk"></span> الملفات نُشرت بالطريقة المقيسة: إنشاء إصدار من داخل سير عمل يعيد <code>403 Resource not accessible by integration</code> حتى مع <code>contents: write</code>، فيُنشأ الإصدار بمفتاح المالك نفسه، وترفع ملفاته <code>.github/workflows/publish-assets.yml</code> من أثر البناء نفسه. الرفع إلى إصدار قائم من عدّاء مُثبت؛ أما إنشاء إصدار فليس كذلك.</li>
+</ul>
+</main>
+<footer class="wrap">
+  <div class="links">
+    <a href="https://archive.org/details/antarlinuxos-1.0.0">صفحة الإصدار على archive.org</a>
+    <a href="https://github.com/Antar-linux-os/AntarOS-">GitHub</a>
+    <a href="changelog.html">سجل التغييرات</a>
+  </div>
+  <div>AntarLinuxOS — ملفات الإصدار وبصماتها على archive.org. تحقّق من البصمة بعد التحميل.</div>
+</footer>
+<script>
+(function(){
+  var KEY='antar-lang';
+  var here=document.documentElement.lang;
+  try {
+    var want=localStorage.getItem(KEY);
+    if (want && want!==here) {
+      var btn=document.getElementById('langbtn');
+      if (want==='ar' && here==='en') location.replace(btn.dataset.other);
+      else if (want==='en' && here==='ar') location.replace(btn.dataset.other);
+    }
+  } catch(e) {}
+  var b=document.getElementById('langbtn');
+  b.addEventListener('click',function(){
+    try { localStorage.setItem(KEY, b.dataset.lang==='en' ? 'ar' : 'en'); } catch(e) {}
+    location.href=b.dataset.other;
+  });
+})();
+</script>
+</body>
+</html>

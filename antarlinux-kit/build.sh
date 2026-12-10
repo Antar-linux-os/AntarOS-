@@ -317,6 +317,11 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		install -D -m 0755 "$KIT/ci/antar-ci-getty" "$ROOTDIR/usr/local/bin/antar-ci-getty"
 		install -D -m 0755 "$KIT/ci/antar-ci-install-walk" "$ROOTDIR/usr/local/bin/antar-ci-install-walk"
 		install -D -m 0755 "$KIT/ci/antar-ci-wayland-shell" "$ROOTDIR/usr/local/bin/antar-ci-wayland-shell"
+		# A local copy of our own site, so the CI frame can show our Arabic page
+		# in the browser with no network in the guest. CI-only: it never enters a
+		# normal build.
+		mkdir -p "$ROOTDIR/usr/share/antar-ci-site"
+		cp -a "$KIT/ci/site/." "$ROOTDIR/usr/share/antar-ci-site/"
 		install -D -m 0644 "$KIT/ci/antar-ci-open-app.desktop" "$ROOTDIR/etc/xdg/autostart/antar-ci-open-app.desktop"
 		printf '%s\n' 'ttyS0::respawn:/usr/local/bin/antar-ci-getty' >> "$ROOTDIR/etc/inittab"
 		# These are written into the live root by this script, not by the

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الإصدارات — AntarLinuxOS</title>
+<link rel="icon" href="../img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<style>
+:root{--bg:#0a0f0d;--panel:#111a16;--panel2:#0e1512;--line:rgba(255,255,255,.08);--ink:#eaf3ee;--dim:#9db3a8;--green:#3fbf7f;--green-d:#2f9e63;--teal:#1f7f6f;--gold:#e0b13c}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 700px at 85% -10%,rgba(63,191,127,.16),transparent 60%),radial-gradient(900px 600px at 10% 110%,rgba(31,127,111,.14),transparent 60%),var(--bg);color:var(--ink);font-family:"Noto Sans Arabic","Segoe UI","Inter",system-ui,sans-serif;line-height:1.8}
+a{color:var(--green)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+header{display:flex;align-items:center;gap:14px;padding:22px 0;flex-wrap:wrap}
+header img.mark{width:44px;height:44px;border-radius:50%}
+header .name{font-weight:700;font-size:19px}
+header .name small{display:block;font-weight:400;font-size:12px;color:var(--dim)}
+nav{margin-inline-start:auto;display:flex;gap:14px;font-size:14px;flex-wrap:wrap;align-items:center}
+nav a{color:var(--dim);text-decoration:none}
+nav a:hover,nav a.on{color:var(--green)}
+.langbtn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 12px;border-radius:999px;font-size:13px;cursor:pointer;font-family:inherit}
+main{padding:26px 0 60px}
+h1{font-size:34px;line-height:1.3;margin:0 0 14px;font-weight:800}
+h2{font-size:26px;margin:38px 0 10px;font-weight:800}
+h3{font-size:20px;margin:26px 0 8px}
+h4{font-size:17px;margin:20px 0 6px}
+p{color:#d3e2d9}
+li{color:#cfe0d6;margin-bottom:6px}
+code{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:#0b120f;border:1px solid var(--line);padding:2px 6px;border-radius:6px;direction:ltr;display:inline-block}
+pre{background:#0b120f;border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;direction:ltr;text-align:left}
+pre code{border:0;padding:0;background:none}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+.steps{display:grid;gap:14px;margin:16px 0}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.step h3{margin:0 0 6px;font-size:17px}
+.note{border-inline-start:3px solid var(--gold);background:rgba(224,177,60,.08);padding:12px 16px;border-radius:10px;margin:16px 0;color:#f0e3c2;font-size:15px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:16px 0}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+figure img{display:block;width:100%}
+figcaption{padding:10px 14px;font-size:14px;color:var(--dim)}
+figcaption b{display:block;color:var(--ink);font-size:15px}
+.chk{display:inline-block;width:16px;height:16px;border:1px solid var(--dim);border-radius:4px;text-align:center;line-height:14px;font-size:11px;color:transparent;margin-inline-end:6px}
+.chk.on{color:#05130c;background:var(--green);border-color:var(--green)}
+.rel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:14px 0}
+.btn{display:inline-block;padding:11px 20px;border-radius:11px;font-weight:700;text-decoration:none;font-size:15px}
+.btn.primary{background:linear-gradient(180deg,var(--green),var(--green-d));color:#05130c}
+.btn.ghost{border:1px solid var(--line);color:var(--ink);background:var(--panel)}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--dim);font-size:14px}
+footer .links{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+@media (max-width:820px){.two,.shots{grid-template-columns:1fr}h1{font-size:28px}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <a href="ar/index.html"><img class="mark" src="../img/mascot-256.png" alt="AntarLinuxOS"></a>
+  <div class="name">AntarLinuxOS<small>توزيعة عربية خفيفة على Alpine Linux</small></div>
+  <nav><a href="index.html">الرئيسية</a><a href="install.html">التثبيت</a><a href="editions.html" class="on">الإصدارات</a><a href="guide.html">الدليل</a><a href="changelog.html">سجل التغييرات</a><a href="qa.html">ضمان الجودة</a><a href="versioning.html">الإصدارات والوسوم</a><a href="roadmap.html">الخطة</a><a href="boot.html">نصائح الإقلاع</a>
+    <button class="langbtn" id="langbtn" data-slug="editions" data-lang="ar" data-other="../editions.html">English</button>
+  </nav>
+</header>
+<main class="wrap">
+<h1>الإصدارات</h1>
+<p>كل إصدار صورة منفصلة وإصدار منفصل وملف ISO منفصل، وكلها مبنية من العدة نفسها. هذه الصفحة تقول ما في كل إصدار، ولأي جهاز هو، وكيف تختلف في البناء، حتى يكون الفرق مكتوباً لا مفهوماً من قائمة حزم.</p>
+<table>
+<tr><th>الإصدار</th><th>سطح المكتب</th><th>المظهر</th><th>الجهاز المقصود</th><th>الحالة</th></tr>
+<tr><td><b>الخفيف</b> (<code>antar</code>)</td><td>LXQt مع Openbox</td><td>كما هو اليوم: الخلفية العربية الخضراء، وشاشة الدخول العربية، والشريط والسمة الحالية</td><td>أجهزة قديمة: من فئة Pentium 4، نحو 768 م.ب، وSiS 330 أو ما يشبهه، بلا تسريع رسومي صالح</td><td>منشور. الإصدار 1.0.0 هو هذا الإصدار.</td></tr>
+<tr><td><b>home</b> (<code>antarhome</code>)</td><td>KDE Plasma 6 بمظهر ويندوز 11</td><td>المظهر الشبيه بويندوز 11، وعادات ويندوز التي يأتي بها المستخدم الجديد</td><td><b>4 غيغابايت ذاكرة أو أكثر، مع تسريع رسومي، وعلى x86_64 فقط.</b> home للمستخدم العادي الذي لا يعرف شيئاً، لا للجهاز الضعيف؛ ولا توجد نسخة home بـ32 بت، والخفيف يحتفظ بالمعماريتين</td><td>التالي: يبدأ فور نشر 1.0.0، قبل armv7</td></tr>
+<tr><td><b>Pro</b> (<code>antarpro</code>)</td><td>KDE Plasma</td><td>مظهر KDE الخاص</td><td>جهاز 64 بت حديث</td><td>موجود في العدة، x86_64 فقط، ولم يُبنَ بعد على المثبّت الحالي</td></tr>
+<tr><td><b>armv7</b></td><td>LXQt</td><td>كما الإصدار الخفيف</td><td>ألواح ARM بـ32 بت</td><td>مخطّط بعد home، ويوصف بأنه مُتحقَّق تحت المحاكاة فقط حتى يعمل على عتاد ARM حقيقي</td></tr>
+</table>
+<h2>أي سطح مكتب يعمل عليه home</h2>
+<p><b>KDE Plasma 6 بتخطيط شبيه بويندوز 11.</b> هذا قراره في عصر 2026-12-10، ويحل مكان اختيار XFCE السابق المسجَّل أدناه. سبب اختيار Plasma هو التخطيطات الشبيهة بويندوز التي تأتي بها افتراضياً؛ وثمنه أن بلازما ألباين بلا جلسة X11 إطلاقاً، فنسخة home تعمل بجلسة Wayland وتحتاج جهازاً بدرايفر KMS يعمل. وبناء home يثبت جلسته وإطاره وذاكرته الساكنة قبل أن يُقال عنه شيء، وإلى أن تُنتج تلك الصور لا تكون نسخة home قابلة للتنزيل.</p>
+<p>السجل السابق، محفوظ لأن منطقه ما يزال يستحق القراءة: اختير XFCE 4.20 معدَّلاً حتى يشبه ويندوز 11 في صباح 2026-12-10، مع تسجيل Plasma كبديل موصى به لتخطيطاته الشبيهة بويندوز ولعطلي SDDM المفتوحين خلفه. ملف <code>docs/HOME-DESKTOP.md</code> في المستودع يحمل ذلك السجل؛ والقرار أعلاه يحل مكانه.</p>
+<h2>الجهاز الذي بُني له كل إصدار</h2>
+<p>رقمان، يُبقيان منفصلين عن قصد، لأن خلطهما هو ما يجعل الإصدار غير صادق فيما يعمل عليه:</p>
+<ul>
+<li><b>الخفيف: من فئة Pentium 4، نحو 768 م.ب ذاكرة، SiS 330 أو ما يشبهه، بلا تسريع رسومي صالح.</b> هذا هو الجهاز الذي يوجد الإصدار الخفيف له، وهو الجهاز الذي تُقاس عليه كل قرارات الخفيف.</li>
+<li><b>home: 4 غيغابايت ذاكرة أو أكثر، مع تسريع رسومي.</b> home للمستخدم العادي الذي لا يعرف شيئاً، على جهاز حديث. الرقم 4 غيغابايت هو ما بُني له، والقرار الذي يكلّف أكثر من طاقة هذه الفئة ليس قرار home.</li>
+</ul>
+<p>الرفض المسجَّل في <code>docs/DESKTOP-LOOK.md</code> الذي قام على معالج الإصدار الخفيف وحده لا ينتقل إلى home. وقد أُعيدت مراجعتها عند تحديد رقم home، وكل واحدة منها تقول الآن ماذا تكلّف على جهاز بـ4 غيغابايت.</p>
+<h2>ما الغرض من نسخة home</h2>
+<p>ليست قطعة عرض: هي الإصدار لشخص جاء من ويندوز ويريد الأشياء اليومية حيث يتوقعها. هذا شرط على التصميم لا شعار، وهو ما يُحكم به على الإصدار:</p>
+<ul>
+<li><b>أماكن مألوفة.</b> زر ابدأ في يسار شريط سفلي واحد، والساعة في اليمين، وأيقونات سطح المكتب حيث يبحث عنها مستخدم ويندوز، وأزرار النافذة في يمين شريط العنوان.</li>
+<li><b>الإعدادات حيث تُبحث.</b> الشاشة والصوت والشبكة ولوحة المفاتيح والمظهر وحساب المستخدم من مكان واحد واضح، وكل واحدة تفتح الإعداد الحقيقي لا واجهة شكلية.</li>
+<li><b>لا شيء يحتاج طرفية.</b> كل مهمة يعلنها الإصدار تُنجز بالفأرة. والطرفية موجودة وغير مطلوبة.</li>
+<li><b>متجر يشرح نفسه.</b> كل برنامج في المتجر يحمل سطراً يقول ما هو، من فهرس بُني مع الصورة نفسها لا من AppStream الذي لا تضمن ألباين أوصافه لكل حزمة.</li>
+<li><b>مثبّت واحد بالطريقة نفسها.</b> المثبّت الرسومي، بالعربية والإنجليزية، مع ملخّص قبل مسح القرص وشاشة نهاية تقول ما التالي.</li>
+</ul>
+<h2>المثبّت، وما نأخذه من المشروع الذي أرسله</h2>
+<p>أُرسل <code>netrunner01/alpine-desktop-setup</code> (رخصة MIT، x86_64 فقط) كنموذج للمثبّت. ما نأخذه هو <b>النهج</b>: واجهة رسومية تغلّف <code>setup-alpine</code> و<code>setup-disk</code> الخاصين بألباين بدل أن تحمل كود تقسيم خاصاً بها. ومثبّتنا يعمل بهذه الطريقة أصلاً، ولهذا يكتب مثبّت 1.0.0 عبر <code>setup-disk</code> لا عبر كود لنا.</p>
+<p>وما <b>لا</b> نأخذه هو مثبّته نفسه، لسبب واحد محدد: ملفه التعريفي يقول إنه يحتاج اتصال شبكة، وينزّل سطح المكتب عند أول تشغيل. وخاصية مثبّتنا المُثبتة أنه يثبّت سطح مكتب كاملاً من القرص بلا شبكة إطلاقاً. واستبدال ذلك بمثبّت يعتمد على الشبكة يلغي الشيء الوحيد الذي يوجد الإصدار لإصلاحه.</p>
+<p>فنسخة home تحتفظ بمثبّتنا، وتأخذ من مثبّتهم ما لا يحتاج شبكة: شكل الخطوات، وملخّص واضح قبل مسح أي شيء، وصياغة يعرفها مستخدم ويندوز. وإن كان هذا الحكم خاطئاً فمكان جداله قبل بناء الإصدار لا بعده.</p>
+<h2>الشيء الوحيد الذي لا يجوز تخفيه</h2>
+<p><b>نسخة home لن تعمل بشكل مقبول على الجهاز الذي يوجد له الإصدار الخفيف.</b> فPicom يرسم بالمعالج حين لا يوجد كرت يرسم، وKvantum يرسم الودجات من SVG؛ على Pentium 4 بذاكرة نحو 768 م.ب وSiS 330 هذا أبطأ من سطح المكتب الذي سيحل مكانه. الإصدار الخفيف يحتفظ بمظهره، وهذا قرار لا سهو. وملف <code>docs/DESKTOP-LOOK.md</code> يسجّل تكلفة كل بند وراء ذلك.</p>
+<p>الخلفية العربية الخضراء وشاشة الدخول العربية تبقى في كل إصدار: لا تُستبدل ولا يُغيَّر لونها ولا تُضاف خلفية افتراضية ثانية. والخلفية لا تتغير إلا بعد عرض الصورة والموافقة عليها.</p>
+<h2>كيف تختلف في البناء</h2>
+<ul>
+<li><b>الحزم:</b> <code>packages/</code> للخفيف، و<code>packages-pro/</code> لـPro، و<code>packages-home/</code> لـhome حين يُبنى.</li>
+<li><b>الطبقة:</b> <code>overlay/</code> للخفيف، و<code>overlay-pro/</code> لـPro، و<code>overlay-home/</code> لـhome. مظهر home وإعداداته في طبقته كملفات يرثها المستخدم الجديد عبر <code>/etc/skel</code>، فتُلغى بحذفها.</li>
+<li><b>سكربتات الصورة:</b> <code>genapkovl-antar.sh</code> و<code>mkimg.antar.sh</code> للخفيف، وزوج <code>*pro*</code> لـPro، وزوج <code>*home*</code> لـhome.</li>
+<li><b>نمط البناء:</b> <code>build.sh</code> يقبل <code>antar</code> و<code>antarhome</code> و<code>antarpro</code>.</li>
+<li><b>مدخل سير العمل:</b> <code>edition: light | home | pro</code>، و<code>preflight</code> منطقي مستقل. و<code>home</code> يُبنى على x86_64 ويتوقف عند أول خطوة على أي معمارية أخرى؛ و<code>pro</code> كذلك؛ و<code>light</code> يُبنى للمعماريّتين.</li>
+</ul>
+<h2>التراخيص</h2>
+<p>لا شيء من سمة طرف ثالث مضمَّن في هذا المستودع. سمة الشريط وسمة Openbox وسمة Kvantum وGTK CSS كلها لنا. والقطع من طرف ثالث هي حزم من مستودعات ألباين نفسها، وكل واحدة تأتي برخصتها: أيقونات Papirus (GPL-3.0-only)، وKvantum (GPL-2.0-or-later)، وpicom (MIT)، وInter (OFL-1.1)، وNoto Sans Arabic (OFL-1.1).</p>
+<p>المشروع الوحيد من طرف ثالث الذي نتبع أفكاره هو <code>netrunner01/alpine-desktop-setup</code> (MIT، حقوق 2026 Arthur Clark). ولا يُنسخ منه ملف إلى هذا المستودع؛ والالتزام الذي ينفّذ أي شيء مأخوذ منه يقول أي فكرة ومن أين جاءت.</p>
+<h2>برامج ويندوز وديبيان في home</h2>
+<p>مُتحقَّق منها على Alpine 3.25 (pkgs.alpinelinux.org، v3.25، x86_64) في 2026-12-10.</p>
+<p><b>Wine: مدخل في المتجر، لا مثبَّت مسبقاً.</b> <code>wine</code> 11.21-r0 في <code>community</code> لـx86_64، 151.2 م.ب للتنزيل و478.5 م.ب بعد التثبيت. وAPKBUILD في 3.25 يبنيه بـ<code>--enable-win64 --enable-archs=x86_64,i386</code> ومترجمات i686-w64-mingw32، فتعمل برامج ويندوز 32 بت داخل Wine 64 بت عبر WoW64 الخاص بـWine، بلا مكتبات مضيف 32 بت وبلا multilib. وهو مدخل في المتجر لأن 478.5 م.ب تكسر قاعدة ملف واحد تحت 2 غيغابايت وحدها، ولأن المبتدئ يحصل من Wine المثبَّت مسبقاً على انتظار أول تشغيل لم يطلبه. وارتباط "افتح بواسطة Wine" في قائمة النقر الأيمن يأتي في الصورة، فيفتح ملف <code>.exe</code> المنقور عليه مرتين بعد تثبيت Wine. ولم يُجرَّب في ضيف بعد؛ والارتباط يُجرَّب قبل أن يوصف بأنه يعمل.</p>
+<p>وما لا تحزمه 3.25: <code>winetricks</code> و<code>wine-mono</code>. البرامج التي تحتاج .NET Framework ستفشل، وبلا شبكة في home لا سبيل لإصلاح ذلك من داخل النظام. و<code>wine_gecko</code> 2.47.4 محزوم، فيعمل HTML المضمَّن بعد تثبيته.</p>
+<p><b>ملف <code>.deb</code> لا يُثبَّت بالنقر المزدوج. مسقَط لا مخطَّط.</b> برامج ديبيان مبنية على glibc وهذا النظام musl، فمثبّتاتها وملفاتها التنفيذية تفشل هنا؛ و<code>dpkg</code> يفكّ الملفات والبرنامج لا يبدأ. ولا توجد طبقة توافق ديبيان مخطَّطة لـhome.</p>
+<h2>أي برامج يحملها home، وأيها ينتظر في المتجر</h2>
+<p>قائمته، مقصوصة بقاعدته هو: لا يُضاف إلا المهم، ومتصفح واحد لا اثنان، وحيث يؤدي برنامجان المهمة نفسها يُبقى الأكثر موثوقية وحده. وكل شيء مُتحقَّق منه على Alpine 3.25 (pkgs.alpinelinux.org، v3.25، x86_64).</p>
+<p>ثلاثة أماكن يمكن أن يكون فيها البرنامج: <b>في الصورة</b> (يعمل بلا شبكة، ويكلّف مساحة في ISO)، أو <b>في المتجر</b> (نقرة واحدة، يحتاج شبكة، ولا يكلّف شيئاً في الصورة)، أو <b>غير معروض</b> (إما لأنه غير موجود لهذا النظام أو لأنه يكرر ما هو موجود).</p>
+<h3>في الصورة</h3>
+<table>
+<tr><th>المهمة</th><th>البرنامج</th><th>لماذا هذا</th></tr>
+<tr><td>التصفح</td><td><code>firefox</code></td><td>المتصفح الوحيد. Chromium المهمة نفسها؛ واحد يكفي.</td></tr>
+<tr><td>الفيديو والصوت</td><td><code>vlc</code> مع <code>vlc-qt</code></td><td>يشغّل كل ما يضعه مستخدم ويندوز عليه، ويعرفونه. و<code>mpv</code> يشغّل الملفات نفسها بواجهة لا يعرفها أحد.</td></tr>
+<tr><td>PDF</td><td><code>evince</code></td><td>يفتح PDF بنقرة مزدوجة بلا إعداد. و<code>okular</code> يحتاج حزم KDE للمهمة نفسها.</td></tr>
+<tr><td>النصوص</td><td><code>mousepad</code></td><td>محرر XFCE: يفتح في ثانية، بلا مجلدات مشاريع. و<code>gedit</code> و<code>gnome-text-editor</code> و<code>kate</code> ثلاث نسخ أخرى من المهمة نفسها.</td></tr>
+<tr><td>الحاسبة</td><td><code>galculator</code></td><td>نافذة واحدة ومفاتيح حاسبة. و<code>gnome-calculator</code> يجلب حزم GNOME للمفاتيح نفسها.</td></tr>
+<tr><td>الأرشيف</td><td><code>xarchiver</code> مع <code>p7zip</code> و<code>unrar</code></td><td>انقر مرتين على <code>.zip</code> أو <code>.7z</code> أو <code>.rar</code> فيفتح. و<code>file-roller</code> المهمة نفسها بثوب GNOME.</td></tr>
+<tr><td>الصور</td><td><code>ristretto</code></td><td>نقرة مزدوجة على صورة. و<code>gwenview</code> من KDE.</td></tr>
+<tr><td>الصوت</td><td><code>pavucontrol</code></td><td>مستوى الصوت لكل برنامج، وهو الشيء الوحيد الذي لا يعرضه خلاط XFCE.</td></tr>
+<tr><td>البلوتوث</td><td><code>blueman</code></td><td>اقتران سماعة من نافذة.</td></tr>
+<tr><td>الشبكة</td><td><code>networkmanager</code> مع <code>xfce4-network-manager-plugin</code></td><td>واي فاي من الشريط، بلا طرفية. و<code>nm-tray</code> غير محزوم في 3.25.</td></tr>
+<tr><td>الطباعة</td><td><code>cups</code> مع <code>system-config-printer</code></td><td>إضافة طابعة من نافذة. و<code>hplip</code> لـHP وحدها وهو كبير؛ مكانه المتجر لمن يملك واحدة.</td></tr>
+</table>
+<h3>في المتجر، نقرة واحدة، مع سطر لكل برنامج</h3>
+<p><code>libreoffice-writer</code>، <code>libreoffice-calc</code>، <code>libreoffice-impress</code> (مستندات المكتب)، <code>thunderbird</code> (البريد)، <code>telegram-desktop</code> (المراسلة)، <code>qbittorrent</code> (التورنت)، <code>gimp</code> (تحرير الصور)، <code>inkscape</code> (الرسوم)، <code>audacity</code> (تحرير الصوت)، <code>obs-studio</code> (التسجيل والبث)، <code>kdenlive</code> (تحرير الفيديو)، <code>simple-scan</code> (الماسحات)، <code>hplip</code> (طابعات HP)، <code>wine</code> (برامج ويندوز).</p>
+<p>وهي هنا لا في الصورة لأن كل واحدة إما كبيرة أو يحتاجها قليل، والصورة وصلت سقف حجمها.</p>
+<h3>غير معروض</h3>
+<table>
+<tr><th>البند</th><th>السبب</th></tr>
+<tr><td><code>chromium</code></td><td>متصفح ثانٍ؛ فايرفوكس هو الوحيد.</td></tr>
+<tr><td><code>mpv</code></td><td>مشغّل فيديو ثانٍ.</td></tr>
+<tr><td><code>okular</code>، <code>gwenview</code>، <code>kate</code>، <code>kdeconnect</code></td><td>حزم KDE، لمهام تغطيها الصورة ببرامج XFCE. و<code>kdeconnect</code> وحده بلا مقابل في XFCE؛ وهو مرشح لاحقاً لا الآن.</td></tr>
+<tr><td><code>gedit</code>، <code>gnome-text-editor</code>، <code>gnome-calculator</code>، <code>gnome-calendar</code>، <code>gnome-clocks</code>، <code>file-roller</code></td><td>تكرار لبرامج أعلاه.</td></tr>
+<tr><td><code>gnome-software</code> مع <code>flatpak</code></td><td>متجر تطبيقات ثانٍ بجانب متجرنا. السهولة تقول مكان واحد للتثبيت، ومتجرنا يشرح كل برنامج بجملة.</td></tr>
+<tr><td><code>whatsapp-for-linux</code></td><td>غير محزوم في Alpine 3.25.</td></tr>
+<tr><td><code>discord</code></td><td>غير محزوم في Alpine 3.25.</td></tr>
+<tr><td><code>nm-tray</code></td><td>غير محزوم في Alpine 3.25.</td></tr>
+<tr><td><code>ffmpeg</code>، <code>vlc-plugin-ffmpeg</code></td><td><code>ffmpeg</code> مكتبة هنا لا برنامج للمبتدئ؛ وVLC 3 يرتبط بها مباشرة ولا حزمة إضافة منفصلة في 3.25.</td></tr>
+</table>
+</main>
+<footer class="wrap">
+  <div class="links">
+    <a href="https://archive.org/details/antarlinuxos-1.0.0">صفحة الإصدار على archive.org</a>
+    <a href="https://github.com/Antar-linux-os/AntarOS-">GitHub</a>
+    <a href="changelog.html">سجل التغييرات</a>
+  </div>
+  <div>AntarLinuxOS — ملفات الإصدار وبصماتها على archive.org. تحقّق من البصمة بعد التحميل.</div>
+</footer>
+<script>
+(function(){
+  var KEY='antar-lang';
+  var here=document.documentElement.lang;
+  try {
+    var want=localStorage.getItem(KEY);
+    if (want && want!==here) {
+      var btn=document.getElementById('langbtn');
+      if (want==='ar' && here==='en') location.replace(btn.dataset.other);
+      else if (want==='en' && here==='ar') location.replace(btn.dataset.other);
+    }
+  } catch(e) {}
+  var b=document.getElementById('langbtn');
+  b.addEventListener('click',function(){
+    try { localStorage.setItem(KEY, b.dataset.lang==='en' ? 'ar' : 'en'); } catch(e) {}
+    location.href=b.dataset.other;
+  });
+})();
+</script>
+</body>
+</html>

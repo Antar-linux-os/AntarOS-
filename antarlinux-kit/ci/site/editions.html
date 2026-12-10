@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editions — AntarLinuxOS</title>
+<link rel="icon" href="img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<style>
+:root{--bg:#0a0f0d;--panel:#111a16;--panel2:#0e1512;--line:rgba(255,255,255,.08);--ink:#eaf3ee;--dim:#9db3a8;--green:#3fbf7f;--green-d:#2f9e63;--teal:#1f7f6f;--gold:#e0b13c}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 700px at 85% -10%,rgba(63,191,127,.16),transparent 60%),radial-gradient(900px 600px at 10% 110%,rgba(31,127,111,.14),transparent 60%),var(--bg);color:var(--ink);font-family:"Noto Sans Arabic","Segoe UI","Inter",system-ui,sans-serif;line-height:1.8}
+a{color:var(--green)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+header{display:flex;align-items:center;gap:14px;padding:22px 0;flex-wrap:wrap}
+header img.mark{width:44px;height:44px;border-radius:50%}
+header .name{font-weight:700;font-size:19px}
+header .name small{display:block;font-weight:400;font-size:12px;color:var(--dim)}
+nav{margin-inline-start:auto;display:flex;gap:14px;font-size:14px;flex-wrap:wrap;align-items:center}
+nav a{color:var(--dim);text-decoration:none}
+nav a:hover,nav a.on{color:var(--green)}
+.langbtn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 12px;border-radius:999px;font-size:13px;cursor:pointer;font-family:inherit}
+main{padding:26px 0 60px}
+h1{font-size:34px;line-height:1.3;margin:0 0 14px;font-weight:800}
+h2{font-size:26px;margin:38px 0 10px;font-weight:800}
+h3{font-size:20px;margin:26px 0 8px}
+h4{font-size:17px;margin:20px 0 6px}
+p{color:#d3e2d9}
+li{color:#cfe0d6;margin-bottom:6px}
+code{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:#0b120f;border:1px solid var(--line);padding:2px 6px;border-radius:6px;direction:ltr;display:inline-block}
+pre{background:#0b120f;border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;direction:ltr;text-align:left}
+pre code{border:0;padding:0;background:none}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+.steps{display:grid;gap:14px;margin:16px 0}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.step h3{margin:0 0 6px;font-size:17px}
+.note{border-inline-start:3px solid var(--gold);background:rgba(224,177,60,.08);padding:12px 16px;border-radius:10px;margin:16px 0;color:#f0e3c2;font-size:15px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:16px 0}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+figure img{display:block;width:100%}
+figcaption{padding:10px 14px;font-size:14px;color:var(--dim)}
+figcaption b{display:block;color:var(--ink);font-size:15px}
+.chk{display:inline-block;width:16px;height:16px;border:1px solid var(--dim);border-radius:4px;text-align:center;line-height:14px;font-size:11px;color:transparent;margin-inline-end:6px}
+.chk.on{color:#05130c;background:var(--green);border-color:var(--green)}
+.rel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:14px 0}
+.btn{display:inline-block;padding:11px 20px;border-radius:11px;font-weight:700;text-decoration:none;font-size:15px}
+.btn.primary{background:linear-gradient(180deg,var(--green),var(--green-d));color:#05130c}
+.btn.ghost{border:1px solid var(--line);color:var(--ink);background:var(--panel)}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--dim);font-size:14px}
+footer .links{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+@media (max-width:820px){.two,.shots{grid-template-columns:1fr}h1{font-size:28px}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <a href="index.html"><img class="mark" src="img/mascot-256.png" alt="AntarLinuxOS"></a>
+  <div class="name">AntarLinuxOS<small>A light Arabic desktop on Alpine Linux</small></div>
+  <nav><a href="index.html">Home</a><a href="install.html">Install</a><a href="editions.html" class="on">Editions</a><a href="guide.html">Guide</a><a href="changelog.html">Changelog</a><a href="qa.html">QA</a><a href="versioning.html">Versioning</a><a href="roadmap.html">Roadmap</a><a href="boot.html">Boot advice</a>
+    <button class="langbtn" id="langbtn" data-slug="editions" data-lang="en" data-other="ar/editions.html">العربية</button>
+  </nav>
+</header>
+<main class="wrap">
+<h1>Editions</h1>
+<p>Every edition is a separate image, a separate release and a separate ISO, built from the same kit. This page says what each one contains, which machine it is for, and how they differ in the build, so the difference is written down rather than implied by a package list.</p>
+<table><tr><th>Edition</th><th>Desktop</th><th>Look</th><th>Machine it is for</th><th>Status</th></tr>
+<tr><td><b>Light</b> (<code>antar</code>)</td><td>LXQt with Openbox</td><td>As it ships today: the green Arabic wallpaper, the Arabic login, the current panel and theme</td><td>Old hardware: Pentium 4-class, about 768 MB, SiS 330 or similar, no usable GPU compositing</td><td>Shipping. 1.0.0 is this edition.</td></tr>
+<tr><td><b>home</b> (<code>antarhome</code>)</td><td>KDE Plasma 6 with a Windows 11-style layout</td><td>The Windows 11-ish look, and the Windows habits a new user arrives with</td><td><b>4 GB of RAM or more, with GPU compositing, on 64-bit x86 only.</b> Home is for the ordinary user who knows nothing, not for a weak machine; there is no 32-bit home, and the light edition keeps both architectures</td><td>Next: starts the moment 1.0.0 is published, ahead of armv7</td></tr>
+<tr><td><b>Pro</b> (<code>antarpro</code>)</td><td>KDE Plasma</td><td>KDE's own</td><td>A modern 64-bit machine</td><td>Exists in the kit, x86_64 only, not rebuilt on the current installer yet</td></tr>
+<tr><td><b>armv7</b></td><td>LXQt</td><td>As the light edition</td><td>32-bit ARM boards</td><td>Planned after home, described as verified under emulation only until it has run on real ARM hardware</td></tr>
+</table>
+<h2>Which desktop home runs</h2>
+<p><b>KDE Plasma 6 with a Windows 11-style layout.</b> That is his decision of 2026-12-10 afternoon, and it replaces the earlier XFCE choice recorded below. The reason for Plasma is the Windows-shaped defaults it ships with; the cost is that Alpine's Plasma has no X11 session at all, so the home edition runs a Wayland session and needs a machine with a working KMS graphics driver. The home build proves its own session, its own frame and its own idle memory before anything is claimed for it, and until that build produces those frames the home edition is not downloadable.</p>
+<p>The earlier record, kept because the reasoning behind it is still worth reading: XFCE 4.20 modified until it looked like Windows 11 was chosen on 2026-12-10 morning, with Plasma recorded as the alternative recommended for its Windows-shaped defaults and the two open SDDM defects behind it. <code>docs/HOME-DESKTOP.md</code> in the repository holds that record; the decision above supersedes it.</p>
+<h2>The machine each edition is built for</h2>
+<p>Two numbers, kept apart on purpose, because mixing them is how an edition stops being honest about what it will run on:</p>
+<ul>
+<li><b>Light: Pentium 4-class, about 768 MB of RAM, SiS 330 or similar, no usable GPU compositing.</b> That is the machine the light edition exists for, and it is the machine every light decision is measured against.</li>
+<li><b>Home: 4 GB of RAM or more, with GPU compositing.</b> Home is for the ordinary user who knows nothing, on a modern machine. 4 GB is the number it is built to, and a decision that would cost more than that class of machine affords is not a home decision.</li>
+</ul>
+<p>A refusal recorded in <code>docs/DESKTOP-LOOK.md</code> that rested only on the light edition's processor does not carry over to home. Those were revisited when home's number was set, and each one now says what it costs on a 4 GB machine.</p>
+<h2>What the home edition is for</h2>
+<p>Not a showpiece: the edition for a person who has just come from Windows and wants the everyday things to be where they expect them. That is a requirement on the design, not a slogan, and it is what the edition is judged on:</p>
+<ul>
+<li><b>Familiar places.</b> The start button at the left of a single bottom taskbar, the clock at the right, the desktop icons where a Windows user looks for them, and the window buttons on the right of the title bar.</li>
+<li><b>Settings where they are looked for.</b> Display, sound, network, keyboard, appearance and user account reachable from one obvious place, each opening the real setting rather than a stub.</li>
+<li><b>Nothing that needs a terminal.</b> Every task the edition advertises can be done with the mouse. A terminal is available and is not required.</li>
+<li><b>A store that explains itself.</b> Every program in the store carries a line saying what it is for, from an index built with the image itself rather than from AppStream, whose descriptions Alpine does not guarantee for every package.</li>
+<li><b>One installer, in the same style.</b> The graphical installer, in Arabic and English, with a summary before the disk is erased and an end screen that says what to do next.</li>
+</ul>
+<h2>The installer, and what we take from the project he sent</h2>
+<p><code>netrunner01/alpine-desktop-setup</code> (MIT, x86_64 only) was sent as a model for the installer. What we take is its <b>approach</b>: a graphical front end that wraps Alpine's own <code>setup-alpine</code> and <code>setup-disk</code> instead of carrying its own partitioning code. Our installer already works that way, which is why the 1.0.0 installer writes through <code>setup-disk</code> and not through code of ours.</p>
+<p>What we do <b>not</b> take is its installer itself, for one concrete reason: its own README says a network connection is required, and it downloads the desktop at first start. Our installer's proven property is that it installs a complete desktop from the disc with no network at all. Swapping that for a network-dependent installer would undo the one thing the release exists to fix.</p>
+<p>So the home edition keeps our installer, and takes from theirs what does not need a network: the shape of the steps, a plain summary before anything is erased, and wording a Windows user recognises. If that judgement is wrong, it is worth arguing about before the edition is built, not after.</p>
+<h2>The one thing that must not be blurred</h2>
+<p><b>The home edition will not run acceptably on the machine the light edition is for.</b> Picom composites on the processor when there is no GPU to composite on, and Kvantum paints widgets from SVG; on a Pentium 4 with about 768 MB and a SiS 330 that is slower than the desktop it would replace. The light edition keeps the look it has, and that is a decision, not an omission. <code>docs/DESKTOP-LOOK.md</code> records the per-item cost behind it.</p>
+<p>The green Arabic wallpaper and the Arabic login screen stay in every edition: not replaced, not recoloured, and no second default wallpaper added. A wallpaper is changed only after the picture has been shown and approved.</p>
+<h2>How they differ in the build</h2>
+<ul>
+<li><b>Packages:</b> <code>packages/</code> for the light edition, <code>packages-pro/</code> for Pro, and <code>packages-home/</code> for home when it is built.</li>
+<li><b>Overlay:</b> <code>overlay/</code> for the light edition, <code>overlay-pro/</code> for Pro, and <code>overlay-home/</code> for home. The home edition's look and settings live in its overlay as files a new user inherits through <code>/etc/skel</code>, so they can be reverted by deleting them.</li>
+<li><b>Image scripts:</b> <code>genapkovl-antar.sh</code> and <code>mkimg.antar.sh</code> for the light edition, the <code>*pro*</code> pair for Pro, and a <code>*home*</code> pair for home.</li>
+<li><b>Build mode:</b> <code>build.sh</code> takes <code>antar</code>, <code>antarhome</code> and <code>antarpro</code>.</li>
+<li><b>Workflow input:</b> <code>edition: light | home | pro</code>, with <code>preflight</code> as its own boolean. <code>home</code> builds on x86_64 and stops at the first step on any other architecture; <code>pro</code> does the same; <code>light</code> builds both.</li>
+</ul>
+<h2>Licensing</h2>
+<p>Nothing from a third-party theme is vendored into this repository. The panel theme, the Openbox theme, the Kvantum theme and the GTK CSS are ours. The third-party pieces are packages from Alpine's own repositories, and each one ships with its licence: Papirus icons (GPL-3.0-only), Kvantum (GPL-2.0-or-later), picom (MIT), Inter (OFL-1.1), Noto Sans Arabic (OFL-1.1).</p>
+<p>The one third-party project whose ideas we follow is <code>netrunner01/alpine-desktop-setup</code> (MIT, Copyright (c) 2026 Arthur Clark). No file from it is copied into this repository; the commit that implements anything taken from it says which idea and where it came from.</p>
+<h2>Windows and Debian programs in home</h2>
+<p>Verified against Alpine 3.25 (<code>pkgs.alpinelinux.org</code>, v3.25, x86_64) on 2026-12-10.</p>
+<p><b>Wine: a store entry, not preinstalled.</b> <code>wine</code> 11.21-r0 is in <code>community</code> for x86_64, 151.2 MiB to download and 478.5 MiB installed. The 3.25 APKBUILD builds it with <code>--enable-win64 --enable-archs=x86_64,i386</code> and i686-w64-mingw32 cross compilers, so 32-bit Windows programs run inside the 64-bit Wine through Wine's own WoW64, with no 32-bit host libraries and no multilib. It is a store entry because 478.5 MiB would break the one-ISO-under-2-GiB rule on its own, and because a beginner gets a first-run wait they did not ask for from a preinstalled Wine. A right-click "Open with Wine" association ships in the image so a double-clicked <code>.exe</code> opens once Wine is installed. Not yet tested in a guest; the association is tested before it is described as working.</p>
+<p>What 3.25 does not package: <code>winetricks</code> and <code>wine-mono</code>. Programs that need .NET Framework will fail, and with no network in home there is no in-OS way to fix that. <code>wine_gecko</code> 2.47.4 is packaged, so embedded HTML works once it is installed.</p>
+<p><b>A <code>.deb</code> cannot be installed by double-click. Dropped, not planned.</b> Debian programs are built against glibc and this system is musl, so their installers and their binaries fail here; <code>dpkg</code> unpacks the files and the program still does not start. No Debian compatibility layer is planned for home.</p>
+<h1>Which programs home carries, and which wait in the store</h1>
+<p>His list, pruned by his own rule: add only the important ones, one browser rather than two, and where two programs do the same job keep the single most reliable one. Everything is checked against Alpine 3.25 (<code>pkgs.alpinelinux.org</code>, v3.25, x86_64).</p>
+<p>Three places a program can be: <b>in the image</b> (works with no network, costs ISO space), <b>in the store</b> (one click, needs network, costs nothing in the image), <b>not offered</b> (either it does not exist for this system, or it duplicates something already there).</p>
+<h2>In the image</h2>
+<table><tr><th>Job</th><th>Program</th><th>Why this one</th></tr>
+<tr><td>Browser</td><td><code>firefox</code></td><td>The one browser. Chromium is the same job; one is enough.</td></tr>
+<tr><td>Video and audio</td><td><code>vlc</code> with <code>vlc-qt</code></td><td>Plays everything a Windows user drops on it, and they recognise it. <code>mpv</code> plays the same files with a face nobody knows.</td></tr>
+<tr><td>PDF</td><td><code>evince</code></td><td>Opens a PDF on double-click with no setup. <code>okular</code> needs the KDE stack for the same job.</td></tr>
+<tr><td>Text</td><td><code>mousepad</code></td><td>The XFCE editor: opens in a second, no project folders. <code>gedit</code>, <code>gnome-text-editor</code> and <code>kate</code> are three more of the same job.</td></tr>
+<tr><td>Calculator</td><td><code>galculator</code></td><td>One window, the keys a calculator has. <code>gnome-calculator</code> pulls the GNOME stack for the same keys.</td></tr>
+<tr><td>Archives</td><td><code>xarchiver</code> with <code>p7zip</code> and <code>unrar</code></td><td>Double-click a <code>.zip</code>, <code>.7z</code> or <code>.rar</code> and it opens. <code>file-roller</code> is the same job in GNOME clothing.</td></tr>
+<tr><td>Pictures</td><td><code>ristretto</code></td><td>Double-click an image. <code>gwenview</code> is KDE.</td></tr>
+<tr><td>Sound</td><td><code>pavucontrol</code></td><td>Volume per program, the one thing XFCE's own mixer does not show.</td></tr>
+<tr><td>Bluetooth</td><td><code>blueman</code></td><td>Pair a headset from a window.</td></tr>
+<tr><td>Network</td><td><code>networkmanager</code> with <code>xfce4-network-manager-plugin</code></td><td>Wi-Fi from the panel, no terminal. <code>nm-tray</code> is not packaged for 3.25.</td></tr>
+<tr><td>Printing</td><td><code>cups</code> with <code>system-config-printer</code></td><td>Add a printer from a window. <code>hplip</code> is HP-only and large; it belongs in the store for people who own one.</td></tr>
+</table>
+<h2>In the store, one click, with a sentence each</h2>
+<p><code>libreoffice-writer</code>, <code>libreoffice-calc</code>, <code>libreoffice-impress</code> (office documents), <code>thunderbird</code> (mail), <code>telegram-desktop</code> (messaging), <code>qbittorrent</code> (torrents), <code>gimp</code> (photo editing), <code>inkscape</code> (drawings), <code>audacity</code> (audio editing), <code>obs-studio</code> (recording and streaming), <code>kdenlive</code> (video editing), <code>simple-scan</code> (scanners), <code>hplip</code> (HP printers), <code>wine</code> (Windows programs).</p>
+<p>They are here rather than in the image because each one is either large or needed by a minority, and the image is already at its size ceiling.</p>
+<h2>Not offered</h2>
+<table><tr><th>Item</th><th>Why</th></tr>
+<tr><td><code>chromium</code></td><td>Second browser; Firefox is the one.</td></tr>
+<tr><td><code>mpv</code></td><td>Second video player.</td></tr>
+<tr><td><code>okular</code>, <code>gwenview</code>, <code>kate</code>, <code>kdeconnect</code></td><td>The KDE stack, for jobs the image already covers with XFCE programs. <code>kdeconnect</code> is the only one with no XFCE equivalent; it is a candidate later, not now.</td></tr>
+<tr><td><code>gedit</code>, <code>gnome-text-editor</code>, <code>gnome-calculator</code>, <code>gnome-calendar</code>, <code>gnome-clocks</code>, <code>file-roller</code></td><td>Duplicates of programs above.</td></tr>
+<tr><td><code>gnome-software</code> with <code>flatpak</code></td><td>A second app store next to ours. Ease says one place to install things, and ours explains each program in a sentence.</td></tr>
+<tr><td><code>whatsapp-for-linux</code></td><td>Not packaged for Alpine 3.25.</td></tr>
+<tr><td><code>discord</code></td><td>Not packaged for Alpine 3.25.</td></tr>
+<tr><td><code>nm-tray</code></td><td>Not packaged for Alpine 3.25.</td></tr>
+<tr><td><code>ffmpeg</code>, <code>vlc-plugin-ffmpeg</code></td><td><code>ffmpeg</code> is a library here, not a program for a beginner; VLC 3 links it directly and there is no separate plugin package in 3.25.</td></tr>
+</table>
+</main>
+<footer class="wrap">
+  <div class="links">
+    <a href="https://archive.org/details/antarlinuxos-1.0.0">The release on archive.org</a>
+    <a href="https://github.com/Antar-linux-os/AntarOS-">GitHub</a>
+    <a href="changelog.html">Changelog</a>
+  </div>
+  <div>AntarLinuxOS — release files and checksums on archive.org. Verify the checksum after downloading.</div>
+</footer>
+<script>
+(function(){
+  var KEY='antar-lang';
+  var here=document.documentElement.lang;
+  try {
+    var want=localStorage.getItem(KEY);
+    if (want && want!==here) {
+      var btn=document.getElementById('langbtn');
+      if (want==='ar' && here==='en') location.replace(btn.dataset.other);
+      else if (want==='en' && here==='ar') location.replace(btn.dataset.other);
+    }
+  } catch(e) {}
+  var b=document.getElementById('langbtn');
+  b.addEventListener('click',function(){
+    try { localStorage.setItem(KEY, b.dataset.lang==='en' ? 'ar' : 'en'); } catch(e) {}
+    location.href=b.dataset.other;
+  });
+})();
+</script>
+</body>
+</html>

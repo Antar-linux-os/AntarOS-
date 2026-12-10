@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Changelog — AntarLinuxOS</title>
+<link rel="icon" href="img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<style>
+:root{--bg:#0a0f0d;--panel:#111a16;--panel2:#0e1512;--line:rgba(255,255,255,.08);--ink:#eaf3ee;--dim:#9db3a8;--green:#3fbf7f;--green-d:#2f9e63;--teal:#1f7f6f;--gold:#e0b13c}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 700px at 85% -10%,rgba(63,191,127,.16),transparent 60%),radial-gradient(900px 600px at 10% 110%,rgba(31,127,111,.14),transparent 60%),var(--bg);color:var(--ink);font-family:"Noto Sans Arabic","Segoe UI","Inter",system-ui,sans-serif;line-height:1.8}
+a{color:var(--green)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+header{display:flex;align-items:center;gap:14px;padding:22px 0;flex-wrap:wrap}
+header img.mark{width:44px;height:44px;border-radius:50%}
+header .name{font-weight:700;font-size:19px}
+header .name small{display:block;font-weight:400;font-size:12px;color:var(--dim)}
+nav{margin-inline-start:auto;display:flex;gap:14px;font-size:14px;flex-wrap:wrap;align-items:center}
+nav a{color:var(--dim);text-decoration:none}
+nav a:hover,nav a.on{color:var(--green)}
+.langbtn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 12px;border-radius:999px;font-size:13px;cursor:pointer;font-family:inherit}
+main{padding:26px 0 60px}
+h1{font-size:34px;line-height:1.3;margin:0 0 14px;font-weight:800}
+h2{font-size:26px;margin:38px 0 10px;font-weight:800}
+h3{font-size:20px;margin:26px 0 8px}
+h4{font-size:17px;margin:20px 0 6px}
+p{color:#d3e2d9}
+li{color:#cfe0d6;margin-bottom:6px}
+code{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:#0b120f;border:1px solid var(--line);padding:2px 6px;border-radius:6px;direction:ltr;display:inline-block}
+pre{background:#0b120f;border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;direction:ltr;text-align:left}
+pre code{border:0;padding:0;background:none}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+.steps{display:grid;gap:14px;margin:16px 0}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.step h3{margin:0 0 6px;font-size:17px}
+.note{border-inline-start:3px solid var(--gold);background:rgba(224,177,60,.08);padding:12px 16px;border-radius:10px;margin:16px 0;color:#f0e3c2;font-size:15px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:16px 0}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+figure img{display:block;width:100%}
+figcaption{padding:10px 14px;font-size:14px;color:var(--dim)}
+figcaption b{display:block;color:var(--ink);font-size:15px}
+.chk{display:inline-block;width:16px;height:16px;border:1px solid var(--dim);border-radius:4px;text-align:center;line-height:14px;font-size:11px;color:transparent;margin-inline-end:6px}
+.chk.on{color:#05130c;background:var(--green);border-color:var(--green)}
+.rel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:14px 0}
+.btn{display:inline-block;padding:11px 20px;border-radius:11px;font-weight:700;text-decoration:none;font-size:15px}
+.btn.primary{background:linear-gradient(180deg,var(--green),var(--green-d));color:#05130c}
+.btn.ghost{border:1px solid var(--line);color:var(--ink);background:var(--panel)}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--dim);font-size:14px}
+footer .links{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+@media (max-width:820px){.two,.shots{grid-template-columns:1fr}h1{font-size:28px}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <a href="index.html"><img class="mark" src="img/mascot-256.png" alt="AntarLinuxOS"></a>
+  <div class="name">AntarLinuxOS<small>A light Arabic desktop on Alpine Linux</small></div>
+  <nav><a href="index.html">Home</a><a href="install.html">Install</a><a href="editions.html">Editions</a><a href="guide.html">Guide</a><a href="changelog.html" class="on">Changelog</a><a href="qa.html">QA</a><a href="versioning.html">Versioning</a><a href="roadmap.html">Roadmap</a><a href="boot.html">Boot advice</a>
+    <button class="langbtn" id="langbtn" data-slug="changelog" data-lang="en" data-other="ar/changelog.html">العربية</button>
+  </nav>
+</header>
+<main class="wrap">
+<h1>Changelog</h1>
+<p>Every published release, newest first. Dates are UTC. Each release is one ISO per edition, published as a GitHub release with <code>SHA256SUMS.txt</code> beside it.</p>
+<p>The bar every release is judged by is in <a href="qa.html">QA-CHECKLIST.md</a>.</p>
+<p>---</p>
+<h2>Unreleased (repository, no image change)</h2>
+<p><b>Changed</b></p>
+<ul>
+<li><code>antarlinux-kit.txt</code> at the repository root is now regenerated from <code>antarlinux-kit/</code> instead of being a stale copy. It is generated by <code>antarlinux-kit/make-bundle.py</code>, which could not run at all until now (it followed a symlink into a missing target); it now writes symlinks as symlinks, keeps empty directories and marks the CI scripts executable. The result was checked by extracting it into an empty directory and diffing the result against <code>antarlinux-kit/</code>: 154 files, no content differences apart from a trailing newline on ten SVG icons.</li>
+<li>The validation workflow has a <code>boots=walk</code> mode that tries to photograph the installer one screen at a time. It does not work yet: the run of 2026-12-10 opened no installer window at all, so there are no installer frames and nothing is claimed from them. Screenshots of the installer are not a requirement for a release.</li>
+</ul>
+<p>---</p>
+<h2>1.0.0 — 2026-12-10 — 32-bit <code>build-29</code>, 64-bit <code>build-30</code> (published)</h2>
+<p>32-bit <code>antarlinuxos-3.25-x86.iso</code>, 1,940,455,424 bytes, sha256 <code>14b1a8f9b411cd4605124af914e9e799972a83530eb1e82d7f6004b4279672ac</code>. 64-bit <code>antarlinuxos-3.25-x86_64.iso</code>, 2,128,625,664 bytes, sha256 <code>badd98394a48ed533746cc63dfcfb8ceb4d65c988d8b8a9d8c28c39b5c55ae10</code>.</p>
+<p>The first stable release. Everything published before it is a beta, beta 0.1.1 through beta 0.1.8, and this release supersedes all of them.</p>
+<p><b>Changed</b></p>
+<ul>
+<li>The store now shows what it is doing at every step: a searching window while it queries Alpine's repositories, the package list only once its rows are drawn, an installing window while <code>apk</code> works, and a result window once the package is installed and verified.</li>
+<li>The version number comes from one file (<code>antarlinux-kit/VERSION</code>) and reaches the boot menus, the terminal banner and the window titles from there.</li>
+<li>The test capture holds each store window on screen long enough to photograph it, and the store raises its installing window so it is not hidden behind another one.</li>
+</ul>
+<p><b>Fixed</b></p>
+<ul>
+<li>The English summary in the release body named the wrong architecture on 64-bit builds. The body generator now follows the edition.</li>
+</ul>
+<ul>
+<li>The BIOS boot menu was never drawn. Alpine's <code>mkimg.base.sh</code> copies a fixed list of syslinux modules and leaves <code>menu.c32</code> out, and the config never asked for a user interface, so the image booted the default entry without showing anything and the safe-graphics entry could not be chosen on a BIOS machine at all. Both profiles now add the module and start the config with <code>UI menu.c32</code>, and the build and the workflow fail if either is missing.</li>
+<li>The install entry in the start menu did nothing. <code>doas</code> refuses to run unless it is setuid, Alpine does not set that bit, and a <code>chown</code> late in the image build cleared it again after it had been set. It is now set after that <code>chown</code>, and the produced SquashFS is listed and checked before the ISO is made, so the build fails instead of shipping an image whose install entry is dead.</li>
+</ul>
+<p><b>Known issues</b></p>
+<ul>
+<li>On a machine with no graphics acceleration, the installing window can appear blank for a few seconds while the package is being installed.</li>
+</ul>
+<p>---</p>
+<h2>beta 0.1.7 / beta 0.1.8 — 2026-12-09 — 32-bit <code>build-27</code>, 64-bit <code>build-28</code></h2>
+<p><b>Changed</b></p>
+<ul>
+<li>The terminal's penguin is drawn as the picture instead of character blocks, and the line of text beside it lines up.</li>
+<li>Installing a package from the store's own window is now confirmed by the release test. In beta 0.1.5 the store was proven from the command line only.</li>
+</ul>
+<p><b>Known issues</b></p>
+<ul>
+<li>Sound and real hardware, especially old graphics cards, are still untested.</li>
+</ul>
+<p>---</p>
+<h2>beta 0.1.5 / beta 0.1.6 — 2026-12-09 — 32-bit <code>build-25</code>, 64-bit <code>build-26</code></h2>
+<p><b>Changed</b></p>
+<ul>
+<li>One ISO per edition, under 2 GiB, instead of split parts.</li>
+<li>Arabic LXQt desktop on Alpine Linux 3.25, Arabic session and login screen, the installer, the store, and the display drivers with automatic fallback.</li>
+<li>No family DNS filter in this build: queries go to the network's own resolver.</li>
+</ul>
+<p><b>Known issues</b></p>
+<ul>
+<li>The terminal logo was drawn from ordinary letters instead of the penguin picture.</li>
+<li>The store worked from the command line, but installing through its window was not confirmed by the test run.</li>
+</ul>
+<p>---</p>
+<h2>beta 0.1.4 — 2026-12-09 — 32-bit <code>build-23</code></h2>
+<p><b>Changed</b></p>
+<ul>
+<li>Full x86 image with the application store and the LXQt desktop, in one file.</li>
+<li>Still a beta, and still not tried on real hardware.</li>
+</ul>
+<p>---</p>
+<h2>Pro beta 0.1.3 — 2026-12-07 — 64-bit <code>build-22</code></h2>
+<p><b>Changed</b></p>
+<ul>
+<li>KDE Plasma edition with its own installer, in two parts of about 3.16 GB.</li>
+</ul>
+<p><b>Known issues</b></p>
+<ul>
+<li>Published for reference only, not for installing. The disk installer in this edition may erase the stick it booted from.</li>
+</ul>
+<p>---</p>
+<h2>beta 0.1.2 — 2026-12-07 — 32-bit <code>build-20</code></h2>
+<p><b>Changed</b></p>
+<ul>
+<li>Early reference image, in two parts, with known defects. Not for installation.</li>
+</ul>
+<p>---</p>
+<h2>beta 0.1.1 — 2026-12-07 — 64-bit <code>build-21</code></h2>
+<p><b>Changed</b></p>
+<ul>
+<li>Early reference image, in two parts, with known defects. Not for installation.</li>
+</ul>
+</main>
+<footer class="wrap">
+  <div class="links">
+    <a href="https://archive.org/details/antarlinuxos-1.0.0">The release on archive.org</a>
+    <a href="https://github.com/Antar-linux-os/AntarOS-">GitHub</a>
+    <a href="changelog.html">Changelog</a>
+  </div>
+  <div>AntarLinuxOS — release files and checksums on archive.org. Verify the checksum after downloading.</div>
+</footer>
+<script>
+(function(){
+  var KEY='antar-lang';
+  var here=document.documentElement.lang;
+  try {
+    var want=localStorage.getItem(KEY);
+    if (want && want!==here) {
+      var btn=document.getElementById('langbtn');
+      if (want==='ar' && here==='en') location.replace(btn.dataset.other);
+      else if (want==='en' && here==='ar') location.replace(btn.dataset.other);
+    }
+  } catch(e) {}
+  var b=document.getElementById('langbtn');
+  b.addEventListener('click',function(){
+    try { localStorage.setItem(KEY, b.dataset.lang==='en' ? 'ar' : 'en'); } catch(e) {}
+    location.href=b.dataset.other;
+  });
+})();
+</script>
+</body>
+</html>
