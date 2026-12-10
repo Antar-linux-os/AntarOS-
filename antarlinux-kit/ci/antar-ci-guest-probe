@@ -89,6 +89,14 @@ if [ -x /etc/init.d/antar-home-display ]; then
 		sleep 15
 		echo '=== MEMORY_WITH_WINDOW ==='
 		echo "windows: $(ps -o comm= -u "$user_id" | grep -E '^(konsole|dolphin|firefox|kate)$' | tr '\n' ' ')"
+		# A desktop without sound is not finished, so the sound server is
+		# reported with the session rather than assumed from the package list.
+		echo "SOUND_PROCESSES=$(ps -o comm= -u "$user_id" | grep -E '^(pipewire|wireplumber|pipewire-pulse)$' | tr '\n' ' ')"
+		if command -v wpctl >/dev/null 2>&1; then
+			echo "SOUND_DEVICES=$(su -s /bin/sh antar -c "XDG_RUNTIME_DIR=/run/user/$user_id wpctl status 2>&1" 2>&1 | sed -n '/Audio/,/Video/p' | head -n 8 | tr '\n' ' ')"
+		else
+			echo 'SOUND_DEVICES=wpctl not installed'
+		fi
 		free -m
 		echo 'ANTAR_CI_FRAME_READY'
 		sleep 75

@@ -184,3 +184,12 @@ polkit
 polkit-elogind
 polkit-openrc
 polkit-kde-agent-1
+
+# A desktop without sound is not finished. The session log of build 69 showed
+# kpipewire unable to connect and "org.kde.pulseaudio: context kaput": there was
+# no sound server in the image, so the volume applet and every program with
+# sound were dead on a fresh install. pipewire also serves the screen sharing
+# and thumbnail paths that expect it.
+pipewire
+pipewire-pulse
+wireplumber

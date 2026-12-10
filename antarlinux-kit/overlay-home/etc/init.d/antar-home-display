@@ -4,11 +4,20 @@
 depend() {
 	need antar-setup dbus udev-settle
 }
+# sddm carries its own runlevel symlink, so on a normal boot it is already up by
+# the time this service runs and `rc-service sddm start` returns non-zero for
+# "already started". That non-zero exit was reported as "antar-home-display
+# failed to start" on every boot while the desktop came up fine. Start only what
+# is down, and keep a real start failure a failure.
+start_service() {
+	rc-service "$1" status >/dev/null 2>&1 && return 0
+	rc-service "$1" start
+}
 start() {
 	if grep -qw antar_safe=1 /proc/cmdline; then
-		rc-service lxdm start && rc-service antar-x-fallback start
+		start_service lxdm && start_service antar-x-fallback
 	else
-		rc-service elogind start && rc-service sddm start
+		start_service elogind && start_service sddm
 	fi
 }
 stop() {

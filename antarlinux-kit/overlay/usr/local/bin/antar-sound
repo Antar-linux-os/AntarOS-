@@ -1,0 +1,10 @@
+#!/bin/sh
+# There is no systemd user session in this image, so nothing starts the sound
+# server on its own. Each part is started only if it is not already running, so
+# a restart of the session does not stack copies.
+for cmd in pipewire wireplumber pipewire-pulse; do
+	command -v "$cmd" >/dev/null 2>&1 || continue
+	pgrep -x "$cmd" >/dev/null 2>&1 && continue
+	setsid "$cmd" >/dev/null 2>&1 &
+done
+exit 0
