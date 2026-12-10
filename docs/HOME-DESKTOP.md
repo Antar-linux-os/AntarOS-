@@ -113,13 +113,16 @@ Kit changes, in this order:
 1. `packages-home/`: a copy of `packages/` whose live list carries XFCE where the light
    list carries LXQt, and everything else unchanged (Arabic fonts, drivers, installer,
    store, tools).
-2. `genapkovl-antar.sh` and `mkimg.antar.sh` read the package directory and the overlay
-   directory from the environment, defaulting to `packages/` and `overlay/`, so the
-   light build is byte-for-byte the build it is today.
+2. Home needs its own pair of the two files mkimage loads, because mkimage sources
+   `mkimg.<profile>.sh` and runs `apkovl` by name: `mkimg.antarhome.sh` and
+   `genapkovl-antarhome.sh`. They are thin: the shared body moves into functions that
+   take the package directory, the overlay directory, the image name and the hostname
+   as variables, and each edition's pair sets those. The light edition's pair keeps the
+   values it has today, so its build is the build it is now.
 3. `overlay-home/`: the look. Empty at first, so the first build proves the stock XFCE
    session and nothing else.
-4. `build.sh` accepts `antarhome` and uses those two directories; the workflow guard
-   stops refusing `edition=home`.
+4. `build.sh` accepts `antarhome`, sets `ANTAR_MODE=antarhome`, and passes
+   `--profile antarhome`; the workflow guard stops refusing `edition=home`.
 
 The first build has to show, before any look work: the session reaching the XFCE desktop
 on its own in a 4 GB guest, a frame taken after it settles, `free -m` read from that
