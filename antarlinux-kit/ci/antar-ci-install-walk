@@ -63,14 +63,14 @@ win_list() {
 	LIST=$(xdotool search --onlyvisible --name '.' 2>>"$XLOG" | while read -r w; do
 		CLS=$(xdotool getwindowclassname "$w" 2>/dev/null)
 		case "$CLS" in
-			lxqt-panel|pcmanfm-qt|desktop|qterminal|lxdm-greeter) continue ;;
+			lxqt-panel|pcmanfm-qt|desktop|qterminal|lxdm-greeter|openbox|Openbox) continue ;;
 		esac
 		printf '%s\t%s\n' "$w" "$(xdotool getwindowname "$w" 2>/dev/null)"
 	done)
 	if [ -z "$LIST" ]; then
 		# xdotool can come back empty on this image even with the session up;
 		# xwininfo reads the same window tree and prints every child of the root.
-		LIST=$(xwininfo -root -children 2>>"$XLOG" | sed -n 's/^ *\(0x[0-9a-f]\{1,\}\) \("[^"]*"\).*/\1\t\2/p' | grep -v -e lxqt-panel -e pcmanfm -e qterminal)
+		LIST=$(xwininfo -root -children 2>>"$XLOG" | sed -n 's/^ *\(0x[0-9a-f]\{1,\}\) \("[^"]*"\).*/\1\t\2/p' | grep -v -e lxqt-panel -e pcmanfm -e qterminal -e Openbox -e openbox)
 	fi
 	[ -n "$LIST" ] && printf '%s\n' "$LIST"
 }

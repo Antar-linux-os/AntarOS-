@@ -142,13 +142,6 @@ if [ "$MODE" = antar ]; then
 	chroot "$ROOTDIR" /sbin/apk add --no-progress alpine-base
 	LIVE_PKGS=$(for f in milestone1 installer drivers target; do sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$KIT/packages/$f.list"; done | sort -u | tr '\n' ' ')
 	chroot "$ROOTDIR" /sbin/apk add --no-progress $LIVE_PKGS
-	# Alpine installs doas without the setuid bit, and doas refuses to run
-	# without it ("doas: not installed setuid"). Every entry that starts the
-	# installer from the desktop runs it through doas as the live user, so
-	# without this line the install entry in the menu does nothing at all. The
-	# rules in etc/doas.conf stay as they are: wheel may run the installer as
-	# root and nothing else.
-	chmod u+s "$ROOTDIR/usr/bin/doas" 2>/dev/null || true
 	# fastfetch draws image logos by dlopening libchafa.so, while Alpine's
 	# chafa-libs package installs only the versioned SONAME. Without this link
 	# the logo silently falls back to ASCII art.
@@ -214,6 +207,15 @@ if [ "$MODE" = antar ]; then
 	chown -R 1000:1000 "$ROOTDIR/home/antar"
 	chmod 700 "$ROOTDIR/root"
 	chown -R 0:0 "$ROOTDIR/etc" "$ROOTDIR/usr" "$ROOTDIR/var" "$ROOTDIR/bin" "$ROOTDIR/sbin" 2>/dev/null || true
+	# Alpine installs doas without the setuid bit, and doas refuses to run
+	# without it ("doas: not installed setuid"). Every entry that starts the
+	# installer from the desktop runs it through doas as the live user, so
+	# without the bit the install entry in the menu does nothing at all. This
+	# has to come after the chown above: chown clears the setuid bit on every
+	# file it touches, so a chmod before it is the same as no chmod at all, which
+	# is what the first attempt at this fix did. The rules in etc/doas.conf stay
+	# as they are: wheel may run the installer as root and nothing else.
+	chmod u+s "$ROOTDIR/usr/bin/doas" 2>/dev/null || true
 	# The on-disc repository index is signed with the build key. The live system
 	# has to trust that key: apk drops an index it cannot verify, and then the
 	# installer finds no packages at all on a perfectly good disc. The target
