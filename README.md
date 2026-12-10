@@ -12,16 +12,16 @@
 
 <img src="docs/store-1.0.0-32bit.png" alt="متجر التطبيقات في AntarLinuxOS 1.0.0 نسخة 32 بت: نافذة تقول تم التثبيت وfglet installed and verified، وخلفها فايرفوكس على موقع Alpine، والطرفية مفتوحة بشعار البطريق" width="860">
 
-<sub>متجر التطبيقات في نسخة 1.0.0 (32 بت) داخل آلة افتراضية: نافذة المتجر تقول تم التثبيت وأن fglet ثُبِّت وتحقّق منه، وفايرفوكس خلفها يفتح موقع Alpine، فالقرص والشبكة يعملان في النظام المثبَّت. / The application store in the 1.0.0 32-bit build inside a virtual machine: the store's window saying the package fglet was installed and verified, with Firefox behind it loading alpinelinux.org, so the disc and the network both work on the installed system.</sub>
+<sub>نسخة 1.0.0 (32 بت) داخل آلة افتراضية: نافذة المتجر تقول إن الحزمة fglet ثُبِّتت وتحقّق منها، وفايرفوكس خلفها يفتح موقع Alpine. / The 1.0.0 32-bit build inside a virtual machine: the store's window saying the package fglet was installed and verified, with Firefox behind it loading Alpine's site.</sub>
 
 </div>
 
 <div align="center">
 
-<img src="docs/desktop-1.0.0-32bit.png" alt="سطح مكتب AntarLinuxOS 1.0.0 نسخة 32 بت: خلفية خضراء بخط عربي، ونافذة طرفية بشعار البطريق، وقائمة مهام عربية" width="420">
+<img src="docs/desktop-1.0.0-32bit.png" alt="سطح مكتب AntarLinuxOS 1.0.0 نسخة 32 بت: خلفية خضراء بخط عربي، ونافذة طرفية مفتوحة بشعار البطريق، وقائمة مهام عربية" width="420">
 <img src="docs/login-1.0.0-32bit.png" alt="شاشة الدخول العربية في AntarLinuxOS 1.0.0 نسخة 32 بت على الخلفية الخضراء نفسها" width="420">
 
-<sub>نسخة 1.0.0 (32 بت) داخل آلة افتراضية: الطرفية تُظهر 236 ميجابايت مستخدمة من 739، وشاشة الدخول العربية بالخلفية نفسها. / The 1.0.0 32-bit build in a virtual machine: the terminal showing 236 MiB in use of 739, and the Arabic login screen with the same wallpaper.</sub>
+<sub>النظام المثبَّت في نسخة 1.0.0 (32 بت) داخل آلة افتراضية: نافذة طرفية مفتوحة تكتب 236 ميجابايت مستخدمة من 739، وشاشة الدخول العربية بالخلفية نفسها. / The installed system in the 1.0.0 32-bit build inside a virtual machine: an open terminal reading 236 MiB in use of 739, and the Arabic login screen with the same wallpaper.</sub>
 
 </div>
 
@@ -29,32 +29,47 @@
 
 ## ما هذه؟ / What is it?
 
-AntarLinuxOS نظام سطح مكتب عربي على [Alpine Linux](https://alpinelinux.org) 3.25 بسطح مكتب LXQt، مبني ليعمل على الأجهزة القديمة. جذر النظام يُقرأ من ملف الصورة نفسه (squashfs) للقراءة فقط، وكل كتابة تذهب إلى طبقة صغيرة في الذاكرة، فلا تُنسخ الحزم إلى الرام عند الإقلاع. مع نافذة مفتوحة يستخدم 236 ميجابايت من 739 في نسخة 32 بت، والملف كله ISO واحد نحو 1.9 جيجابايت. العربية من أول إقلاع: الجلسة وشاشة الدخول بالعربية وخلفية عربية. وداخل الصورة متجر تطبيقات يثبّت الحزم من مستودعات Alpine الرسمية، والصورة نفسها تُقلع على BIOS القديم وعلى UEFI ومن فلاشة Ventoy.
+نظام سطح مكتب عربي على [Alpine Linux](https://alpinelinux.org) 3.25 بسطح مكتب LXQt. جذر النظام يُقرأ من ملف الصورة نفسه (squashfs) للقراءة فقط، وكل كتابة تذهب إلى طبقة صغيرة في الذاكرة. العربية من أول إقلاع: الجلسة وشاشة الدخول والخلفية. وداخل الصورة متجر تطبيقات يثبّت من مستودعات Alpine الرسمية.
 
-AntarLinuxOS is an Arabic desktop system on [Alpine Linux](https://alpinelinux.org) 3.25 with the LXQt desktop, built to run on old machines. The root filesystem is read from the image itself (squashfs) read-only and every write goes to a small layer in memory, so nothing is copied into RAM at boot. With a window open it uses 236 MiB of 739 on the 32-bit edition, and the whole thing is one ISO of about 1.9 GB. Arabic works from the first boot: the session, the login screen and the wallpaper are Arabic. The image carries an application store that installs from Alpine's official repositories, and the same image boots on legacy BIOS, on UEFI and from a Ventoy stick.
+A desktop system on [Alpine Linux](https://alpinelinux.org) 3.25 with the LXQt desktop, with Arabic from the first boot: the session, the login screen and the wallpaper. The root filesystem is read from the image itself (squashfs) read-only, and every write goes to a small layer in memory. The image carries an application store that installs from Alpine's official repositories.
 
-## لمن هذه النسخة / Who it is for
+## ما تم التحقق منه / What was verified
 
-لجهاز قديم فيه معالج 32 بت أو 64 بت، تريده أن يعمل من جديد بواجهة عربية كاملة. / For an old machine, 32-bit or 64-bit, that you want working again with a full Arabic interface.
+كل بند هنا مأخوذ من تشغيل الاختبار الخاص بالنسخة التي نشرها، لا من نيّة ولا من تصميم. كل الاختبارات داخل آلات افتراضية (QEMU). / Every item here comes from the test run of the edition that published it, not from an intention. All tests are inside virtual machines (QEMU).
 
-- **اللغة:** الجلسة وشاشة الدخول بالعربية، بخطوط Noto Arabic وتشكيل حروف عبر HarfBuzz وFriBidi. / **Language:** the session and the login screen are in Arabic, with Noto Arabic fonts and letter shaping through HarfBuzz and FriBidi.
-- **الإقلاع:** صورة واحدة تُقلع على BIOS القديم وعلى UEFI، ومن فلاشة Ventoy. / **Boot:** one image boots on legacy BIOS, on UEFI, and from a Ventoy stick.
-- **القرص:** 8 جيجابايت على الأقل، والمثبّت يرفض أي قرص أصغر قبل أن يمسحه. / **Disk:** 8 GB minimum; the installer refuses a smaller disk before erasing it.
-- **الذاكرة:** مع نافذة مفتوحة، 236 ميجابايت من 739 في نسخة 32 بت، و279 ميجابايت من 715 في نسخة 64 بت. / **Memory:** with a window open, 236 MiB of 739 on the 32-bit edition and 279 MiB of 715 on the 64-bit edition.
+- الإقلاع من الصورة إلى سطح مكتب عربي كامل، والجلسة وشاشة الدخول بالعربية. / Booting the image to a full Arabic desktop, with the session and the login screen in Arabic.
+- الإقلاع من الصورة نفسها على BIOS القديم، وعلى UEFI (ببرنامج OVMF داخل QEMU)، ومن صورة Ventoy داخل QEMU. / The same image booting on legacy BIOS, on UEFI (with OVMF inside QEMU), and from a Ventoy image inside QEMU.
+- المثبّت شُغّل حتى النهاية بلا إنترنت على قرص افتراضي 10 جيجابايت، ثم أقلع النظام المثبَّت ووصل إلى سطح مكتبه. / The installer ran to the end with no network onto a 10 GiB virtual disk, and the installed system then booted and reached its desktop.
+- الشبكة تعمل في النظام المثبَّت. / The network works on the installed system.
+- الدخول من شاشة الدخول العربية على النظام المثبَّت يبدأ جلسة LXQt. / Logging in at the Arabic login screen on the installed system starts the LXQt session.
+- الذاكرة مع سطح المكتب ونافذة مفتوحة: 236 ميجابايت من 739 في نسخة 32 بت، و279 من 715 في نسخة 64 بت، والرقم مطبوع في الطرفية داخل الصورة نفسها. / Memory with the desktop and a window open: 236 MiB of 739 on the 32-bit edition and 279 of 715 on the 64-bit, with the number printed in the terminal inside the image itself.
+- قائمة ابدأ تفتح. / The start menu opens.
+- التثبيت من المتجر يعمل من نافذته: يطلب كلمة السر، ويثبّت، ويظهر نافذة تقول إن الحزمة ثُبِّتت وتحقّق منها. / Installing from the store works from its own window: it asks for the password, installs, and shows a window saying the package was installed and verified.
+- sudo وdoas يعملان داخل الصورة. / sudo and doas both work inside the image.
+- كل نسخة ملف واحد: 1,940,455,424 بايت لنسخة 32 بت، و2,128,625,664 بايت لنسخة 64 بت. / Each edition is one file: 1,940,455,424 bytes for the 32-bit edition and 2,128,625,664 for the 64-bit.
 
-## المتطلبات / Requirements
+## ما لم يُجرَّب / What was not verified
 
-هذا ما شُغِّل عليه فعلاً، لا حدًّا أدنى نظريًا. / This is what it has actually run on, not a theoretical minimum.
+هذه ليست قائمة أعطال، بل قائمة أشياء لا يوجد عليها اختبار بعد. لا تقرأ أي شيء فيها كوعد. / This is not a list of defects; it is a list of things with no test behind them yet. Read nothing here as a promise.
 
-| | الحد الذي جُرِّب / What was tested |
+- جهاز حقيقي: كل تشغيل حتى الآن داخل آلة افتراضية. / Real hardware: every run so far is inside a virtual machine.
+- الصوت. / Sound.
+- الشبكة اللاسلكية. / Wireless.
+- كروت الشاشة القديمة مثل SiS 330: داخل الآلة الوهمية أقلع النظام على درايفر vesa. / Old graphics cards such as the SiS 330: inside the virtual machine the system came up on the vesa driver.
+- UEFI على لوحة حقيقية، وVentoy على فلاشة حقيقية. / UEFI on a real board, and Ventoy on a real stick.
+- قرص أصغر من 10 جيجابايت، أو التثبيت بجانب نظام آخر. / A disk smaller than 10 GiB, or installing beside another system.
+- زر Print Screen: لم يُعَد التحقق منه في تشغيل 1.0.0. / The Print Screen key: not re-checked in the 1.0.0 run.
+- نسخة Pro، ونسخة armv7: غير مبنيتين على هذا المثبّت. / The Pro and armv7 editions: not built on this installer.
+
+## ما شُغِّل عليه فعلاً / What it has actually run on
+
+| | ما جُرِّب / What was tested |
 |---|---|
-| المعالج / CPU | 32 بت (i686) و64 بت (x86_64)، داخل آلة افتراضية / 32-bit (i686) and 64-bit (x86_64), in a virtual machine |
-| الذاكرة / RAM | 739 ميجابايت لنسخة 32 بت و715 لنسخة 64 بت، والمستخدم منها مع نافذة مفتوحة 236 و279 على الترتيب / 739 MiB on the 32-bit edition and 715 on the 64-bit, with 236 and 279 MiB in use with a window open |
-| القرص / Disk | 8 جيجابايت أو أكثر / 8 GB or more |
-| الشاشة / Display | شاشة VESA أو UEFI عادية؛ مع كرت قديم جداً اختر **safe graphics (VESA)** / a plain VESA or UEFI display; with a very old card choose **safe graphics (VESA)** |
-| الإقلاع / Boot | BIOS القديم، أو UEFI، أو فلاشة Ventoy / legacy BIOS, UEFI, or a Ventoy stick |
-
-الصوت وكروت الشاشة الحقيقية لم تُجرَّب بعد، فاعتبر ما فوق حدًّا مُختبَرًا في آلة افتراضية لا أكثر. / Sound and real graphics cards have not been tested yet, so read the table as what was tested in a virtual machine, nothing more.
+| المعالج / CPU | 32 بت (i686) و64 بت (x86_64) داخل آلة افتراضية / 32-bit (i686) and 64-bit (x86_64), in a virtual machine |
+| الذاكرة / RAM | 768 ميجابايت مُخصَّصة للآلة الوهمية (739 ظاهرة للنظام في 32 بت، و715 في 64 بت) / 768 MiB given to the virtual machine (739 visible on 32-bit, 715 on 64-bit) |
+| القرص / Disk | قرص افتراضي 10 جيجابايت / a 10 GiB virtual disk |
+| الشاشة / Display | شاشة VESA داخل آلة وهمية؛ ومع كرت قديم جداً اختر **safe graphics (VESA)** / a VESA display inside a virtual machine; with a very old card choose **safe graphics (VESA)** |
+| الإقلاع / Boot | BIOS القديم، وUEFI عبر OVMF، وصورة Ventoy، كلها داخل QEMU / legacy BIOS, UEFI through OVMF, and a Ventoy image, all inside QEMU |
 
 ## النسخ / The editions
 
@@ -62,40 +77,25 @@ AntarLinuxOS is an Arabic desktop system on [Alpine Linux](https://alpinelinux.o
 |---|---|---|---|
 | **1.0.0** — 32 بت | أجهزة 32 بت، وتشمل أجهزة الجيل القديم مثل Pentium 4 / 32-bit machines, including older hardware such as Pentium 4 | `antarlinuxos-3.25-x86.iso` — 1.9 جيجا / GB | [build-29](../../releases/tag/build-29) |
 | **1.0.0** — 64 بت | أجهزة 64 بت / 64-bit machines | `antarlinuxos-3.25-x86_64.iso` — 2.1 جيجا / GB | [build-30](../../releases/tag/build-30) |
-| **beta 0.1.7** — 32 بت | النسخة السابقة / the previous 32-bit edition | `antarlinuxos-3.25-x86.iso` — 1.94 جيجا / GB | [build-27](../../releases/tag/build-27) |
-| **beta 0.1.8** — 64 بت | النسخة السابقة / the previous 64-bit edition | `antarlinuxos-3.25-x86_64.iso` — 2.13 جيجا / GB | [build-28](../../releases/tag/build-28) |
-| **beta 0.1.5** — 32 بت | الأقدم / older | `antarlinuxos-3.25-x86.iso` — 1.94 جيجا / GB | [build-25](../../releases/tag/build-25) |
-| **beta 0.1.6** — 64 بت | الأقدم / older | `antarlinuxos-3.25-x86_64.iso` — 2.13 جيجا / GB | [build-26](../../releases/tag/build-26) |
 
-كل نسخة ملف ISO واحد بلا أجزاء، ومعه `SHA256SUMS.txt`. / Each edition is a single ISO file, with `SHA256SUMS.txt` beside it.
+1.0.0 أول نسخة مستقرة، وهي تحل مكان كل ما نُشر قبلها. النسخ التجريبية من beta 0.1.1 إلى beta 0.1.8 باقية في صفحة الإصدارات للسجل فقط. / 1.0.0 is the first stable release and supersedes everything published before it. The betas, 0.1.1 through 0.1.8, stay on the releases page for the record only.
+
+كل نسخة ملف ISO واحد بلا أجزاء، ومعه `SHA256SUMS.txt`. / Each edition is a single ISO file with `SHA256SUMS.txt` beside it.
 
 ما تغيّر في كل إصدار: [CHANGELOG.md](CHANGELOG.md). / What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 
-## ما تم التحقق منه / What was verified
-
-كل ما في هذه القائمة مُتحقَّق منه داخل آلات افتراضية (QEMU)، في اختبار كل نسخة على حِدة، في البناء الذي نشرها. / Everything in this list was verified inside virtual machines (QEMU), in each edition's own test run, in the build that published it.
-
-- الإقلاع من الصورة إلى سطح مكتب عربي كامل، والجلسة وشاشة الدخول بالعربية. / Booting from the image to a full Arabic desktop, with the session and the login screen in Arabic.
-- الإقلاع من الصورة نفسها على BIOS القديم، وعلى UEFI، ومن فلاشة Ventoy. / The same image booting on legacy BIOS, on UEFI, and from a Ventoy stick.
-- المثبّت شُغّل حتى النهاية بلا إنترنت، ونظام مثبَّت على قرص افتراضي أقلع بعد التثبيت ووصل إلى سطح مكتبه. / The installer ran to the end with no network, and an installed system on a virtual disk booted afterwards and reached its desktop.
-- الشبكة تعمل في النظام المثبَّت. / The network works on the installed system.
-- الذاكرة مع نافذة مفتوحة: 236 ميجابايت من 739 في نسخة 32 بت، و279 ميجابايت من 715 في نسخة 64 بت. / Memory with a window open: 236 MiB of 739 on the 32-bit edition, 279 MiB of 715 on the 64-bit edition.
-- زر Print Screen يلتقط صورة فعلاً ويحفظها في مجلد الصور. / The Print Screen key really captures a picture and saves it in the Pictures folder.
-- تثبيت البرامج من المتجر يعمل، من نافذته الرسومية ومن سطر الأوامر: يبحث، ويعرض القائمة، ويطلب كلمة السر، ويثبّت، ويظهر نافذة نتيجة. / Installing applications from the store works, from its own window and from the command line: it searches, shows the list, asks for the password, installs, and shows a result window.
-- كل نسخة ملف واحد: 1,940,455,424 بايت لنسخة 32 بت، و2,128,625,664 بايت لنسخة 64 بت. / Each edition is one file: 1,940,455,424 bytes for the 32-bit edition and 2,128,625,664 bytes for the 64-bit edition.
-
 ## ما الموجود فيه / What is inside
 
-سطح مكتب LXQt مع مدير النوافذ Openbox: قائمة ابدأ، وشريط مهام، وساعة، وأيقونات على سطح المكتب. / LXQt desktop with the Openbox window manager: start menu, taskbar, clock, and desktop icons.
+سطح مكتب LXQt مع مدير النوافذ Openbox: قائمة ابدأ، وشريط مهام، وساعة، وأيقونات على سطح المكتب. / LXQt with the Openbox window manager: start menu, taskbar, clock, and desktop icons.
 
-- **الإنترنت:** Firefox.
+- **الإنترنت:** Firefox. / Internet: Firefox.
 - **الملفات:** مدير الملفّات PCManFM-Qt، ومؤرشف LXQt للملفات. / Files: the PCManFM-Qt file manager and the LXQt File Archiver.
 - **الوسائط:** مشغّل الوسائط mpv، ومشغّل الموسيقى Audacious. / Media: mpv and Audacious.
 - **الصور:** عارض الصور LXImage-Qt. / Images: the LXImage-Qt viewer.
 - **المكتب:** محرر النصوص Mousepad. / Text: the Mousepad editor.
 - **النظام:** طرفية Qt وطرفية منسدلة، ومتجر التطبيقات، وأداة لقطة الشاشة على زر Print Screen، ومثبّت النظام، وإعدادات LXQt كاملة. / System: qterminal and a drop-down terminal, the application store, the Print Screen tool, the installer, and the full LXQt settings.
 - **من الطرفية:** fastfetch، وscrot، وalsamixer، وvi، وless، وtop، وwget، وunzip، وpython3. / On the command line: fastfetch, scrot, alsamixer, vi, less, top, wget, unzip, python3.
-- **الدرايفرات:** sis وvesa وfbdev، مع اختيار تلقائي وتبديل إلى vesa إذا فشل الفحص. / **Drivers:** sis, vesa and fbdev, with automatic selection and a switch to vesa if the check fails.
+- **الدرايفرات:** sis وvesa وfbdev، مع اختيار تلقائي وتبديل إلى vesa إذا فشل الفحص؛ الذي ظهر في الاختبار هو vesa. / **Drivers:** sis, vesa and fbdev, with automatic selection and a switch to vesa if the check fails; the one that came up in the test is vesa.
 
 **ما ليس فيها، ويُثبَّت من المتجر:** LibreOffice، وGIMP، وInkscape، وVLC، وAudacity، وOBS، وKdenlive، وOkular، وKate، وTelegram، وWine، وqBittorrent، وhtop، وgparted، وgedit، وevince. / **Not included, install from the store:** LibreOffice, GIMP, Inkscape, VLC, Audacity, OBS, Kdenlive, Okular, Kate, Telegram, Wine, qBittorrent, htop, gparted, gedit, evince.
 
@@ -138,14 +138,15 @@ sudo dd if=antarlinuxos-3.25-x86.iso of=/dev/sdX bs=4M status=progress oflag=syn
 ## ملاحظات التثبيت / Install notes
 
 - التثبيت يمسح القرص كاملاً ولا يسمح بالتثبيت بجانب نظام آخر. خذ نسخة احتياطية من أي قرص فيه بيانات تحتاجها قبل تشغيل المثبّت. / Installing erases the whole disk and does not allow installing beside another system. Back up any disk that holds data you need before running the installer.
-- القرص 8 جيجابايت على الأقل. / The disk must be at least 8 GB.
+- المثبّت لا يحتاج إنترنت: يثبّت سطح المكتب كاملاً من قرص الصورة نفسه. / The installer needs no network: it installs the whole desktop from the image's own disc.
 - الدخول على النظام الحيّ تلقائي بلا كلمة سر. / The live session logs in automatically with no password.
+- الحجم الذي جُرِّب عليه التثبيت 10 جيجابايت. أي قرص أصغر لم يُجرَّب. / The size the install was tested on is 10 GiB. A smaller disk has not been tested.
 
 ## مشاكل معروفة / Known issues
 
-- نافذة التثبيت في المتجر قد تظهر فارغة بضع ثوانٍ على جهاز بلا تسريع رسومي، لأن التثبيت يشغل المعالج. التثبيت نفسه يكتمل. / The store's installing window can appear blank for a few seconds on a machine without graphics acceleration, because the install keeps the processor busy. The install itself completes.
 - لا يوجد مرشّح DNS عائلي في هذه النسخة: الاستعلامات تذهب إلى خادم الشبكة كما هو. / There is no family DNS filter in this build: queries go to the network's own resolver.
-- الصوت، وبعض التطبيقات، وسلوك الأجهزة الحقيقية (خصوصاً كروت الشاشة القديمة) لم تُجرَّب. / Sound, some applications, and the behaviour of real hardware (especially old graphics cards) have not been tested.
+- نافذة التثبيت في المتجر قد تظهر فارغة بضع ثوانٍ على جهاز بلا تسريع رسومي، لأن التثبيت يشغل المعالج. التثبيت نفسه يكتمل. / The store's installing window can appear blank for a few seconds on a machine without graphics acceleration, because the install keeps the processor busy. The install itself completes.
+- الصوت، والشبكة اللاسلكية، والأجهزة الحقيقية (خصوصاً كروت الشاشة القديمة) لم تُجرَّب. / Sound, wireless, and real hardware (especially old graphics cards) have not been tested.
 
 كل عيب معروف مسجَّل كـ [Issue](../../issues) مع الأدلة والنسخ المتأثرة. / Every known defect is tracked as an [Issue](../../issues) with its evidence and the affected versions.
 
@@ -168,10 +169,13 @@ sudo dd if=antarlinuxos-3.25-x86.iso of=/dev/sdX bs=4M status=progress oflag=syn
 - [QA-CHECKLIST.md](QA-CHECKLIST.md) — ما يجب أن ينجح قبل نشر أي إصدار / what a release must pass before it is published.
 - [VERSIONING.md](VERSIONING.md) — الأرقام والوسوم والفروع / versions, tags, branches.
 - [RELEASE-NOTES-TEMPLATE.md](RELEASE-NOTES-TEMPLATE.md) — شكل ملاحظات الإصدار / the shape of every release body.
+- [docs/EDITIONS.md](docs/EDITIONS.md) — ما تحتويه كل نسخة / what each edition contains.
+- [docs/DESKTOP-LOOK.md](docs/DESKTOP-LOOK.md) — قرار لكل عنصر مظهر مقترح، وتكلفته / a decision and a cost for every proposed look item.
+- [docs/BOOT-ADVICE.md](docs/BOOT-ADVICE.md) — نصائح إقلاع وصلت من خارج المشروع، مُجابة بنداً بنداً / boot advice from outside, answered item by item.
 - [LICENSE](LICENSE) — MIT.
 
 ## من أين يأتي كل إصدار / Where each release comes from
 
-كل إصدار يُبنى من مصدره: سير عمل `build.yml` في هذا المستودع، على الوسم المذكور في صفحة الإصدار، داخل Alpine Linux 3.25، ثم يُختبر ويُنشر بالملفات المرفقة. وسم كل إصدار مذكور في [CHANGELOG.md](CHANGELOG.md). / Every release is built from its source: the `build.yml` workflow in this repository, at the tag named on the release page, inside Alpine Linux 3.25, then tested and published with its files attached. Each release's tag is in [CHANGELOG.md](CHANGELOG.md).
+كل إصدار يُبنى من سير عمل `build.yml` في هذا المستودع، على الالتزام المذكور في صفحة الإصدار، داخل Alpine Linux 3.25، ثم يُختبر ويُنشر بالملفات المرفقة. / Every release is built by the `build.yml` workflow in this repository at the commit named on its release page, inside Alpine Linux 3.25, then tested and published with its files attached.
 
-ملفات البناء نفسها على فرع `work/live-x86`، وهذا المستودع يحمل الوثائق والصورة المجمّعة التي تعيد بناءها. / The build files themselves live on the `work/live-x86` branch; this repository carries the documentation and the single-file bundle that rebuilds them.
+ملفات البناء نفسها على فرع `work/live-x86`، وهذا المستودع يحمل الوثائق والصورة المجمّعة التي تعيد بناءها. / The build files themselves live on the `work/live-x86` branch; this repository carries the documentation and the bundle that rebuilds them.
