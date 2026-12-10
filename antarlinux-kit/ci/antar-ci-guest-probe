@@ -968,6 +968,12 @@ if [ -n "$AW" ]; then
 	xdotool windowmove "$AW" 500 240 2>/dev/null
 	xdotool windowactivate --sync "$AW" 2>/dev/null
 	echo "LOOK_ARABIC_GEOM=$(xdotool getwindowgeometry --shell "$AW" 2>/dev/null | tr '\n' ' ')"
+	# The memory figure that matters is the one taken while a window is open on
+	# this desktop, in the same breath as the window's own geometry.
+	echo '=== MEMORY_WITH_ARABIC_WINDOW ==='
+	echo "visible_windows=$(xdotool search --onlyvisible --name '.' 2>/dev/null | wc -l)"
+	echo "open_window=$AW geom=$(xdotool getwindowgeometry --shell "$AW" 2>/dev/null | tr '\n' ' ')"
+	free -m
 	echo 'ANTAR_CI_ARABIC_READY'
 	sleep 20
 	xdotool windowclose "$AW" 2>/dev/null
