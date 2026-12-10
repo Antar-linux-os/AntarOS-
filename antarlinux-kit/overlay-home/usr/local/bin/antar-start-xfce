@@ -8,6 +8,16 @@ LOG=/tmp/antar-session.log
 	printf 'xdg_runtime_dir=%s dbus=%s startxfce4=%s\n' "${XDG_RUNTIME_DIR:-unset}" \
 		"$(command -v dbus-launch || echo missing)" "$(command -v startxfce4 || echo missing)"
 } >>"$LOG" 2>&1
+# lxdm starts the session with whatever environment it has; xfce4-session needs
+# a home it can write to, and a failed redirect here once stopped it starting.
+_me=$(id -un)
+if [ -z "${HOME:-}" ] || [ ! -d "${HOME:-}" ]; then
+	HOME=$(getent passwd "$_me" 2>/dev/null | cut -d: -f6)
+	[ -n "$HOME" ] && [ -d "$HOME" ] || HOME=/home/antar
+	export HOME
+fi
+export USER="$_me" LOGNAME="$_me"
+[ -n "${SHELL:-}" ] || export SHELL=/bin/sh
 # xfce4-session wants a runtime dir it owns; lxdm does not create one.
 if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -d "${XDG_RUNTIME_DIR:-}" ]; then
 	XDG_RUNTIME_DIR="/tmp/xdg-$(id -un)"
