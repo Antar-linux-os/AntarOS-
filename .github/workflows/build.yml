@@ -179,6 +179,27 @@ jobs:
           gzip -dc "$INITRD" | (cd /tmp/antar-gate-initrd && cpio -id --quiet)
           grep -q 'ANTAR_LIVE_SQUASHFS_INIT_V1' /tmp/antar-gate-initrd/init || { echo 'custom initramfs marker missing' >&2; exit 1; }
           grep -q 'antar_squashfs_root' /tmp/antar-gate-initrd/init || { echo 'SquashFS boot branch missing in initramfs' >&2; exit 1; }
+          # The install entry in the desktop runs doas, and doas refuses to run
+          # without its setuid bit. A chown in the image build cleared that bit
+          # once and the image shipped with an install entry that did nothing, so
+          # the produced image is checked here and the run fails instead.
+          sudo apt-get install -y squashfs-tools >/dev/null 2>&1 || true
+          if command -v unsquashfs >/dev/null; then
+            if sudo unsquashfs -ll "$ROOT" 2>/dev/null | grep -q '^-rws.*usr/bin/doas$'; then
+              echo 'PASS: usr/bin/doas is setuid in the live root'
+            else
+              echo 'FAIL: usr/bin/doas is not setuid in antar-rootfs.squashfs; the install entry would do nothing' >&2
+              sudo unsquashfs -ll "$ROOT" 2>/dev/null | grep 'usr/bin/doas' >&2 || true
+              exit 1
+            fi
+          else
+            echo 'unsquashfs unavailable; setuid check skipped' >&2
+          fi
+          # syslinux draws the BIOS boot menu only with menu.c32 and a UI line;
+          # without them the safe-graphics entry cannot be chosen on BIOS.
+          test -s /mnt/antar-gate/boot/syslinux/menu.c32 || { echo 'FAIL: boot/syslinux/menu.c32 missing; the BIOS boot menu will not draw' >&2; exit 1; }
+          grep -q '^UI menu.c32' /mnt/antar-gate/boot/syslinux/syslinux.cfg || { echo 'FAIL: syslinux.cfg has no UI line; the BIOS boot menu will not draw' >&2; exit 1; }
+          echo 'PASS: menu.c32 present and the BIOS menu is asked for'
           echo "PASS: ISO has custom init marker; antar-rootfs.squashfs size=$(stat -c %s "$ROOT") bytes"
 
       - name: عرض ملفات الصورة الناتجة

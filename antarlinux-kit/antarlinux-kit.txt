@@ -794,6 +794,17 @@ if [ "$MODE" = antar ]; then
 	say "Live root source tree size: $(du -sh "$ROOTDIR" | awk '{print $1}')"
 	mksquashfs "$ROOTDIR" "$ROOTFS" -noappend -comp xz -b 128K
 	say "Live root SquashFS size: $(stat -c %s "$ROOTFS") bytes"
+	# The install entry in the desktop runs doas, and doas refuses to run unless
+	# its setuid bit is set. That bit is easy to lose to a later chown, which is
+	# exactly what happened once: the image shipped with an install entry that
+	# did nothing when clicked. Check the produced image, not the intent, and
+	# fail the build instead of shipping it.
+	if ! unsquashfs -ll "$ROOTFS" 2>/dev/null | grep -q '^-rws.*usr/bin/doas$'; then
+		say "FAIL: usr/bin/doas is not setuid inside $ROOTFS"
+		unsquashfs -ll "$ROOTFS" 2>/dev/null | grep 'usr/bin/doas' || true
+		die "الصورة تحمل doas بلا بت setuid: مدخل التثبيت في القائمة لن يفعل شيئاً"
+	fi
+	say "تحقق: doas داخل الصورة يحمل بت setuid"
 	export ANTAR_ROOTFS="$ROOTFS"
 	# Intercept the mkinitfs invocation used by update-kernel. It always passes
 	# -b ROOTFS, so install the custom init at mkinitfs's compiled datadir path
@@ -857,6 +868,17 @@ ISO=$(find "$OUT" -maxdepth 1 -name '*.iso' -print -quit)
 IMAGE=$(find "$WORK" -maxdepth 1 -type d -name 'image-*' -print -quit)
 if [ -n "$IMAGE" ]; then
 	say "ISO components: apk repository=$(du -sb "$IMAGE/apks" | awk '{print $1}') bytes, boot=$(du -sb "$IMAGE/boot" | awk '{print $1}') bytes"
+	# syslinux draws the BIOS boot menu only with menu.c32 present, and without a
+	# menu the safe-graphics entry cannot be chosen on a BIOS machine. mkimage
+	# does not copy that module, so the profile adds it; this checks that the
+	# addition survived into the tree the ISO is made from.
+	if [ ! -s "$IMAGE/boot/syslinux/menu.c32" ]; then
+		die "menu.c32 غير موجود في شجرة الإقلاع: قائمة BIOS لن تُرسم"
+	fi
+	if ! grep -q '^UI menu.c32' "$IMAGE/boot/syslinux/syslinux.cfg" 2>/dev/null; then
+		die "syslinux.cfg بلا سطر UI: قائمة BIOS لن تُرسم"
+	fi
+	say "تحقق: menu.c32 موجود وقائمة BIOS مطلوبة في syslinux.cfg"
 fi
 
 say "انتهى البناء. الملف الناتج:"
