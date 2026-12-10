@@ -19,12 +19,14 @@ as it happens rather than at the end.
    is for, is in `docs/EDITIONS.md`.
    - **armv7**, the 32-bit ARM edition, described as verified under emulation only
      until it has run on real ARM hardware.
-   - **The Full edition**, asked for on 2026-12-10: the same LXQt system with the
-     Windows 11-ish look he sent, for a modern machine with GPU compositing. It keeps
-     its place in this order; the request was for it to exist, not to jump ahead. The
-     light edition keeps the look it has, because the look he asked for does not run on
-     the machine the light edition is for. The per-item cost is in
-     `docs/DESKTOP-LOOK.md`.
+   - **The home edition**, asked for on 2026-12-10 (he called it Full at first and
+     renamed it home the same morning): the same LXQt system with the Windows 11-ish
+     look he sent, made easy for someone arriving from Windows, for a modern machine
+     with GPU compositing. It keeps its place in this order; the request was for it to
+     exist, not to jump ahead. The light edition keeps the look it has, because the look
+     he asked for does not run on the machine the light edition is for. The per-item
+     cost is in `docs/DESKTOP-LOOK.md`; what the edition contains is in
+     `docs/EDITIONS.md`.
    - **an ease edition**, for a person who wants the everyday things already there.
    - **a complete edition**, with everything a new user needs on first boot.
 4. **The Alpine rule.** Alpine's releases are checked every day. When a new Alpine

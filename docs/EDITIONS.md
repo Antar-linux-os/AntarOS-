@@ -5,27 +5,43 @@ Every edition is a separate image, a separate release and a separate ISO, built 
 | Edition | Desktop | Look | Machine it is for | Status |
 |---|---|---|---|---|
 | **Light** (`antar`) | LXQt with Openbox | As it ships today: the green Arabic wallpaper, the Arabic login, the current panel and theme | Old hardware: Pentium 4-class, about 768 MB, SiS 330 or similar, no usable GPU compositing | Shipping. 1.0.0 is this edition. |
-| **Full** (`antarfull`) | LXQt with Openbox, plus Kvantum and picom | The Windows 11-ish look: neutral palette, bottom taskbar, rounded corners, Papirus icons, Inter with Noto Sans Arabic, shadows and blur | A modern machine with working GPU compositing and at least 2 GB of RAM | Planned: the next release after 1.0.0 and the read-through |
+| **home** (`antarhome`) | LXQt with Openbox, plus Kvantum and picom | The Windows 11-ish look, and the Windows habits a new user arrives with | A modern machine with working GPU compositing and at least 2 GB of RAM | Planned: after armv7 in the order of work |
 | **Pro** (`antarpro`) | KDE Plasma | KDE's own | A modern 64-bit machine | Exists in the kit, x86_64 only, not rebuilt on the current installer yet |
 | **armv7** | LXQt | As the light edition | 32-bit ARM boards | Planned, described as verified under emulation only until it has run on real ARM hardware |
 
+## What the home edition is for
+
+Not a showpiece: the edition for a person who has just come from Windows and wants the everyday things to be where they expect them. That is a requirement on the design, not a slogan, and it is what the edition is judged on:
+
+- **Familiar places.** The start button at the left of a single bottom taskbar, the clock at the right, the desktop icons where a Windows user looks for them, and the window buttons on the right of the title bar.
+- **Settings where they are looked for.** Display, sound, network, keyboard, appearance and user account reachable from one obvious place, each opening the real setting rather than a stub.
+- **Nothing that needs a terminal.** Every task the edition advertises can be done with the mouse. A terminal is available and is not required.
+- **One installer, in the same style.** The graphical installer, in Arabic and English, with a summary before the disk is erased and an end screen that says what to do next.
+
+## The installer, and what we take from the project he sent
+
+Yahya sent `netrunner01/alpine-desktop-setup` (MIT, x86_64 only) as a model. What we take is its **approach**: a graphical front end that wraps Alpine's own `setup-alpine` and `setup-disk` instead of carrying its own partitioning code. Our installer already works that way, which is why the 1.0.0 installer writes through `setup-disk` and not through code of ours.
+
+What we do **not** take is its installer itself, for one concrete reason: its own README says a network connection is required, and it downloads the desktop at first start. Our installer's proven property is that it installs a complete desktop from the disc with no network at all. Swapping that for a network-dependent installer would undo the one thing the release exists to fix.
+
+So the home edition keeps our installer, and takes from theirs what does not need a network: the shape of the steps, a plain summary before anything is erased, and wording a Windows user recognises. If that judgement is wrong, it is worth arguing about before the edition is built, not after.
+
 ## The one thing that must not be blurred
 
-**The Full edition will not run acceptably on the machine the light edition is for.** Picom composites on the processor when there is no GPU to composite on, and Kvantum paints widgets from SVG; on a Pentium 4 with about 768 MB and a SiS 330 that is slower than the desktop it would replace. The light edition keeps the look it has, and that is a decision, not an omission. `docs/DESKTOP-LOOK.md` records the per-item cost behind it.
+**The home edition will not run acceptably on the machine the light edition is for.** Picom composites on the processor when there is no GPU to composite on, and Kvantum paints widgets from SVG; on a Pentium 4 with about 768 MB and a SiS 330 that is slower than the desktop it would replace. The light edition keeps the look it has, and that is a decision, not an omission. `docs/DESKTOP-LOOK.md` records the per-item cost behind it.
 
 The green Arabic wallpaper and the Arabic login screen stay in every edition unless Yahya says otherwise.
 
 ## How they differ in the build
 
-- **Packages:** `packages/` for the light edition, `packages-pro/` for Pro, and `packages-full/` for Full when it is built.
-- **Overlay:** `overlay/` for the light edition, `overlay-pro/` for Pro, and `overlay-full/` for Full. The Full edition's look lives in its overlay as files a new user inherits through `/etc/skel`, so it can be reverted by deleting them.
-- **Image scripts:** `genapkovl-antar.sh` and `mkimg.antar.sh` for the light edition, the `*pro*` pair for Pro, and a `*full*` pair for Full.
-- **Build mode:** `build.sh` takes `antar`, `antarpro` and, when it exists, `antarfull`.
-
-## A name that currently means two things
-
-The workflow's `build` input takes `full` or `preflight`, and today `full` means the light LXQt image. When the Full edition lands, that input becomes `edition: light | full | pro`, with `preflight` as its own input, so the word stops meaning two different images in two different places.
+- **Packages:** `packages/` for the light edition, `packages-pro/` for Pro, and `packages-home/` for home when it is built.
+- **Overlay:** `overlay/` for the light edition, `overlay-pro/` for Pro, and `overlay-home/` for home. The home edition's look and settings live in its overlay as files a new user inherits through `/etc/skel`, so they can be reverted by deleting them.
+- **Image scripts:** `genapkovl-antar.sh` and `mkimg.antar.sh` for the light edition, the `*pro*` pair for Pro, and a `*home*` pair for home.
+- **Build mode:** `build.sh` takes `antar`, `antarpro` and, when it exists, `antarhome`.
+- **Workflow input:** `edition: light | home | pro`, with `preflight` as its own boolean. Choosing an edition that is not built yet stops at the first step with a sentence saying so.
 
 ## Licensing
 
 Nothing from a third-party theme is vendored into this repository. The panel theme, the Openbox theme, the Kvantum theme and the GTK CSS are ours. The third-party pieces are packages from Alpine's own repositories, and each one ships with its licence: Papirus icons (GPL-3.0-only), Kvantum (GPL-2.0-or-later), picom (MIT), Inter (OFL-1.1), Noto Sans Arabic (OFL-1.1).
+
+The one third-party project whose ideas we follow is `netrunner01/alpine-desktop-setup` (MIT, Copyright (c) 2026 Arthur Clark). No file from it is copied into this repository; the commit that implements anything taken from it says which idea and where it came from.
