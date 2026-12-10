@@ -4,6 +4,13 @@
 # The runner marks itself through the DMI product name; every other machine
 # starts nothing at all.
 [ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" = "AntarCI" ] || exit 0
+# Home must open a native Wayland window, not a window on an X11 greeter.
+if [ -x /etc/init.d/antar-home-display ]; then
+	[ "$XDG_SESSION_TYPE" = wayland ] && [ -n "$WAYLAND_DISPLAY" ] || exit 1
+	export QT_QPA_PLATFORM=wayland
+	exec konsole --separate --hold -p TerminalColumns=65 -p TerminalRows=15 \
+		-e /usr/local/bin/antar-ci-terminal
+fi
 (
 	LOG=/tmp/antar-ci-open-app.log
 	export DISPLAY="${DISPLAY:-:0}"

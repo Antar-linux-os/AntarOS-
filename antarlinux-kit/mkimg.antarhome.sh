@@ -31,9 +31,9 @@ profile_antarhome() {
 	# بدونها يرفض النظام الحيّ تثبيت الحزم من القرص.
 	modloop_sign="yes"
 
-	# nomodeset: نترك ضبط الشاشة لدرايفر X (xf86-video-sis) بدل درايفر النواة.
+	# Normal Plasma boots need kernel modesetting. Keep nomodeset only in the VESA entry.
 	# Mount the prebuilt read-only SquashFS live root from the ISO.
-	kernel_cmdline="nomodeset console=tty0 console=ttyS0,115200 antar_squashfs_root=1"
+	kernel_cmdline="console=tty0 console=ttyS0,115200 antar_squashfs_root=1"
 
 	# 10 ثوانٍ في قائمة الإقلاع، تكفي لاختيار المدخل الآمن
 	syslinux_timeout="100"

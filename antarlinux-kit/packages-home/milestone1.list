@@ -53,6 +53,12 @@ elogind-openrc
 lxdm
 lxdm-lang
 lxdm-openrc
+openbox
+sddm
+sddm-openrc
+eudev
+udev-init-scripts-openrc
+xwayland
 
 # --- برامج نسخة home: برنامج واحد لكل مهمة، كلها داخل الصورة وتعمل بلا شبكة ---
 vlc

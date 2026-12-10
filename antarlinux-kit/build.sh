@@ -197,15 +197,15 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		[ -d "$EDITION_OVL" ] || die "طبقة الإصدار غير موجودة: $EDITION_OVL"
 		cp -a "$EDITION_OVL/." "$LIVE_OVL/"
 		say "طبقة $MODE طُبّقت على الجذر الحيّ من $EDITION_OVL"
-		# What makes a home image a home image: the Plasma session wrapper, the
+		# What makes a home image a home image: the display service, the
 		# script that shapes the shell into the Windows 11 layout, the wallpaper he
-		# chose, and lxdm pointing at that wrapper. Any of them missing and the
+		# chose, and SDDM selecting the native Wayland session. Any of them missing and the
 		# edition boots into a desktop that is not the one he approved.
-		[ -x "$LIVE_OVL/usr/local/bin/antar-start-plasma" ] || die "غلاف جلسة بلازما لم يصل إلى الجذر الحيّ"
+		[ -x "$LIVE_OVL/etc/init.d/antar-home-display" ] || die "home display service missing"
 		[ -x "$LIVE_OVL/usr/local/bin/antar-apply-look" ] || die "سكربت مظهر home لم يصل إلى الجذر الحيّ"
 		[ -s "$LIVE_OVL/usr/local/share/antar/look.js" ] || die "وصف شريط home لم يصل إلى الجذر الحيّ"
 		[ -s "$LIVE_OVL/usr/share/backgrounds/antar/00-arabic-green.jpg" ] || die "خلفية home المختارة غير موجودة في الجذر الحيّ"
-		grep -q 'session=/usr/local/bin/antar-start-plasma' "$LIVE_OVL/etc/lxdm/lxdm.conf" || die "lxdm في home لا يشير إلى غلاف جلسة بلازما"
+		[ -s "$ROOTDIR/usr/share/wayland-sessions/plasma.desktop" ] || die "Plasma Wayland session missing"
 		# بلازما ألباين بلا جلسة X11: الحزمة تحمل startplasma-wayland فقط، فالجلسة
 		# Wayland وتحتاج جهاز KMS. الاثنان يُفحصان هنا، لأن غيابهما لا يظهر إلا
 		# بعد إقلاع كامل في الضيف.
@@ -217,7 +217,7 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		ls "$ROOTDIR"/lib/modules/*/kernel/drivers/gpu/drm/virtio/virtio[-_]gpu.ko* >/dev/null 2>&1 || die "وحدة virtio-gpu غير موجودة في الجذر"
 	fi
 	chown -R 0:0 "$LIVE_OVL"
-	chmod 0755 "$LIVE_OVL/etc/init.d/antar-setup" "$LIVE_OVL/etc/init.d/antar-x-fallback" "$LIVE_OVL/usr/local/bin/antar-x-fallback-monitor" "$LIVE_OVL/usr/local/bin/antar-store" "$LIVE_OVL/usr/local/bin/antar-apply-look" "$LIVE_OVL/usr/local/bin/antar-start-plasma" "$LIVE_OVL/usr/local/bin/antar-installer" "$LIVE_OVL/usr/local/bin/antar-installer-legacy" "$LIVE_OVL/usr/local/bin/antar-preflight"
+	chmod 0755 "$LIVE_OVL/etc/init.d/antar-setup" "$LIVE_OVL/etc/init.d/antar-x-fallback" "$LIVE_OVL/usr/local/bin/antar-x-fallback-monitor" "$LIVE_OVL/usr/local/bin/antar-store" "$LIVE_OVL/usr/local/bin/antar-apply-look" "$LIVE_OVL/usr/local/bin/antar-installer" "$LIVE_OVL/usr/local/bin/antar-installer-legacy" "$LIVE_OVL/usr/local/bin/antar-preflight"
 	chmod 0755 "$KIT/overlay/etc/init.d/antar-x-fallback" "$KIT/overlay/usr/local/bin/antar-x-fallback-monitor"
 	chmod 0440 "$LIVE_OVL/etc/sudoers.d/antar" 2>/dev/null || true
 	chmod 0640 "$LIVE_OVL/etc/doas.conf" 2>/dev/null || true
@@ -229,7 +229,14 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	# A service can come from an installed package (the root) or from the overlay
 	# (antar-setup and the fallback monitor), so both trees are consulted.
 	svc_exists() { [ -e "$ROOTDIR/etc/init.d/$1" ] || [ -e "$LIVE_OVL/etc/init.d/$1" ]; }
-	for svc in hostname loopback devfs cgroups elogind mdev hwdrivers; do
+	if [ "$MODE" = antarhome ]; then
+		BOOT_SVCS="hostname loopback devfs cgroups udev udev-trigger udev-settle modules"
+		DISPLAY_SVCS=antar-home-display
+	else
+		BOOT_SVCS="hostname loopback devfs cgroups elogind mdev hwdrivers"
+		DISPLAY_SVCS="lxdm antar-x-fallback"
+	fi
+	for svc in $BOOT_SVCS; do
 		if ! svc_exists "$svc"; then
 			say "خدمة الإقلاع $svc غير موجودة في هذه الشجرة، تُتخطّى"
 			continue
@@ -241,7 +248,7 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	NETSVC=dhcpcd
 	svc_exists networkmanager && NETSVC=networkmanager
 	say "خدمة الشبكة في هذه النسخة: $NETSVC"
-	for svc in antar-setup dnsmasq dbus "$NETSVC" lxdm antar-x-fallback; do
+	for svc in antar-setup dnsmasq dbus "$NETSVC" $DISPLAY_SVCS; do
 		if ! svc_exists "$svc"; then
 			die "خدمة التشغيل $svc غير موجودة في الجذر ولا في الطبقة"
 		fi

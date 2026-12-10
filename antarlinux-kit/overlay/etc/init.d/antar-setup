@@ -11,7 +11,7 @@ description="AntarLinuxOS live setup (video driver + live user)"
 
 depend() {
 	need localmount
-	before lxdm dbus elogind
+	before lxdm sddm dbus elogind
 }
 
 start() {

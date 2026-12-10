@@ -1,0 +1,21 @@
+#!/sbin/openrc-run
+# The normal home session uses SDDM/PAM and native Wayland. LXDM remains
+# for the explicit VESA recovery boot; starting it first strands KWin on X11.
+depend() {
+	need antar-setup dbus udev-settle
+}
+start() {
+	if grep -qw antar_safe=1 /proc/cmdline; then
+		rc-service lxdm start && rc-service antar-x-fallback start
+	else
+		rc-service elogind start && rc-service sddm start
+	fi
+}
+stop() {
+	if grep -qw antar_safe=1 /proc/cmdline; then
+		rc-service antar-x-fallback stop
+		rc-service lxdm stop
+	else
+		rc-service sddm stop
+	fi
+}

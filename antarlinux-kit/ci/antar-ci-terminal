@@ -7,6 +7,16 @@ else
 fi
 # CI only: the same welcome the terminal window draws, plus a line under it so
 # the probe can tell a blank terminal from a terminal whose command never ran.
+if [ "${XDG_SESSION_TYPE:-}" = wayland ] && [ -n "${WAYLAND_DISPLAY:-}" ]; then
+	printf '\033]0;AntarLinuxOS Home\007'
+	printf 'AntarLinuxOS %s | KDE Plasma | Wayland\n\n' "$VER"
+	free -m
+	printf '\n'
+	# The root probe separately checks the running compositor and shell, and
+	# samples memory while this terminal stays open for the QEMU screenshot.
+	printf '%s\n' "$WAYLAND_DISPLAY" > "$XDG_RUNTIME_DIR/antar-ci-terminal-ready"
+	exec sleep 900
+fi
 SZ=$(stty size 2>/dev/null)
 if [ -n "$SZ" ]; then
 	ANTAR_WELCOME_ROWS=${SZ% *}

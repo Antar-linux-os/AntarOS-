@@ -50,6 +50,53 @@ if [ -b /dev/vda ] && grep -q squashfs /proc/mounts 2>/dev/null; then
 	exit 0
 fi
 
+# Native Wayland accepts neither the old Xorg verdict nor an X11 window on a
+# greeter as proof. The root probe observes the genuine user session; it
+# never launches its own desktop or substitutes a virtual compositor frame.
+if [ -x /etc/init.d/antar-home-display ]; then
+	echo '=== ANTAR_CI_GUEST_PROBE_BEGIN ==='
+	user_id=$(id -u antar 2>/dev/null || echo 1000)
+	ready="/run/user/$user_id/antar-ci-terminal-ready"
+	for i in $(seq 1 120); do
+		if [ -f "$ready" ] && pgrep -u "$user_id" -x plasmashell >/dev/null && \
+			pgrep -u "$user_id" -x kwin_wayland >/dev/null && pgrep -u "$user_id" -x konsole >/dev/null; then
+			socket=$(cat "$ready")
+			if [ -S "/run/user/$user_id/$socket" ]; then
+				sleep 5
+				echo '=== MEMORY_WITH_WINDOW ==='
+				free -m
+				echo 'ANTAR_CI_FRAME_READY'
+				sleep 15
+				break
+			fi
+		fi
+		sleep 2
+	done
+	echo '=== HOME_SESSION ==='
+	cat /proc/cmdline
+	rc-status -a 2>&1
+	loginctl list-sessions 2>&1
+	for unit in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{print $1}'); do
+		loginctl show-session "$unit" -p Name -p Type -p Seat -p State -p Active -p Service 2>&1
+	done
+	ps -o pid,user,rss,args | grep -E 'sddm|elogind|kwin|plasmashell|konsole|udevd' | grep -v grep
+	for log in /home/antar/.local/share/sddm/wayland-session.log /var/log/messages /tmp/antar-look.log; do
+		[ -f "$log" ] || continue
+		echo "=== $log ==="
+		tail -n 75 "$log"
+	done
+	echo '=== HOME_GUEST_DRIVERS ==='
+	lsmod
+	lspci -nnk
+	ls -l /dev/dri/ 2>&1
+	for card in /sys/class/drm/card*/device/driver; do
+		[ -e "$card" ] && readlink -f "$card"
+	done
+	dmesg | grep -iE 'drm|bochs|virtio_gpu|qxl' | tail -n 50
+	echo '=== ANTAR_CI_GUEST_PROBE_END ==='
+	exit 0
+fi
+
 xorg_auth() {
 	pid=$(pgrep -xo Xorg 2>/dev/null || pgrep -xo X 2>/dev/null || true)
 	[ -n "$pid" ] || return 1

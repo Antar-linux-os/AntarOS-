@@ -19,6 +19,7 @@ mkdir -p "$RT" 2>/dev/null
 chmod 700 "$RT" 2>/dev/null
 chown antar "$RT" 2>/dev/null
 cat >/tmp/antar-shell-inner.sh <<'INNER'
+#!/bin/sh
 set -x
 kwin_wayland --virtual --width 1024 --height 768 --socket wayland-antar &
 KW=$!

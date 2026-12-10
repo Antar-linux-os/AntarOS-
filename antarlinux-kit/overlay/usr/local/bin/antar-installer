@@ -264,8 +264,24 @@ Section "InputClass"
 EndSection
 EOF
 	mkdir -p "$TARGET/etc/runlevels/boot" "$TARGET/etc/runlevels/default"
-	for s in hostname loopback cgroups elogind; do ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/boot/$s"; done
-	for s in antar-setup antar-x-fallback dhcpcd dnsmasq dbus lxdm; do ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/default/$s"; done
+	if [ -x "$TARGET/etc/init.d/antar-home-display" ]; then
+		# Autologin is for the disposable live account only.
+		rm -f "$TARGET/etc/sddm.conf.d/10-antarhome-live.conf"
+		mkdir -p "$TARGET/etc/runlevels/sysinit"
+		rm -f "$TARGET/etc/runlevels/boot/mdev" "$TARGET/etc/runlevels/boot/hwdrivers" \
+			"$TARGET/etc/runlevels/sysinit/mdev" "$TARGET/etc/runlevels/sysinit/hwdrivers" \
+			"$TARGET/etc/runlevels/boot/elogind" "$TARGET/etc/runlevels/default/lxdm" \
+			"$TARGET/etc/runlevels/default/antar-x-fallback" "$TARGET/etc/runlevels/default/dhcpcd"
+		for s in hostname loopback devfs cgroups udev udev-trigger udev-settle modules; do
+			ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/boot/$s"
+		done
+		for s in antar-setup networkmanager dnsmasq dbus antar-home-display; do
+			ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/default/$s"
+		done
+	else
+		for s in hostname loopback cgroups elogind; do ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/boot/$s"; done
+		for s in antar-setup antar-x-fallback dhcpcd dnsmasq dbus lxdm; do ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/default/$s"; done
+	fi
 
 	# The live session gets its kernel modules from the modloop and its device
 	# drivers from mdev's coldplug. An installed system that ends up with
@@ -291,7 +307,9 @@ EOF
 		mkdir -p "$TARGET/etc"
 		printf '%s\n' '$MODALIAS=.*  root:root 0660  @modprobe -b $MODALIAS' > "$TARGET/etc/mdev.conf"
 	fi
-	for svc in sysinit:mdev boot:hwdrivers boot:modules; do
+	INSTALL_DEVICE_SERVICES="sysinit:mdev boot:hwdrivers boot:modules"
+	[ ! -x "$TARGET/etc/init.d/antar-home-display" ] || INSTALL_DEVICE_SERVICES="boot:modules"
+	for svc in $INSTALL_DEVICE_SERVICES; do
 		lvl=${svc%%:*}; name=${svc#*:}
 		[ -x "$TARGET/etc/init.d/$name" ] || continue
 		mkdir -p "$TARGET/etc/runlevels/$lvl"
