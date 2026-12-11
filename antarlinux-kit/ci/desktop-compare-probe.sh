@@ -179,6 +179,14 @@ start_session 'antar-sakhr-x11' sakhr
 measure sakhr-idle
 with_browser sakhr-browser
 
+# The same session without the compositing manager: the only difference from the
+# row above, so whatever the two rows differ by is picom's cost.
+echo '=== SESSION=sakhr-nopicom ==='
+kill_desktops
+start_session 'SAKHR_COMPOSITOR=openbox sakhr-session' sakhr-nopicom
+measure sakhr-nopicom-idle
+with_browser sakhr-nopicom-browser
+
 # ---------------------------------------------------------------- LXQt
 echo '=== SESSION=lxqt ==='
 apk add --no-cache lxqt-session lxqt-panel lxqt-runner lxqt-config lxqt-qtplugin \
