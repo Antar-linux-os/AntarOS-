@@ -61,6 +61,11 @@ on:
         required: true
         default: "1.0.0"
         type: string
+      stage:
+        description: "حفظ الصورة كاملة في مسودة خاصة (أجزاء داخل مسودة إصدار، غير مرئية للعامة)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -225,6 +230,36 @@ jobs:
           printf 'SQUASHFS_BYTES=%s\n' "$(stat -c %s antarlinux-kit/work/antar-rootfs.squashfs)"
           printf 'APK_REPOSITORY_BYTES=%s\n' "$(du -sb "$IMAGE/apks" | awk '{print $1}')"
           printf 'BOOT_TREE_BYTES=%s\n' "$(du -sb "$IMAGE/boot" | awk '{print $1}')"
+
+      # A private place for the whole image while the release is still under
+      # review. A draft release in this repository is visible only to accounts
+      # with write access, and each part stays under GitHub's 2 GiB per-asset
+      # limit, so the file can be downloaded, rejoined and hashed without any of
+      # it being public. Nothing here publishes anything.
+      - name: حفظ الصورة في مسودة خاصة بلا نشر
+        if: ${{ inputs.stage }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STAGE_TAG: stage-${{ inputs.version }}-${{ github.run_id }}
+        run: |
+          set -eux
+          ISO=$(find antarlinux-kit/out -maxdepth 1 -name '*.iso' -print -quit)
+          test -n "$ISO"
+          SHA=$(sha256sum "$ISO" | awk '{print $1}')
+          SIZE=$(stat -c %s "$ISO")
+          NAME=$(basename "$ISO")
+          printf '%s  %s\n' "$SHA" "$NAME" > antarlinux-kit/out/ISO-SHA256SUMS.txt
+          rm -rf /tmp/stage && mkdir -p /tmp/stage
+          split -b 1992294400 -d -a 2 "$ISO" /tmp/stage/iso.part-
+          ( cd /tmp/stage && sha256sum iso.part-* > PARTS-SHA256SUMS.txt )
+          printf 'ISO name: %s\nISO bytes: %s\nISO sha256: %s\nRejoin: cat iso.part-* > %s\n' \
+            "$NAME" "$SIZE" "$SHA" "$NAME" > /tmp/stage/REJOIN.txt
+          cat /tmp/stage/REJOIN.txt
+          gh release create "$STAGE_TAG" --draft --title "staging $STAGE_TAG" \
+            --notes "Nonpublic staging of the $NAME image for review. Not a release." || true
+          gh release upload "$STAGE_TAG" /tmp/stage/iso.part-* /tmp/stage/PARTS-SHA256SUMS.txt \
+            /tmp/stage/REJOIN.txt antarlinux-kit/out/ISO-SHA256SUMS.txt --clobber
+          gh release view "$STAGE_TAG" --json assets --jq '.assets[] | "\(.name) \(.size)"'
 
       - name: التقاط صورة سطح المكتب (إقلاع BIOS واحد)
         if: ${{ inputs.boots != 'walk' }}
