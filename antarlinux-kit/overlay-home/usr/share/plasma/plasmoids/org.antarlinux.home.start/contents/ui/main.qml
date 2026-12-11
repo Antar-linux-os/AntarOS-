@@ -75,17 +75,19 @@ PlasmoidItem {
         }
         ListView {
             id: resultsView
-            visible: searchField.text.trim().length > 0
+            // The runner builds its results model asynchronously, so asking for
+            // row 0 the moment the field becomes non-empty answers null and the
+            // box stayed empty under the typed word. The binding now depends on
+            // the runner's own count, which changes when the model appears, and
+            // the list hides itself while it has nothing to show, so the pinned
+            // grid stays visible instead of a blank rectangle.
+            visible: searchField.text.trim().length > 0 && count > 0
             Layout.fillWidth: true
             Layout.preferredHeight: Kirigami.Units.gridUnit * 8
             Layout.leftMargin: Kirigami.Units.largeSpacing
             Layout.rightMargin: Kirigami.Units.largeSpacing
             clip: true
-            model: visible ? searchResults.modelForRow(0) : null
-            Connections {
-                target: searchResults
-                function onCountChanged() { resultsView.model = resultsView.visible ? searchResults.modelForRow(0) : null }
-            }
+            model: searchResults.count > 0 ? searchResults.modelForRow(0) : null
             delegate: PC3.Button {
                 required property int index
                 required property var model
