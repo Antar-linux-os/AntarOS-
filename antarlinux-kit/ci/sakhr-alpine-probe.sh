@@ -286,7 +286,18 @@ Exec=antar-sakhr-debug
 DesktopNames=Sakhr;
 ENTRY
 
+# sddm's helper takes the virtual terminal for the session and exits when it cannot:
+# ioctl(TIOCSCTTY) fails with EPERM when the terminal belongs to another user, and
+# the helper's own message names that user. sddm chowns the terminal to the greeter's
+# user when the greeter takes it, so the next session - a different user - can be
+# refused. The owner of the terminal is printed before and after each run, and one
+# run puts it back to root:tty first.
 d_run base ''
+echo "D_tty_after_base=$(ls -l /dev/tty7 2>&1)"
+chown root:tty /dev/tty7 2>/dev/null
+chmod 0620 /dev/tty7 2>/dev/null
+echo "D_tty_before_owner=$(ls -l /dev/tty7 2>&1)"
+d_run owner ''
 d_run novt '[X11]
 ServerArguments=-nolisten tcp -background none -seat seat0 vt7 -noreset -keeptty'
 
@@ -303,28 +314,4 @@ echo '=== END OF THE TRACED SESSION ==='
 # everything in /etc/X11/Xsession.d before it execs the session command. A script in
 # that directory that calls exit ends the session with status 0 and leaves nothing
 # in any log, so the same path is run here by hand, traced, on a display we control.
-echo '=== PHASE_D3: Xsession itself, traced ==='
-echo '--- /etc/X11/Xsession.d ---'
-ls -l /etc/X11/Xsession.d 2>&1
-for f in /etc/X11/Xsession.d/*; do
-	[ -f "$f" ] && { echo "== $f"; head -n 25 "$f"; }
-done
-pkill -x sddm 2>/dev/null
-pkill -x X 2>/dev/null
-pkill -x Xorg 2>/dev/null
-sleep 3
-# A display of our own on a terminal nothing else uses: the previous run stopped
-# here because sddm's server still held the one we asked for.
-Xorg :1 vt2 -nolisten tcp >/tmp/xorg-d3.log 2>&1 &
-i=0
-while [ "$i" -lt 45 ]; do xdpyinfo -display :1 >/dev/null 2>&1 && break; sleep 1; i=$((i + 1)); done
-if xdpyinfo -display :1 >/dev/null 2>&1; then echo 'D3_x_up=yes'; else echo 'D3_x_up=no'; tail -n 20 /tmp/xorg-d3.log; fi
-xhost +local: >/dev/null 2>&1
-DISPLAY=:1 xhost +local: >/dev/null 2>&1
-su antar -c 'DISPLAY=:1 sh -x /usr/share/sddm/scripts/Xsession sakhr-shell' >/tmp/xsession-trace.log 2>&1 &
-sleep 20
-echo "D3_shell=$(count sakhr-shell) D3_xorg=$(count Xorg)"
-echo '--- the trace, from where it starts to where it stops ---'
-tail -n 70 /tmp/xsession-trace.log
-
 echo '=== ALPINE_SAKHR_PROBE_END ==='
