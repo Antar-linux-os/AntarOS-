@@ -146,6 +146,25 @@ else
 fi
 say '=== END OF THE TRACED SESSION ==='
 
+# Everything sddm does before the session command runs: /etc/profile (which sources
+# /etc/profile.d), /etc/X11/xinit/xinitrc.d and every file in /etc/X11/Xsession.d. A
+# sourced file that calls exit ends the session with status 0 and writes nothing
+# anywhere, which is the signature this image has shown all night. These are the
+# files that could do it, and they are the first thing on the record.
+say '=== THE FILES THAT RUN BEFORE THE SESSION COMMAND ==='
+for d in /etc/X11/Xsession.d /etc/X11/xinit/xinitrc.d /etc/profile.d; do
+	say "--- $d ---"
+	ls -l "$d" 2>&1
+	for f in "$d"/*; do
+		[ -f "$f" ] || continue
+		say "== $f"
+		sed -n '1,30p' "$f"
+	done
+done
+say '--- /etc/profile ---'
+sed -n '1,40p' /etc/profile 2>&1
+say '=== END OF THE PRE-SESSION FILES ==='
+
 say '=== RUN debug: the image wrapper, output kept ==='
 restart_sddm sakhr-debug.desktop
 watch debug 75
@@ -178,6 +197,19 @@ watch openbox 45
 say '=== RUN shell: the shell alone ==='
 restart_sddm shell-only.desktop
 watch shell 45
+
+say '=== THE SESSION PATH BY HAND: sddm Xsession, traced, as the user ==='
+auth=$(x_auth)
+if [ -n "$auth" ]; then
+	XAUTHORITY="$auth" DISPLAY=:0 xhost +local: >/dev/null 2>&1
+	su "$U" -c "DISPLAY=:0 sh -x /usr/share/sddm/scripts/Xsession sakhr-shell" >/tmp/xsession-trace.log 2>&1 &
+	sleep 20
+	say "trace_shell=$(count sakhr-shell)"
+	say '--- trace ---'
+	tail -n 60 /tmp/xsession-trace.log 2>/dev/null
+else
+	say 'no X cookie: the hand run was skipped'
+fi
 
 say '=== what the machine says now ==='
 say "--- sddm log ---"
