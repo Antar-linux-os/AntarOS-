@@ -11,10 +11,34 @@ PlasmoidItem {
     Plasmoid.icon: "antar-start"
     preferredRepresentation: compactRepresentation
 
+    // The menu shows the pins; this switches the same footprint to the full list
+    // of installed programs. It goes back to the pins on every open, so the menu
+    // always starts where a person expects it to.
+    property bool browsing: false
+
     Kicker.SimpleFavoritesModel {
         id: pinned
         favorites: ["org.kde.dolphin.desktop", "firefox.desktop", "org.kde.konsole.desktop",
                     "antar-settings.desktop", "antar-store.desktop", "org.kde.kate.desktop"]
+    }
+
+    // Everything installed, not only the six pins. The pins answer "the programs
+    // I use every day"; this answers "what else is on this computer", which the
+    // search field cannot: a beginner who has never heard of VLC cannot type it.
+    // RootModel with flat and showAllApps is the same model kickoff's dashboard
+    // uses for its All Applications view.
+    Kicker.RootModel {
+        id: allApps
+        autoPopulate: false
+        appNameFormat: 0
+        flat: true
+        sorted: true
+        showAllApps: true
+        showAllAppsCategorized: false
+        showTopLevelItems: false
+        showSeparators: false
+        showRecentApps: false
+        appletInterface: root
     }
 
     Kicker.RunnerModel {
@@ -67,6 +91,7 @@ PlasmoidItem {
                 target: root
                 function onExpandedChanged() {
                     if (root.expanded) {
+                        root.browsing = false
                         searchField.clear()
                         searchField.forceActiveFocus()
                     }
@@ -98,14 +123,70 @@ PlasmoidItem {
                 }
             }
         }
-        PC3.Label {
+        RowLayout {
             visible: !resultsView.visible
-            text: "التطبيقات المثبّتة"
+            Layout.fillWidth: true
+            Layout.leftMargin: Kirigami.Units.largeSpacing
+            Layout.rightMargin: Kirigami.Units.largeSpacing
+            PC3.Label {
+                Layout.fillWidth: true
+                text: root.browsing ? "كل التطبيقات" : "التطبيقات المثبّتة"
+                horizontalAlignment: Text.AlignRight
+            }
+            PC3.Button {
+                text: root.browsing ? "رجوع" : "كل التطبيقات"
+                icon.name: root.browsing ? "go-previous" : "view-applications"
+                display: PC3.Button.TextBesideIcon
+                flat: true
+                onClicked: {
+                    root.browsing = !root.browsing
+                    if (root.browsing) {
+                        allApps.refresh()
+                    }
+                }
+            }
+        }
+        ListView {
+            id: appListView
+            visible: root.browsing && !resultsView.visible
+            Layout.fillWidth: true
+            Layout.leftMargin: Kirigami.Units.largeSpacing
+            Layout.rightMargin: Kirigami.Units.largeSpacing
+            Layout.preferredHeight: Kirigami.Units.gridUnit * 8
+            clip: true
+            model: allApps
+            delegate: PC3.Button {
+                required property int index
+                required property var model
+                width: ListView.view.width
+                text: model.display ?? ""
+                icon.name: (typeof model.decoration === "string" && model.decoration.length > 0)
+                    ? model.decoration : "application-x-executable"
+                display: PC3.Button.TextBesideIcon
+                flat: true
+                onClicked: {
+                    // A flat model has no children, so a row is a program. The
+                    // guard stays for the case where the model answers with a
+                    // category: opening it is not something this menu does, and a
+                    // silent no-op is better than a click that does nothing visible
+                    // while claiming to launch.
+                    if (model.hasChildren === true) {
+                        return
+                    }
+                    if (allApps.trigger(index, "", null)) {
+                        root.expanded = false
+                    }
+                }
+            }
+        }
+        PC3.Label {
+            visible: root.browsing && appListView.count === 0 && !resultsView.visible
+            text: "لا توجد تطبيقات"
             Layout.leftMargin: Kirigami.Units.largeSpacing
             Layout.rightMargin: Kirigami.Units.largeSpacing
         }
         GridLayout {
-            visible: !resultsView.visible
+            visible: !resultsView.visible && !root.browsing
             columns: 3
             Layout.fillWidth: true
             Layout.leftMargin: Kirigami.Units.largeSpacing

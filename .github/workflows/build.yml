@@ -305,6 +305,7 @@ jobs:
             evidence/screen-bios-launch.ppm
             evidence/screen-bios-tile.ppm
             evidence/screen-bios-shortcut.ppm
+            evidence/screen-bios-apps.ppm
             evidence/frame-check.txt
             evidence/serial-bios.log
             evidence/boot-bios.txt

@@ -167,6 +167,18 @@ if [ -x /etc/init.d/antar-home-display ]; then
 			pgrep -a -f sddm-greeter 2>&1 | head -n 2
 		fi
 	fi
+	# The programs reported as preinstalled are checked here from the guest
+	# itself, by their desktop entries and their binaries, so a package list is
+	# never mistaken for what a person can open.
+	echo '=== INSTALLED_APPS ==='
+	printf 'desktop entries: '; ls -1 /usr/share/applications/*.desktop 2>/dev/null | wc -l
+	for _pair in vlc:vlc firefox:firefox writer:libreoffice-writer calc:libreoffice-calc \
+		impress:libreoffice-impress kate:kate okular:okular gwenview:gwenview ark:ark kcalc:kcalc; do
+		_cmd=${_pair%%:*}; _pkg=${_pair##*:}
+		printf 'app %-22s binary=%-8s package=%s\n' "$_pkg" \
+			"$(command -v "$_cmd" >/dev/null 2>&1 && echo present || echo missing)" \
+			"$(apk info -e "$_pkg" >/dev/null 2>&1 && echo present || echo missing)"
+	done
 	echo '=== SESSION_DISPLAY ==='
 	printf 'cmdline: '; cat /proc/cmdline
 	printf 'vt devices: '; ls -1 /dev/tty[0-9] 2>/dev/null | tr '\n' ' '; echo

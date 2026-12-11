@@ -98,6 +98,18 @@ boot_vm() {
                     python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-$LOWER.ppm" 291 40 2
                     sleep 25
                     printf 'screendump evidence/screen-%s-shortcut.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE-shortcut.log" 2>&1 || true
+                    # The six pins are not the whole computer, and a beginner
+                    # cannot reach VLC by typing a name he has never seen. The
+                    # menu's own "all applications" entry is clicked here, and the
+                    # frame shows whether the list it opens really lists the
+                    # programs that are installed.
+                    printf 'sendkey alt-f4\n' | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1
+                    sleep 8
+                    python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-$LOWER.ppm" 530 769 1
+                    sleep 12
+                    python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-menu.ppm" 390 528 1
+                    sleep 10
+                    printf 'screendump evidence/screen-%s-apps.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE-apps.log" 2>&1 || true
                 fi
 				DUMPED="$DUMPED$tag "
 			fi
