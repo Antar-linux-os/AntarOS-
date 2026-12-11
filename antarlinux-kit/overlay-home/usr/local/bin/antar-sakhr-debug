@@ -1,20 +1,70 @@
 #!/bin/sh
-# CI only: the shipped session, with every line of its output kept and its
-# commands traced. A session that ends after fourteen seconds and leaves no log
-# anywhere needs to be asked directly.
+# CI only: the shipped session, run by a wrapper that keeps a record of every child
+# it starts. A session that ends after fourteen seconds with exit status 0 needs to
+# say which process ended first, not only what it printed.
 #
 # It is only reached when the image is built with the trace switch on, which points
 # sddm's autologin at this entry; a normal image ships the same wrapper without it.
-{
-	echo "=== session start $(date -Is) uid=$(id -u) vt=${XDG_VTNR:-unset} ==="
-	echo "--- environment ---"
-	env | sort
-	echo "--- runtime dir and sockets ---"
-	ls -ld /run/user/"$(id -u)" 2>&1
-	ls -l /tmp/sakhr-shell 2>&1
-	echo "--- the wrapper, traced ---"
-	set -x
-	/usr/local/bin/antar-sakhr-x11
-	rc=$?
-	echo "=== session end rc=$rc $(date -Is) ==="
-} >>/tmp/sakhr-debug.log 2>&1
+log=/tmp/sakhr-debug.log
+exec >>"$log" 2>&1
+say() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*"; }
+
+say "=== session start uid=$(id -u) home=$HOME vt=${XDG_VTNR:-unset} ==="
+say '--- environment ---'
+env | sort
+say '--- runtime dir ---'
+ls -ld "/run/user/$(id -u)" 2>&1
+say '--- the home the session starts with ---'
+ls -la "$HOME" 2>&1 | head -n 25
+ls -la "$HOME/.config" 2>&1 | head -n 25
+say '--- anything that takes precedence over the session entry ---'
+ls -l "$HOME/.xsession" "$HOME/.xinitrc" /etc/X11/xinit/xinitrc 2>&1
+
+say '--- the shell answer the wrapper asks for ---'
+answer=$(sakhr-shell --weak-mode 2>&1)
+say "weak_mode_answer='$answer' rc=$?"
+
+say '--- compositor ---'
+picom --backend xrender --no-fading-openclose >/tmp/picom-debug.log 2>&1 &
+picom_pid=$!
+say "picom pid=$picom_pid started"
+sleep 1
+
+say '--- the session ---'
+SAKHR_COMPOSITOR=openbox sakhr-session >/tmp/session-debug.log 2>&1 &
+sess=$!
+say "sakhr-session pid=$sess started"
+
+i=0
+alive=1
+while [ "$i" -lt 90 ]; do
+	if [ -n "$picom_pid" ] && ! kill -0 "$picom_pid" 2>/dev/null; then
+		wait "$picom_pid"
+		say "picom exited rc=$? at +${i}s"
+		picom_pid=
+	fi
+	if ! kill -0 "$sess" 2>/dev/null; then
+		wait "$sess"
+		say "sakhr-session exited rc=$? at +${i}s"
+		alive=0
+		break
+	fi
+	i=$((i + 1))
+	sleep 1
+done
+
+say '--- what is left ---'
+say "sakhr_shell=$(pgrep -x sakhr-shell | wc -l) openbox=$(pgrep -x openbox | wc -l) picom=$(pgrep -x picom | wc -l) x=$(pgrep -x X | wc -l)"
+say '--- the session log ---'
+tail -n 40 /tmp/session-debug.log 2>/dev/null
+say '--- the picom log ---'
+tail -n 20 /tmp/picom-debug.log 2>/dev/null
+say '--- the user session errors ---'
+tail -n 30 "$HOME/.xsession-errors" 2>/dev/null
+
+if [ "$alive" = "1" ]; then
+	say "SURVIVED 90s: the session is still up"
+	# Stay alive so the session keeps its parent and the proof can be photographed.
+	sleep 1800
+fi
+say "=== session end $(date +%H:%M:%S) ==="
