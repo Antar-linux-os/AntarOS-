@@ -1,0 +1,7 @@
+# The installed system removes the live autologin file, so the login screen is
+# the stock Breeze greeter. Left alone it paints KDE's default wallpaper, which
+# is not our desktop; this points it at the same green calligraphy the session
+# uses. Same override the pro image already ships.
+[General]
+background=/usr/share/backgrounds/antar/00-arabic-green.jpg
+type=image

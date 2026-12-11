@@ -69,7 +69,7 @@ if [ -x /etc/init.d/antar-home-display ]; then
 	if ! grep -q squashfs /proc/mounts 2>/dev/null && \
 		! pgrep -u "$user_id" -x plasmashell >/dev/null 2>&1; then
 		mkdir -p /etc/sddm.conf.d
-		printf '[Autologin]\nUser=antar\nSession=plasma\nRelogin=false\n' \
+		printf '[Autologin]\nUser=antar\nSession=plasma.desktop\nRelogin=false\n' \
 			> /etc/sddm.conf.d/99-antar-ci-autologin.conf
 		echo '=== CI_AUTOLOGIN=enabled for this test only ==='
 		rc-service sddm restart >/dev/null 2>&1 || true
