@@ -35,6 +35,7 @@ on:
           - capture
           - all
           - none
+          - sakhr
       installmode:
         description: "setup-disk = المثبّت الحالي (الاحتياطي)، copy = نسخ الجذر الحيّ إلى القرص"
         required: true
@@ -67,6 +68,11 @@ on:
         required: false
         default: false
         type: boolean
+      stage_tag:
+        description: "وسم مسودة التجهيز التي تحمل الصورة، عند boots=sakhr"
+        required: false
+        default: ""
+        type: string
       sakhr_ref:
         description: "التزام من مستودع صخر تُبنى منه الواجهة (فارغ = المثبّت في build.sh)"
         required: false
@@ -121,7 +127,7 @@ jobs:
 
 
   build:
-    if: ${{ !inputs.preflight }}
+    if: ${{ !inputs.preflight && inputs.boots != 'sakhr' }}
     name: بناء صورة النظام
     runs-on: ubuntu-24.04
     env:
@@ -621,6 +627,66 @@ jobs:
   # كأصل عمل، وهذه المهمة تنشئ الإصدار منها. هذا ما قاسته التجربة: إنشاء الإصدار
   # من داخل مهمة البناء الطويلة يُرفض بـ 403 «Resource not accessible by
   # integration» بنفس الرمز ونفس الصلاحيات المعلنة، ومن مهمة قصيرة ينجح.
+  # A boot of an image that is already built and staged, with no rebuild: the
+  # only way to test the exact bytes more than once, and the reason the staging
+  # release exists. `workflow_dispatch` reaches this file on any branch because
+  # it already lives on the default branch; a separate workflow file would not
+  # be dispatchable until it landed there too.
+  sakhr-boot:
+    name: إقلاع الصورة المجهّزة وجلسة صخر
+    if: ${{ inputs.boots == 'sakhr' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: تنزيل ملفات المستودع
+        uses: actions/checkout@v7
+
+      - name: تنزيل أجزاء الصورة المجهّزة وجمعها
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STAGE_TAG: ${{ inputs.stage_tag }}
+        run: |
+          set -eux
+          test -n "$STAGE_TAG"
+          mkdir -p /tmp/stage
+          gh release download "$STAGE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'iso.part-*' --pattern 'REJOIN.txt' --dir /tmp/stage
+          cat /tmp/stage/iso.part-* > /tmp/home.iso
+          cat /tmp/stage/REJOIN.txt
+          EXPECT=$(sed -n 's/^ISO sha256: //p' /tmp/stage/REJOIN.txt)
+          SHA=$(sha256sum /tmp/home.iso | awk '{print $1}')
+          echo "joined bytes: $(stat -c %s /tmp/home.iso)"
+          echo "joined sha256: $SHA"
+          test "$SHA" = "$EXPECT"
+          echo "ISO=/tmp/home.iso" >> "$GITHUB_ENV"
+
+      - name: أدوات الإقلاع والتسجيل
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 socat xvfb ffmpeg imagemagick
+
+      - name: إقلاع الصورة وجولة صخر داخلها
+        run: |
+          set +e
+          xvfb-run -a -s "-screen 0 1280x800x24" sh antarlinux-kit/ci/sakhr-boot.sh
+          RC=$?
+          echo "boot_rc=$RC" | tee evidence/boot-rc.txt
+          exit "$RC"
+
+      - name: تحويل الإطارات إلى PNG
+        if: always()
+        run: |
+          cd evidence
+          for f in *.ppm; do [ -e "$f" ] && convert "$f" "${f%.ppm}.png"; done
+          ls -l | head -40
+
+      - name: رفع الأدلة
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sakhr-session-evidence
+          path: evidence/
+
   publish:
     name: نشر الإصدار على GitHub
     needs: build
