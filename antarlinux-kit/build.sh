@@ -219,6 +219,10 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		# Packages land in ROOTDIR; LIVE_OVL holds only the overlays. Looking in
 		# the wrong tree is how the first version of this check failed a good build.
 		[ -x "$ROOTDIR/usr/bin/startplasma-wayland" ] || die "startplasma-wayland غير موجود في الجذر (حزمة plasma-workspace)"
+		# الشاشة تُطفأ بعد الدخول على شاشة الجهاز الافتراضي: المساعد الذي يطلب
+		# من KWin إعادتها ومدخله في التشغيل التلقائي لا بد أن يصلا التنفيذيّين.
+		[ -x "$LIVE_OVL/usr/local/bin/antar-display-wake" ] || die "display wake helper missing or not executable"
+		[ -s "$LIVE_OVL/etc/xdg/autostart/antar-display-wake.desktop" ] || die "display wake autostart entry missing"
 		# The file is virtio-gpu.ko.gz; the module name is virtio_gpu. Both spellings
 		# are accepted here so a rename upstream does not fail a good image.
 		ls "$ROOTDIR"/lib/modules/*/kernel/drivers/gpu/drm/virtio/virtio[-_]gpu.ko* >/dev/null 2>&1 || die "وحدة virtio-gpu غير موجودة في الجذر"
