@@ -8,6 +8,14 @@
 # picom runs first, because the menu and the quick settings fade with a window
 # opacity animation (160 ms and 140 ms): without a compositing manager an X11
 # window has no alpha at all and the fade is simply not drawn.
-picom --backend xrender --no-fading-openclose >/tmp/picom.log 2>&1 &
+# The log goes somewhere this user can write. /tmp belongs to root as much as to
+# anyone, and a root-owned /tmp/picom.log left by an earlier run made picom die
+# with "Permission denied" and the session start with no compositing manager at
+# all. If no log can be opened, picom still runs, quietly: a compositing manager
+# that cannot log is better than a session without one.
+picom_log="${XDG_RUNTIME_DIR:-${HOME:-/tmp}}/sakhr-picom.log"
+mkdir -p "$(dirname "$picom_log")" 2>/dev/null
+: >>"$picom_log" 2>/dev/null || picom_log=/dev/null
+picom --backend xrender --no-fading-openclose >"$picom_log" 2>&1 &
 sleep 1
 exec env SAKHR_COMPOSITOR=openbox sakhr-session

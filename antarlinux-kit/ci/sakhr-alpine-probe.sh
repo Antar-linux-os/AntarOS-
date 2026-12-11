@@ -53,7 +53,34 @@ panel_geom() {
 		done
 }
 
+# A display that the caller cannot open is not a missing panel. The X server names
+# its own cookie on its command line (-auth), so any X on this machine can be
+# queried from root without guessing: find each server, take its cookie, and try
+# the displays that exist.
+display_for_x() {
+	for pid in $(pgrep -x Xorg 2>/dev/null) $(pgrep -x X 2>/dev/null); do
+		auth=$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null |
+			sed -n 's/.*-auth[[:space:]]\{1,\}\([^[:space:]]*\).*/\1/p')
+		for sock in /tmp/.X11-unix/X*; do
+			[ -S "$sock" ] || continue
+			n=${sock##*/X}
+			if XAUTHORITY="${auth:-$HOME/.Xauthority}" xdpyinfo -display ":$n" >/dev/null 2>&1; then
+				echo ":$n $auth"
+				return 0
+			fi
+		done
+	done
+	return 1
+}
+
 report_panel() {  # $1 = label
+	d=$(display_for_x) || true
+	if [ -n "${d:-}" ]; then
+		DISPLAY=${d%% *}
+		XAUTHORITY=${d#* }
+		export DISPLAY XAUTHORITY
+		echo "display_$1=$DISPLAY auth=$XAUTHORITY"
+	fi
 	g=$(panel_geom)
 	if [ -n "$g" ]; then
 		echo "PANEL_$1=visible $g"
