@@ -1,0 +1,85 @@
+name: ترقية الصورة المجهّزة إلى الإصدار التجريبي
+
+# This runs on a GitHub runner on purpose: the image is 4.17 GB and the parts have
+# to be rebuilt and uploaded from inside GitHub's own network, where the transfer
+# is fast enough to finish. It downloads the private staging parts, rejoins them,
+# checks the checksum against the one the build recorded, splits the result into
+# the two release parts, uploads them to the draft release and then publishes that
+# release as a prerelease that is not "latest".
+on:
+  workflow_dispatch:
+    inputs:
+      staging_tag:
+        description: "وسم مسودة التجهيز"
+        required: true
+        type: string
+      release_tag:
+        description: "وسم الإصدار التجريبي"
+        required: true
+        type: string
+      expect_sha:
+        description: "بصمة الملف الكامل"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: تنزيل أجزاء التجهيز وجمعها
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eux
+          mkdir -p /tmp/stage
+          gh release download "${{ inputs.staging_tag }}" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'iso.part-*' --dir /tmp/stage
+          ls -l /tmp/stage
+          cat /tmp/stage/iso.part-* > /tmp/home.iso
+          SIZE=$(stat -c %s /tmp/home.iso)
+          SHA=$(sha256sum /tmp/home.iso | awk '{print $1}')
+          echo "joined bytes: $SIZE"
+          echo "joined sha256: $SHA"
+          test "$SHA" = "${{ inputs.expect_sha }}"
+          echo "SIZE=$SIZE" >> "$GITHUB_ENV"
+
+      - name: تقسيم إلى جزأين ورفعهما إلى مسودة الإصدار
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eux
+          rm -rf /tmp/out && mkdir -p /tmp/out
+          split -b 2086723584 -d -a 1 /tmp/home.iso /tmp/out/part
+          mv /tmp/out/part0 /tmp/out/antarlinuxos-home-3.25-x86_64.iso.part1of2
+          mv /tmp/out/part1 /tmp/out/antarlinuxos-home-3.25-x86_64.iso.part2of2
+          ls -l /tmp/out
+          sha256sum /tmp/out/* > /tmp/out/SHA256SUMS-parts.txt
+          cat /tmp/out/SHA256SUMS-parts.txt
+          gh release upload "${{ inputs.release_tag }}" /tmp/out/antarlinuxos-home-3.25-x86_64.iso.part1of2 \
+            /tmp/out/antarlinuxos-home-3.25-x86_64.iso.part2of2 /tmp/out/SHA256SUMS-parts.txt \
+            --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: التحقق قبل النشر
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eux
+          gh release view "${{ inputs.release_tag }}" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '.assets[] | "\(.name) \(.size)"'
+          gh release view "${{ inputs.release_tag }}" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '[.assets[] | select(.name|endswith("part1of2")) | .size] | first' | grep -qx 2086723584
+          gh release view "${{ inputs.release_tag }}" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '[.assets[] | select(.name|endswith("part2of2")) | .size] | first' | grep -qx 2086723584
+
+      - name: النشر كإصدار تجريبي
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eux
+          gh release edit "${{ inputs.release_tag }}" --repo "$GITHUB_REPOSITORY" \
+            --draft=false --prerelease --latest=false
+          gh release view "${{ inputs.release_tag }}" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,url
