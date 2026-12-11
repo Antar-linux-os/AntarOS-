@@ -122,7 +122,10 @@ boot_vm() {
 		PWR="evidence/power-proof.txt"
 		: >"$PWR"
 		menu_open() {
-			python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE.ppm" 530 769 1 >/dev/null 2>&1
+			# The frame argument only tells the clicker the guest's resolution; the
+			# desktop frame is the one that certainly exists at this point, since
+			# the final screen-$MODE.ppm is written after this block runs.
+			python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-desktop_late.ppm" 530 769 1 >/dev/null 2>&1
 			sleep 15
 			printf 'screendump evidence/screen-%s-power-menu.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE-power.log" 2>&1 || true
 		}
