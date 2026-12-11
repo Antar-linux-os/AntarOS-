@@ -313,15 +313,18 @@ pkill -x sddm 2>/dev/null
 pkill -x X 2>/dev/null
 pkill -x Xorg 2>/dev/null
 sleep 3
-Xorg :0 vt7 -nolisten tcp >/tmp/xorg-d3.log 2>&1 &
+# A display of our own on a terminal nothing else uses: the previous run stopped
+# here because sddm's server still held the one we asked for.
+Xorg :1 vt2 -nolisten tcp >/tmp/xorg-d3.log 2>&1 &
 i=0
-while [ "$i" -lt 45 ]; do xdpyinfo >/dev/null 2>&1 && break; sleep 1; i=$((i + 1)); done
-xdpyinfo >/dev/null 2>&1 && echo 'D3_x_up=yes' || echo 'D3_x_up=no'
+while [ "$i" -lt 45 ]; do xdpyinfo -display :1 >/dev/null 2>&1 && break; sleep 1; i=$((i + 1)); done
+if xdpyinfo -display :1 >/dev/null 2>&1; then echo 'D3_x_up=yes'; else echo 'D3_x_up=no'; tail -n 20 /tmp/xorg-d3.log; fi
 xhost +local: >/dev/null 2>&1
-su antar -c 'DISPLAY=:0 sh -x /usr/share/sddm/scripts/Xsession sakhr-shell' >/tmp/xsession-trace.log 2>&1 &
+DISPLAY=:1 xhost +local: >/dev/null 2>&1
+su antar -c 'DISPLAY=:1 sh -x /usr/share/sddm/scripts/Xsession sakhr-shell' >/tmp/xsession-trace.log 2>&1 &
 sleep 20
-echo "D3_shell=$(count sakhr-shell) D3_x=$(count Xorg)"
+echo "D3_shell=$(count sakhr-shell) D3_xorg=$(count Xorg)"
 echo '--- the trace, from where it starts to where it stops ---'
-tail -n 60 /tmp/xsession-trace.log
+tail -n 70 /tmp/xsession-trace.log
 
 echo '=== ALPINE_SAKHR_PROBE_END ==='
