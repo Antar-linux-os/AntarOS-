@@ -37,6 +37,7 @@ on:
           - none
           - sakhr
           - alpine
+          - homesession
       installmode:
         description: "setup-disk = المثبّت الحالي (الاحتياطي)، copy = نسخ الجذر الحيّ إلى القرص"
         required: true
@@ -696,6 +697,61 @@ jobs:
   # The session on a machine that is nothing but Alpine 3.25: no display
   # manager, no Home edition, no Plasma. Minutes per run instead of an hour, and
   # it isolates the session from everything the image adds.
+  # One boot of the staged Home image to read why its Sakhr session ends. The
+  # image's own serial getty runs the walk, then gives an ordinary login, and the
+  # script reads sddm's log and the session's errors from the live system.
+  home-session:
+    name: سبب انتهاء جلسة home داخل الصورة
+    if: ${{ inputs.boots == 'homesession' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: تنزيل ملفات المستودع
+        uses: actions/checkout@v7
+
+      - name: تنزيل أجزاء الصورة المجهّزة وجمعها
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STAGE_TAG: ${{ inputs.stage_tag }}
+        run: |
+          set -eux
+          test -n "$STAGE_TAG"
+          mkdir -p /tmp/stage
+          gh release download "$STAGE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'iso.part-*' --pattern 'REJOIN.txt' --dir /tmp/stage
+          cat /tmp/stage/iso.part-* > /tmp/home.iso
+          cat /tmp/stage/REJOIN.txt
+          EXPECT=$(sed -n 's/^ISO sha256: //p' /tmp/stage/REJOIN.txt)
+          SHA=$(sha256sum /tmp/home.iso | awk '{print $1}')
+          echo "joined bytes: $(stat -c %s /tmp/home.iso)"
+          test "$SHA" = "$EXPECT"
+          echo "ISO=/tmp/home.iso" >> "$GITHUB_ENV"
+
+      - name: أدوات الإقلاع
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 socat imagemagick
+
+      - name: إقلاع الصورة وقراءة سجل الجلسة
+        run: |
+          set +e
+          sh antarlinux-kit/ci/home-session-boot.sh
+          echo "boot_rc=$?" | tee evidence/boot-rc.txt
+
+      - name: تحويل الإطارات إلى PNG
+        if: always()
+        run: |
+          cd evidence
+          for f in *.ppm; do [ -e "$f" ] && convert "$f" "${f%.ppm}.png"; done
+          ls -l | head -30
+
+      - name: رفع الأدلة
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: home-session-evidence
+          path: evidence/
+
   alpine-session:
     name: جلسة صخر على ألباين نظيفة
     if: ${{ inputs.boots == 'alpine' }}

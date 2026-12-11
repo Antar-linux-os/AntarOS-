@@ -116,6 +116,20 @@ measure() {   # $1 = label
 	pss_of firefox
 }
 
+warm_firefox() {
+	su "$U" -c "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR DISPLAY=:0 firefox about:blank" >/tmp/firefox-warm.log 2>&1 &
+	i=0
+	while [ "$i" -lt 60 ]; do
+		pgrep -x firefox >/dev/null 2>&1 && break
+		sleep 2
+		i=$((i + 2))
+	done
+	sleep 45
+	pkill -x firefox 2>/dev/null
+	sleep 5
+	echo 'firefox warmed'
+}
+
 with_browser() {   # $1 = label
 	su "$U" -c "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR DISPLAY=:0 firefox about:blank" >/tmp/firefox-"$1".log 2>&1 &
 	i=0
@@ -124,7 +138,7 @@ with_browser() {   # $1 = label
 		sleep 2
 		i=$((i + 2))
 	done
-	sleep 35
+	sleep 60
 	measure "$1"
 }
 
@@ -151,9 +165,15 @@ command -v dbus-run-session || echo 'NO_DBUS_RUN_SESSION'
 wget -qO /usr/local/bin/antar-sakhr-x11 http://10.0.2.2:8000/antar-sakhr-x11 || echo 'wrapper fetch failed'
 chmod 0755 /usr/local/bin/antar-sakhr-x11
 
+# Firefox is installed and run once before the first session. Its first start
+# creates the profile and rewrites it; that cost landed on whichever desktop ran
+# first and made the three CPU-with-browser numbers incomparable.
+echo '=== firefox, warmed once before the three sessions ==='
+apk add --no-cache firefox >/dev/null 2>&1 || echo 'firefox install failed'
+warm_firefox
+
 # ---------------------------------------------------------------- Sakhr
 echo '=== SESSION=sakhr ==='
-apk add --no-cache firefox >/dev/null 2>&1 || echo 'firefox install failed'
 kill_desktops
 start_session 'antar-sakhr-x11' sakhr
 measure sakhr-idle
