@@ -212,7 +212,25 @@ run_install_copy() {
 	# argument" on a filesystem that had just been created successfully.
 	# ^64bit goes with it, because a 64-bit-only filesystem buys nothing here.
 	mkfs.ext4 -F -O ^metadata_csum_seed,^64bit -L ANTARROOT "$PART" >>"$LOG" 2>&1
-	mount "$PART" "$TARGET"
+	# Build 71 and build 72 both stopped here with "mounting /dev/vda1 on /mnt
+	# failed: Invalid argument" on a filesystem mke2fs had just created without
+	# complaint, and the bare mount left nothing behind to say why. The type is
+	# named explicitly and the kernel's own account of the device is written to
+	# the log when the mount refuses, so the next run answers this instead of
+	# repeating it.
+	say "== filesystem check: $(blkid "$PART" 2>&1)"
+	if ! mount -t ext4 "$PART" "$TARGET" >>"$LOG" 2>&1; then
+		say "ERROR: cannot mount the new filesystem on $PART"
+		{
+			printf 'blkid: '; blkid "$PART" 2>&1
+			printf 'filesystems with ext: '; grep ext /proc/filesystems 2>&1 | tr '\n' ' '; echo
+			printf 'ext4 module loaded: '; grep -c '^ext4 ' /proc/modules 2>&1
+			printf 'partition size: '; lsblk -lnbo NAME,SIZE "$PART" 2>&1
+			printf 'mount -v: '; mount -t ext4 -v "$PART" "$TARGET" 2>&1
+			printf 'kernel: '; dmesg 2>&1 | tail -n 12
+		} >>"$LOG" 2>&1
+		return 1
+	fi
 	say "== writing the live root to $PART"
 	# Everything the live system runs with, minus the virtual filesystems and the
 	# state a live session writes: logs, package cache, network lease, mount table.
