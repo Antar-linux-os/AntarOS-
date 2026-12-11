@@ -301,6 +301,28 @@ d_run owner ''
 d_run novt '[X11]
 ServerArguments=-nolisten tcp -background none -seat seat0 vt7 -noreset -keeptty'
 
+# Does sddm's session command run at all? A marker that cannot fail silently and
+# does not depend on a display: if this file exists afterwards, the helper reached
+# exec and the session's own programs are what fails; if it does not, the helper
+# never got that far.
+cat > /usr/local/bin/antar-ci-marker <<'MARKER'
+#!/bin/sh
+{ echo "ran $(date -Is) uid=$(id -u) display=${DISPLAY:-unset} xdg=${XDG_RUNTIME_DIR:-unset}"; } >>/tmp/session-marker.log
+sleep 60
+MARKER
+chmod 0755 /usr/local/bin/antar-ci-marker
+cat > /usr/local/share/xsessions/marker.desktop <<'ENTRY2'
+[Desktop Entry]
+Type=Application
+Name=Marker
+Exec=antar-ci-marker
+DesktopNames=Sakhr;
+ENTRY2
+rm -f /tmp/session-marker.log
+sed -i 's/^Session=.*/Session=marker.desktop/' /etc/sddm.conf.d/autologin.conf 2>/dev/null || true
+d_run marker ''
+echo "D_marker_file=$(cat /tmp/session-marker.log 2>/dev/null || echo 'MISSING: the session command never ran')"
+
 # The traced run, last, with the record printed.
 rm -f /etc/sddm.conf.d/99-variant.conf
 cp /usr/local/share/xsessions/sakhr-debug.desktop /usr/share/xsessions/sakhr-debug.desktop
