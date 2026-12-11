@@ -299,4 +299,29 @@ echo '=== THE TRACED SESSION ==='
 cat /tmp/sakhr-debug.log 2>/dev/null | head -n 80
 echo '=== END OF THE TRACED SESSION ==='
 
+# sddm runs the session through /usr/share/sddm/scripts/Xsession, which sources
+# everything in /etc/X11/Xsession.d before it execs the session command. A script in
+# that directory that calls exit ends the session with status 0 and leaves nothing
+# in any log, so the same path is run here by hand, traced, on a display we control.
+echo '=== PHASE_D3: Xsession itself, traced ==='
+echo '--- /etc/X11/Xsession.d ---'
+ls -l /etc/X11/Xsession.d 2>&1
+for f in /etc/X11/Xsession.d/*; do
+	[ -f "$f" ] && { echo "== $f"; head -n 25 "$f"; }
+done
+pkill -x sddm 2>/dev/null
+pkill -x X 2>/dev/null
+pkill -x Xorg 2>/dev/null
+sleep 3
+Xorg :0 vt7 -nolisten tcp >/tmp/xorg-d3.log 2>&1 &
+i=0
+while [ "$i" -lt 45 ]; do xdpyinfo >/dev/null 2>&1 && break; sleep 1; i=$((i + 1)); done
+xdpyinfo >/dev/null 2>&1 && echo 'D3_x_up=yes' || echo 'D3_x_up=no'
+xhost +local: >/dev/null 2>&1
+su antar -c 'DISPLAY=:0 sh -x /usr/share/sddm/scripts/Xsession sakhr-shell' >/tmp/xsession-trace.log 2>&1 &
+sleep 20
+echo "D3_shell=$(count sakhr-shell) D3_x=$(count Xorg)"
+echo '--- the trace, from where it starts to where it stops ---'
+tail -n 60 /tmp/xsession-trace.log
+
 echo '=== ALPINE_SAKHR_PROBE_END ==='
