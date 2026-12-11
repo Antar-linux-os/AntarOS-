@@ -66,9 +66,15 @@ on:
         required: false
         default: false
         type: boolean
+      ghcr:
+        description: "دفع الصورة إلى سجل الحزم كملف واحد (يُنشئ حزمة خاصة أولاً)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
+  packages: write
 
 jobs:
   apk-bootstrap:
@@ -260,6 +266,36 @@ jobs:
           gh release upload "$STAGE_TAG" /tmp/stage/iso.part-* /tmp/stage/PARTS-SHA256SUMS.txt \
             /tmp/stage/REJOIN.txt antarlinux-kit/out/ISO-SHA256SUMS.txt --clobber
           gh release view "$STAGE_TAG" --json assets --jq '.assets[] | "\(.name) \(.size)"'
+
+      # One file, one package. The container registry allows 10 GB in a single
+      # layer, which the image fits, and a package created here starts private, so
+      # the upload can be proved before anyone decides to make it public. oras is
+      # the client that pulls it back; the ISO is stored as one blob with its
+      # checksum beside it.
+      - name: دفع الصورة إلى سجل الحزم كملف واحد
+        if: ${{ inputs.ghcr }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+          ACTOR: ${{ github.actor }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -eux
+          ISO=$(find antarlinux-kit/out -maxdepth 1 -name '*.iso' -print -quit)
+          test -n "$ISO"
+          NAME=$(basename "$ISO")
+          SHA=$(sha256sum "$ISO" | awk '{print $1}')
+          SIZE=$(stat -c %s "$ISO")
+          printf '%s  %s\n' "$SHA" "$NAME" > "/tmp/$NAME.sha256"
+          echo "ISO name: $NAME"
+          echo "ISO bytes: $SIZE"
+          echo "ISO sha256: $SHA"
+          curl -sSLo /tmp/oras.tgz https://github.com/oras-project/oras/releases/download/v1.2.3/oras_1.2.3_linux_amd64.tar.gz
+          tar -xzf /tmp/oras.tgz -C /tmp oras
+          printf '%s' "$GH_TOKEN" | /tmp/oras login ghcr.io -u "$ACTOR" --password-stdin
+          cd "$(dirname "$ISO")"
+          /tmp/oras push "ghcr.io/$(printf '%s' "$OWNER" | tr 'A-Z' 'a-z')/antarlinuxos-home:$VERSION" \
+            "$NAME:application/x-iso9660-image" "/tmp/$NAME.sha256:text/plain"
 
       - name: التقاط صورة سطح المكتب (إقلاع BIOS واحد)
         if: ${{ inputs.boots != 'walk' }}
