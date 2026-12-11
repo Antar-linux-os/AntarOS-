@@ -22,8 +22,8 @@ delta() { awk -v a="$1" -v b="$2" 'BEGIN{printf "%.2f", b-a}'; }
 echo '=== ANTAR_CI_SAKHR_BEGIN ==='
 echo "probe_start=$(date -Is)"
 
-# PSS of one program name: the number the user asked for, not RSS. A program
-# with several processes (a shell plus helpers) is summed over all of them.
+# PSS of one program name: the number asked for, not RSS. A program with several
+# processes (a shell plus helpers) is summed over all of them.
 pss_of() {
 	total=0
 	count=0
@@ -50,24 +50,27 @@ session_pss() {
 	printf 'SESSION_PSS_KB=%s processes=%s\n' "$total" "$count"
 }
 
-# Wait for the display server by its process, not by opening a connection: root
-# has no cookie yet, so an X connection from here would be refused while the
-# session is perfectly healthy. The cookie lives where sddm put it; xhost is the
-# shortest way to let root use the same display afterwards.
-i=0
-while [ "$i" -lt 300 ]; do
-	pgrep -x Xorg >/dev/null 2>&1 && break
-	sleep 1
-	i=$((i + 1))
-done
-echo "x_server=$([ "$i" -lt 300 ] && echo up || echo down)"
-XA=$(ls /run/user/"$UID_"/xauth_* /home/"$U"/.Xauthority 2>/dev/null | head -n 1)
-echo "xauthority=${XA:-none}"
-[ -n "$XA" ] && su "$U" -c "DISPLAY=:0 XAUTHORITY=$XA xhost +local:root" >/dev/null 2>&1
-ROOTX=0
-if xdpyinfo -display :0 >/dev/null 2>&1; then ROOTX=1; fi
-echo "root_display_access=$ROOTX"
-xdpyinfo -display :0 2>/dev/null | sed -n 's/^  dimensions: *//p' | sed 's/^/screen_dimensions=/'
+wait_x() {   # $1 = seconds to wait for an X server process
+	i=0
+	while [ "$i" -lt "$1" ]; do
+		pgrep -x Xorg >/dev/null 2>&1 && return 0
+		sleep 1
+		i=$((i + 1))
+	done
+	return 1
+}
+
+display_access() {
+	XA=$(ls /run/user/"$UID_"/xauth_* /home/"$U"/.Xauthority 2>/dev/null | head -n 1)
+	echo "xauthority=${XA:-none}"
+	if [ -n "$XA" ]; then
+		su "$U" -c "DISPLAY=:0 XAUTHORITY=$XA xhost +local:root" >/dev/null 2>&1
+	fi
+	ROOTX=0
+	if xdpyinfo -display :0 >/dev/null 2>&1; then ROOTX=1; fi
+	echo "root_display_access=$ROOTX"
+	xdpyinfo -display :0 2>/dev/null | sed -n 's/^  dimensions: *//p' | sed 's/^/screen_dimensions=/'
+}
 
 # The panel is 44 px tall (the shell's own panel height) and mapped at the bottom
 # of the screen. Whichever way this process can reach the display, ask that way.
@@ -80,26 +83,82 @@ panel_up() {
 	fi
 }
 
+# Everything a failed start leaves behind, in one block, so a failure is a
+# diagnosis and not a shrug.
+diag() {
+	echo '=== SAKHR_DIAG ==='
+	echo '--- processes ---'
+	ps -o pid,user,comm,args 2>/dev/null | head -n 40
+	echo '--- loginctl ---'
+	loginctl --no-pager list-sessions --no-legend 2>/dev/null
+	echo '--- sddm conf ---'
+	cat /etc/sddm.conf /etc/sddm.conf.d/*.conf 2>/dev/null
+	echo '--- session entries ---'
+	ls -l /usr/share/xsessions /usr/share/wayland-sessions 2>/dev/null
+	echo '--- sddm log ---'
+	tail -n 60 /var/log/sddm.log 2>/dev/null
+	echo '--- Xorg log (user) ---'
+	tail -n 60 /home/"$U"/.local/share/xorg/Xorg.0.log 2>/dev/null
+	echo '--- Xorg log (root) ---'
+	tail -n 40 /var/log/Xorg.0.log 2>/dev/null
+	echo '--- picom ---'
+	tail -n 20 /tmp/picom.log 2>/dev/null
+	echo '--- messages ---'
+	tail -n 40 /var/log/messages 2>/dev/null
+	echo '--- session files ---'
+	ls -l /usr/local/bin/antar-sakhr-x11 /usr/bin/sakhr-shell /usr/bin/sakhr-session 2>&1
+	ls -l /usr/share/sakhr/session 2>&1
+	echo '--- Qt platform plugins ---'
+	ls /usr/lib/qt6/plugins/platforms/ 2>&1
+	echo '=== SAKHR_DIAG_END ==='
+}
+
 # The display manager signs the user in by itself, so the session's first moment
-# is the window manager process, and a usable desktop is the panel's own window
-# (44 px tall, the shell's panel height, mapped at the bottom of the screen).
+# is the window manager process, and a usable desktop is the panel's own window.
+wait_session() {   # $1 = seconds
+	i=0
+	while [ "$i" -lt "$1" ]; do
+		if [ -z "$t_session" ] && pgrep -x openbox >/dev/null 2>&1; then
+			t_session=$(ms)
+			echo "session_start_epoch=$t_session"
+		fi
+		if [ -n "$t_session" ] && panel_up; then
+			t_panel=$(ms)
+			echo "panel_visible_epoch=$t_panel"
+			return 0
+		fi
+		sleep 1
+		i=$((i + 1))
+	done
+	return 1
+}
+
 t_probe=$(ms)
 t_session=
 t_panel=
-i=0
-while [ "$i" -lt 900 ]; do
-	if [ -z "$t_session" ] && pgrep -x openbox >/dev/null 2>&1; then
-		t_session=$(ms)
-		echo "session_start_epoch=$t_session"
+
+if wait_x 90; then echo 'x_server=up'; else echo 'x_server=down'; fi
+display_access
+
+if ! wait_session 120; then
+	echo 'ANTAR_CI_SAKHR_SDDM_FAILED'
+	diag
+	# A failure of the display manager's own X session must not end the run with
+	# no desktop at all: stop sddm, start the same session directly on a VT, and
+	# report what that produced. The two answers are different problems.
+	echo '--- starting the session directly, without sddm ---'
+	rc-service sddm stop >/dev/null 2>&1
+	sleep 2
+	su "$U" -c "cd /home/$U && startx /usr/local/bin/antar-sakhr-x11 -- :0 vt7" >/tmp/startx.log 2>&1 &
+	t_session=
+	if wait_x 60; then display_access; fi
+	if ! wait_session 180; then
+		echo 'ANTAR_CI_SAKHR_STARTX_FAILED'
+		echo '--- startx ---'
+		tail -n 40 /tmp/startx.log 2>/dev/null
+		diag
 	fi
-	if [ -n "$t_session" ] && panel_up; then
-		t_panel=$(ms)
-		echo "panel_visible_epoch=$t_panel"
-		break
-	fi
-	sleep 0.5 2>/dev/null || sleep 1
-	i=$((i + 1))
-done
+fi
 
 if [ -n "$t_panel" ]; then
 	echo "login_to_panel_s=$(delta "$t_session" "$t_panel")"
@@ -110,10 +169,6 @@ if [ -n "$t_panel" ]; then
 	fi
 else
 	echo 'ANTAR_CI_SAKHR_SESSION_DOWN'
-	ps -o pid,user,comm 2>/dev/null | head -n 40
-	tail -n 40 /var/log/sddm.log 2>/dev/null
-	ls -l /home/"$U"/.local/share/xorg/ 2>/dev/null
-	tail -n 40 /home/"$U"/.local/share/xorg/Xorg.0.log 2>/dev/null
 fi
 
 echo "sakhr_commit=$(cat /etc/antar-sakhr-commit 2>/dev/null || echo unknown)"
