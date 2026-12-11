@@ -72,18 +72,25 @@ wait_for() {  # $1 = pattern, $2 = seconds
 
 send() { printf '%s\n' "$1" >&3; }
 
-# A frame every ten seconds from forty on, so one lands inside the session
-# whenever it comes and goes.
+# A frame every fifteen seconds until the probe finishes, so one lands inside
+# whichever run of the five comes up.
 n=0
-while [ "$n" -lt 140 ]; do
-	sleep 10
-	n=$((n + 10))
+while [ "$n" -lt 600 ]; do
+	sleep 15
+	n=$((n + 15))
 	frame_x "t$n"
+	grep -q 'ANTAR_CI_SESSION_END' "$LOG" 2>/dev/null && break
 done
-
-wait_for 'ANTAR_CI_SESSION_END' 300 || echo 'the session probe did not finish'
 frame_x final
 sleep 2
+
+# The session's own screenshot, base64 over the serial line, decoded here.
+if grep -q '=== PROOF_PNG_BEGIN ===' "$LOG" 2>/dev/null; then
+	sed -n '/=== PROOF_PNG_BEGIN ===/,/=== PROOF_PNG_END ===/p' "$LOG" |
+		sed '1d;$d' | tr -d '\r\n\t ' | base64 -d > "$EVID/session-proof.png" 2>/dev/null ||
+		echo 'the screenshot did not decode'
+	ls -l "$EVID/session-proof.png" 2>/dev/null
+fi
 printf 'info status\n' | socat - UNIX-CONNECT:"$MON" >"$EVID/monitor-home-session.log" 2>&1 || true
 printf 'quit\n' | socat - UNIX-CONNECT:"$MON" >>"$EVID/monitor-home-session.log" 2>&1 || true
 exec 3>&-
