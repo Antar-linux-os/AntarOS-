@@ -61,6 +61,19 @@ if [ -x /etc/init.d/antar-home-display ]; then
 	user_id=$(id -u antar 2>/dev/null || echo 1000)
 	ready="/run/user/$user_id/antar-ci-terminal-ready"
 	layout=/home/antar/.config/plasma-org.kde.plasma.desktop-appletsrc
+	# The installed system keeps its login screen, which is right for a real user:
+	# they sign in with the password they chose. This probe cannot type into a
+	# Wayland greeter from here, so for the length of the test it asks sddm to sign
+	# the test account in, and says so in the record rather than implying that the
+	# installed system signs itself in.
+	if ! grep -q squashfs /proc/mounts 2>/dev/null && \
+		! pgrep -u "$user_id" -x plasmashell >/dev/null 2>&1; then
+		mkdir -p /etc/sddm.conf.d
+		printf '[Autologin]\nUser=antar\nSession=plasma\nRelogin=false\n' \
+			> /etc/sddm.conf.d/99-antar-ci-autologin.conf
+		echo '=== CI_AUTOLOGIN=enabled for this test only ==='
+		rc-service sddm restart >/dev/null 2>&1 || true
+	fi
 	# The session itself is the condition: plasmashell and kwin_wayland owned by
 	# the user, our panel in the layout, his wallpaper on it. The CI terminal
 	# socket only exists in a live boot and an installed system has no konsole
