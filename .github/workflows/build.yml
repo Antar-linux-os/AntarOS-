@@ -356,7 +356,6 @@ jobs:
       - name: تثبيت النظام على قرص افتراضي وإقلاع النظام المثبَّت
         if: ${{ inputs.boots == 'all' }}
         timeout-minutes: 110
-        continue-on-error: true
         run: |
           set +e
           mkdir -p evidence
@@ -409,6 +408,25 @@ jobs:
             echo "store_works=$STORE"
             echo "start_menu_opens=$MENU"
           } | tee evidence/install-proof.txt
+          # A green run has to mean the installed system was proven. Until this
+          # gate existed, the copy install of build 71 failed at its first mount
+          # (rc=255, "mounting /dev/vda1 on /mnt failed") and the run still
+          # finished green, so the only record of the failure was a serial log.
+          # The evidence upload below runs on always(), so a failing gate still
+          # leaves every frame and log behind for inspection.
+          bad=
+          [ "$INSTALL" = PASS ] || bad="$bad install_run=$INSTALL"
+          [ "$BOOT" = PASS ] || bad="$bad installed_boot=$BOOT"
+          [ "$XOK" = PASS ] || bad="$bad installed_x_healthy=$XOK"
+          [ "$NET" = PASS ] || bad="$bad installed_network=$NET"
+          [ "$GATE" = PASS ] || bad="$bad marker_gate=$GATE"
+          [ "$LOGIN" = yes ] || bad="$bad plain_boot_login_prompt=$LOGIN"
+          [ "$STORE" = PASS ] || bad="$bad store_works=$STORE"
+          [ "$MENU" = yes ] || bad="$bad start_menu_opens=$MENU"
+          if [ -n "$bad" ]; then
+            echo "::error::install gate failed:$bad"
+            exit 1
+          fi
 
       - name: رفع ملفات الإصدار إلى مهمة النشر
         if: ${{ (inputs.publish == 'true' || inputs.publish == 'draft') && inputs.edition != 'home' }}
