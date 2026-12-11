@@ -109,8 +109,14 @@ else
 	echo 'FAIL: no login prompt'
 fi
 
+# The comparison installs and settles three desktops and needs more than the
+# probe's fifteen minutes; the job itself allows an hour.
+case "${PROBE:-probe.sh}" in
+compare.sh) CAP=2400 ;;
+*) CAP=900 ;;
+esac
 n=0
-while [ "$n" -lt 900 ]; do
+while [ "$n" -lt "$CAP" ]; do
 	# A guest that cannot reach this machine will never print a marker; stop
 	# waiting for it and say so instead of spending the whole cap.
 	if grep -q 'Network unreachable' "$LOG" 2>/dev/null; then
@@ -122,7 +128,10 @@ while [ "$n" -lt 900 ]; do
 	if grep -q 'ANTAR_CI_MENU_B' "$LOG" 2>/dev/null; then frame_once menu-b; fi
 	if grep -q 'ANTAR_CI_MENU_OPENED' "$LOG" 2>/dev/null; then frame_once menu; fi
 	if grep -q 'PHASE_C' "$LOG" 2>/dev/null; then frame_once phase-c; fi
-	grep -q 'ALPINE_SAKHR_PROBE_END' "$LOG" 2>/dev/null && break
+	for t in sakhr lxqt xfce; do
+		grep -q "ANTAR_CI_CMP_$t" "$LOG" 2>/dev/null && frame_once "cmp-$t"
+	done
+	grep -q -e 'ALPINE_SAKHR_PROBE_END' -e 'DESKTOP_COMPARE_END' "$LOG" 2>/dev/null && break
 	sleep 2
 	n=$((n + 2))
 done
@@ -142,7 +151,7 @@ wait "$QPID" 2>/dev/null
 	echo "x_up=$(grep -c 'X_UP=yes' "$LOG")"
 	echo "panel=$(sed -n 's/^PANEL=//p' "$LOG" | head -n 1)"
 	echo "session_alive=$(sed -n 's/^SESSION_ALIVE=//p' "$LOG" | head -n 1)"
-	echo "finished=$(grep -c 'ALPINE_SAKHR_PROBE_END' "$LOG")"
+	echo "finished=$(grep -c -e 'ALPINE_SAKHR_PROBE_END' -e 'DESKTOP_COMPARE_END' "$LOG")"
 } | tee "$EVID/alpine-verdict.txt"
 
 grep -q 'ALPINE_SAKHR_PROBE_END' "$LOG"

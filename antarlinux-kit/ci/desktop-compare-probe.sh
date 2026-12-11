@@ -79,6 +79,7 @@ start_session() {   # $1 = command, $2 = tag
 	xwininfo -root -tree 2>/dev/null | grep -c '^ ' | sed 's/^/windows=/'
 	echo "--- session log tail ($2) ---"
 	tail -n 10 /tmp/session-"$2".log 2>/dev/null
+	echo "ANTAR_CI_CMP_$2"
 }
 
 cpu_line() { awk '/^cpu /{tot=0; for(i=2;i<=NF;i++) tot+=$i; printf "%d %d\n", tot, $5+$6}' /proc/stat; }
