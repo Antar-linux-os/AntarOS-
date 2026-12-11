@@ -53,7 +53,9 @@ jobs:
         run: |
           set -eux
           rm -rf /tmp/out && mkdir -p /tmp/out
-          split -b 2086723584 -d -a 1 /tmp/home.iso /tmp/out/part
+          # جزآن متساويان دائماً، أياً كان حجم الصورة: split -n 2 يقسم بالبايت
+          # إلى ملفين، بدل حجم ثابت للجزء كان يجعل صورة أكبر قليلاً تنتج ثلاثة.
+          split -n 2 -d -a 1 /tmp/home.iso /tmp/out/part
           mv /tmp/out/part0 /tmp/out/antarlinuxos-home-3.25-x86_64.iso.part1of2
           mv /tmp/out/part1 /tmp/out/antarlinuxos-home-3.25-x86_64.iso.part2of2
           ls -l /tmp/out
@@ -71,9 +73,10 @@ jobs:
           gh release view "${{ inputs.release_tag }}" --repo "$GITHUB_REPOSITORY" --json assets \
             --jq '.assets[] | "\(.name) \(.size)"'
           gh release view "${{ inputs.release_tag }}" --repo "$GITHUB_REPOSITORY" --json assets \
-            --jq '[.assets[] | select(.name|endswith("part1of2")) | .size] | first' | grep -qx 2086723584
-          gh release view "${{ inputs.release_tag }}" --repo "$GITHUB_REPOSITORY" --json assets \
-            --jq '[.assets[] | select(.name|endswith("part2of2")) | .size] | first' | grep -qx 2086723584
+            --jq '.assets[] | select(.name|test("part[12]of2$")) | "\(.name) \(.size)"' | tee /tmp/parts.txt
+          test "$(wc -l < /tmp/parts.txt)" -eq 2
+          # حد GitHub للملف الواحد 2 GiB: كل جزء تحته، وإلا فشل النشر هنا لا بعد الرفع.
+          awk '{ if ($2 + 0 <= 0 || $2 + 0 > 2147483647) bad = 1 } END { exit bad }' /tmp/parts.txt
 
       - name: النشر كإصدار تجريبي
         env:

@@ -138,6 +138,28 @@ kde-cli-tools
 bluedevil
 kwallet
 kwallet-pam
+# ترجمات أطر KDE ونصوص Qt نفسها: بدونها تظهر عناوين قوائم Kate وKonsole
+# بالإنجليزية داخل جلسة عربية (شوهد في صور 1.1.0)، لأن ألباين تحمل ترجمة كل
+# إطار في حزمة -lang مستقلة. مجلد اللغة يُقلَّم بعد التثبيت إلى ar/en/fr/de
+# كما بقية النظام، فتكلفتها في الصورة لا تزيد عن لغات أربع.
+qt6-qttranslations
+kxmlgui-lang
+kio-lang
+ki18n-lang
+kconfigwidgets-lang
+kiconthemes-lang
+kparts-lang
+ktexteditor-lang
+kwidgetsaddons-lang
+kcompletion-lang
+kjobwidgets-lang
+sonnet-lang
+kpackage-lang
+knewstuff-lang
+kbookmarks-lang
+kcmutils-lang
+kservice-lang
+kglobalaccel-lang
 # qdbus6 is how the look is applied to a running shell; it ships in qt6-qttools
 qt6-qttools
 # أيقونة الشبكة في الشريط تأتي من plasmoid الشبكة داخل plasma-nm
