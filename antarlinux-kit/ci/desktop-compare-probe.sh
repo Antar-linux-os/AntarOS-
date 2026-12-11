@@ -82,6 +82,41 @@ start_session() {   # $1 = command, $2 = tag
 	echo "ANTAR_CI_CMP_$2"
 }
 
+# One program's share of the machine's CPU, over the same window and against the
+# same denominator as cpu_busy: jiffies of that program against all jiffies spent
+# on every core, so the number does not depend on the kernel's tick rate.
+cpu_share() {   # $1 = seconds, then program names
+	w=$1
+	shift
+	l1=$(cpu_line)
+	i=0
+	for n in "$@"; do
+		t=0
+		for p in $(pgrep -x "$n" 2>/dev/null); do
+			v=$(awk '{print $14+$15}' "/proc/$p/stat" 2>/dev/null)
+			t=$((t + ${v:-0}))
+		done
+		echo "$t" > "/tmp/cpu-before-$i"
+		i=$((i + 1))
+	done
+	sleep "$w"
+	l2=$(cpu_line)
+	total=$(( ${l2% *} - ${l1% *} ))
+	i=0
+	for n in "$@"; do
+		t=0
+		for p in $(pgrep -x "$n" 2>/dev/null); do
+			v=$(awk '{print $14+$15}' "/proc/$p/stat" 2>/dev/null)
+			t=$((t + ${v:-0}))
+		done
+		a=$(cat "/tmp/cpu-before-$i" 2>/dev/null || echo 0)
+		awk -v a="$a" -v c="$t" -v tot="$total" -v w="$w" -v n="$n" 'BEGIN{
+			if (tot <= 0) { printf "cpu_%s_pct=0\n", n; exit }
+			printf "cpu_%s_pct=%.1f over_%ss\n", n, 100 * (c - a) / tot, w }'
+		i=$((i + 1))
+	done
+}
+
 cpu_line() { awk '/^cpu /{tot=0; for(i=2;i<=NF;i++) tot+=$i; printf "%d %d\n", tot, $5+$6}' /proc/stat; }
 
 # Busy CPU over a fixed window, read from /proc/stat inside the guest: the same
@@ -103,6 +138,7 @@ measure() {   # $1 = label
 	free -m | sed -n '2p'
 	echo "cpu_warmup $(cpu_busy 10)"
 	cpu_busy 10
+	cpu_share 5 picom openbox sakhr-shell lxqt-panel xfce4-panel Xorg firefox
 	pss_sum_user
 	pss_of Xorg
 	pss_of sakhr-shell
