@@ -143,7 +143,7 @@ run_vm() {
 		# The store runs only on the installed boot, and each of its moments is
 		# on screen for a few seconds: the package list, the confirm dialog, the
 		# moment after the click and the result dialog each get their own frame.
-		for tag in STORE_READY STORE_CONFIRM STORE_INSTALLING STORE_DONE STORE_FAILED; do
+		for tag in STORE_READY STORE_CONFIRM STORE_INSTALLING STORE_DONE STORE_FAILED STORE_NATIVE; do
 			[ -e "/tmp/shot-$tag-$MODE" ] && continue
 			grep -q "ANTAR_CI_${tag}" "$SER" 2>/dev/null || continue
 			LOWER=$(printf '%s' "$tag" | tr 'A-Z_' 'a-z-')

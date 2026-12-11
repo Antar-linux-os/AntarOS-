@@ -751,6 +751,62 @@ if pgrep -x kwin_wayland >/dev/null 2>&1 || [ -n "${WAYLAND_DISPLAY:-}" ]; then 
 echo "SESSION_KIND=$SESSION_KIND WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-unset}"
 if [ "$SESSION_KIND" != x11 ]; then
 	echo 'X11_WALK=skipped the session is Wayland and xdotool sees no windows in it'
+	# The same moments the X11 walk gives the host are collected here without
+	# xdotool: the desktop painted with a window open on it, and the store
+	# reached the way a person reaches it. The host drives the machine's own
+	# keyboard and mouse (ci/boot-install.sh) for the launcher and its search;
+	# this side says when each moment is on screen and what the session was
+	# doing at the time, so a frame and a log line can be read together.
+	echo '=== WAYLAND_SESSION ==='
+	echo "WAYLAND_SESSION_KIND=$SESSION_KIND"
+	for _p in kwin_wayland plasmashell konsole; do
+		printf 'WAYLAND_PROCESS %s=%s\n' "$_p" "$(pgrep -x "$_p" 2>/dev/null | tr '\n' ' ')"
+	done
+	echo "WAYLAND_SOCKET=$(ls /run/user/1000/wayland-[0-9] 2>/dev/null | head -n 1)"
+	echo "WAYLAND_CONSOLE_PARAMS=$(tr ' ' '\n' </proc/cmdline | grep '^console=' | tr '\n' ' ')"
+	echo "WAYLAND_DPMS=$(cat /sys/class/drm/card0-Virtual-1/dpms 2>/dev/null || echo unknown)"
+	echo 'ANTAR_CI_DESKTOP_READY'
+	sleep 20
+	echo 'ANTAR_CI_FRAME_READY'
+	sleep 10
+	echo '=== MEMORY_WITH_WINDOW ==='
+	free -m
+	# The host opens the launcher, types in its search field and switches to the
+	# all-programs view in this stretch, so the store test waits until those
+	# frames are taken rather than covering the desktop while they are.
+	sleep 80
+	echo '=== STORE_NATIVE ==='
+	# The store is a Wayland client here, so it gets the session's own runtime
+	# directory and socket instead of the X display the X11 walk used. A GUI that
+	# cannot reach a display exits at once, which is what the aliveness check
+	# below catches, and the frame taken while it is up is the other half.
+	STORE_BIN=/usr/local/bin/antar-store
+	STORE_LOG=/tmp/antar-store-wayland.log
+	rm -f "$STORE_LOG"
+	WLD=$(ls /run/user/1000/wayland-[0-9] 2>/dev/null | head -n 1)
+	WLD=${WLD##*/}
+	echo "STORE_NATIVE_BIN=$STORE_BIN WAYLAND_DISPLAY=${WLD:-none}"
+	if [ -x "$STORE_BIN" ] && [ -n "$WLD" ]; then
+		if [ "$(id -u)" = 0 ]; then
+			( su antar -c "XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=$WLD DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus $STORE_BIN" >"$STORE_LOG" 2>&1 & )
+		else
+			( XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY="$WLD" DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus "$STORE_BIN" >"$STORE_LOG" 2>&1 & )
+		fi
+		sleep 12
+		echo "STORE_NATIVE_PID=$(pgrep -u antar -f "$STORE_BIN" 2>/dev/null | head -n 1)"
+		echo 'ANTAR_CI_STORE_NATIVE_OPEN'
+		sleep 25
+		if pgrep -u antar -f "$STORE_BIN" >/dev/null 2>&1; then
+			echo 'STORE_NATIVE_ALIVE_AFTER_37S=yes'
+		else
+			echo 'STORE_NATIVE_ALIVE_AFTER_37S=no'
+		fi
+	else
+		echo 'STORE_NATIVE=SKIP no store binary or no Wayland socket'
+		echo 'STORE_NATIVE_ALIVE_AFTER_37S=no'
+	fi
+	echo '--- store log ---'
+	tail -n 12 "$STORE_LOG" 2>/dev/null || echo 'no store log'
 fi
 if [ "$SESSION_KIND" = x11 ]; then
 	# Both sessions, not only an installed one: the frames the user judges the

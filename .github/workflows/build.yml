@@ -421,10 +421,8 @@ jobs:
             echo "installed_network=$NET"
             echo "marker_gate=$GATE"
             echo "plain_boot_login_prompt=$LOGIN"
-            # The home session is Wayland, where the X11 walk that prints these
-            # three never runs. Printing them as FAIL made a working session read
-            # as three product defects (build 219), so on home they are left out
-            # and the frames below carry the verdict instead.
+            # On home the launcher and the store are measured from the frames and
+            # the guest's own report further down, not from these X11 strings.
             if [ "$EDITION_NAME" != home ]; then
               echo "installed_x_healthy=$XOK"
               echo "store_works=$STORE"
@@ -444,34 +442,48 @@ jobs:
           [ "$LOGIN" = yes ] || bad="$bad plain_boot_login_prompt=$LOGIN"
           [ "$NET" = PASS ] || bad="$bad installed_network=$NET"
           if [ "$EDITION_NAME" = home ]; then
-            # The home desktop is Wayland: there is no X verdict, and the store
-            # and start menu strings above are printed by the X11 walk, which the
-            # home probe does not run. Health here is the probe reaching its
-            # frame point inside a live session, and the sign-in is the login the
-            # harness typed on the installed system's own login screen.
+            # The home desktop is Wayland, where the X11 walk sees no windows.
+            # The launcher and the store are proven here natively instead: the
+            # host drives the machine's own keyboard and mouse, the guest says
+            # when each moment is on screen, and each verdict below is measured
+            # from the frames together with what the guest reported, never from
+            # a marker alone.
+            frame_pixels() {
+              if [ -e "$1" ]; then
+                python3 -c 'import sys; raw=open(sys.argv[1],"rb").read(); p=raw.split(b"\n",3); px=p[3] if len(p)>3 else b""; print(sum(1 for i in range(0,len(px)-2,3) if max(px[i:i+3])>60))' "$1" || echo 0
+              else
+                echo 0
+              fi
+            }
+            DESK_PX=$(frame_pixels evidence/screen-installed-desktop_late.ppm)
+            MENU_PX=$(frame_pixels evidence/screen-installed-menu.ppm)
+            STORE_PX=$(frame_pixels evidence/screen-installed-store-native.ppm)
             FRAME=FAIL
             FRAME_SOURCE=none
+            for f in evidence/screen-installed-desktop_late.ppm evidence/screen-installed-frame.ppm evidence/screen-installed.ppm; do
+              [ -e "$f" ] || continue
+              if [ "$(frame_pixels "$f")" -gt 5000 ]; then FRAME=PASS; FRAME_SOURCE=$f; break; fi
+            done
+            MENU=no
+            if [ "$MENU_PX" -gt $((DESK_PX + 20000)) ]; then MENU=yes; fi
+            STORE=FAIL
+            if grep -q 'STORE_NATIVE_ALIVE_AFTER_37S=yes' evidence/serial-installed.log 2>/dev/null; then
+              if [ "$STORE_PX" -gt $((DESK_PX + 20000)) ]; then STORE=PASS; fi
+            fi
             SIGNIN=FAIL
             grep -q 'GREETER_LOGIN=PASS' evidence/serial-installed.log && SIGNIN=PASS
-            if grep -q 'ANTAR_CI_FRAME_READY' evidence/serial-installed.log; then
-              # A log line says the probe reached its frame point; it does not say
-              # anything was drawn. Build 219 passed on that line while every
-              # installed frame was a single colour, so the gate now measures the
-              # frames the harness took at the machine's own display.
-              for f in evidence/screen-installed-desktop_late.ppm evidence/screen-installed-frame.ppm evidence/screen-installed.ppm; do
-                [ -e "$f" ] || continue
-                if python3 -c 'import sys; raw=open(sys.argv[1],"rb").read(); p=raw.split(b"\n",3); px=p[3] if len(p)>3 else b""; n=sum(1 for i in range(0,len(px)-2,3) if max(px[i:i+3])>60); sys.exit(0 if n>5000 else 1)' "$f"; then
-                  FRAME=PASS; FRAME_SOURCE=$f; break
-                fi
-              done
-            fi
             {
               echo "installed_frame=$FRAME"
               echo "installed_frame_source=$FRAME_SOURCE"
               echo "installed_signin=$SIGNIN"
+              echo "start_menu_opens=$MENU"
+              echo "store_works=$STORE"
+              echo "frame_bright_pixels desktop=$DESK_PX menu=$MENU_PX store=$STORE_PX"
             } | tee -a evidence/install-proof.txt
             [ "$FRAME" = PASS ] || bad="$bad installed_frame=$FRAME"
             [ "$SIGNIN" = PASS ] || bad="$bad installed_signin=$SIGNIN"
+            [ "$MENU" = yes ] || bad="$bad start_menu_opens=$MENU"
+            [ "$STORE" = PASS ] || bad="$bad store_works=$STORE"
           else
             [ "$XOK" = PASS ] || bad="$bad installed_x_healthy=$XOK"
             [ "$STORE" = PASS ] || bad="$bad store_works=$STORE"
