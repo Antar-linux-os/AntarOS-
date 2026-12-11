@@ -128,7 +128,7 @@ jobs:
 
 
   build:
-    if: ${{ !inputs.preflight && inputs.boots != 'sakhr' }}
+    if: ${{ !inputs.preflight && inputs.boots != 'sakhr' && inputs.boots != 'alpine' }}
     name: بناء صورة النظام
     runs-on: ubuntu-24.04
     env:
