@@ -472,16 +472,24 @@ jobs:
             fi
             SIGNIN=FAIL
             grep -q 'GREETER_LOGIN=PASS' evidence/serial-installed.log && SIGNIN=PASS
+            # The installed boot entry is written by the installer, and the build
+            # that wrote it wrong is the build whose desktop came up black with the
+            # panel, the wallpaper and plasmashell all present. The guest prints
+            # its own command line, so the run fails here instead of on a picture.
+            TTY0=FAIL
+            grep -q 'boot_console_tty0: yes' evidence/serial-installed.log && TTY0=PASS
             {
               echo "installed_frame=$FRAME"
               echo "installed_frame_source=$FRAME_SOURCE"
               echo "installed_signin=$SIGNIN"
+              echo "installed_tty0=$TTY0"
               echo "start_menu_opens=$MENU"
               echo "store_works=$STORE"
               echo "frame_bright_pixels desktop=$DESK_PX menu=$MENU_PX store=$STORE_PX"
             } | tee -a evidence/install-proof.txt
             [ "$FRAME" = PASS ] || bad="$bad installed_frame=$FRAME"
             [ "$SIGNIN" = PASS ] || bad="$bad installed_signin=$SIGNIN"
+            [ "$TTY0" = PASS ] || bad="$bad installed_tty0=$TTY0"
             [ "$MENU" = yes ] || bad="$bad start_menu_opens=$MENU"
             [ "$STORE" = PASS ] || bad="$bad store_works=$STORE"
           else

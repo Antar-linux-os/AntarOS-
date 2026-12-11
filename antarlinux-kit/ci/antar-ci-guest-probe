@@ -181,6 +181,10 @@ if [ -x /etc/init.d/antar-home-display ]; then
 	done
 	echo '=== SESSION_DISPLAY ==='
 	printf 'cmdline: '; cat /proc/cmdline
+	# The black installed screen was measured on a kernel whose command line
+	# carried the serial console alone, so the build says this out loud instead of
+	# leaving it to be read off the cmdline line by hand.
+	printf 'boot_console_tty0: '; tr ' ' '\n' </proc/cmdline | grep -qx 'console=tty0' && echo yes || echo no
 	printf 'vt devices: '; ls -1 /dev/tty[0-9] 2>/dev/null | tr '\n' ' '; echo
 	printf 'active vt: '; cat /sys/class/tty/tty0/active 2>/dev/null
 	printf 'x11 socket dir: '; ls -ld /tmp/.X11-unix 2>&1
