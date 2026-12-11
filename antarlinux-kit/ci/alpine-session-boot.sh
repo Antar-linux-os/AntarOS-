@@ -75,7 +75,10 @@ wait_for() {  # $1 = pattern, $2 = seconds
 # name adds the console setting the live system needs to keep talking here.
 if wait_for 'boot:' 90; then
 	echo 'boot menu reached'
-	printf 'virt console=ttyS0,115200\n' >&3
+	# virtio_net has to be in the module list: the live initramfs loads only what
+	# this line names, and without the NIC the guest cannot fetch anything from
+	# 10.0.2.2.
+	printf 'virt console=ttyS0,115200 modules=loop,squashfs,sd-mod,usb-storage,virtio_net,virtio_pci\n' >&3
 else
 	echo 'FAIL: the boot menu never appeared on the serial line'
 fi
@@ -85,13 +88,20 @@ if wait_for 'login:' 180; then
 	printf 'root\n' >&3
 	sleep 4
 	echo 'running the bootstrap in the guest'
-	printf 'wget -qO- http://10.0.2.2:8000/bootstrap.sh | sh\n' >&3
+	# One line, because the network has to come up before anything can be fetched.
+	printf 'modprobe virtio_net 2>/dev/null; ip link set eth0 up; udhcpc -i eth0 -q -n -t 8 >/dev/null 2>&1; ip -o -4 addr show eth0; wget -qO- http://10.0.2.2:8000/bootstrap.sh | sh\n' >&3
 else
 	echo 'FAIL: no login prompt'
 fi
 
 n=0
-while [ "$n" -lt 1500 ]; do
+while [ "$n" -lt 900 ]; do
+	# A guest that cannot reach this machine will never print a marker; stop
+	# waiting for it and say so instead of spending the whole cap.
+	if grep -q 'Network unreachable' "$LOG" 2>/dev/null; then
+		echo 'FAIL: the guest has no network to 10.0.2.2'
+		break
+	fi
 	if grep -q 'ANTAR_CI_X_UP' "$LOG" 2>/dev/null; then frame x-up; fi
 	if grep -q 'ANTAR_CI_PANEL_UP' "$LOG" 2>/dev/null; then frame panel; fi
 	if grep -q 'ANTAR_CI_MENU_OPENED' "$LOG" 2>/dev/null; then frame menu; fi
