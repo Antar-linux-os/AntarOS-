@@ -16,6 +16,10 @@ TAG=3.25
 # ملاحظة مهمة: فرع git اسمه 3.25-stable، لكن مسار المستودع على خادم
 # ألباين اسمه v3.25. لو استعملنا اسم الفرع في المسار يرجّع 404.
 REPO="https://dl-cdn.alpinelinux.org/alpine/v${TAG}"
+# The interface, built from its own repository at a recorded commit. The
+# image carries the commit it was built from in /etc/antar-sakhr-commit.
+SAKHR_REPO=${SAKHR_REPO:-https://github.com/Antar-linux-os/Sakhr.git}
+SAKHR_REF=${SAKHR_REF:-work/shell-skeleton}
 OUT=$KIT/out
 WORK=$KIT/work
 
@@ -159,6 +163,32 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	chroot "$ROOTDIR" /sbin/apk add --no-progress alpine-base
 	LIVE_PKGS=$(for f in milestone1 installer drivers target; do sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$PKGDIR/$f.list"; done | sort -u | tr '\n' ' ')
 	chroot "$ROOTDIR" /sbin/apk add --no-progress $LIVE_PKGS
+
+	# --- صخر: واجهة نسخة home ---
+	# The shell is compiled here, inside the same Alpine 3.25 the image is made
+	# of, because a binary built against glibc does not run on musl. Its source is
+	# the Sakhr repository at a recorded commit, and the commit is written into the
+	# image, so the ISO says which shell it carries.
+	if [ "$MODE" = antarhome ]; then
+		say "بناء واجهة صخر من $SAKHR_REPO ($SAKHR_REF)"
+		apk add --no-progress cmake make g++ qt6-qtbase-dev qt6-qtbase-x11 qt6-qtwayland git \
+			|| die "فشل تثبيت أدوات بناء صخر"
+		rm -rf "$WORK/sakhr-src" "$WORK/sakhr-build"
+		git clone --quiet "$SAKHR_REPO" "$WORK/sakhr-src" || die "فشل تنزيل مصدر صخر"
+		git -C "$WORK/sakhr-src" checkout --quiet "$SAKHR_REF" || die "فشل اختيار $SAKHR_REF من صخر"
+		SAKHR_COMMIT=$(git -C "$WORK/sakhr-src" rev-parse HEAD)
+		say "صخر: $SAKHR_REF عند $SAKHR_COMMIT"
+		cmake -S "$WORK/sakhr-src" -B "$WORK/sakhr-build" \
+			-DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+			|| die "فشل إعداد بناء صخر"
+		cmake --build "$WORK/sakhr-build" --parallel "$(nproc)" || die "فشل بناء صخر"
+		DESTDIR="$ROOTDIR" cmake --install "$WORK/sakhr-build" || die "فشل تثبيت صخر في الجذر"
+		printf '%s\n' "$SAKHR_COMMIT" > "$ROOTDIR/etc/antar-sakhr-commit"
+		[ -x "$ROOTDIR/usr/bin/sakhr-shell" ] || die "sakhr-shell لم يُثبَّت"
+		[ -x "$ROOTDIR/usr/bin/sakhr-session" ] || die "sakhr-session لم يُثبَّت"
+		[ -s "$ROOTDIR/usr/share/wayland-sessions/sakhr.desktop" ] || die "مدخل جلسة صخر على Wayland غير موجود"
+		[ -s "$ROOTDIR/usr/share/themes/Sakhr/openbox-3/themerc" ] || die "ثيم صخر غير مثبّت"
+	fi
 	# fastfetch draws image logos by dlopening libchafa.so, while Alpine's
 	# chafa-libs package installs only the versioned SONAME. Without this link
 	# the logo silently falls back to ASCII art.
@@ -345,6 +375,7 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		install -D -m 0755 "$KIT/ci/antar-ci-open-app" "$ROOTDIR/usr/local/bin/antar-ci-open-app"
 		install -D -m 0755 "$KIT/ci/antar-ci-terminal" "$ROOTDIR/usr/local/bin/antar-ci-terminal"
 		install -D -m 0755 "$KIT/ci/antar-ci-getty" "$ROOTDIR/usr/local/bin/antar-ci-getty"
+		install -D -m 0755 "$KIT/ci/antar-ci-sakhr" "$ROOTDIR/usr/local/bin/antar-ci-sakhr"
 		install -D -m 0755 "$KIT/ci/antar-ci-install-walk" "$ROOTDIR/usr/local/bin/antar-ci-install-walk"
 		install -D -m 0755 "$KIT/ci/antar-ci-wayland-shell" "$ROOTDIR/usr/local/bin/antar-ci-wayland-shell"
 		# Which install path the guest should exercise. The probe reads this from
@@ -361,6 +392,7 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		# overlay, so the manifest the installer reads has to name them too.
 		for p in usr/local/bin/antar-ci-guest-probe usr/local/bin/antar-ci-open-app \
 			usr/local/bin/antar-ci-terminal usr/local/bin/antar-ci-getty \
+			usr/local/bin/antar-ci-sakhr \
 			usr/local/bin/antar-ci-install-walk \
 			usr/local/bin/antar-ci-wayland-shell \
 			etc/xdg/autostart/antar-ci-open-app.desktop; do

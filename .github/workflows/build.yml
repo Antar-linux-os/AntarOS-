@@ -27,13 +27,14 @@ on:
           - x86
           - x86_64
       boots:
-        description: "capture = إقلاع BIOS واحد لصورة سطح المكتب، all = اختبار Ventoy و UEFI أيضاً"
+        description: "capture = إقلاع BIOS واحد لصورة سطح المكتب، all = اختبار Ventoy و UEFI أيضاً، none = بناء بلا إقلاع"
         required: true
         default: capture
         type: choice
         options:
           - capture
           - all
+          - none
       installmode:
         description: "setup-disk = المثبّت الحالي (الاحتياطي)، copy = نسخ الجذر الحيّ إلى القرص"
         required: true
@@ -298,7 +299,7 @@ jobs:
             "$NAME:application/x-iso9660-image" "/tmp/$NAME.sha256:text/plain"
 
       - name: التقاط صورة سطح المكتب (إقلاع BIOS واحد)
-        if: ${{ inputs.boots != 'walk' }}
+        if: ${{ inputs.boots != 'walk' && inputs.boots != 'none' }}
         # The probe opens the menu, the browser, the settings, the store and an
         # Arabic window in turn, and each state is held for a frame. Fifteen
         # minutes of guest time plus the download of QEMU and the boot: 25

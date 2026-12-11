@@ -218,3 +218,22 @@ polkit-kde-agent-1
 pipewire
 pipewire-pulse
 wireplumber
+
+# --- صخر: واجهة النسخة home ---
+# The shell itself is built in build.sh and installed into the root; these are
+# the packages it needs to run. Qt6 lives in community, and the two platform
+# plugin packages are what make one binary work on X11 (the session that ships
+# as the default) and on Wayland (the labwc session, kept as the second one).
+qt6-qtbase
+qt6-qtbase-x11
+qt6-qtbase-wayland
+qt6-qtwayland
+# labwc is the compositor the shell's plan names for Wayland. It is installed
+# and its session entry ships, but it is not the default: see docs/HOME-DESKTOP.md.
+labwc
+# The X11 session's compositing manager, without which the menu and the quick
+# settings have no fade at all.
+picom
+# sddm hands an X11 session its display through an xauth cookie; without this
+# the session cannot open the display it was given.
+xauth
