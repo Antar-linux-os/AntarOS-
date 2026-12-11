@@ -788,10 +788,36 @@ if [ "$SESSION_KIND" != x11 ]; then
 	sleep 10
 	echo '=== MEMORY_WITH_WINDOW ==='
 	free -m
+	# Who the seat thinks is in charge decides whether the compositor believes it
+	# may drive the screen: an inactive session is a reason for KWin to power the
+	# output down and to come back on input, which is exactly what the installed
+	# screen does and the live one does not.
+	echo '=== SESSION_SEAT ==='
+	loginctl list-sessions 2>&1 | head -n 6
+	for _s in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{print $1}'); do
+		printf 'session %s: ' "$_s"
+		loginctl show-session "$_s" -p Active -p State -p Type -p Seat -p VTNr 2>&1 | tr '\n' ' '
+		echo
+	done
+	loginctl seat-status seat0 2>&1 | head -n 12
+	echo "POWERDEVIL_PROFILE=$(ls /home/antar/.config/powermanagementprofilesrc 2>/dev/null || echo none)"
+	cat /home/antar/.config/powermanagementprofilesrc 2>/dev/null | head -n 30
 	# The host opens the launcher, types in its search field and switches to the
-	# all-programs view in this stretch, so the store test waits until those
-	# frames are taken rather than covering the desktop while they are.
-	sleep 80
+	# all-programs view in this stretch. The output state is sampled through it, so
+	# the blanking is timed against the input rather than guessed at afterwards.
+	_i=0
+	_last=$(cat /sys/class/drm/card0-Virtual-1/dpms 2>/dev/null)
+	echo "DPMS_WATCH_START=$_last"
+	while [ "$_i" -lt 80 ]; do
+		sleep 5
+		_i=$((_i + 5))
+		_now=$(cat /sys/class/drm/card0-Virtual-1/dpms 2>/dev/null)
+		if [ "$_now" != "$_last" ]; then
+			echo "DPMS_CHANGE t=${_i}s $_last->$_now"
+			_last=$_now
+		fi
+	done
+	echo "DPMS_WATCH_END=$_last"
 	# The display state decides whether any of this can be seen: the installed
 	# session in build 48730956435 reported the output Off while plasmashell, kwin
 	# and Konsole were all running, and every frame taken in that stretch was black.
