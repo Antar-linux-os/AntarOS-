@@ -5,17 +5,33 @@
 # on X11 a client's own geometry is what the server uses: that is the only
 # session in which milestone 1's windows land where the design puts them.
 #
-# picom runs first, because the menu and the quick settings fade with a window
-# opacity animation (160 ms and 140 ms): without a compositing manager an X11
-# window has no alpha at all and the fade is simply not drawn.
-# The log goes somewhere this user can write. /tmp belongs to root as much as to
-# anyone, and a root-owned /tmp/picom.log left by an earlier run made picom die
-# with "Permission denied" and the session start with no compositing manager at
-# all. If no log can be opened, picom still runs, quietly: a compositing manager
-# that cannot log is better than a session without one.
-picom_log="${XDG_RUNTIME_DIR:-${HOME:-/tmp}}/sakhr-picom.log"
-mkdir -p "$(dirname "$picom_log")" 2>/dev/null
-: >>"$picom_log" 2>/dev/null || picom_log=/dev/null
-picom --backend xrender --no-fading-openclose >"$picom_log" 2>&1 &
-sleep 1
+# picom runs first on a machine that can afford it, because the menu and the quick
+# settings fade with a window opacity animation (160 ms and 140 ms): without a
+# compositing manager an X11 window has no alpha at all and the fade is simply not
+# drawn.
+#
+# «وضع الأجهزة الضعيفة» means no compositor at all, not a compositor with fewer
+# effects, so the shell answers the question before picom starts: `sakhr-shell
+# --weak-mode` exits 0 when weak mode is on and 1 when it is off, and only a 1
+# starts picom. A shell that is not installed, or that fails in any other way, gets
+# no compositor: the likeliest reason a machine cannot answer is that it is the
+# weak one.
+compositor_wanted() {
+	command -v sakhr-shell >/dev/null 2>&1 || return 1
+	sakhr-shell --weak-mode >/dev/null 2>&1
+	[ $? -eq 1 ]
+}
+
+if compositor_wanted; then
+	# The log goes somewhere this user can write. /tmp belongs to root as much as
+	# to anyone, and a root-owned /tmp/picom.log left by an earlier run made picom
+	# die with "Permission denied", so the session started with no compositing
+	# manager at all. If no log can be opened picom still runs, quietly: a
+	# compositing manager that cannot log beats a session without one.
+	picom_log="${XDG_RUNTIME_DIR:-${HOME:-/tmp}}/sakhr-picom.log"
+	mkdir -p "$(dirname "$picom_log")" 2>/dev/null
+	: >>"$picom_log" 2>/dev/null || picom_log=/dev/null
+	picom --backend xrender --no-fading-openclose >"$picom_log" 2>&1 &
+	sleep 1
+fi
 exec env SAKHR_COMPOSITOR=openbox sakhr-session
