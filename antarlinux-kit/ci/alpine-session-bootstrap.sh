@@ -22,7 +22,11 @@ apk add --no-cache xorg-server xinit xf86-input-libinput xf86-video-vesa \
 	xf86-video-fbdev mesa-dri-gallium openbox picom xdotool xdpyinfo xwininfo \
 	font-noto-arabic font-dejavu 2>&1 | tail -n 4
 echo '--- sakhr package ---'
-apk add --no-cache --allow-untrusted http://10.0.2.2:8000/sakhr-shell.apk 2>&1 | tail -n 6
+# Fetch it first and install from the local file: apk 3 reads a bare URL as a
+# package name and answers "no such package".
+wget -qO /tmp/sakhr-shell.apk http://10.0.2.2:8000/sakhr-shell.apk || echo 'apk download failed'
+ls -l /tmp/sakhr-shell.apk
+apk add --no-cache --allow-untrusted /tmp/sakhr-shell.apk 2>&1 | tail -n 12
 echo "sakhr_installed=$(apk info -e sakhr-shell >/dev/null 2>&1 && echo yes || echo no)"
 echo 'ANTAR_CI_PACKAGES_INSTALLED'
 
