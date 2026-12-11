@@ -253,14 +253,50 @@ d_run() {  # $1 = label, $2 = sddm config to write (empty = the package default)
 	: >/var/log/sddm.log
 	sddm --no-daemon >/tmp/sddm-run-"$1".log 2>&1 &
 	sleep 40
-	echo "D_$1 shell=$(count sakhr-shell) openbox=$(count openbox) picom=$(count picom) x=$(count X) active_vt=$(cat /sys/class/tty/tty0/active 2>/dev/null)"
+	echo "D_$1 shell=$(count sakhr-shell) openbox=$(count openbox) picom=$(count picom) x=$(count X) xorg=$(count Xorg) active_vt=$(cat /sys/class/tty/tty0/active 2>/dev/null)"
 	report_panel "$1"
 	echo "--- sddm log ($1) ---"
 	grep -E 'Logind|take control|Jumping|Session started|Closing session|exited|Removing display|Display server' /var/log/sddm.log 2>/dev/null | tail -n 10
 }
 
+# The traced session: the same wrapper, with its output kept and its children
+# watched, so this guest says what the session saw rather than only that it is not
+# there. The image ships the same trick behind a build switch.
+cat > /usr/local/bin/antar-sakhr-debug <<'DEBUG'
+#!/bin/sh
+exec >>/tmp/sakhr-debug.log 2>&1
+say() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*"; }
+say "=== session start uid=$(id -u) display=${DISPLAY:-unset} xauth=${XAUTHORITY:-unset} vt=${XDG_VTNR:-unset} ==="
+env | sort
+say '--- can this session reach the display? ---'
+xdpyinfo 2>&1 | sed -n '1,3p'
+say '--- runtime dir ---'
+ls -ld "/run/user/$(id -u)" 2>&1
+say '--- the wrapper ---'
+/usr/local/bin/antar-sakhr-x11
+say "=== session end rc=$? $(date +%H:%M:%S) ==="
+DEBUG
+chmod 0755 /usr/local/bin/antar-sakhr-debug
+mkdir -p /usr/local/share/xsessions
+cat > /usr/local/share/xsessions/sakhr-debug.desktop <<'ENTRY'
+[Desktop Entry]
+Type=Application
+Name=Sakhr debug
+Exec=antar-sakhr-debug
+DesktopNames=Sakhr;
+ENTRY
+
 d_run base ''
 d_run novt '[X11]
 ServerArguments=-nolisten tcp -background none -seat seat0 vt7 -noreset -keeptty'
+
+# The traced run, last, with the record printed.
+rm -f /etc/sddm.conf.d/99-variant.conf
+cp /usr/local/share/xsessions/sakhr-debug.desktop /usr/share/xsessions/sakhr-debug.desktop
+sed -i 's/^Session=.*/Session=sakhr-debug.desktop/' /etc/sddm.conf.d/autologin.conf 2>/dev/null || true
+d_run traced ''
+echo '=== THE TRACED SESSION ==='
+cat /tmp/sakhr-debug.log 2>/dev/null | head -n 80
+echo '=== END OF THE TRACED SESSION ==='
 
 echo '=== ALPINE_SAKHR_PROBE_END ==='
