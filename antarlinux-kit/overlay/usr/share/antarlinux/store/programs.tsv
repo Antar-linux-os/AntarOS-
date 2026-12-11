@@ -10,25 +10,16 @@
 المكتب	Office	libreoffice-writer	ليبرأوفيس رايتر	كتابة المستندات والرسائل	Word processor
 المكتب	Office	libreoffice-calc	ليبرأوفيس كالك	الجداول والحسابات	Spreadsheet
 المكتب	Office	libreoffice-impress	ليبرأوفيس إمبريس	العروض التقديمية	Presentations
-المكتب	Office	mousepad	المفكرة	كتابة سريعة بلا تعقيد	Simple text editor
-المكتب	Office	evince	قارئ الكتب	قراءة ملفات PDF	PDF reader
-المكتب	Office	galculator	الآلة الحاسبة	حسابات بسيطة وعلمية	Calculator
 الوسائط	Media	vlc	مشغل الوسائط	يشغّل معظم صيغ الفيديو والصوت	Plays most video and audio formats
-الوسائط	Media	mpv	مشغل خفيف	فيديو سريع بلا زخرفة	Lightweight video player
 الوسائط	Media	audacious	مشغل الموسيقى	ملفات الصوت والموسيقى	Music player
-الوسائط	Media	ristretto	عارض الصور	تصفّح الصور وتكبّرها	Image viewer
 الوسائط	Media	audacity	أوداسيتي	تسجيل الصوت وتحريره	Audio recorder and editor
 الوسائط	Media	obs-studio	تصوير الشاشة	تسجيل الشاشة والبث	Screen recording
 الوسائط	Media	kdenlive	مونتاج الفيديو	قص الفيديو وتركيبه	Video editor
 الصور والتصميم	Graphics	gimp	جيمب	تحرير الصور والرسم	Image editor
 الصور والتصميم	Graphics	inkscape	إنكسكيب	الرسم المتجهي والشعارات	Vector drawing
 الصور والتصميم	Graphics	simple-scan	الماسح الضوئي	سحب الورق من الماسحة	Scanning
-الأدوات	Utilities	xarchiver	الملفات المضغوطة	فتح ZIP وRAR و7z بالنقر المزدوج	Open ZIP, RAR and 7z archives
 الأدوات	Utilities	gparted	تقسيم الأقراص	إدارة أقسام القرص، للمتقدمين	Disk partitioning
-الأدوات	Utilities	qps	العمليات	البرامج المفتوحة والذاكرة	Running processes
 الأدوات	Utilities	htop	مراقب النظام	العمليات والذاكرة في نص واحد	System monitor
-الأدوات	Utilities	pavucontrol	التحكم بالصوت	مستوى الصوت واختيار السماعة	Volume and devices
-الأدوات	Utilities	blueman	البلوتوث	وصل السماعات والهاتف	Bluetooth
 الأدوات	Utilities	system-config-printer	الطابعات	إضافة طابعة وضبطها	Printer setup
 الأدوات	Utilities	hplip	طابعات HP	تعريفات طابعات HP	HP printer drivers
 الأدوات	Utilities	konsole	الطرفية	سطر الأوامر، للمتقدمين	Terminal

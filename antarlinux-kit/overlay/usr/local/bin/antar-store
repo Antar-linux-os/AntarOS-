@@ -37,13 +37,35 @@ mkdir -p "$CACHE" 2>/dev/null || true
 
 # صفوف الكتالوج: القسم، الاسم، الوصف، الحالة. الحالة تقرأ من apk نفسه،
 # فلا نقول "مثبّت" عن برنامج ليس في الصورة.
+# What the disc actually carries decides what this window may promise. The index
+# is read once, and a program that is neither installed nor on the disc is
+# described as needing the internet instead of being offered as available: the
+# catalogue used to say available for anything not installed, including programs
+# no disc ever carried.
+DISC_AVAILABLE=
+disc_index() {
+	[ -r "$MEDIA_REPO/$(apk --print-arch)/APKINDEX.tar.gz" ] || return 1
+	if [ -z "$DISC_AVAILABLE" ]; then
+		DISC_AVAILABLE=$(apk search --all-matches -q --repository "$MEDIA_REPO" 2>/dev/null |
+			sed -e 's/-[0-9][0-9.]*-r[0-9]*$//' | sort -u | tr '\n' ' ')
+	fi
+	[ -n "$DISC_AVAILABLE" ]
+}
+on_disc() {
+	disc_index || return 1
+	case " $DISC_AVAILABLE " in
+	*" $1 "*) return 0 ;;
+	esac
+	return 1
+}
 catalogue_rows() {
 	[ -r "$CATALOGUE" ] || return 1
 	awk -F'\t' '!/^#/ && NF >= 6 { print $1 "\t" $4 "\t" $5 "\t" $3 }' "$CATALOGUE" |
 	while IFS="$(printf '\t')" read -r cat name desc pkg; do
 		[ -n "${pkg:-}" ] || continue
 		if apk info -e "$pkg" >/dev/null 2>&1; then state="مثبَّت في النظام / installed"
-		else state="يُثبَّت من القرص / available"; fi
+		elif on_disc "$pkg"; then state="يُثبَّت من القرص / from the disc"
+		else state="يحتاج إنترنت / needs internet"; fi
 		printf '%s\t%s\t%s\t%s\t%s\n' "$cat" "$name" "$desc" "$state" "$pkg"
 	done
 }
