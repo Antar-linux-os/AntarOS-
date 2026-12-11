@@ -238,17 +238,29 @@ apk add --no-cache elogind elogind-openrc dbus dbus-openrc 2>&1 | tail -n 2
 rc-update add elogind default 2>/dev/null || true
 rc-service elogind start 2>&1 | tail -n 2
 sleep 3
-echo "D_elogind=$(count elogind)"
-: >/var/log/sddm.log
-sddm --no-daemon >/tmp/sddm-run.log 2>&1 &
-sleep 45
-echo "D_sakhr_shell=$(count sakhr-shell)"
-echo "D_openbox=$(count openbox)"
-echo "D_picom=$(count picom)"
-echo "D_x=$(count X)"
-echo "D_active_vt=$(cat /sys/class/tty/tty0/active 2>/dev/null)"
-report_panel D
-echo '--- sddm log, the handover and the end ---'
-grep -E 'Logind|take control|Jumping|Session started|Closing session|exited|Removing display' /var/log/sddm.log 2>/dev/null | tail -n 24
+echo "D_elogind=$(pgrep -x elogind-daemon 2>/dev/null | wc -l)"
+
+# One clean start per variant: a restarted sddm wedges when the previous display's
+# X server still holds the terminal, which is how the first attempt at this phase
+# produced zeros for everything.
+d_run() {  # $1 = label, $2 = sddm config to write (empty = the package default)
+	pkill -x sddm 2>/dev/null
+	pkill -x X 2>/dev/null
+	pkill -x Xorg 2>/dev/null
+	sleep 3
+	rm -f /etc/sddm.conf.d/99-variant.conf
+	[ -n "${2:-}" ] && printf '%s\n' "$2" > /etc/sddm.conf.d/99-variant.conf
+	: >/var/log/sddm.log
+	sddm --no-daemon >/tmp/sddm-run-"$1".log 2>&1 &
+	sleep 40
+	echo "D_$1 shell=$(count sakhr-shell) openbox=$(count openbox) picom=$(count picom) x=$(count X) active_vt=$(cat /sys/class/tty/tty0/active 2>/dev/null)"
+	report_panel "$1"
+	echo "--- sddm log ($1) ---"
+	grep -E 'Logind|take control|Jumping|Session started|Closing session|exited|Removing display|Display server' /var/log/sddm.log 2>/dev/null | tail -n 10
+}
+
+d_run base ''
+d_run novt '[X11]
+ServerArguments=-nolisten tcp -background none -seat seat0 vt7 -noreset -keeptty'
 
 echo '=== ALPINE_SAKHR_PROBE_END ==='

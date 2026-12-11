@@ -91,9 +91,15 @@ User=$U
 Session=$1
 Relogin=false
 EOF
-	: >/tmp/sakhr-debug.log
-	rc-service sddm restart >/dev/null 2>&1 || { pkill -x sddm; sleep 2; sddm --no-daemon >/tmp/sddm-run.log 2>&1 & }
-	sleep 1
+	# A restarted sddm wedges on this image when the previous display's X server is
+	# still holding the terminal: the new helper then cannot take control of it and
+	# the session churns. Every server is stopped before the next one starts.
+	pkill -x sddm 2>/dev/null
+	pkill -x X 2>/dev/null
+	pkill -x Xorg 2>/dev/null
+	sleep 3
+	sddm --no-daemon >/tmp/sddm-run.log 2>&1 &
+	sleep 2
 }
 
 # Watch one session for a fixed window and report what appeared, what it drew, and
@@ -126,6 +132,19 @@ say '--- the shipped wrapper ---'
 sed -n '1,40p' /usr/local/bin/antar-sakhr-x11 2>/dev/null | grep -v '^#'
 say "picom=$(command -v picom || echo missing) openbox=$(command -v openbox || echo missing) sakhr_session=$(command -v sakhr-session || echo missing)"
 say "xdg_runtime=${XDG_RUNTIME_DIR:-unset} run_user_dir=$(ls -d /run/user/"$UID_" 2>/dev/null || echo missing)"
+
+# The image's own first session was the traced one (the build switch points
+# autologin at it), and it has already run and written its record. That record is
+# the whole point of this boot: print it before anything else, because every later
+# run restarts sddm and a restarted sddm wedges on this image.
+say '=== THE BOOT ITS OWN TRACED SESSION ==='
+if [ -s /tmp/sakhr-debug.log ]; then
+	say "debug_log_bytes=$(stat -c %s /tmp/sakhr-debug.log)"
+	cat /tmp/sakhr-debug.log
+else
+	say 'no traced session: /tmp/sakhr-debug.log is missing or empty'
+fi
+say '=== END OF THE TRACED SESSION ==='
 
 say '=== RUN debug: the image wrapper, output kept ==='
 restart_sddm sakhr-debug.desktop
