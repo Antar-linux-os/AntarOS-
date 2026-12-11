@@ -71,6 +71,11 @@ on:
         required: false
         default: false
         type: boolean
+      installonly:
+        description: "اختبار التثبيت على قرص افتراضي فقط: يتخطى لقطة سطح المكتب الحيّة واختبار Ventoy وUEFI"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -298,7 +303,7 @@ jobs:
             "$NAME:application/x-iso9660-image" "/tmp/$NAME.sha256:text/plain"
 
       - name: التقاط صورة سطح المكتب (إقلاع BIOS واحد)
-        if: ${{ inputs.boots != 'walk' }}
+        if: ${{ inputs.boots != 'walk' && !inputs.installonly }}
         # The probe opens the menu, the browser, the settings, the store and an
         # Arabic window in turn, and each state is held for a frame. Fifteen
         # minutes of guest time plus the download of QEMU and the boot: 25
@@ -395,7 +400,7 @@ jobs:
             evidence/boot-bios.txt
 
       - name: اختبار إقلاع Ventoy و UEFI (منفصل عن الصورة)
-        if: ${{ inputs.boots == 'all' }}
+        if: ${{ inputs.boots == 'all' && !inputs.installonly }}
         timeout-minutes: 20
         continue-on-error: true
         run: |
@@ -442,7 +447,7 @@ jobs:
           echo "QEMU RAM configured: ${ANTAR_RAM_MB} MiB" | tee evidence/vm-ram.txt
 
       - name: تثبيت النظام على قرص افتراضي وإقلاع النظام المثبَّت
-        if: ${{ inputs.boots == 'all' }}
+        if: ${{ inputs.boots == 'all' || inputs.installonly }}
         timeout-minutes: 110
         run: |
           set +e
