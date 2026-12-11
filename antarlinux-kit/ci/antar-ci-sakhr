@@ -138,75 +138,89 @@ sleep 2
 say 'ANTAR_CI_SAKHR_VIDEO_START'
 sleep 1
 
-# The start menu, opened from the Super key the session binds to it.
+# 1. The start menu, opened from the Super key the session binds to it.
 xdo key --clearmodifiers super
 sleep 1.2
 say 'ANTAR_CI_MENU_OPENED'
 
-# Hover the first row: the menu draws a wash under the pointer.
-xdo mousemove 1014 529
+# 2. Hover the first row, then open "كل التطبيقات".
+xdo mousemove 1014 589
 sleep 0.9
-
-# "كل التطبيقات": the list of every installed program.
 xdo click 1
 sleep 1.5
 say 'ANTAR_CI_ALL_APPS_OPENED'
 
-# Launch the first program in that list by clicking it. The windows that exist
-# before the click are written down first, so the one that is closed afterwards
-# is the program's own window and never the shell's.
+# 3. Click a program in that list. Milestone 1 emits appActivated and nothing is
+# connected to it yet, so this records what actually happened instead of
+# assuming a window appeared.
 xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-before.txt
-xdo mousemove 1014 522
-xdo click 1
-sleep 10
+xdo mousemove 1014 585
+xdo click --repeat 2 --delay 120 1
+sleep 8
 xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-after.txt
 newwin=$(grep -vxF -f /tmp/w-before.txt /tmp/w-after.txt | head -n 1)
-echo "app_window=${newwin:-none}"
-say 'ANTAR_CI_APP_LAUNCH_REQUESTED'
-sleep 2
-
-# Close it the way a title-bar close button does: WM_DELETE to that window.
 if [ -n "$newwin" ]; then
+	echo 'ANTAR_CI_APP_LAUNCHED'
 	xdo windowclose "$newwin"
+	sleep 3
+	say 'ANTAR_CI_WINDOW_CLOSED'
+else
+	echo 'ANTAR_CI_APP_NOT_LAUNCHED'
+	xdo key --clearmodifiers Escape
+	sleep 1
 fi
-sleep 3
-say 'ANTAR_CI_WINDOW_CLOSED'
 
-# Quick settings, from the panel's left end.
+# 4. A window opened by this walk, to show the frame the session puts on every
+# window that is not the shell's own.
+konsole >/dev/null 2>&1 &
+sleep 10
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-konsole.txt
+kwin=$(grep -vxF -f /tmp/w-after.txt /tmp/w-konsole.txt | head -n 1)
+echo "konsole_window=${kwin:-none}"
+if [ -n "$kwin" ]; then
+	say 'ANTAR_CI_WINDOW_OPENED'
+	xdo windowactivate "$kwin"
+	sleep 2
+	xdo windowclose "$kwin"
+	sleep 3
+	say 'ANTAR_CI_WINDOW_CLOSED'
+fi
+
+# 5. Quick settings, from the panel's left end.
 xdo mousemove 60 778 click 1
 sleep 1.2
 say 'ANTAR_CI_QUICK_OPENED'
 
-# Drag the transparency slider from its default towards see-through.
-xdo mousemove 211 572
+# 6. Drag the transparency slider from its 35% default towards see-through.
+xdo mousemove 200 662
 xdo mousedown 1
 sleep 0.3
-xdo mousemove 190 572
+xdo mousemove 170 662
 sleep 0.2
-xdo mousemove 150 572
+xdo mousemove 130 662
 sleep 0.2
-xdo mousemove 120 572
+xdo mousemove 95 662
 sleep 0.3
 xdo mouseup 1
 sleep 0.8
 say 'ANTAR_CI_SLIDER_MOVED'
 
-# The effects switch: the animations off and on again.
-xdo mousemove 200 510 click 1
+# 7. The effects switch: the animations off and on again.
+xdo mousemove 310 563 click 1
 sleep 1.0
 say 'ANTAR_CI_EFFECTS_TOGGLED'
 
-# Close the quick settings, then open the menu with the fade running, hover two
-# more rows and close it again: the clip has to show the motion, not one state.
-xdo mousemove 640 400 click 1
+# 8. Close the popup, then open the menu with the fade running, hover two more
+# rows and close it: the clip has to show the motion, not one state.
+xdo mousemove 640 300 click 1
 sleep 1.0
 xdo key --clearmodifiers super
 sleep 1.4
-xdo mousemove 1014 563
+xdo mousemove 1014 622
 sleep 0.7
-xdo mousemove 1014 597
+xdo mousemove 1014 655
 sleep 0.7
-xdo mousemove 1014 529
+xdo mousemove 1014 589
 sleep 0.7
 xdo key --clearmodifiers super
 sleep 1.0

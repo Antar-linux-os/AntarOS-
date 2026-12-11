@@ -19,7 +19,10 @@ REPO="https://dl-cdn.alpinelinux.org/alpine/v${TAG}"
 # The interface, built from its own repository at a recorded commit. The
 # image carries the commit it was built from in /etc/antar-sakhr-commit.
 SAKHR_REPO=${SAKHR_REPO:-https://github.com/Antar-linux-os/Sakhr.git}
-SAKHR_REF=${SAKHR_REF:-work/shell-skeleton}
+# Pinned to a commit whose own CI is green, not to the branch: the shell is
+# being written while the image is built, so an image has to name the shell it
+# holds. Override with SAKHR_REF=<commit> for a build of another one.
+SAKHR_REF=${SAKHR_REF:-2292dc8}
 OUT=$KIT/out
 WORK=$KIT/work
 

@@ -99,13 +99,16 @@ wait "$QPID" 2>/dev/null
 # What the run has to have produced. Each line is a thing a person would see.
 MISSING=
 for marker in ANTAR_CI_SAKHR_SESSION_UP ANTAR_CI_MENU_OPENED ANTAR_CI_ALL_APPS_OPENED \
-	ANTAR_CI_QUICK_OPENED ANTAR_CI_SLIDER_MOVED ANTAR_CI_EFFECTS_TOGGLED ANTAR_CI_SAKHR_WALK_END; do
+	ANTAR_CI_APP_LAUNCHED ANTAR_CI_WINDOW_OPENED ANTAR_CI_QUICK_OPENED \
+	ANTAR_CI_SLIDER_MOVED ANTAR_CI_EFFECTS_TOGGLED ANTAR_CI_SAKHR_WALK_END; do
 	grep -q "$marker" "$LOG" || MISSING="$MISSING $marker"
 done
 grep -q '^PSS_sakhr-shell_KB=' "$LOG" || MISSING="$MISSING PSS"
 {
 	echo "markers_dumped:$DUMPED"
 	echo "video_bytes=$(stat -c %s "$EVID/sakhr-session.mp4" 2>/dev/null || echo 0)"
+	grep -q 'ANTAR_CI_APP_LAUNCHED' "$LOG" || echo 'app_launched_from_menu=no (the menu emits appActivated and nothing is connected to it yet)'
+	grep -q 'ANTAR_CI_WINDOW_OPENED' "$LOG" || echo 'window_opened=no'
 	if [ -n "$MISSING" ]; then
 		echo "FAIL: missing:$MISSING"
 	else
