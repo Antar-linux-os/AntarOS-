@@ -24,6 +24,10 @@ LOG="$EVID/serial-alpine.log"
 
 cp "$APK" "$HTTP/sakhr-shell.apk"
 cp "$(dirname "$0")/sakhr-alpine-probe.sh" "$HTTP/probe.sh"
+# The two files the Home image adds on top of the package, so phase B and C can
+# use exactly the wrapper and the session entry the image ships.
+cp "$(dirname "$0")/../overlay-home/usr/local/bin/antar-sakhr-x11" "$HTTP/antar-sakhr-x11"
+cp "$(dirname "$0")/../overlay-home/usr/share/xsessions/sakhr-x11.desktop" "$HTTP/sakhr-x11.desktop"
 cp "$(dirname "$0")/alpine-session-bootstrap.sh" "$HTTP/bootstrap.sh"
 ( cd "$HTTP" && exec python3 -m http.server 8000 ) >"$EVID/http.log" 2>&1 &
 HTTPPID=$!
@@ -103,6 +107,8 @@ while [ "$n" -lt 900 ]; do
 		break
 	fi
 	if grep -q 'ANTAR_CI_X_UP' "$LOG" 2>/dev/null; then frame x-up; fi
+	if grep -q 'PHASE_B' "$LOG" 2>/dev/null; then frame phase-b; fi
+	if grep -q 'PHASE_C' "$LOG" 2>/dev/null; then frame phase-c; fi
 	if grep -q 'ANTAR_CI_PANEL_UP' "$LOG" 2>/dev/null; then frame panel; fi
 	if grep -q 'ANTAR_CI_MENU_OPENED' "$LOG" 2>/dev/null; then frame menu; fi
 	grep -q 'ALPINE_SAKHR_PROBE_END' "$LOG" 2>/dev/null && break

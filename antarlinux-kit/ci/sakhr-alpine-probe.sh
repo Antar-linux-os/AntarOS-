@@ -3,21 +3,24 @@
 #
 # It is fetched over the guest's network and run as root on the serial console,
 # so the session is tested on a machine that is nothing but Alpine 3.25, Xorg and
-# the Sakhr package: no display manager, no Home edition, no Plasma. Whatever it
-# reports is the shell's own behaviour.
+# the Sakhr package: no Home edition, no Plasma, no overlay. Whatever it reports
+# is the session's own behaviour.
+#
+# Three phases, in the order that separates the answers:
+#   A  the session started directly (sakhr-session + openbox)
+#   B  the session through the wrapper the Home image uses (picom first)
+#   C  the session through sddm, the way the Home image starts it
 set -u
 export DISPLAY=:0
 
 echo '=== ALPINE_SAKHR_PROBE_BEGIN ==='
 echo "alpine_release=$(cat /etc/alpine-release 2>/dev/null || echo unknown)"
-echo "sakhr_commit_pkg=$(apk info -d sakhr-shell 2>/dev/null | sed -n 's/^\(.\{0,80\}\).*/\1/p' | head -n 1)"
 sakhr-shell --version 2>&1 | head -n 2
 echo '--- installed files ---'
-ls -l /usr/bin/sakhr-shell /usr/bin/sakhr-session /usr/share/sakhr/session 2>&1
+ls -l /usr/bin/sakhr-shell /usr/bin/sakhr-session 2>&1
+ls -l /usr/share/sakhr/session 2>&1
 echo '--- qt platform plugins ---'
 ls /usr/lib/qt6/plugins/platforms/ 2>&1
-echo '--- xorg drivers ---'
-ls /usr/lib/xorg/modules/drivers/ 2>&1
 
 pss_of() {
 	total=0
@@ -30,60 +33,124 @@ pss_of() {
 	printf 'PSS_%s_KB=%s processes=%s\n' "$1" "$total" "$count"
 }
 
-# 1. The X server on its own, so a failure here is not read as a session failure.
+# The panel is the shell's own window: full width, a few dozen pixels tall, at
+# the bottom of the screen. Read it from the window list, which is the thing that
+# actually proves it, and do not hard-code its exact height: it measured 46 px
+# on the first run while an earlier check looked for 44 and called a drawn panel
+# missing.
+panel_geom() {
+	xwininfo -root -tree 2>/dev/null |
+		grep '"sakhr-shell"' |
+		grep -oE '[0-9]+x[0-9]+\+[0-9]+\+[0-9]+' |
+		while read -r g; do
+			w=${g%%x*}
+			rest=${g#*x}
+			h=${rest%%+*}
+			if [ "$w" -gt 600 ] && [ "$h" -ge 24 ] && [ "$h" -le 80 ]; then
+				echo "$g"
+				break
+			fi
+		done
+}
+
+report_panel() {  # $1 = label
+	g=$(panel_geom)
+	if [ -n "$g" ]; then
+		echo "PANEL_$1=visible $g"
+	else
+		echo "PANEL_$1=missing"
+	fi
+}
+
+kill_session() {
+	for name in sakhr-shell openbox picom sddm Xorg; do
+		pkill -x "$name" 2>/dev/null
+	done
+	sleep 2
+}
+
+wait_x() {
+	i=0
+	while [ "$i" -lt 45 ]; do
+		xdpyinfo >/dev/null 2>&1 && return 0
+		sleep 1
+		i=$((i + 1))
+	done
+	return 1
+}
+
+# ---------------------------------------------------------------- phase A
+echo '=== PHASE_A: sakhr-session started directly ==='
 Xorg :0 vt1 -nolisten tcp >/tmp/xorg.log 2>&1 &
-i=0
-while [ "$i" -lt 45 ]; do
-	xdpyinfo >/dev/null 2>&1 && break
-	sleep 1
-	i=$((i + 1))
-done
-if [ "$i" -ge 45 ]; then
+if wait_x; then
+	echo 'X_UP=yes'
+	xdpyinfo 2>/dev/null | sed -n 's/^  dimensions: */screen_dimensions=/p'
+	echo 'ANTAR_CI_X_UP'
+else
 	echo 'X_UP=no'
 	echo '--- xorg log ---'
-	tail -n 60 /tmp/xorg.log
+	tail -n 40 /tmp/xorg.log
 	echo '=== ALPINE_SAKHR_PROBE_END ==='
 	exit 0
 fi
-echo 'X_UP=yes'
-xdpyinfo 2>/dev/null | sed -n 's/^  dimensions: */screen_dimensions=/p'
-echo 'ANTAR_CI_X_UP'
-
-# 2. The session, started exactly the way the session entry starts it.
 SAKHR_COMPOSITOR=openbox sakhr-session >/tmp/session.log 2>&1 &
 SESS=$!
 sleep 8
-if kill -0 "$SESS" 2>/dev/null; then
-	echo 'SESSION_ALIVE=yes'
-else
-	echo 'SESSION_ALIVE=no'
-fi
-echo '--- processes ---'
-ps -o pid,comm,args 2>/dev/null | grep -E 'openbox|sakhr|picom|Xorg' | grep -v grep
+if kill -0 "$SESS" 2>/dev/null; then echo 'SESSION_ALIVE=yes'; else echo 'SESSION_ALIVE=no'; fi
+ps -o pid,user,comm,args 2>/dev/null | grep -E 'openbox|sakhr|picom|Xorg' | grep -v grep
 echo '--- session log ---'
 cat /tmp/session.log 2>/dev/null
-echo '--- panel window ---'
-xwininfo -root -tree 2>/dev/null | head -n 12
-if xwininfo -root -tree 2>/dev/null | grep -qE '[0-9]+x44\+0\+[0-9]+'; then
-	echo 'PANEL=visible'
-	echo 'ANTAR_CI_PANEL_UP'
-else
-	echo 'PANEL=missing'
-fi
+report_panel A
+if [ -n "$(panel_geom)" ]; then echo 'ANTAR_CI_PANEL_UP'; fi
 pss_of sakhr-shell
 pss_of openbox
 pss_of Xorg
+
+# ---------------------------------------------------------------- phase B
+echo '=== PHASE_B: the wrapper the Home image uses, picom first ==='
+kill_session
+wget -qO /usr/local/bin/antar-sakhr-x11 http://10.0.2.2:8000/antar-sakhr-x11 || echo 'wrapper fetch failed'
+chmod 0755 /usr/local/bin/antar-sakhr-x11
+antar-sakhr-x11 >/tmp/wrapper.log 2>&1 &
+sleep 10
+echo "B_picom=$(pgrep -c -x picom)"
+echo "B_sakhr_shell=$(pgrep -c -x sakhr-shell)"
+echo "B_openbox=$(pgrep -c -x openbox)"
+report_panel B
+echo '--- picom log ---'
+tail -n 15 /tmp/picom.log 2>/dev/null
+echo '--- wrapper log ---'
+tail -n 15 /tmp/wrapper.log 2>/dev/null
+pss_of sakhr-shell
 pss_of picom
 
-# 3. The walk, with real pointer and key events, once the panel is there.
-if xwininfo -root -tree 2>/dev/null | grep -qE '[0-9]+x44\+0\+[0-9]+'; then
-	echo 'ANTAR_CI_WALK_START'
-	xdotool key --clearmodifiers super
-	sleep 1.2
-	xwininfo -root -tree 2>/dev/null | grep -E '384x330|sakhr' | head -n 4
-	echo 'ANTAR_CI_MENU_OPENED'
-	xdotool key --clearmodifiers Escape
-	sleep 1
-	echo 'ANTAR_CI_WALK_END'
-fi
+# ---------------------------------------------------------------- phase C
+echo '=== PHASE_C: sddm, the way the Home image starts the session ==='
+kill_session
+apk add --no-cache sddm sddm-openrc xauth dbus dbus-openrc 2>&1 | tail -n 3
+adduser -D -s /bin/sh antar 2>/dev/null || true
+passwd -d antar >/dev/null 2>&1 || true
+mkdir -p /run/dbus /etc/sddm.conf.d
+dbus-daemon --system --fork 2>/dev/null
+wget -qO /usr/share/xsessions/sakhr-x11.desktop http://10.0.2.2:8000/sakhr-x11.desktop || echo 'session entry fetch failed'
+printf '[Autologin]\nUser=antar\nSession=sakhr-x11.desktop\nRelogin=false\n' > /etc/sddm.conf.d/10-sakhr.conf
+cat /etc/sddm.conf.d/10-sakhr.conf
+sddm --no-daemon >/tmp/sddm-run.log 2>&1 &
+sleep 50
+echo "C_sddm=$(pgrep -c -x sddm)"
+echo "C_xorg=$(pgrep -c -x Xorg)"
+echo "C_sakhr_shell=$(pgrep -c -x sakhr-shell)"
+echo "C_openbox=$(pgrep -c -x openbox)"
+echo "C_picom=$(pgrep -c -x picom)"
+report_panel C
+echo '--- processes ---'
+ps -o pid,user,comm 2>/dev/null | head -n 25
+echo '--- sddm log ---'
+tail -n 40 /var/log/sddm.log 2>/dev/null
+echo '--- sddm run log ---'
+tail -n 30 /tmp/sddm-run.log 2>/dev/null
+echo '--- xorg logs ---'
+ls -l /var/log/Xorg* 2>/dev/null
+tail -n 25 /var/log/Xorg.0.log 2>/dev/null
+tail -n 25 /home/antar/.local/share/xorg/Xorg.0.log 2>/dev/null
 echo '=== ALPINE_SAKHR_PROBE_END ==='
