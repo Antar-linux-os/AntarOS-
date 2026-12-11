@@ -246,6 +246,14 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		# chose, and SDDM selecting the native Wayland session. Any of them missing and the
 		# edition boots into a desktop that is not the one he approved.
 		[ -x "$LIVE_OVL/etc/init.d/antar-home-display" ] || die "home display service missing"
+		# A build that has to explain a session that ends can point the autologin at
+		# the traced copy of the same wrapper. The entry exists in every image; only
+		# this switch chooses it.
+		if [ "${ANTAR_CI_SESSION_TRACE:-0}" = "1" ]; then
+			sed -i 's/^Session=.*/Session=sakhr-debug.desktop/' \
+				"$LIVE_OVL/etc/sddm.conf.d/10-antarhome-live.conf"
+			say "الجلسة المقلَّدة: sakhr-debug.desktop"
+		fi
 		[ -s "$LIVE_OVL/usr/share/plasma/look-and-feel/org.antarlinux.home/contents/layouts/org.kde.plasma.desktop-layout.js" ] || die "وصف شريط home لم يصل إلى الجذر الحيّ"
 		[ -s "$LIVE_OVL/usr/share/backgrounds/antar/00-arabic-green.jpg" ] || die "خلفية home المختارة غير موجودة في الجذر الحيّ"
 		[ -s "$ROOTDIR/usr/share/wayland-sessions/plasma.desktop" ] || die "Plasma Wayland session missing"

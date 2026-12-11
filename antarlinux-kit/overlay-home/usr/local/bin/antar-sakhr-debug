@@ -1,0 +1,20 @@
+#!/bin/sh
+# CI only: the shipped session, with every line of its output kept and its
+# commands traced. A session that ends after fourteen seconds and leaves no log
+# anywhere needs to be asked directly.
+#
+# It is only reached when the image is built with the trace switch on, which points
+# sddm's autologin at this entry; a normal image ships the same wrapper without it.
+{
+	echo "=== session start $(date -Is) uid=$(id -u) vt=${XDG_VTNR:-unset} ==="
+	echo "--- environment ---"
+	env | sort
+	echo "--- runtime dir and sockets ---"
+	ls -ld /run/user/"$(id -u)" 2>&1
+	ls -l /tmp/sakhr-shell 2>&1
+	echo "--- the wrapper, traced ---"
+	set -x
+	/usr/local/bin/antar-sakhr-x11
+	rc=$?
+	echo "=== session end rc=$rc $(date -Is) ==="
+} >>/tmp/sakhr-debug.log 2>&1

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Sakhr (trace)
+Comment=CI only: the same session with its output kept, for a build that has to explain a session that ends
+Exec=antar-sakhr-debug
+DesktopNames=Sakhr;
