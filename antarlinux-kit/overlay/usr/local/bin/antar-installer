@@ -195,6 +195,7 @@ run_install() {
 	# refuses to run.
 	[ -e "$TARGET/usr/bin/doas" ] && chmod u+s "$TARGET/usr/bin/doas" 2>/dev/null || true
 
+	ensure_tty0
 	configure_target
 }
 
@@ -266,18 +267,6 @@ UUID=$ROOT_UUID / ext4 rw,relatime 0 1
 EOF
 	: > "$TARGET/etc/resolv.conf"
 	cat /etc/hostname > "$TARGET/etc/hostname" 2>/dev/null || printf '%s\n' antarhome > "$TARGET/etc/hostname"
-	# Plasma's Wayland session needs a virtual console of its own. Alpine's
-	# setup-disk copies the live medium's console= entries into the installed boot
-	# entry, and in the test guest that is the serial line alone: the installed
-	# session then started with kwin hanging on the display forty-seven times
-	# while the greeter, which runs before any session, painted normally. tty0 is
-	# added when the boot entry lacks it, and the serial console is kept.
-	for cfg in "$TARGET/boot/extlinux.conf" "$TARGET/boot/syslinux.cfg"; do
-		[ -f "$cfg" ] || continue
-		grep -q 'console=tty0' "$cfg" && continue
-		sed -i -e '/^[[:space:]]*APPEND/ s/$/ console=tty0/' "$cfg"
-		say "== installed boot entry now carries console=tty0"
-	done
 	cat > "$TARGET/etc/apk/repositories" <<EOF
 https://dl-cdn.alpinelinux.org/alpine/v3.25/main
 https://dl-cdn.alpinelinux.org/alpine/v3.25/community
@@ -318,7 +307,25 @@ LABEL antar
 EOF
 	[ -f "$TARGET/usr/share/syslinux/mbr.bin" ] || { say "ERROR: mbr.bin is missing from the image"; return 1; }
 	dd if="$TARGET/usr/share/syslinux/mbr.bin" of="$DISK" bs=440 count=1 conv=notrunc >>"$LOG" 2>&1
+	ensure_tty0
 	configure_target
+}
+
+# The live medium boots with "console=tty0 console=ttyS0,115200"; the installed
+# boot entry ends up with the serial line alone. In the test guest the live
+# session paints and the installed one comes up with its panel, its wallpaper and
+# plasmashell all present and the screen black, so the virtual console is the
+# difference being tested. Build 81 added console=tty0 in the copy path only, and
+# even there the edit came before the extlinux.conf heredoc that replaces the
+# file, so nothing was ever written: this runs after the boot entry exists, from
+# both install paths.
+ensure_tty0() {
+	for cfg in "$TARGET/boot/extlinux.conf" "$TARGET/boot/syslinux.cfg"; do
+		[ -f "$cfg" ] || continue
+		grep -q 'console=tty0' "$cfg" && continue
+		sed -i -e '/^[[:space:]]*APPEND/ s/$/ console=tty0/' "$cfg"
+		say "== installed boot entry now carries console=tty0 ($cfg)"
+	done
 }
 
 # Everything both install paths do to the mounted target: the Antar files, the

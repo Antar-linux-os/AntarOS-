@@ -168,6 +168,12 @@ if [ -x /etc/init.d/antar-home-display ]; then
 		printf 'kwin stack: '; head -n 6 "/proc/$kw/stack" 2>/dev/null | tr '\n' ' '; echo
 	fi
 	printf 'kwin outputs: '; head -c 240 /home/antar/.config/kwinoutputconfig.json 2>/dev/null; echo
+	printf 'dri nodes: '; ls -l /dev/dri 2>&1 | tr '\n' ' '; echo
+	printf 'session user: '; id antar 2>&1
+	printf 'framebuffer consoles: '; ls -1 /sys/class/graphics 2>&1 | tr '\n' ' '; echo
+	printf 'fb0 blank: '; cat /sys/class/graphics/fb0/blank 2>&1
+	printf 'dpms: '; cat /sys/class/drm/card0-Virtual-1/dpms 2>&1
+	printf 'kwin renderer lines: '; grep -i 'opengl\|backend\|composit\|egl' /home/antar/.local/share/sddm/wayland-session.log 2>/dev/null | tail -n 8 | tr '\n' ' '; echo
 	echo '=== HOME_SESSION ==='
 	export SYSTEMD_PAGER=cat PAGER=cat
 	cat /proc/cmdline
