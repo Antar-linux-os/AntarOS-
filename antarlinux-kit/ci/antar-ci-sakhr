@@ -50,21 +50,35 @@ session_pss() {
 	printf 'SESSION_PSS_KB=%s processes=%s\n' "$total" "$count"
 }
 
-# Wait for the display, then let root drive it. The session's own Xauthority file
-# is where sddm puts it; xhost is the shortest way for a root process to use the
-# same display without copying a cookie around.
+# Wait for the display server by its process, not by opening a connection: root
+# has no cookie yet, so an X connection from here would be refused while the
+# session is perfectly healthy. The cookie lives where sddm put it; xhost is the
+# shortest way to let root use the same display afterwards.
 i=0
 while [ "$i" -lt 300 ]; do
-	xdpyinfo -display :0 >/dev/null 2>&1 && break
+	pgrep -x Xorg >/dev/null 2>&1 && break
 	sleep 1
 	i=$((i + 1))
 done
-echo "x_display=$([ "$i" -lt 300 ] && echo up || echo down)"
+echo "x_server=$([ "$i" -lt 300 ] && echo up || echo down)"
 XA=$(ls /run/user/"$UID_"/xauth_* /home/"$U"/.Xauthority 2>/dev/null | head -n 1)
-if [ -n "$XA" ]; then
-	su "$U" -c "DISPLAY=:0 XAUTHORITY=$XA xhost +local:root" >/dev/null 2>&1
-fi
+echo "xauthority=${XA:-none}"
+[ -n "$XA" ] && su "$U" -c "DISPLAY=:0 XAUTHORITY=$XA xhost +local:root" >/dev/null 2>&1
+ROOTX=0
+if xdpyinfo -display :0 >/dev/null 2>&1; then ROOTX=1; fi
+echo "root_display_access=$ROOTX"
 xdpyinfo -display :0 2>/dev/null | sed -n 's/^  dimensions: *//p' | sed 's/^/screen_dimensions=/'
+
+# The panel is 44 px tall (the shell's own panel height) and mapped at the bottom
+# of the screen. Whichever way this process can reach the display, ask that way.
+panel_up() {
+	if [ "$ROOTX" = 1 ]; then
+		xwininfo -root -tree 2>/dev/null | grep -qE '[0-9]+x44\+0\+[0-9]+'
+	else
+		su "$U" -c "DISPLAY=:0 XAUTHORITY=${XA:-/home/$U/.Xauthority} xwininfo -root -tree" 2>/dev/null |
+			grep -qE '[0-9]+x44\+0\+[0-9]+'
+	fi
+}
 
 # The display manager signs the user in by itself, so the session's first moment
 # is the window manager process, and a usable desktop is the panel's own window
@@ -78,12 +92,12 @@ while [ "$i" -lt 900 ]; do
 		t_session=$(ms)
 		echo "session_start_epoch=$t_session"
 	fi
-	if [ -n "$t_session" ] && xwininfo -root -tree 2>/dev/null | grep -qE '[0-9]+x44\+0\+[0-9]+'; then
+	if [ -n "$t_session" ] && panel_up; then
 		t_panel=$(ms)
 		echo "panel_visible_epoch=$t_panel"
 		break
 	fi
-	sleep 0.2 2>/dev/null || sleep 1
+	sleep 0.5 2>/dev/null || sleep 1
 	i=$((i + 1))
 done
 
@@ -91,7 +105,9 @@ if [ -n "$t_panel" ]; then
 	echo "login_to_panel_s=$(delta "$t_session" "$t_panel")"
 	echo "probe_to_panel_s=$(delta "$t_probe" "$t_panel")"
 	echo 'ANTAR_CI_SAKHR_SESSION_UP'
-	xwininfo -root -tree 2>/dev/null | grep -E 'sakhr|openbox' | head -n 8
+	if [ "$ROOTX" = 1 ]; then
+		xwininfo -root -tree 2>/dev/null | grep -E 'sakhr|openbox' | head -n 8
+	fi
 else
 	echo 'ANTAR_CI_SAKHR_SESSION_DOWN'
 	ps -o pid,user,comm 2>/dev/null | head -n 40
@@ -136,14 +152,23 @@ xdo click 1
 sleep 1.5
 say 'ANTAR_CI_ALL_APPS_OPENED'
 
-# Launch the first program in that list by clicking it.
+# Launch the first program in that list by clicking it. The windows that exist
+# before the click are written down first, so the one that is closed afterwards
+# is the program's own window and never the shell's.
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-before.txt
 xdo mousemove 1014 522
 xdo click 1
-sleep 9
+sleep 10
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-after.txt
+newwin=$(grep -vxF -f /tmp/w-before.txt /tmp/w-after.txt | head -n 1)
+echo "app_window=${newwin:-none}"
 say 'ANTAR_CI_APP_LAUNCH_REQUESTED'
+sleep 2
 
-# Close it the way a title-bar close button does: WM_DELETE to the active window.
-xdo getactivewindow windowclose
+# Close it the way a title-bar close button does: WM_DELETE to that window.
+if [ -n "$newwin" ]; then
+	xdo windowclose "$newwin"
+fi
 sleep 3
 say 'ANTAR_CI_WINDOW_CLOSED'
 
@@ -171,13 +196,20 @@ xdo mousemove 200 510 click 1
 sleep 1.0
 say 'ANTAR_CI_EFFECTS_TOGGLED'
 
-# Close the quick settings, then open the menu with the fade running.
+# Close the quick settings, then open the menu with the fade running, hover two
+# more rows and close it again: the clip has to show the motion, not one state.
 xdo mousemove 640 400 click 1
-sleep 0.8
+sleep 1.0
 xdo key --clearmodifiers super
 sleep 1.4
+xdo mousemove 1014 563
+sleep 0.7
+xdo mousemove 1014 597
+sleep 0.7
+xdo mousemove 1014 529
+sleep 0.7
 xdo key --clearmodifiers super
-sleep 0.8
+sleep 1.0
 say 'ANTAR_CI_SAKHR_WALK_END'
 say 'ANTAR_CI_SAKHR_VIDEO_END'
 WALK
