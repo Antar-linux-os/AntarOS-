@@ -25,6 +25,7 @@ LOG="$EVID/serial-alpine.log"
 cp "$APK" "$HTTP/sakhr-shell.apk"
 cp "$(dirname "$0")/sakhr-alpine-probe.sh" "$HTTP/probe.sh"
 cp "$(dirname "$0")/desktop-compare-probe.sh" "$HTTP/compare.sh"
+cp "$(dirname "$0")/sakhr-sddm-probe.sh" "$HTTP/sddm.sh"
 printf '%s\n' "${PROBE:-probe.sh}" > "$HTTP/which"
 # The two files the Home image adds on top of the package, so phase B and C can
 # use exactly the wrapper and the session entry the image ships.
@@ -131,7 +132,7 @@ while [ "$n" -lt "$CAP" ]; do
 	for t in sakhr lxqt xfce; do
 		grep -q "ANTAR_CI_CMP_$t" "$LOG" 2>/dev/null && frame_once "cmp-$t"
 	done
-	grep -q -e 'ALPINE_SAKHR_PROBE_END' -e 'DESKTOP_COMPARE_END' "$LOG" 2>/dev/null && break
+	grep -q -e 'ALPINE_SAKHR_PROBE_END' -e 'DESKTOP_COMPARE_END' -e 'SDDM_PROBE_END' "$LOG" 2>/dev/null && break
 	sleep 2
 	n=$((n + 2))
 done
@@ -151,7 +152,7 @@ wait "$QPID" 2>/dev/null
 	echo "x_up=$(grep -c 'X_UP=yes' "$LOG")"
 	echo "panel=$(sed -n 's/^PANEL=//p' "$LOG" | head -n 1)"
 	echo "session_alive=$(sed -n 's/^SESSION_ALIVE=//p' "$LOG" | head -n 1)"
-	echo "finished=$(grep -c -e 'ALPINE_SAKHR_PROBE_END' -e 'DESKTOP_COMPARE_END' "$LOG")"
+	echo "finished=$(grep -c -e 'ALPINE_SAKHR_PROBE_END' -e 'DESKTOP_COMPARE_END' -e 'SDDM_PROBE_END' "$LOG")"
 } | tee "$EVID/alpine-verdict.txt"
 
-grep -q 'ALPINE_SAKHR_PROBE_END' "$LOG"
+grep -q -e 'ALPINE_SAKHR_PROBE_END' -e 'DESKTOP_COMPARE_END' -e 'SDDM_PROBE_END' "$LOG"
