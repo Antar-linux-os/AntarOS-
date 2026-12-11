@@ -458,11 +458,16 @@ jobs:
           sudo apt-get update 2>&1 | tee evidence/apt-update-vm.log | tail -n 3
           sudo apt-get install -y qemu-system-x86 qemu-utils socat ovmf ovmf-ia32 2>&1 | tee evidence/apt-install-vm.log
           ISO=$(find antarlinux-kit/out -maxdepth 1 -name "*.iso" -print -quit)
-          if [ -z "$ISO" ]; then echo 'ISO missing; install path untested' | tee evidence/install-proof.txt; exit 0; fi
+          # A test that cannot run must fail the step. "Untested" exiting 0 is a gate
+          # whose failure mode is silence, which is how a green run once proved nothing.
+          if [ -z "$ISO" ]; then echo 'install gate FAILED: install path untested, no ISO was built' | tee evidence/install-proof.txt; exit 1; fi
           export ISO
-          if ! command -v qemu-img >/dev/null || ! command -v $QEMU_BIN >/dev/null; then
-            echo 'qemu tools unavailable; install path untested' | tee evidence/install-proof.txt; exit 0
-          fi
+          for _t in qemu-img "$QEMU_BIN" socat; do
+            if ! command -v "$_t" >/dev/null; then
+              echo "install gate FAILED: install path untested, $_t is not available on the runner" | tee evidence/install-proof.txt
+              exit 1
+            fi
+          done
           qemu-img create -f qcow2 /tmp/antar-target.qcow2 10G >evidence/target-disk.txt 2>&1
           . antarlinux-kit/ci/boot-install.sh
           run_vm install 3300 'ANTAR_CI_INSTALL_END' \
@@ -577,10 +582,31 @@ jobs:
             [ "$STORE" = PASS ] || bad="$bad store_works=$STORE"
             [ "$MENU" = yes ] || bad="$bad start_menu_opens=$MENU"
           fi
+          # Which checks ran, not only which passed: a skipped check must not be able
+          # to hide inside a green line.
+          if [ "$EDITION_NAME" = home ]; then
+            _checks="install_run=$INSTALL installed_boot=$BOOT marker_gate=$GATE plain_boot_login_prompt=$LOGIN installed_network=$NET installed_tty0=$TTY0 installed_frame=$FRAME installed_signin=$SIGNIN start_menu_opens=$MENU store_works=$STORE"
+          else
+            _checks="install_run=$INSTALL installed_boot=$BOOT marker_gate=$GATE plain_boot_login_prompt=$LOGIN installed_network=$NET installed_x_healthy=$XOK start_menu_opens=$MENU store_works=$STORE"
+          fi
+          _ran=0
+          _ok=0
+          _seen=
+          for _kv in $_checks; do
+            _n=${_kv%%=*}
+            _v=${_kv#*=}
+            _ran=$((_ran + 1))
+            case "$_v" in
+              PASS|yes) _ok=$((_ok + 1)) ;;
+            esac
+            _seen="$_seen $_n=$_v"
+          done
+          echo "install gate checks: $_ran ran, $_ok passed:$_seen" | tee -a evidence/install-proof.txt
           if [ -n "$bad" ]; then
-            echo "::error::install gate failed:$bad"
+            echo "::error::install gate failed ($_ok of $_ran checks passed):$bad"
             exit 1
           fi
+          echo "install gate: PASS, $_ran checks ran and $_ok passed"
 
       - name: رفع ملفات الإصدار إلى مهمة النشر
         if: ${{ (inputs.publish == 'true' || inputs.publish == 'draft') && inputs.edition != 'home' }}
