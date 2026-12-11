@@ -129,7 +129,25 @@ if [ -x /etc/init.d/antar-home-display ]; then
 		fi
 		free -m
 		echo 'ANTAR_CI_FRAME_READY'
+		# A display that is switched off is black whether or not the compositor
+		# drew anything, and Plasma turns the screen off after an idle period. The
+		# power state is recorded at the moment of the capture, and if the output is
+		# off the probe switches it back on before the late capture: the two frames
+		# then say whether the black screen was blanked or empty. Turning the output
+		# on is a test action in this guest only; no shipped setting changes.
+		_pwr=$(cat /sys/class/drm/card0-Virtual-1/dpms 2>/dev/null || echo unknown)
+		printf 'DISPLAY_POWER_AT_CAPTURE=dpms=%s fb_blank=%s\n' "$_pwr" \
+			"$(cat /sys/class/graphics/fb0/blank 2>/dev/null || echo none)"
+		if [ "$_pwr" = Off ]; then
+			echo 'DISPLAY_WAKE=dpms was Off, switching the output back on before the late frame'
+			echo On > /sys/class/drm/card0-Virtual-1/dpms 2>/dev/null ||
+				echo 'DISPLAY_WAKE=switching it on failed'
+		else
+			echo 'DISPLAY_WAKE=dpms was not Off, so the screen was not switched off'
+		fi
 		sleep 75
+		printf 'DISPLAY_POWER_AT_LATE_CAPTURE=dpms=%s\n' \
+			"$(cat /sys/class/drm/card0-Virtual-1/dpms 2>/dev/null || echo unknown)"
 		echo 'ANTAR_CI_DESKTOP_LATE_READY'
 		# The host captures the late frame, then sends real pointer input
 		# through QEMU to open the menu and double-click Files.
