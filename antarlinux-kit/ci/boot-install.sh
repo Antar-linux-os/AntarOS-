@@ -150,6 +150,14 @@ run_vm() {
 			# The marker means the window exists, not that it has been drawn. On this
 			# VM a GTK window can take seconds to paint, so the frame is taken a few
 			# seconds later and shows what a person actually sees.
+			# The installed session switches its output off when it has seen no input
+			# for a while, so the store frame is preceded by one harmless keystroke:
+			# without it the frame photographs a sleeping screen and the store looks
+			# like it never opened.
+			if [ "$tag" = STORE_NATIVE ]; then
+				printf 'sendkey shift\n' | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1
+				sleep 2
+			fi
 			sleep 6
 			printf 'screendump evidence/screen-%s-%s.ppm\n' "$MODE" "$LOWER" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
 			# apk keeps the machine busy for the next half minute, so the install
