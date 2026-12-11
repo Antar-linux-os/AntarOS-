@@ -62,11 +62,22 @@ report_panel() {  # $1 = label
 	fi
 }
 
+# Stop the session, never the X server: the X server is the machine's display and
+# killing it made the next phase fail with "Can't open display" and read as if the
+# wrapper were broken.
 kill_session() {
-	for name in sakhr-shell openbox picom sddm Xorg; do
+	for name in sakhr-shell openbox picom sddm; do
 		pkill -x "$name" 2>/dev/null
 	done
 	sleep 2
+}
+
+count() { pgrep -x "$1" 2>/dev/null | wc -l; }
+
+ensure_x() {
+	xdpyinfo >/dev/null 2>&1 && return 0
+	Xorg :0 vt1 -nolisten tcp >/tmp/xorg.log 2>&1 &
+	wait_x
 }
 
 wait_x() {
@@ -101,7 +112,16 @@ ps -o pid,user,comm,args 2>/dev/null | grep -E 'openbox|sakhr|picom|Xorg' | grep
 echo '--- session log ---'
 cat /tmp/session.log 2>/dev/null
 report_panel A
-if [ -n "$(panel_geom)" ]; then echo 'ANTAR_CI_PANEL_UP'; fi
+if [ -n "$(panel_geom)" ]; then
+	echo 'ANTAR_CI_PANEL_UP'
+	# The menu is where transparency and the fade show: with no compositing
+	# manager it should still draw, just opaque.
+	xdotool key --clearmodifiers super
+	sleep 1
+	echo 'ANTAR_CI_MENU_A'
+	xdotool key --clearmodifiers Escape
+	sleep 1
+fi
 pss_of sakhr-shell
 pss_of openbox
 pss_of Xorg
@@ -109,14 +129,23 @@ pss_of Xorg
 # ---------------------------------------------------------------- phase B
 echo '=== PHASE_B: the wrapper the Home image uses, picom first ==='
 kill_session
+ensure_x || echo 'no display for phase B'
 wget -qO /usr/local/bin/antar-sakhr-x11 http://10.0.2.2:8000/antar-sakhr-x11 || echo 'wrapper fetch failed'
 chmod 0755 /usr/local/bin/antar-sakhr-x11
+rm -f /tmp/picom.log
 antar-sakhr-x11 >/tmp/wrapper.log 2>&1 &
-sleep 10
-echo "B_picom=$(pgrep -c -x picom)"
-echo "B_sakhr_shell=$(pgrep -c -x sakhr-shell)"
-echo "B_openbox=$(pgrep -c -x openbox)"
+sleep 12
+echo "B_picom=$(count picom)"
+echo "B_sakhr_shell=$(count sakhr-shell)"
+echo "B_openbox=$(count openbox)"
 report_panel B
+if [ -n "$(panel_geom)" ]; then
+	xdotool key --clearmodifiers super
+	sleep 1
+	echo 'ANTAR_CI_MENU_B'
+	xdotool key --clearmodifiers Escape
+	sleep 1
+fi
 echo '--- picom log ---'
 tail -n 15 /tmp/picom.log 2>/dev/null
 echo '--- wrapper log ---'
@@ -127,6 +156,7 @@ pss_of picom
 # ---------------------------------------------------------------- phase C
 echo '=== PHASE_C: sddm, the way the Home image starts the session ==='
 kill_session
+ensure_x || echo 'no display for phase C'
 apk add --no-cache sddm sddm-openrc xauth dbus dbus-openrc 2>&1 | tail -n 3
 adduser -D -s /bin/sh antar 2>/dev/null || true
 passwd -d antar >/dev/null 2>&1 || true
@@ -137,11 +167,11 @@ printf '[Autologin]\nUser=antar\nSession=sakhr-x11.desktop\nRelogin=false\n' > /
 cat /etc/sddm.conf.d/10-sakhr.conf
 sddm --no-daemon >/tmp/sddm-run.log 2>&1 &
 sleep 50
-echo "C_sddm=$(pgrep -c -x sddm)"
-echo "C_xorg=$(pgrep -c -x Xorg)"
-echo "C_sakhr_shell=$(pgrep -c -x sakhr-shell)"
-echo "C_openbox=$(pgrep -c -x openbox)"
-echo "C_picom=$(pgrep -c -x picom)"
+echo "C_sddm=$(count sddm)"
+echo "C_xorg=$(count Xorg)"
+echo "C_sakhr_shell=$(count sakhr-shell)"
+echo "C_openbox=$(count openbox)"
+echo "C_picom=$(count picom)"
 report_panel C
 echo '--- processes ---'
 ps -o pid,user,comm 2>/dev/null | head -n 25
