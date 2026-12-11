@@ -19,10 +19,21 @@ run_vm() {
 	# The other modes stay isolated.
 	NIC="-nic none"
 	[ "$MODE" = installed ] && NIC="-nic user,model=e1000"
+	# The installed home desktop is a Wayland session, so nothing inside the guest
+	# can click it: xdotool finds no windows there. The machine's own keyboard and
+	# mouse drive it instead, through the monitor for keys and QMP for a click at a
+	# pixel, which is how the live frames are taken in ci/boot-vm.sh.
+	QMP="/tmp/qmp-$MODE.sock"
+	INPUT_ARGS=
+	if [ "${EDITION_NAME:-}" = home ] && [ "$MODE" = installed ]; then
+		rm -f "$QMP"
+		INPUT_ARGS="-device qemu-xhci -device usb-tablet -qmp unix:$QMP,server,nowait"
+	fi
 	# The guest serial goes straight to a file. It used to go through a socket
 	# and a reader process, and when that reader died the whole boot record went
 	# with it: empty logs on a guest that had plainly booted.
 	timeout "$LIMIT" ${QEMU_BIN:-qemu-system-i386} -machine accel=tcg -m "${ANTAR_RAM_MB:-768}" $MARKER $NIC \
+		$INPUT_ARGS \
 		-display none -no-reboot -no-shutdown -vga std "$@" \
 		-monitor unix:"$MON",server,nowait -serial "file:$SER" \
 		>"evidence/qemu-$MODE.stderr.log" 2>&1 &
@@ -94,6 +105,34 @@ run_vm() {
 		if [ ! -e "/tmp/frame-$MODE" ] && grep -q 'ANTAR_CI_FRAME_READY' "$SER" 2>/dev/null; then
 			printf 'screendump evidence/screen-%s-frame.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
 			: >"/tmp/frame-$MODE"
+		fi
+		# The installed desktop is judged the way the live one is: at the machine's
+		# own keyboard and mouse. A frame is taken once the session has settled, the
+		# start button is clicked at its pixel in that same frame, the menu's search
+		# field is typed into with real keystrokes, and Return launches the first
+		# result. Then the menu is reopened and its "all applications" entry is
+		# clicked, because the pins are not the whole computer. Each step keeps its
+		# own frame so none can be read as another's proof.
+		if [ ! -e "/tmp/ui-$MODE" ] && [ -n "$INPUT_ARGS" ] && grep -q 'ANTAR_CI_FRAME_READY' "$SER" 2>/dev/null; then
+			: >"/tmp/ui-$MODE"
+			sleep 20
+			printf 'screendump evidence/screen-%s-desktop_late.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+			python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-desktop_late.ppm" 530 769 1 >>"evidence/monitor-$MODE.log" 2>&1 || true
+			sleep 15
+			printf 'screendump evidence/screen-%s-menu.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+			for k in k a t e; do printf 'sendkey %s\n' "$k" | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1; sleep 1; done
+			sleep 6
+			printf 'screendump evidence/screen-%s-search.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+			printf 'sendkey ret\n' | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1
+			sleep 20
+			printf 'screendump evidence/screen-%s-launch.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+			printf 'sendkey alt-f4\n' | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1
+			sleep 8
+			python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-desktop_late.ppm" 530 769 1 >>"evidence/monitor-$MODE.log" 2>&1 || true
+			sleep 12
+			python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-menu.ppm" 390 528 1 >>"evidence/monitor-$MODE.log" 2>&1 || true
+			sleep 10
+			printf 'screendump evidence/screen-%s-apps.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
 		fi
 		# The start menu is only on screen while the probe holds it open, so it
 		# gets its own frame, taken while the menu is up.

@@ -268,14 +268,15 @@ jobs:
           fi
           python3 - >evidence/frame-check.txt <<'PY'
           from pathlib import Path
-          p = Path("evidence/screen-bios.ppm")
-          raw = p.read_bytes() if p.exists() else b""
-          parts = raw.split(bytes([10]), 3)
-          pixels = parts[3] if len(parts) > 3 else b""
-          dims = parts[1].split() if len(parts) > 1 else [b"0", b"0"]
-          w, h = int(dims[0]), int(dims[1])
 
-          def bright(x0, y0, x1, y1, thr=60):
+          def read_ppm(path):
+              raw = path.read_bytes() if path.exists() else b""
+              parts = raw.split(bytes([10]), 3)
+              pixels = parts[3] if len(parts) > 3 else b""
+              dims = parts[1].split() if len(parts) > 1 else [b"0", b"0"]
+              return pixels, int(dims[0]), int(dims[1])
+
+          def bright(pixels, w, h, x0, y0, x1, y1, thr=60):
               n = 0
               for y in range(y0, min(y1, h)):
                   base = y * w * 3
@@ -285,9 +286,21 @@ jobs:
                           n += 1
               return n
 
-          print("terminal_bright_pixels", bright(900, 300, 1560, 540))
-          print("panel_bright_pixels", bright(0, 1040, 1920, 1080))
-          print("screen_bright_pixels", bright(0, 0, w, h))
+          # screen-bios.ppm is dumped the moment the boot starts, which on this
+          # image is a black screen, so measuring it said "nothing was drawn"
+          # about a desktop that was plainly drawn (build 219). The frames that
+          # hold the desktop are the ones taken at the session markers, and those
+          # are what gets measured here, for the live boot and the installed one.
+          for name in ("screen-bios-frame.ppm", "screen-bios-desktop_late.ppm",
+                       "screen-installed-frame.ppm", "screen-installed-desktop_late.ppm",
+                       "screen-installed-menu.ppm", "screen-installed-apps.ppm"):
+              pixels, w, h = read_ppm(Path("evidence") / name)
+              if not pixels:
+                  print(name, "missing")
+                  continue
+              print(name,
+                    "screen_bright_pixels", bright(pixels, w, h, 0, 0, w, h),
+                    "panel_bright_pixels", bright(pixels, w, h, 0, h - 40, w, h))
           PY
           echo "QEMU RAM configured: ${ANTAR_RAM_MB} MiB" | tee evidence/vm-ram.txt
 
@@ -405,12 +418,18 @@ jobs:
           {
             echo "install_run=$INSTALL"
             echo "installed_boot=$BOOT"
-            echo "installed_x_healthy=$XOK"
             echo "installed_network=$NET"
             echo "marker_gate=$GATE"
             echo "plain_boot_login_prompt=$LOGIN"
-            echo "store_works=$STORE"
-            echo "start_menu_opens=$MENU"
+            # The home session is Wayland, where the X11 walk that prints these
+            # three never runs. Printing them as FAIL made a working session read
+            # as three product defects (build 219), so on home they are left out
+            # and the frames below carry the verdict instead.
+            if [ "$EDITION_NAME" != home ]; then
+              echo "installed_x_healthy=$XOK"
+              echo "store_works=$STORE"
+              echo "start_menu_opens=$MENU"
+            fi
           } | tee evidence/install-proof.txt
           # A green run has to mean the installed system was proven. Until this
           # gate existed, the copy install of build 71 failed at its first mount
@@ -431,11 +450,24 @@ jobs:
             # frame point inside a live session, and the sign-in is the login the
             # harness typed on the installed system's own login screen.
             FRAME=FAIL
-            grep -q 'ANTAR_CI_FRAME_READY' evidence/serial-installed.log && FRAME=PASS
+            FRAME_SOURCE=none
             SIGNIN=FAIL
             grep -q 'GREETER_LOGIN=PASS' evidence/serial-installed.log && SIGNIN=PASS
+            if grep -q 'ANTAR_CI_FRAME_READY' evidence/serial-installed.log; then
+              # A log line says the probe reached its frame point; it does not say
+              # anything was drawn. Build 219 passed on that line while every
+              # installed frame was a single colour, so the gate now measures the
+              # frames the harness took at the machine's own display.
+              for f in evidence/screen-installed-desktop_late.ppm evidence/screen-installed-frame.ppm evidence/screen-installed.ppm; do
+                [ -e "$f" ] || continue
+                if python3 -c 'import sys; raw=open(sys.argv[1],"rb").read(); p=raw.split(b"\n",3); px=p[3] if len(p)>3 else b""; n=sum(1 for i in range(0,len(px)-2,3) if max(px[i:i+3])>60); sys.exit(0 if n>5000 else 1)' "$f"; then
+                  FRAME=PASS; FRAME_SOURCE=$f; break
+                fi
+              done
+            fi
             {
               echo "installed_frame=$FRAME"
+              echo "installed_frame_source=$FRAME_SOURCE"
               echo "installed_signin=$SIGNIN"
             } | tee -a evidence/install-proof.txt
             [ "$FRAME" = PASS ] || bad="$bad installed_frame=$FRAME"

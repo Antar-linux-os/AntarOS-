@@ -733,7 +733,26 @@ if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 		fi
 	fi
 fi
-if :; then
+# The walk below drives the desktop with X11 tools: xdotool to find, move and
+# click windows, xprop for window classes, xwininfo for the window tree. Alpine's
+# Plasma has no X11 session at all, so on the home image the installed session is
+# Wayland, where those tools see no windows: the walk found no panel, no menu and
+# no store window, then waited for a store dialog that could never appear. The
+# probe never reached DISC_REPO or its end marker, and a session that was up and
+# running was recorded as a failed boot (build 219).
+#
+# The home desktop is exercised at the machine's own keyboard and mouse instead,
+# by ci/boot-install.sh for the installed boot and ci/boot-vm.sh for the live one,
+# which is where the live menu and search frames already come from. So the walk is
+# skipped when the session is Wayland, and it says so, and the rest of the evidence
+# (disc repository, KMS modules, the shell frame) is still collected.
+SESSION_KIND=x11
+if pgrep -x kwin_wayland >/dev/null 2>&1 || [ -n "${WAYLAND_DISPLAY:-}" ]; then SESSION_KIND=wayland; fi
+echo "SESSION_KIND=$SESSION_KIND WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-unset}"
+if [ "$SESSION_KIND" != x11 ]; then
+	echo 'X11_WALK=skipped the session is Wayland and xdotool sees no windows in it'
+fi
+if [ "$SESSION_KIND" = x11 ]; then
 	# Both sessions, not only an installed one: the frames the user judges the
 	# distro by are taken in the live session, so the menu, the browser and the
 	# store have to be exercised there too. The greeter close below is a no-op
