@@ -6,5 +6,6 @@ case "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" in
 	AntarCI) exec /usr/local/bin/antar-ci-guest-probe ;;
 	AntarCIWalk) exec /usr/local/bin/antar-ci-install-walk ;;
 	AntarCISakhr) exec /usr/local/bin/antar-ci-sakhr ;;
+	AntarCISession) exec /usr/local/bin/antar-ci-session ;;
 esac
 exec /sbin/getty 115200 ttyS0 vt100

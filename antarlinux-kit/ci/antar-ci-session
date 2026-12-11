@@ -1,0 +1,148 @@
+#!/bin/sh
+# CI only. Runs as root on the serial console of the staged Home image and answers
+# one question: what ends the Sakhr session that sddm starts?
+#
+# It is the login program of its own serial getty, selected by the DMI product
+# name, so the image's own walk is not running and nothing competes for the
+# console. It watches the session from the outside: when it appears, what it
+# drew, when it went, and what every log on the machine says about it.
+OUT=/dev/ttyS0
+exec >>"$OUT" 2>&1
+
+[ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" = "AntarCISession" ] || exit 0
+
+U=antar
+UID_=$(id -u "$U" 2>/dev/null || echo 1000)
+now() { date +%s; }
+
+echo '=== ANTAR_CI_SESSION_BEGIN ==='
+echo "start=$(date -Is) product=$(cat /sys/class/dmi/id/product_name)"
+
+# The X server sddm starts names its own cookie on its command line (-auth), so
+# root can query the display the session is actually on without guessing.
+x_auth() {
+	for pid in $(pgrep -x X 2>/dev/null) $(pgrep -x Xorg 2>/dev/null); do
+		tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null |
+			sed -n 's/.*-auth[[:space:]]\{1,\}\([^[:space:]]*\).*/\1/p'
+	done | head -n 1
+}
+
+# The screen follows the active virtual terminal. X on vt7 does not become
+# visible by itself on this machine, so ask for it before the frame is taken.
+show_x_vt() {
+	command -v chvt >/dev/null 2>&1 && chvt 7 >/dev/null 2>&1 && return 0
+	return 1
+}
+
+panel_geom() {
+	auth=$(x_auth)
+	[ -n "$auth" ] || return 1
+	XAUTHORITY="$auth" DISPLAY=:0 xwininfo -root -tree 2>/dev/null |
+		grep '"sakhr-shell"' |
+		grep -oE '[0-9]+x[0-9]+\+[0-9]+\+[0-9]+' | head -n 1
+}
+
+procs() { ps -eo pid,user,comm,args 2>/dev/null | grep -Ei 'xorg|(^| )X |sddm|sakhr|openbox|picom|elogind' | grep -v grep; }
+
+pss_of() {
+	total=0
+	count=0
+	for pid in $(pgrep -x "$1" 2>/dev/null); do
+		v=$(awk '/^Pss:/{s+=$2} END{print s+0}' "/proc/$pid/smaps_rollup" 2>/dev/null)
+		total=$((total + ${v:-0}))
+		count=$((count + 1))
+	done
+	printf 'PSS_%s_KB=%s processes=%s\n' "$1" "$total" "$count"
+}
+
+diag() {
+	echo '=== SESSION_DIAG ==='
+	echo '--- sddm log ---'
+	tail -n 120 /var/log/sddm.log 2>/dev/null
+	echo '--- user session errors ---'
+	ls -l /home/"$U"/.xsession-errors 2>&1
+	tail -n 60 /home/"$U"/.xsession-errors 2>/dev/null
+	echo '--- session entry and sddm conf ---'
+	cat /usr/share/xsessions/sakhr-x11.desktop 2>/dev/null
+	cat /etc/sddm.conf.d/*.conf 2>/dev/null
+	echo '--- wrapper ---'
+	cat /usr/local/bin/antar-sakhr-x11 2>/dev/null
+	echo '--- picom log ---'
+	tail -n 20 /tmp/picom.log /run/user/"$UID_"/sakhr-picom.log 2>/dev/null
+	echo '--- sockets ---'
+	ls -l /tmp/sakhr-shell /run/user/"$UID_"/sakhr-shell 2>&1
+	ls -ld /tmp /run/user/"$UID_" 2>&1
+	echo '--- Xorg logs ---'
+	tail -n 60 /var/log/Xorg.0.log 2>/dev/null
+	tail -n 40 /home/"$U"/.local/share/xorg/Xorg.0.log 2>/dev/null
+	echo '--- messages ---'
+	tail -n 60 /var/log/messages 2>/dev/null
+	echo '--- kernel ---'
+	dmesg | tail -n 30
+	echo '=== SESSION_DIAG_END ==='
+}
+
+# Watch the session: when it appears, what it drew, when it went.
+t_start=$(now)
+t_session=
+t_panel=
+i=0
+while [ "$i" -lt 180 ]; do
+	if [ -z "$t_session" ] && pgrep -x openbox >/dev/null 2>&1; then
+		t_session=$(now)
+		echo "session_seen_at_s=$((t_session - t_start))"
+		echo '--- processes when the session appeared ---'
+		procs
+		echo 'ANTAR_CI_SESSION_SEEN'
+	fi
+	if [ -n "$t_session" ] && [ -z "$t_panel" ]; then
+		g=$(panel_geom)
+		if [ -n "$g" ]; then
+			t_panel=$(now)
+			echo "panel_seen_at_s=$((t_panel - t_start)) geometry=$g"
+			show_x_vt && echo 'vt_switched=7'
+			echo 'ANTAR_CI_SESSION_PANEL'
+		fi
+	fi
+	if [ -n "$t_session" ] && ! pgrep -x openbox >/dev/null 2>&1; then
+		echo "session_gone_at_s=$(( $(now) - t_start ))"
+		echo '--- processes when the session went ---'
+		procs
+		echo 'ANTAR_CI_SESSION_GONE'
+		break
+	fi
+	sleep 1
+	i=$((i + 1))
+done
+
+pss_of sakhr-shell
+pss_of openbox
+pss_of picom
+pss_of X
+
+if [ -n "$t_panel" ]; then
+	echo '--- the session holds; this is what it costs after it settles ---'
+	sleep 20
+	pss_of sakhr-shell
+	procs
+else
+	diag
+	echo '--- the same wrapper, started by hand as the desktop user ---'
+	auth=$(x_auth)
+	rc-service sddm stop >/dev/null 2>&1
+	sleep 3
+	Xorg :0 vt7 -nolisten tcp >/tmp/xorg-manual.log 2>&1 &
+	j=0
+	while [ "$j" -lt 45 ]; do xdpyinfo >/dev/null 2>&1 && break; sleep 1; j=$((j + 1)); done
+	su "$U" -c "DISPLAY=:0 HOME=/home/$U antar-sakhr-x11" >/tmp/wrapper-manual.log 2>&1 &
+	sleep 25
+	echo "manual_sakhr_shell=$(pgrep -x sakhr-shell | wc -l) manual_picom=$(pgrep -x picom | wc -l) manual_openbox=$(pgrep -x openbox | wc -l)"
+	echo '--- manual wrapper log ---'
+	tail -n 30 /tmp/wrapper-manual.log 2>/dev/null
+	echo '--- manual picom log ---'
+	tail -n 10 /tmp/picom.log 2>/dev/null
+	diag
+fi
+
+echo "end=$(date -Is)"
+echo '=== ANTAR_CI_SESSION_END ==='

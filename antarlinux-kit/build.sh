@@ -382,6 +382,7 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		install -D -m 0755 "$KIT/ci/antar-ci-terminal" "$ROOTDIR/usr/local/bin/antar-ci-terminal"
 		install -D -m 0755 "$KIT/ci/antar-ci-getty" "$ROOTDIR/usr/local/bin/antar-ci-getty"
 		install -D -m 0755 "$KIT/ci/antar-ci-sakhr" "$ROOTDIR/usr/local/bin/antar-ci-sakhr"
+		install -D -m 0755 "$KIT/ci/antar-ci-session" "$ROOTDIR/usr/local/bin/antar-ci-session"
 		install -D -m 0755 "$KIT/ci/antar-ci-install-walk" "$ROOTDIR/usr/local/bin/antar-ci-install-walk"
 		install -D -m 0755 "$KIT/ci/antar-ci-wayland-shell" "$ROOTDIR/usr/local/bin/antar-ci-wayland-shell"
 		# Which install path the guest should exercise. The probe reads this from
@@ -398,7 +399,7 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		# overlay, so the manifest the installer reads has to name them too.
 		for p in usr/local/bin/antar-ci-guest-probe usr/local/bin/antar-ci-open-app \
 			usr/local/bin/antar-ci-terminal usr/local/bin/antar-ci-getty \
-			usr/local/bin/antar-ci-sakhr \
+			usr/local/bin/antar-ci-sakhr usr/local/bin/antar-ci-session \
 			usr/local/bin/antar-ci-install-walk \
 			usr/local/bin/antar-ci-wayland-shell \
 			etc/xdg/autostart/antar-ci-open-app.desktop; do
