@@ -766,6 +766,19 @@ if [ "$SESSION_KIND" != x11 ]; then
 	for _p in kwin_wayland plasmashell konsole; do
 		printf 'WAYLAND_PROCESS %s=%s\n' "$_p" "$(pgrep -x "$_p" 2>/dev/null | tr '\n' ' ')"
 	done
+	# Who holds DRM master answers a different question from whether the output is
+	# on: if the greeter's compositor kept master after the handover, the session's
+	# compositor draws into a device it cannot scan out. The flag lives in each
+	# open file description's fdinfo, so it is read there.
+	for _kp in $(pgrep -x kwin_wayland 2>/dev/null); do
+		_m=none
+		for _f in /proc/"$_kp"/fdinfo/*; do
+			[ -e "$_f" ] || continue
+			if grep -q '^drm-master:[[:space:]]*1' "$_f" 2>/dev/null; then _m=yes; break; fi
+		done
+		echo "DRM_MASTER pid=$_kp master=$_m cmd=$(tr '\0' ' ' <"/proc/$_kp/cmdline" 2>/dev/null | cut -c1-90)"
+	done
+	echo "SDDM_GREETER_PIDS=$(pgrep -f sddm-greeter 2>/dev/null | tr '\n' ' ')"
 	echo "WAYLAND_SOCKET=$(ls /run/user/1000/wayland-[0-9] 2>/dev/null | head -n 1)"
 	echo "WAYLAND_CONSOLE_PARAMS=$(tr ' ' '\n' </proc/cmdline | grep '^console=' | tr '\n' ' ')"
 	echo "WAYLAND_DPMS=$(cat /sys/class/drm/card0-Virtual-1/dpms 2>/dev/null || echo unknown)"
