@@ -68,9 +68,26 @@ start_session() {   # $1 = command, $2 = tag
 	tail -n 10 /tmp/session-"$2".log 2>/dev/null
 }
 
+cpu_line() { awk '/^cpu /{tot=0; for(i=2;i<=NF;i++) tot+=$i; printf "%d %d\n", tot, $5+$6}' /proc/stat; }
+
+# Busy CPU over a fixed window, read from /proc/stat inside the guest: the same
+# ten seconds for every session, so the three numbers are comparable.
+cpu_busy() {   # $1 = seconds
+	l1=$(cpu_line)
+	t1=${l1% *}; i1=${l1#* }
+	sleep "$1"
+	l2=$(cpu_line)
+	t2=${l2% *}; i2=${l2#* }
+	awk -v t1="$t1" -v i1="$i1" -v t2="$t2" -v i2="$i2" -v w="$1" 'BEGIN{
+		dt = t2 - t1; di = i2 - i1
+		if (dt <= 0) { print "cpu_busy_pct=0"; exit }
+		printf "cpu_busy_pct=%.1f over_%ss\n", 100 * (dt - di) / dt, w }'
+}
+
 measure() {   # $1 = label
 	echo "=== MEASURE_$1 ==="
 	free -m | sed -n '2p'
+	cpu_busy 10
 	pss_sum_user
 	pss_of Xorg
 	pss_of sakhr-shell
