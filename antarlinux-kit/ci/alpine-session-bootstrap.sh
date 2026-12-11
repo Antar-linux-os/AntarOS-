@@ -26,7 +26,11 @@ echo '--- sakhr package ---'
 # package name and answers "no such package".
 wget -qO /tmp/sakhr-shell.apk http://10.0.2.2:8000/sakhr-shell.apk || echo 'apk download failed'
 ls -l /tmp/sakhr-shell.apk
-apk add --no-cache --allow-untrusted /tmp/sakhr-shell.apk 2>&1 | tail -n 12
+# --force-non-repository: this is a live system, and apk refuses a package that
+# did not come from a configured repository unless it is told the package will
+# not survive a reboot anyway.
+apk add --no-cache --allow-untrusted --force-non-repository /tmp/sakhr-shell.apk 2>&1 | tail -n 12
+apk info -L sakhr-shell 2>/dev/null | head -n 12
 echo "sakhr_installed=$(apk info -e sakhr-shell >/dev/null 2>&1 && echo yes || echo no)"
 echo 'ANTAR_CI_PACKAGES_INSTALLED'
 
