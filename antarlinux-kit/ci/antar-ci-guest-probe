@@ -61,18 +61,32 @@ if [ -x /etc/init.d/antar-home-display ]; then
 	user_id=$(id -u antar 2>/dev/null || echo 1000)
 	ready="/run/user/$user_id/antar-ci-terminal-ready"
 	layout=/home/antar/.config/plasma-org.kde.plasma.desktop-appletsrc
-	# The installed system keeps its login screen, which is right for a real user:
-	# they sign in with the password they chose. This probe cannot type into a
-	# Wayland greeter from here, so for the length of the test it asks sddm to sign
-	# the test account in, and says so in the record rather than implying that the
-	# installed system signs itself in.
-	if ! grep -q squashfs /proc/mounts 2>/dev/null && \
-		! pgrep -u "$user_id" -x plasmashell >/dev/null 2>&1; then
-		mkdir -p /etc/sddm.conf.d
-		printf '[Autologin]\nUser=antar\nSession=plasma.desktop\nRelogin=false\n' \
-			> /etc/sddm.conf.d/99-antar-ci-autologin.conf
-		echo '=== CI_AUTOLOGIN=enabled for this test only ==='
-		rc-service sddm restart >/dev/null 2>&1 || true
+	# The installed system keeps its login screen, and that is right: a real user
+	# signs in with the password they chose. sddm's greeter is a Wayland client, so
+	# this probe cannot type into it from here. It announces the greeter and the CI
+	# harness types the test password on the emulated keyboard, the same input a
+	# person produces; whatever session follows is the installed system signing a
+	# user in, not this probe starting a desktop.
+	if ! grep -q squashfs /proc/mounts 2>/dev/null; then
+		g=0
+		while [ "$g" -lt 180 ]; do
+			if pgrep -x sddm-greeter-qt6 >/dev/null 2>&1 ||
+				pgrep -x sddm-greeter >/dev/null 2>&1; then
+				break
+			fi
+			sleep 2
+			g=$((g + 2))
+			done
+		echo '=== HOME_GREETER ==='
+		printf 'greeter process: '; pgrep -a -f sddm-greeter 2>/dev/null | head -n 2 | tr '\n' ' '; echo
+		printf 'greeter theme and background: '
+		grep -hE '^[[:space:]]*(Current|Theme|background)=' \
+			/etc/sddm.conf /etc/sddm.conf.d/*.conf \
+			/usr/share/sddm/themes/*/theme.conf.user 2>/dev/null | tr '\n' ' '; echo
+		printf 'session entries: '; ls -1 /usr/share/wayland-sessions /usr/share/xsessions 2>/dev/null | tr '\n' ' '; echo
+		printf 'autologin config present: '
+		ls -1 /etc/sddm.conf.d/*autologin* 2>/dev/null | tr '\n' ' '; echo
+		echo 'ANTAR_GREETER_READY'
 	fi
 	# The session itself is the condition: plasmashell and kwin_wayland owned by
 	# the user, our panel in the layout, his wallpaper on it. The CI terminal
@@ -122,6 +136,15 @@ if [ -x /etc/init.d/antar-home-display ]; then
 	else
 		echo '=== SESSION_UP=no ==='
 		pgrep -a -u "$user_id" plasmashell kwin_wayland 2>&1 | head -n 5
+	fi
+	if ! grep -q squashfs /proc/mounts 2>/dev/null; then
+		if session_up; then
+			echo 'GREETER_LOGIN=PASS the installed system signed a user in from its own login screen'
+			echo "SIGNIN_SESSIONS=$(loginctl --no-pager list-sessions --no-legend 2>/dev/null | tr '\n' ' ')"
+		else
+			echo 'GREETER_LOGIN=FAIL no session appeared after the login attempt'
+			pgrep -a -f sddm-greeter 2>&1 | head -n 2
+		fi
 	fi
 	echo '=== HOME_SESSION ==='
 	export SYSTEMD_PAGER=cat PAGER=cat
@@ -268,7 +291,8 @@ session_env() {
 		grep -E '^(DISPLAY|WAYLAND_DISPLAY|XDG_RUNTIME_DIR|XAUTHORITY|XDG_SESSION_TYPE|DBUS_SESSION_BUS_ADDRESS|QT_QPA_PLATFORM|LANG|LANGUAGE)=' |
 		tr '\n' ' '
 }
-if ! pgrep -x lxqt-session >/dev/null 2>&1 && ! pgrep -x xfce4-session >/dev/null 2>&1 && ! pgrep -x plasmashell >/dev/null 2>&1; then
+if [ ! -x /etc/init.d/antar-home-display ] && \
+	! pgrep -x lxqt-session >/dev/null 2>&1 && ! pgrep -x xfce4-session >/dev/null 2>&1 && ! pgrep -x plasmashell >/dev/null 2>&1; then
 	echo "No desktop session after the autologin window; starting one as antar (auth=$AUTH)"
 	[ -n "$AUTH" ] && chmod 0644 "$AUTH" 2>/dev/null
 	if command -v startplasma-wayland >/dev/null 2>&1; then

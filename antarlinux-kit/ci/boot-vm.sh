@@ -24,8 +24,14 @@ boot_vm() {
 	# alone is what is needed.
 	INPUT_ARGS=
 	[ "${EDITION_NAME:-}" != home ] || INPUT_ARGS="-device qemu-xhci -device usb-tablet -qmp unix:$QMP,server,nowait"
+	# -no-reboot stops a guest that resets from taking the run with it, but the
+	# restart control is exactly a guest reset that has to happen: with it in
+	# place the machine would exit instead of coming back and the second half of
+	# the power test could not run.
+	NR="-no-reboot"
+	[ "${POWER_TEST:-0}" = 1 ] || [ "${EDITION_NAME:-}" != home ] || [ "${MODE:-}" != bios ] || NR=""
 	timeout 2700 ${QEMU_BIN:-qemu-system-i386} -machine accel=tcg -smp 4 -m "${ANTAR_RAM_MB:-768}" $MARKER $INPUT_ARGS "$@" -cdrom "$ISO" -boot d \
-		-display none -no-reboot -no-shutdown -vga "${VGA:-std}" \
+		-display none $NR -no-shutdown -vga "${VGA:-std}" \
 		-monitor unix:"$MON",server,nowait -serial unix:"$SER",server,nowait \
 		>"evidence/qemu-$MODE.stderr.log" 2>&1 &
 	QPID=$!
@@ -107,6 +113,66 @@ boot_vm() {
 		echo 'X health not confirmed before screenshot' >>"evidence/boot-$MODE.txt"
 	fi
 	grep 'ANTAR_X_VERDICT' "evidence/serial-$MODE.log" | tail -n 1 >>"evidence/boot-$MODE.txt" 2>/dev/null || true
+	# The menu draws three session controls. Drawing them is not the same as their
+	# working, so this clicks each one and writes down what the machine did:
+	# lock has to raise a lock screen and give the desktop back when the password
+	# is typed, restart has to bring the machine up again on its own, shutdown has
+	# to power it off. Frames sit beside the answers in power-proof.txt.
+	if [ "${EDITION_NAME:-}" = home ] && [ "$MODE" = bios ] && [ "${POWER_TEST:-0}" = 1 ]; then
+		PWR="evidence/power-proof.txt"
+		: >"$PWR"
+		menu_open() {
+			python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE.ppm" 530 769 1 >/dev/null 2>&1
+			sleep 15
+			printf 'screendump evidence/screen-%s-power-menu.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE-power.log" 2>&1 || true
+		}
+		menu_open
+		# اقفل, the lock button of the power row.
+		python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-power-menu.ppm" 691 706 1 >/dev/null 2>&1
+		sleep 20
+		printf 'screendump evidence/screen-%s-lock.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE-power.log" 2>&1 || true
+		for k in a n t a r; do
+			printf 'sendkey %s\n' "$k" | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1
+			sleep 1
+		done
+		sleep 3
+		printf 'screendump evidence/screen-%s-lock-typed.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE-power.log" 2>&1 || true
+		printf 'sendkey ret\n' | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1
+		sleep 25
+		printf 'screendump evidence/screen-%s-unlock.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE-power.log" 2>&1 || true
+		# أعد التشغيل, the restart button. The probe's desktop marker appears once
+		# per boot, so a second one is the machine having come back by itself.
+		menu_open
+		python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-power-menu.ppm" 530 706 1 >/dev/null 2>&1
+		RESTART=FAIL
+		p=0
+		while [ "$p" -lt 480 ]; do
+			[ "$(grep -c 'ANTAR_CI_DESKTOP_LATE_READY' "evidence/serial-$MODE.log" 2>/dev/null)" -ge 2 ] && { RESTART=PASS; break; }
+			sleep 5
+			p=$((p + 5))
+		done
+		printf 'screendump evidence/screen-%s-restart.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE-power.log" 2>&1 || true
+		echo "restart_control=$RESTART" >>"$PWR"
+		sleep 20
+		printf 'screendump evidence/screen-%s-second-boot.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE-power.log" 2>&1 || true
+		# أطفئ, the power-off button of the second boot.
+		menu_open
+		python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-power-menu.ppm" 387 706 1 >/dev/null 2>&1
+		POWEROFF=FAIL
+		p=0
+		while [ "$p" -lt 240 ]; do
+			if printf 'info status\n' | socat - UNIX-CONNECT:"$MON" 2>/dev/null | grep -qi 'shutdown'; then
+				POWEROFF=PASS
+				break
+			fi
+			sleep 5
+			p=$((p + 5))
+		done
+		printf 'screendump evidence/screen-%s-poweroff.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE-power.log" 2>&1 || true
+		echo "shutdown_control=$POWEROFF" >>"$PWR"
+		echo '--- serial tail after the shutdown control ---' >>"$PWR"
+		tail -n 15 "evidence/serial-$MODE.log" >>"$PWR" 2>/dev/null || true
+	fi
 	printf 'screendump evidence/screen-%s.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE.log" 2>&1 || true
 	printf 'info status\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
 	printf 'quit\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true

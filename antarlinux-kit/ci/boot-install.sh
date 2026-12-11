@@ -61,6 +61,24 @@ run_vm() {
 			printf 'screendump evidence/screen-%s-greeter.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
 			: >"/tmp/greeter-$MODE"
 		fi
+		# The installed system keeps its login screen and nothing types into it
+		# from inside: the greeter is a Wayland client and the probe has no
+		# keyboard there. These keystrokes go in on the emulated keyboard, which
+		# is the same path a person's keyboard takes, so a session that appears
+		# afterwards is the installed system signing a user in.
+		if [ ! -e "/tmp/greeterhome-$MODE" ] && grep -q 'ANTAR_GREETER_READY' "$SER" 2>/dev/null; then
+			sleep 15
+			printf 'screendump evidence/screen-%s-greeter.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+			for k in a n t a r; do
+				printf 'sendkey %s\n' "$k" | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1
+				sleep 1
+			done
+			sleep 3
+			printf 'screendump evidence/screen-%s-greeter-typed.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+			printf 'sendkey ret\n' | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1
+			echo 'typed the test password on the installed login screen' >>"evidence/boot-$MODE.txt"
+			: >"/tmp/greeterhome-$MODE"
+		fi
 		if [ ! -e "/tmp/greeter2-$MODE" ] && grep -q 'GREETER_AFTER' "$SER" 2>/dev/null; then
 			printf 'screendump evidence/screen-%s-greeter-after.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
 			: >"/tmp/greeter2-$MODE"
