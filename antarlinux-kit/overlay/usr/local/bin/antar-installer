@@ -149,18 +149,37 @@ run_install() {
 
 	# setup-disk unmounts the installed root on success. Identify the new root by its
 	# Alpine marker instead of assuming that /mnt remains mounted.
+	#
+	# Build 75 wrote a complete system, printed "Installation is complete", and was
+	# then reported as a failed install: the scratch mount under /mnt was still
+	# busy, so unmounting it failed, and the next mount on that busy point failed
+	# with "Resource busy" and took the whole installer down with it. A busy mount
+	# point is not a reason to stop, and nothing here needs to be graceful about
+	# it: this is our own scratch mount, so it is detached lazily until it is gone.
+	unmount_target() {
+		_tries=0
+		while grep -q " $TARGET " /proc/mounts 2>/dev/null; do
+			umount -l "$TARGET" 2>/dev/null || umount "$TARGET" 2>/dev/null || break
+			_tries=$((_tries + 1))
+			[ "$_tries" -lt 5 ] || break
+		done
+	}
 	ROOT_PART=
 	for part in $(lsblk -lnpo NAME,TYPE "$DISK" 2>/dev/null | awk '$2=="part" {print $1}'); do
+		unmount_target
 		mount -o ro "$part" "$TARGET" 2>/dev/null || continue
 		if [ -f "$TARGET/etc/alpine-release" ] && [ -f "$TARGET/etc/apk/world" ]; then
 			ROOT_PART=$part
-			umount "$TARGET" || true
 			break
 		fi
-		umount "$TARGET" 2>/dev/null || true
 	done
+	unmount_target
 	[ -n "$ROOT_PART" ] || { say "setup-disk completed but installed root was not found"; return 1; }
-	mount "$ROOT_PART" "$TARGET"
+	if ! mount "$ROOT_PART" "$TARGET" >>"$LOG" 2>&1; then
+		say "ERROR: the installed root $ROOT_PART could not be mounted at $TARGET"
+		grep " $TARGET " /proc/mounts >>"$LOG" 2>&1 || true
+		return 1
+	fi
 
 	if [ -n "$PKGS $DRIVER_PKGS" ]; then
 		say "== تثبيت البرامج والدرايفرات والفيرموير المختارة"
