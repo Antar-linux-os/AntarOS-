@@ -67,6 +67,15 @@ frame() {
 	printf 'screendump %s/screen-alpine-%s.ppm\n' "$EVID" "$1" | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1 || true
 }
 
+# The screen changes under the same marker: sddm switches the console to its own
+# VT, so a frame taken again later is a black screen, not a later moment of the
+# same one. Each frame is taken once, when its marker first appears.
+frame_once() {
+	[ -e "$EVID/.taken-$1" ] && return 0
+	: >"$EVID/.taken-$1"
+	frame "$1"
+}
+
 wait_for() {  # $1 = pattern, $2 = seconds
 	n=0
 	while [ "$n" -lt "$2" ]; do
@@ -108,11 +117,11 @@ while [ "$n" -lt 900 ]; do
 		echo 'FAIL: the guest has no network to 10.0.2.2'
 		break
 	fi
-	if grep -q 'ANTAR_CI_X_UP' "$LOG" 2>/dev/null; then frame x-up; fi
-	if grep -q 'PHASE_B' "$LOG" 2>/dev/null; then frame phase-b; fi
-	if grep -q 'PHASE_C' "$LOG" 2>/dev/null; then frame phase-c; fi
-	if grep -q 'ANTAR_CI_PANEL_UP' "$LOG" 2>/dev/null; then frame panel; fi
-	if grep -q 'ANTAR_CI_MENU_OPENED' "$LOG" 2>/dev/null; then frame menu; fi
+	if grep -q 'ANTAR_CI_PANEL_UP' "$LOG" 2>/dev/null; then frame_once panel; fi
+	if grep -q 'ANTAR_CI_MENU_A' "$LOG" 2>/dev/null; then frame_once menu-a; fi
+	if grep -q 'ANTAR_CI_MENU_B' "$LOG" 2>/dev/null; then frame_once menu-b; fi
+	if grep -q 'ANTAR_CI_MENU_OPENED' "$LOG" 2>/dev/null; then frame_once menu; fi
+	if grep -q 'PHASE_C' "$LOG" 2>/dev/null; then frame_once phase-c; fi
 	grep -q 'ALPINE_SAKHR_PROBE_END' "$LOG" 2>/dev/null && break
 	sleep 2
 	n=$((n + 2))

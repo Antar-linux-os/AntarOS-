@@ -116,8 +116,11 @@ if [ -n "$(panel_geom)" ]; then
 	echo 'ANTAR_CI_PANEL_UP'
 	# The menu is where transparency and the fade show: with no compositing
 	# manager it should still draw, just opaque.
+	before=$(xwininfo -root -tree 2>/dev/null | grep -c '^ ')
 	xdotool key --clearmodifiers super
 	sleep 1
+	after=$(xwininfo -root -tree 2>/dev/null | grep -c '^ ')
+	echo "MENU_WINDOWS_A=$before->$after"
 	echo 'ANTAR_CI_MENU_A'
 	xdotool key --clearmodifiers Escape
 	sleep 1
@@ -140,8 +143,11 @@ echo "B_sakhr_shell=$(count sakhr-shell)"
 echo "B_openbox=$(count openbox)"
 report_panel B
 if [ -n "$(panel_geom)" ]; then
+	before=$(xwininfo -root -tree 2>/dev/null | grep -c '^ ')
 	xdotool key --clearmodifiers super
 	sleep 1
+	after=$(xwininfo -root -tree 2>/dev/null | grep -c '^ ')
+	echo "MENU_WINDOWS_B=$before->$after"
 	echo 'ANTAR_CI_MENU_B'
 	xdotool key --clearmodifiers Escape
 	sleep 1
@@ -172,6 +178,18 @@ echo "C_xorg=$(count Xorg)"
 echo "C_sakhr_shell=$(count sakhr-shell)"
 echo "C_openbox=$(count openbox)"
 echo "C_picom=$(count picom)"
+echo '--- the session errors sddm keeps for the user ---'
+ls -l /home/antar/.xsession-errors 2>&1
+tail -n 40 /home/antar/.xsession-errors 2>/dev/null
+echo '--- sddm log ---'
+tail -n 15 /var/log/sddm.log 2>/dev/null
+echo '--- the same wrapper, as the user, on a display that is up ---'
+su antar -c 'DISPLAY=:0 antar-sakhr-x11' >/tmp/user-wrapper.log 2>&1 &
+sleep 12
+echo "U_sakhr_shell=$(count sakhr-shell)"
+echo "U_picom=$(count picom)"
+echo '--- user wrapper log ---'
+tail -n 20 /tmp/user-wrapper.log
 report_panel C
 echo '--- processes ---'
 ps -o pid,user,comm 2>/dev/null | head -n 25

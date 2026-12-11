@@ -37,6 +37,8 @@ pss_sum_user() {
 		count=$((count + 1))
 	done
 	printf 'SESSION_PSS_KB=%s processes=%s\n' "$total" "$count"
+	[ "$count" -lt 2 ] && echo 'SESSION_DID_NOT_START'
+	return 0
 }
 
 pss_of() {
@@ -57,13 +59,24 @@ kill_desktops() {
 	sleep 3
 }
 
+user_procs() {
+	for d in /proc/[0-9]*; do
+		u=$(awk '/^Uid:/{print $2; exit}' "$d/status" 2>/dev/null)
+		[ "$u" = "$UID_" ] && cat "$d/comm" 2>/dev/null
+	done | sort | uniq -c | tr '\n' ' '
+	echo
+}
+
+# 45 s, not 25: at 25 s XFCE was still starting up and its idle CPU read 95%,
+# which is the startup, not the desktop.
 start_session() {   # $1 = command, $2 = tag
 	su "$U" -c "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR DISPLAY=:0 dbus-run-session -- sh -c '$1'" \
 		>/tmp/session-"$2".log 2>&1 &
-	sleep 25
+	sleep 45
 	echo "--- processes ($2) ---"
-	ps -o pid,user,comm 2>/dev/null | awk -v u="$U" '$2 == u {print $3}' | sort | uniq -c | tr '\n' ' '
-	echo
+	user_procs
+	echo "--- windows ($2) ---"
+	xwininfo -root -tree 2>/dev/null | grep -c '^ ' | sed 's/^/windows=/'
 	echo "--- session log tail ($2) ---"
 	tail -n 10 /tmp/session-"$2".log 2>/dev/null
 }
@@ -87,6 +100,7 @@ cpu_busy() {   # $1 = seconds
 measure() {   # $1 = label
 	echo "=== MEASURE_$1 ==="
 	free -m | sed -n '2p'
+	echo "cpu_warmup $(cpu_busy 10)"
 	cpu_busy 10
 	pss_sum_user
 	pss_of Xorg
@@ -131,12 +145,16 @@ if ! xdpyinfo >/dev/null 2>&1; then
 fi
 echo 'X_UP=yes'
 xdpyinfo | sed -n 's/^  dimensions: */screen_dimensions=/p'
+apk add --no-cache dbus >/dev/null 2>&1 || echo 'dbus install failed'
+command -v dbus-run-session || echo 'NO_DBUS_RUN_SESSION'
+wget -qO /usr/local/bin/antar-sakhr-x11 http://10.0.2.2:8000/antar-sakhr-x11 || echo 'wrapper fetch failed'
+chmod 0755 /usr/local/bin/antar-sakhr-x11
 
 # ---------------------------------------------------------------- Sakhr
 echo '=== SESSION=sakhr ==='
 apk add --no-cache firefox >/dev/null 2>&1 || echo 'firefox install failed'
 kill_desktops
-start_session 'SAKHR_COMPOSITOR=openbox sakhr-session' sakhr
+start_session 'antar-sakhr-x11' sakhr
 measure sakhr-idle
 with_browser sakhr-browser
 
