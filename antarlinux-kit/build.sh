@@ -171,7 +171,10 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	# image, so the ISO says which shell it carries.
 	if [ "$MODE" = antarhome ]; then
 		say "بناء واجهة صخر من $SAKHR_REPO ($SAKHR_REF)"
-		apk add --no-progress cmake make g++ qt6-qtbase-dev qt6-qtbase-x11 qt6-qtwayland git \
+		# libx11-dev is what turns on the shell's own Super-key grab on X11, the
+		# same optional dependency its own CI build has on Ubuntu.
+		apk add --no-progress cmake make g++ qt6-qtbase-dev qt6-qtbase-x11 qt6-qtwayland \
+			libx11-dev git \
 			|| die "فشل تثبيت أدوات بناء صخر"
 		rm -rf "$WORK/sakhr-src" "$WORK/sakhr-build"
 		git clone --quiet "$SAKHR_REPO" "$WORK/sakhr-src" || die "فشل تنزيل مصدر صخر"
