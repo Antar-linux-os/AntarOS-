@@ -128,31 +128,6 @@ else
 	echo 'X_UP=no'
 	echo '--- xorg log ---'
 	tail -n 40 /tmp/xorg.log
-	# Phase D: the same session under elogind, which is the one structural difference
-# between this guest and the home image. There sddm logs "Logind interface found",
-# takes the virtual terminal through elogind, and starts X with -keeptty
-# -novtswitch; here it logged "No session manager found" and managed the terminal
-# itself. If the session dies here too, elogind is the difference that matters.
-echo '=== PHASE_D: the same session with elogind, the way the home image runs it ==='
-kill_session
-apk add --no-cache elogind elogind-openrc dbus dbus-openrc 2>&1 | tail -n 2
-rc-update add elogind default 2>/dev/null || true
-rc-service elogind start 2>&1 | tail -n 2
-sleep 3
-echo "D_elogind=$(count elogind)"
-: >/var/log/sddm.log
-sddm --no-daemon >/tmp/sddm-run.log 2>&1 &
-sleep 45
-echo "D_sakhr_shell=$(count sakhr-shell)"
-echo "D_openbox=$(count openbox)"
-echo "D_picom=$(count picom)"
-echo "D_x=$(count X)"
-echo "D_active_vt=$(cat /sys/class/tty/tty0/active 2>/dev/null)"
-report_panel D
-echo '--- sddm log, the handover and the end ---'
-grep -E 'Logind|take control|Jumping|Session started|Closing session|exited|Removing display' /var/log/sddm.log 2>/dev/null | tail -n 24
-
-echo '=== ALPINE_SAKHR_PROBE_END ==='
 	exit 0
 fi
 SAKHR_COMPOSITOR=openbox sakhr-session >/tmp/session.log 2>&1 &
@@ -252,4 +227,28 @@ echo '--- xorg logs ---'
 ls -l /var/log/Xorg* 2>/dev/null
 tail -n 25 /var/log/Xorg.0.log 2>/dev/null
 tail -n 25 /home/antar/.local/share/xorg/Xorg.0.log 2>/dev/null
+# Phase D: the same session under elogind, which is the one structural difference
+# between this guest and the home image. There sddm logs "Logind interface found",
+# takes the virtual terminal through elogind, and starts X with -keeptty
+# -novtswitch; here it logged "No session manager found" and managed the terminal
+# itself. If the session dies here too, elogind is the difference that matters.
+echo '=== PHASE_D: the same session with elogind, the way the home image runs it ==='
+kill_session
+apk add --no-cache elogind elogind-openrc dbus dbus-openrc 2>&1 | tail -n 2
+rc-update add elogind default 2>/dev/null || true
+rc-service elogind start 2>&1 | tail -n 2
+sleep 3
+echo "D_elogind=$(count elogind)"
+: >/var/log/sddm.log
+sddm --no-daemon >/tmp/sddm-run.log 2>&1 &
+sleep 45
+echo "D_sakhr_shell=$(count sakhr-shell)"
+echo "D_openbox=$(count openbox)"
+echo "D_picom=$(count picom)"
+echo "D_x=$(count X)"
+echo "D_active_vt=$(cat /sys/class/tty/tty0/active 2>/dev/null)"
+report_panel D
+echo '--- sddm log, the handover and the end ---'
+grep -E 'Logind|take control|Jumping|Session started|Closing session|exited|Removing display' /var/log/sddm.log 2>/dev/null | tail -n 24
+
 echo '=== ALPINE_SAKHR_PROBE_END ==='
