@@ -12,7 +12,7 @@ set -u
 
 ISO=${ISO:?set ISO to the Alpine virt image}
 APK=${APK:?set APK to the built sakhr-shell package}
-EVID=${EVID:-evidence}
+EVID=$(mkdir -p "${EVID:-evidence}" && cd "${EVID:-evidence}" && pwd)
 MON=/tmp/mon-alp.sock
 SER=/tmp/ser-alp.sock
 FIFO=/tmp/serial-alp.in
@@ -25,7 +25,7 @@ LOG="$EVID/serial-alpine.log"
 cp "$APK" "$HTTP/sakhr-shell.apk"
 cp "$(dirname "$0")/sakhr-alpine-probe.sh" "$HTTP/probe.sh"
 cp "$(dirname "$0")/alpine-session-bootstrap.sh" "$HTTP/bootstrap.sh"
-(cd "$HTTP" && python3 -m http.server 8000 >"$EVID/http.log" 2>&1 &)
+( cd "$HTTP" && exec python3 -m http.server 8000 ) >"$EVID/http.log" 2>&1 &
 HTTPPID=$!
 sleep 1
 
