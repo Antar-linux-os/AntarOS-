@@ -67,6 +67,11 @@ on:
         required: false
         default: false
         type: boolean
+      sakhr_ref:
+        description: "التزام من مستودع صخر تُبنى منه الواجهة (فارغ = المثبّت في build.sh)"
+        required: false
+        default: ""
+        type: string
       ghcr:
         description: "دفع الصورة إلى سجل الحزم كملف واحد (يُنشئ حزمة خاصة أولاً)"
         required: false
@@ -172,10 +177,12 @@ jobs:
           BUILD_ARCH: ${{ inputs.arch }}
           ANTAR_IMAGE_VERSION: ${{ inputs.version }}
           INSTALL_MODE: ${{ inputs.installmode }}
+          SAKHR_REF: ${{ inputs.sakhr_ref }}
         run: |
           docker run --privileged --rm \
             -v "$PWD/antarlinux-kit:/kit" \
             -w /kit \
+            -e SAKHR_REF \
             -e ANTAR_ARCH="$BUILD_ARCH" \
             -e ANTAR_MODE="$(case "$BUILD_MODE" in pro) echo antarpro ;; home) echo antarhome ;; *) echo antar ;; esac)" \
             -e ANTAR_CI_PROBE=1 \
