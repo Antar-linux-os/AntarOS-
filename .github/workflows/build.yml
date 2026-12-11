@@ -36,6 +36,7 @@ on:
           - all
           - none
           - sakhr
+          - alpine
       installmode:
         description: "setup-disk = المثبّت الحالي (الاحتياطي)، copy = نسخ الجذر الحيّ إلى القرص"
         required: true
@@ -685,6 +686,58 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: sakhr-session-evidence
+          path: evidence/
+
+  # The session on a machine that is nothing but Alpine 3.25: no display
+  # manager, no Home edition, no Plasma. Minutes per run instead of an hour, and
+  # it isolates the session from everything the image adds.
+  alpine-session:
+    name: جلسة صخر على ألباين نظيفة
+    if: ${{ inputs.boots == 'alpine' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: تنزيل ملفات المستودع
+        uses: actions/checkout@v7
+
+      - name: حزمة صخر من مسودة التجهيز
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eux
+          mkdir -p /tmp/apk
+          gh release download stage-sakhr-apk --repo "$GITHUB_REPOSITORY" \
+            --pattern '*.apk' --dir /tmp/apk
+          ls -l /tmp/apk
+          echo "APK=$(find /tmp/apk -name '*.apk' -print -quit)" >> "$GITHUB_ENV"
+
+      - name: أدوات الإقلاع
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 socat imagemagick
+
+      - name: صورة ألباين الحيّة
+        run: |
+          set -eux
+          curl -fsSL -o /tmp/alpine-virt.iso \
+            https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/x86_64/alpine-virt-3.25.0-x86_64.iso
+          echo "ISO=/tmp/alpine-virt.iso" >> "$GITHUB_ENV"
+
+      - name: إقلاع ألباين وتشغيل الجلسة داخلها
+        run: sh antarlinux-kit/ci/alpine-session-boot.sh
+
+      - name: تحويل الإطارات إلى PNG
+        if: always()
+        run: |
+          cd evidence
+          for f in *.ppm; do [ -e "$f" ] && convert "$f" "${f%.ppm}.png"; done
+          ls -l | head -30
+
+      - name: رفع الأدلة
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: alpine-session-evidence
           path: evidence/
 
   publish:
