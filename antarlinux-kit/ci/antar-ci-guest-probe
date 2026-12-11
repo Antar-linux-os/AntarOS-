@@ -149,6 +149,25 @@ if [ -x /etc/init.d/antar-home-display ]; then
 			pgrep -a -f sddm-greeter 2>&1 | head -n 2
 		fi
 	fi
+	echo '=== SESSION_DISPLAY ==='
+	printf 'cmdline: '; cat /proc/cmdline
+	printf 'vt devices: '; ls -1 /dev/tty[0-9] 2>/dev/null | tr '\n' ' '; echo
+	printf 'active vt: '; cat /sys/class/tty/tty0/active 2>/dev/null
+	printf 'x11 socket dir: '; ls -ld /tmp/.X11-unix 2>&1
+	printf 'drm connectors: '
+	for c in /sys/class/drm/card*/status; do
+		[ -e "$c" ] || continue
+		printf '%s=%s ' "${c%/status}" "$(cat "$c" 2>/dev/null)"
+	done
+	echo
+	kw=$(pgrep -x kwin_wayland 2>/dev/null | head -n 1)
+	if [ -n "$kw" ]; then
+		printf 'kwin pid=%s state=%s wchan=%s\n' "$kw" \
+			"$(awk '/^State:/{print $2}' "/proc/$kw/status" 2>/dev/null)" \
+			"$(cat "/proc/$kw/wchan" 2>/dev/null)"
+		printf 'kwin stack: '; head -n 6 "/proc/$kw/stack" 2>/dev/null | tr '\n' ' '; echo
+	fi
+	printf 'kwin outputs: '; head -c 240 /home/antar/.config/kwinoutputconfig.json 2>/dev/null; echo
 	echo '=== HOME_SESSION ==='
 	export SYSTEMD_PAGER=cat PAGER=cat
 	cat /proc/cmdline
