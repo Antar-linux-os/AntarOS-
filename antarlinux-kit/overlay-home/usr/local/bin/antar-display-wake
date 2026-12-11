@@ -10,15 +10,23 @@
 # refused while kwin holds DRM master, so this asks kwin through its own client,
 # kscreen-doctor, for a few seconds after login. On a machine where the screen
 # is already on it does nothing.
-LOG=/run/antar-display-wake.log
-: >"$LOG" 2>/dev/null
+#
+# The log lives in the session's own runtime directory: /run is root-owned, and
+# a failed redirection on ": >file" makes the shell exit before any of the work
+# below happens, which is how the first version of this did nothing at all.
+LOG=${XDG_RUNTIME_DIR:-/tmp}/antar-display-wake.log
+rm -f "$LOG" 2>/dev/null || true
+
+say() {
+	echo "$*" >>"$LOG" 2>/dev/null || true
+}
 
 if [ -z "$WAYLAND_DISPLAY" ]; then
-	echo 'not a Wayland session, nothing to do' >>"$LOG"
+	say 'not a Wayland session, nothing to do'
 	exit 0
 fi
 if ! command -v kscreen-doctor >/dev/null 2>&1; then
-	echo 'kscreen-doctor is not installed' >>"$LOG"
+	say 'kscreen-doctor is not installed'
 	exit 0
 fi
 
@@ -31,21 +39,21 @@ outputs() {
 }
 
 _i=0
-while [ "$_i" -lt 10 ]; do
+while [ "$_i" -lt 15 ]; do
 	sleep 2
 	_i=$((_i + 1))
 	_t=$((_i * 2))
 	_state=$(outputs)
-	echo "t=${_t}s dpms: ${_state}" >>"$LOG"
+	say "t=${_t}s dpms: ${_state}"
 	case "$_state" in
 		*Off*)
 			if timeout 10 kscreen-doctor --dpms on >>"$LOG" 2>&1; then
-				echo "asked kwin for on at t=${_t}s" >>"$LOG"
+				say "asked kwin for on at t=${_t}s"
 			else
-				echo "kscreen-doctor failed at t=${_t}s" >>"$LOG"
+				say "kscreen-doctor failed at t=${_t}s"
 			fi
 			;;
 	esac
 done
-echo "final dpms: $(outputs)" >>"$LOG"
+say "final dpms: $(outputs)"
 exit 0

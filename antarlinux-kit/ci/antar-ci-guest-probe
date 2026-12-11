@@ -853,7 +853,7 @@ if [ "$SESSION_KIND" != x11 ]; then
 	# what it managed on its own before this runs.
 	echo '=== KSCREEN_DPMS ==='
 	echo 'display-wake helper log:'
-	sed -n '1,24p' /run/antar-display-wake.log 2>/dev/null || echo '(no helper log)'
+	sed -n '1,24p' /run/user/1000/antar-display-wake.log /run/antar-display-wake.log 2>/dev/null || echo '(no helper log)'
 	_wld=$(ls /run/user/1000/wayland-[0-9] 2>/dev/null | head -n 1 | xargs -r basename)
 	if [ -n "$_wld" ]; then
 		su -s /bin/sh antar -c "XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=$_wld timeout 15 kscreen-doctor --dpms on 2>&1" 2>&1 | head -n 4 | tr '\n' ' '; echo
