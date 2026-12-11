@@ -115,10 +115,13 @@ if [ -x /etc/init.d/antar-home-display ]; then
 		# distinguish slow first startup from a permanently absent panel.
 		sleep 15
 		echo '=== MEMORY_WITH_WINDOW ==='
-		echo "windows: $(ps -o comm= -u "$user_id" | grep -E '^(konsole|dolphin|firefox|kate)$' | tr '\n' ' ')"
+		# BusyBox ps has no -u, and every process list this probe printed through
+		# it came out empty: the installed boot was reported as having no window and
+		# no sound server while the desktop was on screen. The owner is a column.
+		echo "windows: $(ps -o user,comm 2>/dev/null | awk '$1 == "antar" {print $2}' | grep -E '^(konsole|dolphin|firefox|kate)$' | tr '\n' ' ')"
 		# A desktop without sound is not finished, so the sound server is
 		# reported with the session rather than assumed from the package list.
-		echo "SOUND_PROCESSES=$(ps -o comm= -u "$user_id" | grep -E '^(pipewire|wireplumber|pipewire-pulse)$' | tr '\n' ' ')"
+		echo "SOUND_PROCESSES=$(ps -o user,comm 2>/dev/null | awk '$1 == "antar" {print $2}' | grep -E '^(pipewire|wireplumber|pipewire-pulse)$' | tr '\n' ' ')"
 		if command -v wpctl >/dev/null 2>&1; then
 			echo "SOUND_DEVICES=$(su -s /bin/sh antar -c "XDG_RUNTIME_DIR=/run/user/$user_id wpctl status 2>&1" 2>&1 | sed -n '/Audio/,/Video/p' | head -n 8 | tr '\n' ' ')"
 		else
@@ -135,7 +138,7 @@ if [ -x /etc/init.d/antar-home-display ]; then
 		ps -o pid,user,comm,args | grep '[d]olphin' || true
 	else
 		echo '=== SESSION_UP=no ==='
-		pgrep -a -u "$user_id" plasmashell kwin_wayland 2>&1 | head -n 5
+		ps -o user,pid,comm 2>/dev/null | awk '$1 == "antar" && ($3 == "plasmashell" || $3 == "kwin_wayland")' | head -n 5
 	fi
 	if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 		if session_up; then

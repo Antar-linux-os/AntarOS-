@@ -139,9 +139,16 @@ boot_vm() {
 		python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-power-menu.ppm" 691 706 1 >/dev/null 2>&1
 		sleep 20
 		printf 'screendump evidence/screen-%s-lock.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE-power.log" 2>&1 || true
+		# Plasma's lock screen shows only the clock until it is touched, and the
+		# first keystroke that reveals the password field is swallowed: build 75
+		# typed five letters and the field showed three dots, so the password was
+		# wrong and the screen stayed locked. Click it first, then type.
+		python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-lock.ppm" 640 500 1 >/dev/null 2>&1
+		sleep 5
+		printf 'screendump evidence/screen-%s-lock-field.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE-power.log" 2>&1 || true
 		for k in a n t a r; do
 			printf 'sendkey %s\n' "$k" | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1
-			sleep 1
+			sleep 2
 		done
 		sleep 3
 		printf 'screendump evidence/screen-%s-lock-typed.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE-power.log" 2>&1 || true
@@ -152,15 +159,30 @@ boot_vm() {
 		# per boot, so a second one is the machine having come back by itself.
 		menu_open
 		python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-power-menu.ppm" 530 706 1 >/dev/null 2>&1
+		# The probe is started again by the serial getty after it exits, so its
+		# desktop marker appears several times in one boot: build 75 read that as a
+		# restart and passed a control nothing had exercised. The kernel prints its
+		# version once per boot, so a second one is the machine having come back.
+		BOOTS_BEFORE=$(grep -c 'Linux version' "evidence/serial-$MODE.log" 2>/dev/null)
+		LATE_BEFORE=$(grep -c 'ANTAR_CI_DESKTOP_LATE_READY' "evidence/serial-$MODE.log" 2>/dev/null)
 		RESTART=FAIL
 		p=0
-		while [ "$p" -lt 480 ]; do
-			[ "$(grep -c 'ANTAR_CI_DESKTOP_LATE_READY' "evidence/serial-$MODE.log" 2>/dev/null)" -ge 2 ] && { RESTART=PASS; break; }
+		while [ "$p" -lt 600 ]; do
+			[ "$(grep -c 'Linux version' "evidence/serial-$MODE.log" 2>/dev/null)" -gt "$BOOTS_BEFORE" ] && { RESTART=PASS; break; }
 			sleep 5
 			p=$((p + 5))
 		done
+		echo "boots_before_restart=$BOOTS_BEFORE" >>"$PWR"
 		printf 'screendump evidence/screen-%s-restart.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE-power.log" 2>&1 || true
 		echo "restart_control=$RESTART" >>"$PWR"
+		# The second boot has to reach a desktop before the power-off control can
+		# be reached: the button lives in the panel.
+		p=0
+		while [ "$p" -lt 600 ]; do
+			[ "$(grep -c 'ANTAR_CI_DESKTOP_LATE_READY' "evidence/serial-$MODE.log" 2>/dev/null)" -gt "$LATE_BEFORE" ] && break
+			sleep 5
+			p=$((p + 5))
+		done
 		sleep 20
 		printf 'screendump evidence/screen-%s-second-boot.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE-power.log" 2>&1 || true
 		# أطفئ, the power-off button of the second boot.
