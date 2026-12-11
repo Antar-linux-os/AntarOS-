@@ -24,6 +24,8 @@ LOG="$EVID/serial-alpine.log"
 
 cp "$APK" "$HTTP/sakhr-shell.apk"
 cp "$(dirname "$0")/sakhr-alpine-probe.sh" "$HTTP/probe.sh"
+cp "$(dirname "$0")/desktop-compare-probe.sh" "$HTTP/compare.sh"
+printf '%s\n' "${PROBE:-probe.sh}" > "$HTTP/which"
 # The two files the Home image adds on top of the package, so phase B and C can
 # use exactly the wrapper and the session entry the image ships.
 cp "$(dirname "$0")/../overlay-home/usr/local/bin/antar-sakhr-x11" "$HTTP/antar-sakhr-x11"
@@ -36,7 +38,7 @@ sleep 1
 echo "iso=$ISO apk=$APK ram=2048 cores=2 accel=tcg"
 
 qemu-system-x86_64 \
-	-machine accel=tcg -smp 2 -m 2048 \
+	-machine accel=tcg -smp 2 -m "${RAM:-2048}" \
 	-cdrom "$ISO" -boot d -display none -vga std \
 	-nic user,model=virtio-net-pci \
 	-no-reboot -no-shutdown \

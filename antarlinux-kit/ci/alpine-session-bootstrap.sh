@@ -34,5 +34,8 @@ apk info -L sakhr-shell 2>/dev/null | head -n 12
 echo "sakhr_installed=$(apk info -e sakhr-shell >/dev/null 2>&1 && echo yes || echo no)"
 echo 'ANTAR_CI_PACKAGES_INSTALLED'
 
-wget -qO- http://10.0.2.2:8000/probe.sh > /tmp/probe.sh || echo 'probe fetch failed'
+PROBE=$(wget -qO- http://10.0.2.2:8000/which 2>/dev/null)
+[ -n "$PROBE" ] || PROBE=probe.sh
+echo "probe=$PROBE"
+wget -qO /tmp/probe.sh "http://10.0.2.2:8000/$PROBE" || echo 'probe fetch failed'
 sh /tmp/probe.sh

@@ -69,6 +69,11 @@ on:
         required: false
         default: false
         type: boolean
+      alpine_probe:
+        description: "الفحص الذي يُشغَّل داخل ألباين: probe.sh (الجلسة وsddm) أو compare.sh (مقارنة الجلسات)"
+        required: false
+        default: "probe.sh"
+        type: string
       stage_tag:
         description: "وسم مسودة التجهيز التي تحمل الصورة، عند boots=sakhr"
         required: false
@@ -729,6 +734,9 @@ jobs:
           echo "ISO=/tmp/alpine-virt.iso" >> "$GITHUB_ENV"
 
       - name: إقلاع ألباين وتشغيل الجلسة داخلها
+        env:
+          PROBE: ${{ inputs.alpine_probe }}
+          RAM: "4096"
         run: sh antarlinux-kit/ci/alpine-session-boot.sh
 
       - name: تحويل الإطارات إلى PNG
