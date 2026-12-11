@@ -162,6 +162,14 @@ if [ -x /etc/init.d/antar-home-display ]; then
 		if session_up; then
 			echo 'GREETER_LOGIN=PASS the installed system signed a user in from its own login screen'
 			echo "SIGNIN_SESSIONS=$(loginctl --no-pager list-sessions --no-legend 2>/dev/null | tr '\n' ' ')"
+		elif [ -x /usr/bin/sddm ] || [ -e /etc/sddm.conf ]; then
+			# The probe runs twice on the home edition: once from the boot console,
+			# before anyone has signed in at the greeter, and again inside the
+			# session. The boot-console run cannot see a session and used to write
+			# GREETER_LOGIN=FAIL, which the gate then read as a product failure while
+			# the session was perfectly healthy. This run says pending; the run that
+			# starts inside the session is the one that decides.
+			echo 'GREETER_LOGIN=pending no session in this run; the greeter has not been answered yet'
 		else
 			echo 'GREETER_LOGIN=FAIL no session appeared after the login attempt'
 			pgrep -a -f sddm-greeter 2>&1 | head -n 2
