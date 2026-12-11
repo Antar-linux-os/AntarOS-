@@ -200,7 +200,7 @@ if [ -x /etc/init.d/antar-home-display ]; then
 			echo 'STORE_OFFLINE_INSTALL=SKIP this boot has a default route, so an install would not prove the offline case'
 		else
 			printf 'disc repository: %s\n' "$DISC"
-			printf 'disc apks: '; ls -1 "$DISC"/*.apk 2>/dev/null | wc -l
+			printf 'disc apks: '; ls -1 "$DISC"/*/*.apk "$DISC"/*.apk 2>/dev/null | wc -l
 			printf 'disc index: '; ls -1 "$DISC"/*/APKINDEX.tar.gz "$DISC"/APKINDEX.tar.gz 2>/dev/null | head -n 1; echo
 			if apk add --no-progress --no-network --repository "$DISC" galculator >>"$FLOG" 2>&1; then
 				echo 'STORE_OFFLINE_INSTALL=PASS galculator came from the disc with no network'

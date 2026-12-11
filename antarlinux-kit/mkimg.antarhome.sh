@@ -62,7 +62,11 @@ antar_pkg_list() {
 	# ما يُثبَّت فعلياً في النظام الحيّ هو ما في milestone1، والباقي يُنقل مع
 	# المُثبِّت أو يُثبَّت من المتجر بلا إنترنت: extras فيه ليبرأوفيس، وheavy
 	# فيه wine، فيستطيع المستخدم تثبيتهما من القرص بعد الإقلاع.
-	_lists="milestone1 installer drivers target extras heavy"
+	# The store's own bundled programs belong on the disc in every mode. They are
+	# not in the live root, so without them the store promises "available from
+	# disc" for programs the disc does not carry: build 77 asked the full disc for
+	# galculator with the network down and apk answered "no such package".
+	_lists="milestone1 installer drivers target extras heavy store-only"
 	for f in $_lists; do
 		sed -e 's/#.*//' -e '/^[[:space:]]*$/d' \
 			"${ANTAR_KIT:-.}/packages-home/$f.list"
