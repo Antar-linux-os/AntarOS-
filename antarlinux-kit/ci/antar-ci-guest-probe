@@ -779,6 +779,23 @@ if [ "$SESSION_KIND" != x11 ]; then
 	# all-programs view in this stretch, so the store test waits until those
 	# frames are taken rather than covering the desktop while they are.
 	sleep 80
+	# The display state decides whether any of this can be seen: the installed
+	# session in build 48730956435 reported the output Off while plasmashell, kwin
+	# and Konsole were all running, and every frame taken in that stretch was black.
+	# The menu frames are taken before this point, so waking the output here cannot
+	# flatter them; what it answers is whether the desktop was there and simply not
+	# being scanned out.
+	echo "WAYLAND_DPMS_BEFORE_WAKE=$(cat /sys/class/drm/card0-Virtual-1/dpms 2>/dev/null || echo unknown)"
+	if [ "$(cat /sys/class/drm/card0-Virtual-1/dpms 2>/dev/null)" = Off ]; then
+		if echo On > /sys/class/drm/card0-Virtual-1/dpms 2>/dev/null; then
+			echo 'DPMS_WAKE=written On'
+		else
+			echo 'DPMS_WAKE=refused'
+		fi
+	fi
+	echo "WAYLAND_DPMS_AFTER_WAKE=$(cat /sys/class/drm/card0-Virtual-1/dpms 2>/dev/null || echo unknown)"
+	echo 'ANTAR_CI_DPMS_WAKE'
+	sleep 8
 	echo '=== STORE_NATIVE ==='
 	# The store is a Wayland client here, so it gets the session's own runtime
 	# directory and socket instead of the X display the X11 walk used. A GUI that
@@ -787,14 +804,24 @@ if [ "$SESSION_KIND" != x11 ]; then
 	STORE_BIN=/usr/local/bin/antar-store
 	STORE_LOG=/tmp/antar-store-wayland.log
 	rm -f "$STORE_LOG"
-	WLD=$(ls /run/user/1000/wayland-[0-9] 2>/dev/null | head -n 1)
-	WLD=${WLD##*/}
-	echo "STORE_NATIVE_BIN=$STORE_BIN WAYLAND_DISPLAY=${WLD:-none}"
+	# The session's own environment is the only reliable source for the socket and
+	# the bus address: the store's askpass helper needs the real session bus, and a
+	# guessed address left zenity saying "Unable to acquire session bus" in build
+	# 48730956435 while the store itself was running.
+	PS_PID=$(pgrep -x plasmashell 2>/dev/null | head -n 1)
+	_env_of() { tr '\0' '\n' <"/proc/$1/environ" 2>/dev/null; }
+	XDG_RUNTIME_DIR=$(_env_of "$PS_PID" | sed -n 's/^XDG_RUNTIME_DIR=//p' | head -n 1)
+	WLD=$(_env_of "$PS_PID" | sed -n 's/^WAYLAND_DISPLAY=//p' | head -n 1)
+	DBUS_ADDR=$(_env_of "$PS_PID" | sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p' | head -n 1)
+	[ -n "$XDG_RUNTIME_DIR" ] || XDG_RUNTIME_DIR=/run/user/1000
+	[ -n "$WLD" ] || { WLD=$(ls /run/user/1000/wayland-[0-9] 2>/dev/null | head -n 1); WLD=${WLD##*/}; }
+	[ -n "$DBUS_ADDR" ] || DBUS_ADDR="unix:path=$XDG_RUNTIME_DIR/bus"
+	echo "STORE_NATIVE_BIN=$STORE_BIN WAYLAND_DISPLAY=${WLD:-none} XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR BUS=$DBUS_ADDR SESSION_PID=${PS_PID:-none}"
 	if [ -x "$STORE_BIN" ] && [ -n "$WLD" ]; then
 		if [ "$(id -u)" = 0 ]; then
-			( su antar -c "XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=$WLD DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus $STORE_BIN" >"$STORE_LOG" 2>&1 & )
+			( su antar -c "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR WAYLAND_DISPLAY=$WLD DBUS_SESSION_BUS_ADDRESS='$DBUS_ADDR' $STORE_BIN" >"$STORE_LOG" 2>&1 & )
 		else
-			( XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY="$WLD" DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus "$STORE_BIN" >"$STORE_LOG" 2>&1 & )
+			( XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" WAYLAND_DISPLAY="$WLD" DBUS_SESSION_BUS_ADDRESS="$DBUS_ADDR" "$STORE_BIN" >"$STORE_LOG" 2>&1 & )
 		fi
 		sleep 12
 		echo "STORE_NATIVE_PID=$(pgrep -u antar -f "$STORE_BIN" 2>/dev/null | head -n 1)"
