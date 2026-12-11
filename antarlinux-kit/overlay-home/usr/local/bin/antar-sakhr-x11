@@ -12,14 +12,15 @@
 #
 # «وضع الأجهزة الضعيفة» means no compositor at all, not a compositor with fewer
 # effects, so the shell answers the question before picom starts: `sakhr-shell
-# --weak-mode` exits 0 when weak mode is on and 1 when it is off, and only a 1
-# starts picom. A shell that is not installed, or that fails in any other way, gets
-# no compositor: the likeliest reason a machine cannot answer is that it is the
-# weak one.
+# --weak-mode` prints one word, "weak" or "normal", and exits 0. Only "normal"
+# starts picom. A shell that is missing, that fails, that prints nothing or prints
+# anything else, gets no compositor: a machine that cannot give a clear answer is
+# more likely to be the weak one, and guessing the other way costs it the one thing
+# weak mode exists to protect.
 compositor_wanted() {
 	command -v sakhr-shell >/dev/null 2>&1 || return 1
-	sakhr-shell --weak-mode >/dev/null 2>&1
-	[ $? -eq 1 ]
+	answer=$(sakhr-shell --weak-mode 2>/dev/null) || return 1
+	[ "$answer" = "normal" ]
 }
 
 if compositor_wanted; then

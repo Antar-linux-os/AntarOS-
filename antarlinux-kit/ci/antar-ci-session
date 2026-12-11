@@ -114,7 +114,7 @@ watch() {  # $1 = label, $2 = seconds
 		i=$((i + 1))
 	done
 	say "run=$1 window=${2}s openbox_at=${seen_openbox:-never} shell_at=${seen_shell:-never} picom_at=${seen_picom:-never} panel_at=${seen_panel:-never}"
-	say "run=$1 still_up openbox=$(count openbox) sakhr_shell=$(count sakhr-shell) picom=$(count picom) x=$(count X)"
+	say "run=$1 still_up openbox=$(count openbox) sakhr_shell=$(count sakhr-shell) picom=$(count picom) x=$(count X) active_vt=$(cat /sys/class/tty/tty0/active 2>/dev/null)"
 	if [ "$(count openbox)" -gt 0 ]; then
 		say "run=$1 SURVIVED"
 	else
@@ -132,6 +132,21 @@ restart_sddm sakhr-debug.desktop
 watch debug 75
 say '--- /tmp/sakhr-debug.log ---'
 tail -n 80 /tmp/sakhr-debug.log 2>/dev/null
+
+# The same session with the X server allowed to switch the virtual terminal. sddm
+# starts it with -novtswitch here; without that flag X takes its own VT, and if the
+# session then survives and becomes the screen, the VT was the bug and not the
+# desktop.
+say '=== RUN vt: the shipped session, X allowed to switch the terminal ==='
+cat > /etc/sddm.conf.d/99-vt.conf <<'VTCONF'
+[X11]
+ServerArguments=-nolisten tcp -background none -seat seat0 vt7 -noreset -keeptty
+VTCONF
+restart_sddm sakhr-x11.desktop
+watch vt 75
+say "vt_run_session=$(loginctl list-sessions --no-legend 2>/dev/null | tr '\n' ' ')"
+say "vt_run_active=$(cat /sys/class/tty/tty0/active 2>/dev/null)"
+rm -f /etc/sddm.conf.d/99-vt.conf
 
 say '=== RUN nopicom: the same session without the compositor ==='
 restart_sddm sakhr-nopicom.desktop
