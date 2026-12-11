@@ -382,6 +382,32 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	rm -rf "$ROOTDIR/var/cache/apk"/* "$ROOTDIR/etc/apk/cache"/* 2>/dev/null || true
 	# Keep installed system able to access official repositories after boot.
 	printf '%s\n' "$REPO/main" "$REPO/community" > "$ROOTDIR/etc/apk/repositories"
+	# The owner asked for the languages nobody here would use to be dropped
+	# (2026-12-11). The agreed set is Arabic first, then English, French and
+	# German; every Plasma component and most applications ship all of them, so
+	# the rest is text nobody reads. The C locale and the keyboard data are not
+	# touched: xkeyboard-config-lang carries layouts, not translations.
+	_loc_kept=0
+	_loc_dropped=0
+	for _l in "$ROOTDIR"/usr/share/locale/*; do
+		[ -d "$_l" ] || continue
+		case "${_l##*/}" in
+		ar|ar_*|en|en_*|fr|fr_*|de|de_*|C|C.*|POSIX) _loc_kept=$((_loc_kept + 1)) ;;
+		*)
+			rm -rf "$_l"
+			_loc_dropped=$((_loc_dropped + 1))
+			;;
+		esac
+	done
+	# Qt keeps its translations outside the locale tree, one file per language.
+	for _q in "$ROOTDIR"/usr/share/qt6/translations/*.qm "$ROOTDIR"/usr/share/qt5/translations/*.qm; do
+		[ -e "$_q" ] || continue
+		case "${_q##*/}" in
+		ar*|en*|fr*|de*) ;;
+		*) rm -f "$_q" ;;
+		esac
+	done
+	say "locales kept: $_loc_kept, removed: $_loc_dropped"
 	say "Live root source tree size: $(du -sh "$ROOTDIR" | awk '{print $1}')"
 	mksquashfs "$ROOTDIR" "$ROOTFS" -noappend -comp xz -b 1M
 	say "Live root SquashFS size: $(stat -c %s "$ROOTFS") bytes"

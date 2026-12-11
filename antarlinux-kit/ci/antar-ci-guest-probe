@@ -178,10 +178,16 @@ if [ -x /etc/init.d/antar-home-display ]; then
 	# The programs reported as preinstalled are checked here from the guest
 	# itself, by their desktop entries and their binaries, so a package list is
 	# never mistaken for what a person can open.
+	# GParted is a core program now, so it is checked the way a person meets it:
+	# its desktop entry, which is what the all-applications view lists, and its
+	# binary. Its menu entry runs it as root, so opening it is a separate test.
+	printf 'GParted_DESKTOP_ENTRY='; [ -e /usr/share/applications/gparted.desktop ] && echo present || echo missing
+	printf 'GParted_MENU_GROUP='; grep -h '^Categories=' /usr/share/applications/gparted.desktop 2>/dev/null | head -n 1
 	echo '=== INSTALLED_APPS ==='
 	printf 'desktop entries: '; ls -1 /usr/share/applications/*.desktop 2>/dev/null | wc -l
 	for _pair in vlc:vlc firefox:firefox writer:libreoffice-writer calc:libreoffice-calc \
-		impress:libreoffice-impress kate:kate okular:okular gwenview:gwenview ark:ark kcalc:kcalc; do
+		impress:libreoffice-impress kate:kate okular:okular gwenview:gwenview ark:ark kcalc:kcalc \
+		gparted:gparted; do
 		_cmd=${_pair%%:*}; _pkg=${_pair##*:}
 		printf 'app %-22s binary=%-8s package=%s\n' "$_pkg" \
 			"$(command -v "$_cmd" >/dev/null 2>&1 && echo present || echo missing)" \
@@ -282,12 +288,12 @@ if [ -x /etc/init.d/antar-home-display ]; then
 			printf 'disc repository: %s\n' "$DISC"
 			printf 'disc apks: '; ls -1 "$DISC"/*/*.apk "$DISC"/*.apk 2>/dev/null | wc -l
 			printf 'disc index: '; ls -1 "$DISC"/*/APKINDEX.tar.gz "$DISC"/APKINDEX.tar.gz 2>/dev/null | head -n 1; echo
-			if apk add --no-progress --no-network --repository "$DISC" gparted >>"$FLOG" 2>&1; then
-				echo 'STORE_OFFLINE_INSTALL=PASS gparted came from the disc with no network'
-				printf 'installed binary: '; command -v gparted || echo missing
-				printf 'installed package: '; apk info -e gparted >/dev/null 2>&1 && echo present || echo absent
+			if apk add --no-progress --no-network --repository "$DISC" htop >>"$FLOG" 2>&1; then
+				echo 'STORE_OFFLINE_INSTALL=PASS htop came from the disc with no network'
+				printf 'installed binary: '; command -v htop || echo missing
+				printf 'installed package: '; apk info -e htop >/dev/null 2>&1 && echo present || echo absent
 			else
-				echo 'STORE_OFFLINE_INSTALL=FAIL gparted did not install from the disc'
+				echo 'STORE_OFFLINE_INSTALL=FAIL htop did not install from the disc'
 				tail -n 12 "$FLOG"
 			fi
 		fi

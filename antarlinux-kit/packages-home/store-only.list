@@ -5,9 +5,10 @@
 # audio applet and Bluedevil, so galculator, mousepad, ristretto, evince,
 # xarchiver, mpv, pavucontrol and blueman were dropped from the catalogue rather
 # than carried on the disc as duplicates. What is left is what a person cannot
-# get any other way: a partition editor, a terminal process viewer, HP printer
-# drivers, and the Windows compatibility layer.
-gparted
+# get any other way: a terminal process viewer, HP printer drivers, and the
+# Windows compatibility layer. GParted left this list on 2026-12-11: the owner
+# asked for it as a core program, so it is in the image itself and the store
+# shows it as installed.
 htop
 hplip
 wine
