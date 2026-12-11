@@ -1,0 +1,25 @@
+#!/sbin/openrc-run
+# Same as sddm-openrc 0.21.0-r10 with one change: start_post waits ten seconds
+# for elogind to create the greeter's /run/user directory instead of two. With
+# two, this guest printed "ERROR: sddm failed to start" on every boot while sddm
+# was in fact running and the desktop came up: the wait ran out first and OpenRC
+# marked a working service failed.
+
+name="Display Manager"
+description="SDDM Display Manager"
+
+command=/usr/bin/sddm
+command_args="$sddm_opts"
+
+depend() {
+	provide display-manager
+	need dbus localmount
+}
+
+start_pre() {
+	checkpath -d -o sddm:video -m755 /var/lib/sddm
+}
+
+start_post() {
+	ewaitfile 10 /run/user/$(id -u sddm)
+}
