@@ -1,0 +1,13 @@
+#!/bin/sh
+# The Sakhr session on X11.
+#
+# The shell positions its own panel, its start menu and its quick settings, and
+# on X11 a client's own geometry is what the server uses: that is the only
+# session in which milestone 1's windows land where the design puts them.
+#
+# picom runs first, because the menu and the quick settings fade with a window
+# opacity animation (160 ms and 140 ms): without a compositing manager an X11
+# window has no alpha at all and the fade is simply not drawn.
+picom --backend xrender --no-fading-openclose >/tmp/picom.log 2>&1 &
+sleep 1
+exec env SAKHR_COMPOSITOR=openbox sakhr-session

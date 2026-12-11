@@ -1,0 +1,207 @@
+#!/bin/sh
+# CI only. Drives the Sakhr session from inside the guest and reports, over the
+# serial console, what the session did: when the panel appeared, how much memory
+# the shell holds (PSS), and the answers to the walk the host records on video.
+#
+# Started as a serial getty login program, so it runs as root; the desktop
+# belongs to the user antar, so the walk is handed to that user with its own
+# display connection. On any machine that is not the runner (the DMI product
+# name is the marker) this file exits without doing anything.
+OUT=/dev/ttyS0
+exec >>"$OUT" 2>&1
+
+[ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" = "AntarCISakhr" ] || exit 0
+
+export DISPLAY=:0
+U=antar
+UID_=$(id -u "$U" 2>/dev/null || echo 1000)
+
+ms() { date +%s.%N; }
+delta() { awk -v a="$1" -v b="$2" 'BEGIN{printf "%.2f", b-a}'; }
+
+echo '=== ANTAR_CI_SAKHR_BEGIN ==='
+echo "probe_start=$(date -Is)"
+
+# PSS of one program name: the number the user asked for, not RSS. A program
+# with several processes (a shell plus helpers) is summed over all of them.
+pss_of() {
+	total=0
+	count=0
+	for pid in $(pgrep -x "$1" 2>/dev/null); do
+		v=$(awk '/^Pss:/{s+=$2} END{print s+0}' "/proc/$pid/smaps_rollup" 2>/dev/null)
+		total=$((total + ${v:-0}))
+		count=$((count + 1))
+	done
+	printf 'PSS_%s_KB=%s processes=%s\n' "$1" "$total" "$count"
+}
+
+# Every process the desktop user owns, summed the same way: the whole session.
+session_pss() {
+	total=0
+	count=0
+	for d in /proc/[0-9]*; do
+		pid=${d#/proc/}
+		u=$(awk '/^Uid:/{print $2; exit}' "$d/status" 2>/dev/null)
+		[ "$u" = "$UID_" ] || continue
+		v=$(awk '/^Pss:/{s+=$2} END{print s+0}' "$d/smaps_rollup" 2>/dev/null)
+		total=$((total + ${v:-0}))
+		count=$((count + 1))
+	done
+	printf 'SESSION_PSS_KB=%s processes=%s\n' "$total" "$count"
+}
+
+# Wait for the display, then let root drive it. The session's own Xauthority file
+# is where sddm puts it; xhost is the shortest way for a root process to use the
+# same display without copying a cookie around.
+i=0
+while [ "$i" -lt 300 ]; do
+	xdpyinfo -display :0 >/dev/null 2>&1 && break
+	sleep 1
+	i=$((i + 1))
+done
+echo "x_display=$([ "$i" -lt 300 ] && echo up || echo down)"
+XA=$(ls /run/user/"$UID_"/xauth_* /home/"$U"/.Xauthority 2>/dev/null | head -n 1)
+if [ -n "$XA" ]; then
+	su "$U" -c "DISPLAY=:0 XAUTHORITY=$XA xhost +local:root" >/dev/null 2>&1
+fi
+xdpyinfo -display :0 2>/dev/null | sed -n 's/^  dimensions: *//p' | sed 's/^/screen_dimensions=/'
+
+# The display manager signs the user in by itself, so the session's first moment
+# is the window manager process, and a usable desktop is the panel's own window
+# (44 px tall, the shell's panel height, mapped at the bottom of the screen).
+t_probe=$(ms)
+t_session=
+t_panel=
+i=0
+while [ "$i" -lt 900 ]; do
+	if [ -z "$t_session" ] && pgrep -x openbox >/dev/null 2>&1; then
+		t_session=$(ms)
+		echo "session_start_epoch=$t_session"
+	fi
+	if [ -n "$t_session" ] && xwininfo -root -tree 2>/dev/null | grep -qE '[0-9]+x44\+0\+[0-9]+'; then
+		t_panel=$(ms)
+		echo "panel_visible_epoch=$t_panel"
+		break
+	fi
+	sleep 0.2 2>/dev/null || sleep 1
+	i=$((i + 1))
+done
+
+if [ -n "$t_panel" ]; then
+	echo "login_to_panel_s=$(delta "$t_session" "$t_panel")"
+	echo "probe_to_panel_s=$(delta "$t_probe" "$t_panel")"
+	echo 'ANTAR_CI_SAKHR_SESSION_UP'
+	xwininfo -root -tree 2>/dev/null | grep -E 'sakhr|openbox' | head -n 8
+else
+	echo 'ANTAR_CI_SAKHR_SESSION_DOWN'
+	ps -o pid,user,comm 2>/dev/null | head -n 40
+	tail -n 40 /var/log/sddm.log 2>/dev/null
+	ls -l /home/"$U"/.local/share/xorg/ 2>/dev/null
+	tail -n 40 /home/"$U"/.local/share/xorg/Xorg.0.log 2>/dev/null
+fi
+
+echo "sakhr_commit=$(cat /etc/antar-sakhr-commit 2>/dev/null || echo unknown)"
+pss_of sakhr-shell
+pss_of openbox
+pss_of Xorg
+pss_of picom
+pss_of plasmashell
+session_pss
+free -m
+
+if [ -n "$t_panel" ]; then
+	# The walk runs as the desktop user, in its own shell, so every command is
+	# the same one a person's keyboard and mouse would produce.
+	cat >/tmp/sakhr-walk.sh <<'WALK'
+#!/bin/sh
+export DISPLAY=:0
+say() { echo "$*"; }
+xdo() { xdotool "$@"; }
+
+sleep 2
+say 'ANTAR_CI_SAKHR_VIDEO_START'
+sleep 1
+
+# The start menu, opened from the Super key the session binds to it.
+xdo key --clearmodifiers super
+sleep 1.2
+say 'ANTAR_CI_MENU_OPENED'
+
+# Hover the first row: the menu draws a wash under the pointer.
+xdo mousemove 1014 529
+sleep 0.9
+
+# "كل التطبيقات": the list of every installed program.
+xdo click 1
+sleep 1.5
+say 'ANTAR_CI_ALL_APPS_OPENED'
+
+# Launch the first program in that list by clicking it.
+xdo mousemove 1014 522
+xdo click 1
+sleep 9
+say 'ANTAR_CI_APP_LAUNCH_REQUESTED'
+
+# Close it the way a title-bar close button does: WM_DELETE to the active window.
+xdo getactivewindow windowclose
+sleep 3
+say 'ANTAR_CI_WINDOW_CLOSED'
+
+# Quick settings, from the panel's left end.
+xdo mousemove 60 778 click 1
+sleep 1.2
+say 'ANTAR_CI_QUICK_OPENED'
+
+# Drag the transparency slider from its default towards see-through.
+xdo mousemove 211 572
+xdo mousedown 1
+sleep 0.3
+xdo mousemove 190 572
+sleep 0.2
+xdo mousemove 150 572
+sleep 0.2
+xdo mousemove 120 572
+sleep 0.3
+xdo mouseup 1
+sleep 0.8
+say 'ANTAR_CI_SLIDER_MOVED'
+
+# The effects switch: the animations off and on again.
+xdo mousemove 200 510 click 1
+sleep 1.0
+say 'ANTAR_CI_EFFECTS_TOGGLED'
+
+# Close the quick settings, then open the menu with the fade running.
+xdo mousemove 640 400 click 1
+sleep 0.8
+xdo key --clearmodifiers super
+sleep 1.4
+xdo key --clearmodifiers super
+sleep 0.8
+say 'ANTAR_CI_SAKHR_WALK_END'
+say 'ANTAR_CI_SAKHR_VIDEO_END'
+WALK
+	chmod 0755 /tmp/sakhr-walk.sh
+	chown "$U" /tmp/sakhr-walk.sh
+	su "$U" -c "DISPLAY=:0 XAUTHORITY=${XA:-/home/$U/.Xauthority} sh /tmp/sakhr-walk.sh"
+
+	# The browser sample: the whole session with a browser open, which is the
+	# second number asked for. Firefox is started here rather than clicked,
+	# because the number is the point, not the click.
+	su "$U" -c "DISPLAY=:0 XAUTHORITY=${XA:-/home/$U/.Xauthority} firefox about:blank >/dev/null 2>&1 &"
+	i=0
+	while [ "$i" -lt 60 ]; do
+		pgrep -x firefox >/dev/null 2>&1 && break
+		sleep 2
+		i=$((i + 2))
+	done
+	sleep 25
+	echo '=== MEMORY_WITH_BROWSER ==='
+	free -m
+	session_pss
+	pss_of sakhr-shell
+	pss_of firefox
+	echo 'ANTAR_CI_SAKHR_END'
+else
+	echo 'ANTAR_CI_SAKHR_END'
+fi

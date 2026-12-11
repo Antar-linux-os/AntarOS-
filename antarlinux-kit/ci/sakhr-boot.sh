@@ -1,0 +1,116 @@
+#!/bin/sh
+# CI only: one QEMU boot of the home ISO whose desktop is the Sakhr session.
+#
+# The guest drives itself (ci/antar-ci-sakhr, started by the serial getty when the
+# runner marks itself with DMI product name AntarCISakhr) and prints a marker for
+# each thing it did. This script boots the machine, keeps a frame at every
+# marker, records the guest's screen while the walk runs, and writes down what it
+# saw. Run it under xvfb-run so QEMU's SDL window has a display to record.
+#
+#   ISO=/path/to.iso xvfb-run -a -s "-screen 0 1280x800x24" sh ci/sakhr-boot.sh
+set -u
+
+ISO=${ISO:?set ISO to the image to boot}
+EVID=${EVID:-evidence}
+MON=/tmp/mon-sakhr.sock
+SER=/tmp/ser-sakhr.sock
+FIFO=/tmp/serial-sakhr.in
+mkdir -p "$EVID"
+rm -f "$MON" "$SER" "$FIFO"
+LOG="$EVID/serial-sakhr.log"
+: >"$LOG"
+
+echo "iso=$ISO bytes=$(stat -c %s "$ISO") display=${DISPLAY:-none}"
+echo "qemu RAM: 4096 MiB, 4 emulated cores, accel=tcg (no KVM on a hosted runner)"
+
+SDL_VIDEODRIVER=x11 timeout 2400 qemu-system-x86_64 \
+	-machine accel=tcg -smp 4 -m 4096 \
+	-smbios type=1,product=AntarCISakhr \
+	-nic none -cdrom "$ISO" -boot d -display sdl \
+	-no-reboot -no-shutdown -vga std \
+	-monitor unix:"$MON",server,nowait -serial unix:"$SER",server,nowait \
+	>"$EVID/qemu-sakhr.stderr.log" 2>&1 &
+QPID=$!
+
+n=0
+while [ "$n" -lt 120 ]; do
+	[ -S "$MON" ] && [ -S "$SER" ] && break
+	sleep 1
+	n=$((n + 1))
+done
+if [ ! -S "$SER" ] || [ ! -S "$MON" ]; then
+	echo 'FAIL: qemu monitor or serial socket never appeared'
+	kill "$QPID" 2>/dev/null
+	exit 1
+fi
+
+mkfifo "$FIFO"
+socat - UNIX-CONNECT:"$SER" <"$FIFO" >"$LOG" 2>&1 &
+SPID=$!
+exec 3>"$FIFO"
+
+frame() { # $1 = tag
+	printf 'screendump %s/screen-sakhr-%s.ppm\n' "$EVID" "$1" | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1 || true
+}
+
+REC=
+DUMPED=' '
+n=0
+while [ "$n" -lt 900 ]; do
+	if [ -z "$REC" ] && grep -q 'ANTAR_CI_SAKHR_VIDEO_START' "$LOG" 2>/dev/null; then
+		ffmpeg -nostdin -loglevel error -f x11grab -framerate 25 \
+			-video_size 1280x800 -i "${DISPLAY:-:99}" -t 120 \
+			-c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p \
+			"$EVID/sakhr-session.mp4" >"$EVID/ffmpeg.log" 2>&1 &
+		REC=$!
+		echo "recording started (pid $REC)"
+	fi
+	if [ -n "$REC" ] && grep -q 'ANTAR_CI_SAKHR_VIDEO_END' "$LOG" 2>/dev/null; then
+		sleep 3
+		kill -INT "$REC" 2>/dev/null
+		wait "$REC" 2>/dev/null
+		REC=
+		echo "recording stopped"
+	fi
+	for tag in SESSION_UP MENU_OPENED ALL_APPS_OPENED QUICK_OPENED SLIDER_MOVED EFFECTS_TOGGLED WALK_END; do
+		case "$DUMPED" in *" $tag "*) continue ;; esac
+		if grep -q "ANTAR_CI_SAKHR_$tag" "$LOG" 2>/dev/null; then
+			frame "$tag"
+			DUMPED="$DUMPED$tag "
+			echo "frame $tag"
+		fi
+	done
+	grep -q 'ANTAR_CI_SAKHR_END' "$LOG" 2>/dev/null && break
+	sleep 1
+	n=$((n + 1))
+done
+
+[ -n "$REC" ] && { kill -INT "$REC" 2>/dev/null; wait "$REC" 2>/dev/null; }
+printf 'screendump %s/screen-sakhr-final.ppm\n' "$EVID" | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1 || true
+printf 'info status\n' | socat - UNIX-CONNECT:"$MON" >"$EVID/monitor-sakhr.log" 2>&1 || true
+printf 'quit\n' | socat - UNIX-CONNECT:"$MON" >>"$EVID/monitor-sakhr.log" 2>&1 || true
+exec 3>&-
+sleep 2
+kill "$SPID" 2>/dev/null
+wait "$SPID" 2>/dev/null
+kill "$QPID" 2>/dev/null
+wait "$QPID" 2>/dev/null
+
+# What the run has to have produced. Each line is a thing a person would see.
+MISSING=
+for marker in ANTAR_CI_SAKHR_SESSION_UP ANTAR_CI_MENU_OPENED ANTAR_CI_ALL_APPS_OPENED \
+	ANTAR_CI_QUICK_OPENED ANTAR_CI_SLIDER_MOVED ANTAR_CI_EFFECTS_TOGGLED ANTAR_CI_SAKHR_WALK_END; do
+	grep -q "$marker" "$LOG" || MISSING="$MISSING $marker"
+done
+grep -q '^PSS_sakhr-shell_KB=' "$LOG" || MISSING="$MISSING PSS"
+{
+	echo "markers_dumped:$DUMPED"
+	echo "video_bytes=$(stat -c %s "$EVID/sakhr-session.mp4" 2>/dev/null || echo 0)"
+	if [ -n "$MISSING" ]; then
+		echo "FAIL: missing:$MISSING"
+	else
+		echo 'PASS: every step of the walk reported itself'
+	fi
+} | tee "$EVID/sakhr-verdict.txt"
+
+[ -z "$MISSING" ]
