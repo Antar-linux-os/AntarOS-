@@ -24,13 +24,18 @@ boot_vm() {
 	# alone is what is needed.
 	INPUT_ARGS=
 	[ "${EDITION_NAME:-}" != home ] || INPUT_ARGS="-device qemu-xhci -device usb-tablet -qmp unix:$QMP,server,nowait"
+	# The home desktop does not need a network to prove itself, and a guest with a
+	# default route cannot answer the question the store test asks: whether the
+	# disc alone can install a bundled program. QEMU adds a user-mode NIC by
+	# default, so this turns it off rather than leaving it to a default.
+	NET="-nic none"
 	# -no-reboot stops a guest that resets from taking the run with it, but the
 	# restart control is exactly a guest reset that has to happen: with it in
 	# place the machine would exit instead of coming back and the second half of
 	# the power test could not run.
 	NR="-no-reboot"
 	[ "${POWER_TEST:-0}" = 1 ] || [ "${EDITION_NAME:-}" != home ] || [ "${MODE:-}" != bios ] || NR=""
-	timeout 2700 ${QEMU_BIN:-qemu-system-i386} -machine accel=tcg -smp 4 -m "${ANTAR_RAM_MB:-768}" $MARKER $INPUT_ARGS "$@" -cdrom "$ISO" -boot d \
+	timeout 2700 ${QEMU_BIN:-qemu-system-i386} -machine accel=tcg -smp 4 -m "${ANTAR_RAM_MB:-768}" $MARKER $INPUT_ARGS $NET "$@" -cdrom "$ISO" -boot d \
 		-display none $NR -no-shutdown -vga "${VGA:-std}" \
 		-monitor unix:"$MON",server,nowait -serial unix:"$SER",server,nowait \
 		>"evidence/qemu-$MODE.stderr.log" 2>&1 &

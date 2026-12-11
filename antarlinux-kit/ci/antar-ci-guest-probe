@@ -177,6 +177,37 @@ if [ -x /etc/init.d/antar-home-display ]; then
 	# installed boot has to answer for what the install actually put on the disk,
 	# so it carries on to the package and network checks below.
 	if grep -q squashfs /proc/mounts 2>/dev/null; then
+		# The store promises bundled programs that install without a network. That
+		# promise is only worth what the disc carries, so this asks apk for one of
+		# the store's own packages from the disc repository with the network down
+		# and says which package, which repository and what came back. It runs in
+		# the live root on purpose: nothing here touches the disk under test.
+		echo '=== STORE_OFFLINE_TEST ==='
+		printf 'default routes: '; ip route 2>/dev/null | grep -c '^default'
+		printf 'repositories: '; tr '\n' ' ' < /etc/apk/repositories 2>/dev/null; echo
+		DISC=
+		for d in /media/*/apks; do
+			[ -d "$d" ] || continue
+			DISC=$d
+			break
+		done
+		if [ -z "$DISC" ]; then
+			echo 'STORE_OFFLINE_INSTALL=SKIP no disc repository on this boot'
+		elif [ "$(ip route 2>/dev/null | grep -c '^default')" -ne 0 ]; then
+			echo 'STORE_OFFLINE_INSTALL=SKIP this boot has a default route, so an install would not prove the offline case'
+		else
+			printf 'disc repository: %s\n' "$DISC"
+			printf 'disc apks: '; ls -1 "$DISC"/*.apk 2>/dev/null | wc -l
+			printf 'disc index: '; ls -1 "$DISC"/*/APKINDEX.tar.gz "$DISC"/APKINDEX.tar.gz 2>/dev/null | head -n 1; echo
+			if apk add --no-progress --no-network --repository "$DISC" galculator >>"$FLOG" 2>&1; then
+				echo 'STORE_OFFLINE_INSTALL=PASS galculator came from the disc with no network'
+				printf 'installed binary: '; command -v galculator || echo missing
+				printf 'installed package: '; apk info -e galculator >/dev/null 2>&1 && echo present || echo absent
+			else
+				echo 'STORE_OFFLINE_INSTALL=FAIL galculator did not install from the disc'
+				tail -n 12 "$FLOG"
+			fi
+		fi
 		echo '=== ANTAR_CI_GUEST_PROBE_END ==='
 		exit 0
 	fi
