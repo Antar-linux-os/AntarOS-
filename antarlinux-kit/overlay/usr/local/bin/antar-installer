@@ -207,7 +207,11 @@ run_install_copy() {
 		sleep 1
 	done
 	[ -n "$PART" ] || { say "ERROR: no partition appeared on $DISK"; return 1; }
-	mkfs.ext4 -F -L ANTARROOT "$PART" >>"$LOG" 2>&1
+	# mke2fs 1.47 writes metadata_csum_seed by default and this kernel cannot
+	# mount a filesystem that carries it: the mount below failed with "Invalid
+	# argument" on a filesystem that had just been created successfully.
+	# ^64bit goes with it, because a 64-bit-only filesystem buys nothing here.
+	mkfs.ext4 -F -O ^metadata_csum_seed,^64bit -L ANTARROOT "$PART" >>"$LOG" 2>&1
 	mount "$PART" "$TARGET"
 	say "== writing the live root to $PART"
 	# Everything the live system runs with, minus the virtual filesystems and the
