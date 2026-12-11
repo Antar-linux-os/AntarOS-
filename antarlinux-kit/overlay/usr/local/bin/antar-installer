@@ -504,6 +504,26 @@ EOF
 		mkdir -p "$TARGET/etc/runlevels/$lvl"
 		ln -sf "/etc/init.d/$name" "$TARGET/etc/runlevels/$lvl/$name"
 	done
+	# The packages on the disc carry every translation there is, so without this
+	# the installed machine would hold the world's languages while the live system
+	# holds four. The agreed set is Arabic first, then English, French and German;
+	# the C locale and the keyboard layouts are kept.
+	for _l in "$TARGET"/usr/share/locale/*; do
+		[ -d "$_l" ] || continue
+		case "${_l##*/}" in
+		ar|ar_*|en|en_*|fr|fr_*|de|de_*|C|C.*|POSIX) ;;
+		*) rm -rf "$_l" ;;
+		esac
+	done
+	for _q in "$TARGET"/usr/share/qt6/translations/*.qm "$TARGET"/usr/share/qt5/translations/*.qm; do
+		[ -e "$_q" ] || continue
+		_q_lang=${_q%.qm}
+		_q_lang=${_q_lang##*_}
+		case "$_q_lang" in
+		ar|en|fr|de) ;;
+		*) rm -f "$_q" ;;
+		esac
+	done
 	chroot "$TARGET" mkinitfs >>"$LOG" 2>&1
 	chown -R "$(chroot "$TARGET" id -u "$USER_NAME"):$(chroot "$TARGET" id -g "$USER_NAME")" "$TARGET/home/$USER_NAME"
 	umount "$TARGET/sys" "$TARGET/proc" "$TARGET/dev" 2>/dev/null || true

@@ -183,6 +183,13 @@ if [ -x /etc/init.d/antar-home-display ]; then
 	# binary. Its menu entry runs it as root, so opening it is a separate test.
 	printf 'GParted_DESKTOP_ENTRY='; [ -e /usr/share/applications/gparted.desktop ] && echo present || echo missing
 	printf 'GParted_MENU_GROUP='; grep -h '^Categories=' /usr/share/applications/gparted.desktop 2>/dev/null | head -n 1
+	# --version starts the program and prints it without opening a device, so this
+	# proves the binary runs without touching a disk.
+	printf 'GParted_VERSION='; gparted --version 2>&1 | head -n 1 || echo failed
+	printf 'GParted_LOCALE_KEPT='; ls -d /usr/share/locale/ar /usr/share/locale/en /usr/share/locale/fr /usr/share/locale/de 2>/dev/null | wc -l
+	printf 'GParted_LOCALE_OTHER='; ls -d /usr/share/locale/* 2>/dev/null | grep -vc '/\(ar\|en\|fr\|de\)\(_\|$\)'
+	printf 'QT_TRANSLATIONS_AR='; ls /usr/share/qt6/translations/*_ar.qm 2>/dev/null | wc -l
+	printf 'QT_TRANSLATIONS_OTHER='; ls /usr/share/qt6/translations/*.qm 2>/dev/null | sed 's/.*_//;s/\.qm$//' | grep -vc '^\(ar\|en\|fr\|de\)$'
 	echo '=== INSTALLED_APPS ==='
 	printf 'desktop entries: '; ls -1 /usr/share/applications/*.desktop 2>/dev/null | wc -l
 	for _pair in vlc:vlc firefox:firefox writer:libreoffice-writer calc:libreoffice-calc \

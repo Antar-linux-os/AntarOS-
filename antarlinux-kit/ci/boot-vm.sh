@@ -110,6 +110,21 @@ boot_vm() {
                     python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-menu.ppm" 390 528 1
                     sleep 10
                     printf 'screendump evidence/screen-%s-apps.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE-apps.log" 2>&1 || true
+                    # GParted is a core program now, so the same route a beginner
+                    # takes is walked: close the list, reopen the menu, type its
+                    # name, photograph the result and press Return. Opening the
+                    # program changes nothing on disk until an operation is applied,
+                    # and no operation is applied here.
+                    printf 'sendkey alt-f4\n' | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1
+                    sleep 6
+                    python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-$LOWER.ppm" 530 769 1
+                    sleep 10
+                    for k in g p a r t e d; do printf 'sendkey %s\n' "$k" | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1; sleep 1; done
+                    sleep 6
+                    printf 'screendump evidence/screen-%s-gparted-search.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE-gparted.log" 2>&1 || true
+                    printf 'sendkey ret\n' | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1
+                    sleep 20
+                    printf 'screendump evidence/screen-%s-gparted-open.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE-gparted.log" 2>&1 || true
                 fi
 				DUMPED="$DUMPED$tag "
 			fi

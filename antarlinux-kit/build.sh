@@ -399,11 +399,16 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 			;;
 		esac
 	done
-	# Qt keeps its translations outside the locale tree, one file per language.
+	# Qt keeps its translations outside the locale tree, one file per module and
+	# language, named like qtbase_ar.qm: the language is the last field after the
+	# underscore, so it is read from there rather than from the start of the name.
+	# Reading it from the start would delete every Qt translation, Arabic included.
 	for _q in "$ROOTDIR"/usr/share/qt6/translations/*.qm "$ROOTDIR"/usr/share/qt5/translations/*.qm; do
 		[ -e "$_q" ] || continue
-		case "${_q##*/}" in
-		ar*|en*|fr*|de*) ;;
+		_q_lang=${_q%.qm}
+		_q_lang=${_q_lang##*_}
+		case "$_q_lang" in
+		ar|en|fr|de) ;;
 		*) rm -f "$_q" ;;
 		esac
 	done
