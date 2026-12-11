@@ -8,9 +8,14 @@ echo '=== ALPINE_BOOTSTRAP_BEGIN ==='
 ip link set eth0 up 2>/dev/null
 udhcpc -i eth0 -q -n -t 5 >/dev/null 2>&1
 echo "addresses=$(ip -o -4 addr show 2>/dev/null | awk '{print $4}' | tr '\n' ' ')"
-sed -n '1,4p' /etc/apk/repositories 2>/dev/null
+# The live image's own repository list points at the disc, which carries the
+# installer's packages and not the desktop's. Point apk at Alpine's repositories
+# before asking it for anything.
+printf '%s\n' https://dl-cdn.alpinelinux.org/alpine/v3.25/main \
+	https://dl-cdn.alpinelinux.org/alpine/v3.25/community > /etc/apk/repositories
+sed -n '1,4p' /etc/apk/repositories
 
-apk update >/dev/null 2>&1
+apk update 2>&1 | tail -n 3
 # The X server, a window manager, a compositing manager and the tools the probe
 # uses. mesa-dri-gallium gives Xorg a software GL path on a machine with no GPU.
 apk add --no-cache xorg-server xinit xf86-input-libinput xf86-video-vesa \
