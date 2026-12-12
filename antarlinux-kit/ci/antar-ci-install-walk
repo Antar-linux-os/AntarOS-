@@ -21,14 +21,28 @@ fi
 # This walkthrough erases the disk it installs to, so it must only ever run
 # against the throwaway virtio disk of the runner's own virtual machine: the
 # runner's DMI name above, and here a virtio disk that reports itself as QEMU.
+# Every way out of this walk says so on the serial first: the runner waits for
+# ANTAR_CI_WALK_RESULT, and a harness that exits without a word is a harness that
+# looks like it was never in the image, which cost a 45 minute wait once already.
+abort() { echo "ANTAR_CI_WALK_RESULT ABORT $1"; echo "walk aborted: $1"; exit 0; }
+
 if [ ! -b /dev/vda ]; then
-	echo 'no virtio disk attached; nothing to install to'
-	exit 0
+	abort 'no /dev/vda attached'
 fi
+# Identify the disk by the driver that owns it, not by a model string: a
+# virtio-blk disk in this VM has no readable /sys/block/vda/device/model, and
+# testing for the string "QEMU" there refused a disk that was exactly the one
+# the runner attached. virtio_blk plus the AntarCIWalk DMI name above is the
+# pair that makes erasing it safe.
+DRIVER=$(readlink -f /sys/block/vda/device/driver 2>/dev/null)
 MODEL=$(cat /sys/block/vda/device/model 2>/dev/null)
-case "$MODEL" in
-	*QEMU*|*qemu*) echo "target disk /dev/vda reports: $MODEL" ;;
-	*) echo "target disk is not a QEMU virtio disk ($MODEL); refusing to erase anything"; exit 0 ;;
+case "$DRIVER" in
+*virtio_blk*)
+	echo "target disk /dev/vda is virtio_blk (model: ${MODEL:-not reported})"
+	;;
+*)
+	abort "target disk /dev/vda is not virtio_blk (driver: ${DRIVER:-unknown}, model: ${MODEL:-not reported})"
+	;;
 esac
 
 xorg_auth() {

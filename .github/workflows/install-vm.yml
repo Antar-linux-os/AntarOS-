@@ -121,6 +121,11 @@ jobs:
           run_vm walk 2700 'ANTAR_CI_WALK_RESULT' \
             -cdrom "$ISO" -boot d -drive file=/tmp/disk.qcow2,if=virtio,format=qcow2 || rc=$?
           echo "run_vm walk exited with $rc (143 means the harness killed the emulator itself)"
+          if grep -q 'ANTAR_CI_WALK_RESULT ABORT' evidence/serial-walk.log 2>/dev/null; then
+            echo "::error::mode walk failed: the walk refused to run - $(grep 'ANTAR_CI_WALK_RESULT ABORT' evidence/serial-walk.log | head -n 1)"
+            tail -60 evidence/serial-walk.log 2>/dev/null || true
+            exit 1
+          fi
           if ! grep -q 'ANTAR_CI_WALK_RESULT' evidence/serial-walk.log 2>/dev/null; then
             echo '::error::mode walk failed: the installer never reached its result screen'
             tail -60 evidence/serial-walk.log 2>/dev/null || true
