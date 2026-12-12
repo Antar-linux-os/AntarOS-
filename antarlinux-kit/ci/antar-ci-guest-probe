@@ -520,6 +520,14 @@ echo '=== FALLBACK_LOG ==='
 tail -n 120 "$FLOG" 2>&1 || echo 'video fallback log not found'
 echo '=== PROC_TREE ==='
 ps -o pid,ppid,args 2>/dev/null | grep -E 'lxqt|pcmanfm|qterminal|openbox|lxdm|Xorg' | grep -v grep
+# Every process the desktop user owns, largest first. On the machine this edition is
+# built for, a program that runs is a cost paid at every boot, so this list is the
+# evidence and not a decoration: it says which programs started, what each one holds,
+# and whether an autostart entry a package ships became a process or stayed a file on
+# the disc. A package installed and a program running are two different facts.
+echo '=== SESSION_PROCESSES ==='
+ps -o user,rss,comm 2>/dev/null | awk '$1 == "antar" {printf "%8s KB  %s\n", $2, $3}' | sort -rn | head -n 30
+echo "session_processes_total=$(ps -o user,comm 2>/dev/null | awk '$1 == "antar"' | wc -l)"
 echo '=== FREE_MB ==='
 free -m
 echo '=== DRIVER_CHECK ==='

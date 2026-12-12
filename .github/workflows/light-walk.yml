@@ -1,0 +1,53 @@
+# جولة النسخة الخفيفة: النسخة المبنية لجهازه هي النسخة التي لا يشتغل عليها أحد.
+#
+# The light edition is the one built for a single-core machine with 768 MB of RAM, and
+# it had no walk of its own, so it rotted silently: on 12 December every light build
+# was failing at a service check written for the home edition, and the only reason
+# anybody found out was a dispatch that went out with the wrong inputs. That was luck.
+#
+# This walks light when something that can break it changes - the package lists, the
+# session, the shell, the installer - and once a week so a slow rot is caught within a
+# week instead of a quarter. It is not on every commit: a light build plus its boot is
+# the slowest run in the project and builds are not free.
+#
+# The walk is the build workflow's own capture boot: it photographs the desktop, the
+# start menu, the browser, the store, the settings and an Arabic window, and its probe
+# prints which copy of itself ran. It publishes nothing and stages nothing.
+name: جولة النسخة الخفيفة
+on:
+  push:
+    paths:
+      - 'antarlinux-kit/packages/**'
+      - 'antarlinux-kit/packages-home/**'
+      - 'antarlinux-kit/packages-pro/**'
+      - 'antarlinux-kit/overlay/**'
+      - 'antarlinux-kit/overlay-home/**'
+      - 'antarlinux-kit/overlay-pro/**'
+      - 'antarlinux-kit/build.sh'
+      - 'antarlinux-kit/genapkovl-*.sh'
+      - 'antarlinux-kit/mkimg.*.sh'
+      - 'antarlinux-kit/ci/antar-ci-guest-probe'
+      - 'antarlinux-kit/ci/boot-vm.sh'
+  schedule:
+    # Every Monday, 04:17 UTC. Not on the hour: the scheduled jobs that pile up at :00
+    # are the ones GitHub delays the most.
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  light:
+    name: بناء النسخة الخفيفة وإقلاعها مرة واحدة
+    runs-on: ubuntu-24.04
+    steps:
+      - name: تشغيل البناء مع الإقلاع
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eux
+          gh workflow run build.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
+            -f edition=light -f arch=x86 -f boots=capture -f stage=false \
+            -f publish=false -f installmode=setup-disk -f version=1.2.0 -f tag=build-25
