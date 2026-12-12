@@ -333,14 +333,45 @@ done
 sleep 3
 echo "store_window=${storewin:-none} store_window_after_s=$(( $(date +%s) - store_launch ))"
 if [ -n "$storewin" ]; then
-	# Which store is it: the store's own window, or the older list standing in for
-	# it. The class says so, and a fallback that opens the wrong one has to fail
-	# here rather than look like a pass.
-	storeclass=$(xprop -id "$storewin" WM_CLASS 2>/dev/null)
+	# The window this loop found is whatever new toplevel appeared, and under a
+	# reparenting window manager that is openbox's frame: a frame carries neither
+	# WM_NAME nor WM_CLASS, so reading the class off it reported a working store as
+	# the old list. The client is what has to be asked. Ask X for it by class first,
+	# then by walking into the frame.
+	client=$(xdo search --onlyvisible --class sakhr-store 2>/dev/null | head -n 1)
+	if [ -z "$client" ]; then
+		client=$(xwininfo -id "$storewin" -children 2>/dev/null |
+			sed -n 's/^ *\(0x[0-9a-f][0-9a-f]*\).*/\1/p' | head -n 1)
+	fi
+	echo "store_client=${client:-none} store_frame=$storewin"
+	storeclass=$(xprop -id "${client:-$storewin}" WM_CLASS 2>/dev/null)
+	storetitle=$(xprop -id "${client:-$storewin}" WM_NAME 2>/dev/null)
+	storegeom=$(xwininfo -id "${client:-$storewin}" 2>/dev/null |
+		sed -n 's/^  Width: \([0-9]*\)$/w=\1/p;s/^  Height: \([0-9]*\)$/h=\1/p' | tr '\n' ' ')
 	echo "store_class=$storeclass"
+	echo "store_title=$storetitle store_client_geometry=$storegeom"
+	# Four checks that fail for four different reasons: the class says it is the
+	# store and not a stand-in, the title says the window is the one a person reads,
+	# the geometry says it is a window and not a stub, and the store's own selftest
+	# says its list is there with its counts.
 	case "$storeclass" in
 	*sakhr-store*) say 'ANTAR_CI_STORE_OPENED' ;;
 	*) say 'ANTAR_CI_STORE_IS_THE_OLD_LIST' ;;
+	esac
+	case "$storetitle" in
+	*المتجر*) say 'ANTAR_CI_STORE_TITLE_OK' ;;
+	*) say 'ANTAR_CI_STORE_TITLE_MISSING' ;;
+	esac
+	case "$storegeom" in
+	*w=[3-9][0-9][0-9]*h=[2-9][0-9][0-9]*) say 'ANTAR_CI_STORE_GEOMETRY_OK' ;;
+	*) say 'ANTAR_CI_STORE_GEOMETRY_WRONG' ;;
+	esac
+	if su antar -c 'DISPLAY=:0 sakhr-store --selftest' >/tmp/store-selftest.log 2>&1; then
+		say 'ANTAR_CI_STORE_LIST_OK'
+	else
+		say 'ANTAR_CI_STORE_LIST_BAD'
+		tail -n 5 /tmp/store-selftest.log
+	fi
 	esac
 	sleep 3
 	xwininfo -id "$storewin" 2>/dev/null | sed -n '1,12p'
