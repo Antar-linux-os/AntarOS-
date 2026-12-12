@@ -944,6 +944,33 @@ if [ -n "$nmcwin" ]; then
 fi
 echo "layout_nmc_log=$(tail -n 2 /tmp/openbox-nmc.log 2>/dev/null | tr '\n' '|')"
 
+# 6b. Which side the buttons sit on, and what decides it. openbox mirrors the caption layout for a
+# right-to-left locale: in the Arabic session the three buttons sat at the right end of the bar,
+# where a left-to-right session puts them at the left. Windows in Arabic does the opposite - the
+# caption moves to the left end, with close outermost - so the side is a decision, not an
+# inheritance. Whether openbox's mirroring follows the locale is a fact: the same layout is
+# started once more with LANG=C and the same bar is photographed, with the window's own geometry
+# printed so the side can be measured from the frame rather than guessed from the pixels.
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-ltr-before.txt
+LANG=C LC_ALL=C openbox --replace --config-file /usr/share/sakhr/session/openbox-rc.xml >/tmp/openbox-ltr.log 2>&1 &
+sleep 3
+echo "layout_ltr_wm=$(cmdline_of openbox)"
+konsole >/tmp/konsole-ltr.log 2>&1 &
+sleep 12
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-ltr-after.txt
+ltrwin=$(grep -vxF -f /tmp/w-ltr-before.txt /tmp/w-ltr-after.txt | head -n 1)
+echo "layout_ltr_window=${ltrwin:-none}"
+if [ -n "$ltrwin" ]; then
+	xdo windowactivate "$ltrwin" 2>/dev/null
+	sleep 2
+	echo "layout_ltr_geometry=$(xdotool getwindowgeometry --shell "$ltrwin" 2>/dev/null | sed -n 's/^[XYWH]=//p' | tr '\n' ' ')"
+	echo "layout_ltr_title=$(xprop -id "$ltrwin" _NET_WM_NAME 2>/dev/null | head -n 1)"
+	scrot -o /tmp/shot-layout-ltr.png >/dev/null 2>&1
+	xdo windowclose "$ltrwin" 2>/dev/null
+	sleep 2
+fi
+echo "layout_ltr_log=$(tail -n 2 /tmp/openbox-ltr.log 2>/dev/null | tr '\n' '|')"
+
 # 6. The garish-glyph test, last on purpose: it restarts the window manager, so everything the
 # walk needs has already been measured by the time it runs. The theme's iconify.xbm is present
 # and hashes to the repository's file, yet no minimise glyph appears in the frame - so either
