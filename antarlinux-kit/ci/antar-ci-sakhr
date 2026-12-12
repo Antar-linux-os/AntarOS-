@@ -107,7 +107,19 @@ panel_up() {
 diag() {
 	echo '=== SAKHR_DIAG ==='
 	echo '--- processes ---'
-	ps -o pid,user,comm,args 2>/dev/null | head -n 40
+	# The kernel threads come first in pid order and filled the whole list, so the
+	# one process this block exists to show - the session that did not start - was
+	# never in it. Userspace only.
+	ps -o pid,user,args 2>/dev/null | grep -v '^ *[0-9]* .* \\[' | tail -n 60
+	echo '--- the desktop user processes ---'
+	ps -o pid,user,args -u antar 2>/dev/null
+	echo '--- antar session log ---'
+	if [ -f /var/log/antar-session.log ]; then tail -n 80 /var/log/antar-session.log; else echo '(no /var/log/antar-session.log)'; fi
+	echo '--- runtime dir ---'
+	ls -ld /run/user /run/user/* 2>&1 | head -n 10
+	echo "antar_uid_and_runtime=$(su antar -c 'id -u; ls -ld /run/user/$(id -u)' 2>&1 | tr '\\n' ' ')"
+	echo "weak_mode=$(su antar -c 'DISPLAY=:0 XAUTHORITY=/run/antar-xauth timeout 15 sakhr-shell --weak-mode' 2>&1; echo " rc=$?")"
+	echo "missing_libs=$(su antar -c 'ldd /usr/bin/sakhr-shell' 2>&1 | grep -c 'not found')"
 	echo '--- loginctl ---'
 	loginctl --no-pager list-sessions --no-legend 2>/dev/null
 	echo '--- sddm conf ---'
