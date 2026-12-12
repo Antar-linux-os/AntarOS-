@@ -834,19 +834,26 @@ if [ "$MODE" = antar ]; then
 		/^a:/ && pending { print dir "/" file "\t" $2 ":" $3 ":" $4; pending = 0; next }
 		/^Z:/ { pending = 0; next }
 	' "$ROOTDIR/lib/apk/db/installed" > "$_acl" 2>/dev/null || true
-	_acl_checked=0; _acl_bad=''
+	_acl_checked=0; _acl_bad_n=0; _acl_bad=''
 	while IFS="$(printf '\t')" read -r _rel _want; do
 		[ -n "$_rel" ] || continue
 		_acl_checked=$((_acl_checked + 1))
-		_have=$(stat -c '%u:%g:%a' "$ROOTDIR$_rel" 2>/dev/null || echo 'missing')
+		# The path needs its separator: the first version joined the root and the
+		# relative name without one, so every single file read as missing and the
+		# check reported 64529 differences out of 16121 files. A count larger than
+		# the population is the check telling on itself.
+		_have=$(stat -c '%u:%g:%a' "$ROOTDIR/$_rel" 2>/dev/null || echo 'missing')
 		_wu=${_want%%:*}; _rest=${_want#*:}; _wg=${_rest%%:*}; _wm=${_rest##*:}
 		_hu=${_have%%:*}; _rest=${_have#*:}; _hg=${_rest%%:*}; _hm=${_rest##*:}
 		if [ "$_wu" = "$_hu" ] && [ "$_wg" = "$_hg" ] && [ $((0$_wm)) -eq $((0$_hm)) ] 2>/dev/null; then
 			continue
 		fi
+		_acl_bad_n=$((_acl_bad_n + 1))
 		_acl_bad="$_acl_bad $_rel(want $_want have $_have)"
 	done < "$_acl"
-	echo "mode check: $(printf '%s\n' $_acl_bad | wc -w | tr -d ' ') of $_acl_checked files with a recorded acl do not match the database"
+	# Counted, not counted by words: each entry is five words, which is how the
+	# first version printed more differences than files it had looked at.
+	echo "mode check: $_acl_bad_n of $_acl_checked files with a recorded acl do not match the database"
 	# A small number here is correct, not suspicious: apk writes a: only for files
 	# whose acl is not the default, so the population is exactly the unusual ones,
 	# setuid and setgid and non-root, and doas lives in it. Zero is not small, it is
