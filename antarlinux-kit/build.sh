@@ -178,6 +178,13 @@ if [ "$MODE" = antar ]; then
 	# session at all.
 	chmod 0440 "$LIVE_OVL/etc/sudoers.d/antar" 2>/dev/null || true
 	chmod 0640 "$LIVE_OVL/etc/doas.conf" 2>/dev/null || true
+	# lxdm.conf is a package file this overlay replaces, and the package records it
+	# 0640 root:root. git cannot record 0640, so the copy in the tree is 0644 and the
+	# image was shipping the file one bit wider than the package intends. This is the
+	# package's own mode restored, not an allowance in the check: the check compares
+	# against the database, and the database is what this line makes the file agree
+	# with. It was the only difference in 16121 files.
+	chmod 0640 "$LIVE_OVL/etc/lxdm/lxdm.conf" 2>/dev/null || true
 	# doas is what the desktop's installer entry runs, and it only works setuid
 	# root. When it is not, the entry does nothing at all and the only evidence is
 	# one line in the application's own log: "doas: not installed setuid". Measured
