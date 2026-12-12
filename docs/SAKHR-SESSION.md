@@ -79,3 +79,33 @@ from inside the guest (xdotool on the guest's own display). It records the
 guest's screen while it does it, and it writes a picture at every step of the
 walk, so a step that does nothing is visible as a picture that did not change.
 
+## Which Sakhr tree the image is built from
+
+The build takes a `sakhr_ref` input and compiles the Sakhr repository at that
+commit. The rule that follows from the store being missing from the image is a
+short one, and it is a rule about the branch, not about the store:
+
+**The image must be built from a tree that contains `main`.** A long-lived
+branch that `main` cannot see is how a whole application went missing without a
+single failure anywhere: on 12 December the image was built from
+`work/session-socket-fix-v2`, whose `src/apps/` holds the file manager and the
+settings app and nothing else. `origin/main` holds `src/apps/store`, a
+`sakhr-store` target and its install rule, and `main` is not an ancestor of that
+branch. The store launcher in the image execs `/usr/bin/sakhr-store`, which no
+apk in that image contains, so المتجر cannot open, and the first evidence of it
+was a walk that reported a window that did not appear.
+
+The shape to keep:
+
+- A session branch is a named, short-lived delta on top of `main`, merged back
+  as soon as its walk passes.
+- A fix that belongs to another application travels as that application's
+  source, not as a rebuilt shell that happens to lack it.
+- When a window does not open, the first question is whether its binary is in
+  the image at all, not whether it started.
+
+This was found on 12 December, after a build from `aec770c`. The order agreed
+then: bring `src/apps/store` across on its own, build it, walk it; then merge
+`main` into the session branch as a deliberate step with its own walk; then the
+image builds from `main` or from `main` plus a delta.
+
