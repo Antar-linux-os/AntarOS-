@@ -24,7 +24,23 @@ fi
 # Every way out of this walk says so on the serial first: the runner waits for
 # ANTAR_CI_WALK_RESULT, and a harness that exits without a word is a harness that
 # looks like it was never in the image, which cost a 45 minute wait once already.
-abort() { echo "ANTAR_CI_WALK_RESULT ABORT $1"; echo "walk aborted: $1"; exit 0; }
+abort() {
+	echo "ANTAR_CI_WALK_RESULT ABORT $1"
+	echo "walk aborted: $1"
+	# The installer's own words, not ours: a step that says "no window" leaves the
+	# next person guessing between slow and broken, and the app already wrote down
+	# which one it is.
+	if [ -s /tmp/antar-walk-installer.log ]; then
+		echo '--- installer log tail:'
+		tail -n 20 /tmp/antar-walk-installer.log
+	fi
+	echo "installer process now: $(pgrep -f antar-installer | tr '\n' ' ')"
+	for _p in $(pgrep -f antar-installer 2>/dev/null); do
+		echo "--- installer pid $_p environment (filtered):"
+		tr '\0' '\n' < "/proc/$_p/environ" 2>/dev/null | grep -E '^(DISPLAY|XAUTHORITY|DBUS_SESSION_BUS_ADDRESS|XDG_RUNTIME_DIR|XDG_SESSION_TYPE|LANG|LC_ALL|LANGUAGE)=' || true
+	done
+	exit 0
+}
 
 # Every wait below is bounded by one deadline, and that deadline sits well inside
 # the runner's 2700s step timeout. A harness that can outlast the runner cannot
@@ -104,9 +120,10 @@ dump() {
 # Wait for the top window title to differ from the one we last acted on.
 # Waits 40s, then reports rather than skipping: a step whose window never appears
 # means the walk cannot continue, and the caller has to be able to say which step.
-wait_new() {
+wait_new() { # wait_new [seconds], default 40
+	_limit=${1:-40}
 	i=0
-	while [ "$i" -lt 20 ]; do
+	while [ "$i" -lt "$_limit" ]; do
 		NOW=$(top_title)
 		if [ -n "$NOW" ] && [ "$NOW" != "$PREV" ]; then
 			PREV=$NOW
@@ -183,10 +200,28 @@ GEOM=$(xdotool getwindowgeometry --shell "$(xdotool search --class lxqt-panel 2>
 PX=$(printf '%s\n' "$GEOM" | sed -n 's/^X=//p'); PY=$(printf '%s\n' "$GEOM" | sed -n 's/^Y=//p')
 PW=$(printf '%s\n' "$GEOM" | sed -n 's/^WIDTH=//p'); PH=$(printf '%s\n' "$GEOM" | sed -n 's/^HEIGHT=//p')
 echo "panel x=${PX:-none} y=${PY:-none} w=${PW:-none} h=${PH:-none}"
+# The panel's items sit at the trailing edge: this session is Arabic-first, and the
+# frame from run 48991317310 shows the four launchers and «ابدأ» with the penguin
+# at the far right while the panel's left end is bare. The old click here was
+# thirty pixels from the left edge, which is empty panel: nothing was clicked, so
+# nothing opened, and the marker fired anyway. A click that lands nowhere and a
+# click that lands and does nothing are the same picture, so the click has to be
+# followed by a count that changes.
+root_children() { xwininfo -root -tree 2>/dev/null | wc -l; }
+BEFORE=$(root_children)
 if [ -n "${PH:-}" ] && [ "$PH" -gt 0 ]; then
 	CY=$((PY + PH / 2))
-	xdotool mousemove $((PX + 30)) "$CY" click 1 2>/dev/null
+	SX=$((PX + PW - 30))
+	echo "start button click x=$SX y=$CY (panel $PX,$PY ${PW}x${PH}, trailing edge because the panel is RTL)"
+	xdotool mousemove "$SX" "$CY" click 1 2>/dev/null
 	sleep 3
+else
+	echo 'panel geometry unreadable; the menu click was not made'
+fi
+AFTER=$(root_children)
+echo "root children before=$BEFORE after=$AFTER"
+if [ "$AFTER" -le "$BEFORE" ]; then
+	abort "the start menu did not open: root children before=$BEFORE after=$AFTER, click=${SX:-none},${CY:-none}, panel=${PX:-none},${PY:-none},${PW:-none}x${PH:-none}"
 fi
 mark MENU
 hold 12
@@ -194,16 +229,32 @@ xdotool key Escape 2>/dev/null
 sleep 2
 
 # Launch the way the menu entry does: the same desktop file, so the same Exec.
-su antar -c "DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} gtk-launch antar-installer" >/tmp/antar-walk-installer.log 2>&1 &
+# A click in the panel runs the desktop file inside the session, with the session's
+# bus address, runtime directory and locale. This shell is a root getty with none of
+# that, so it borrows them from lxqt-session first: an app started without the bus
+# fails in ways that look like the app's fault.
+SPID=$(pgrep -x lxqt-session | head -n 1)
+if [ -n "$SPID" ] && [ -r "/proc/$SPID/environ" ]; then
+	while IFS='=' read -r _k _v; do
+		case "$_k" in
+		DISPLAY|XAUTHORITY|DBUS_SESSION_BUS_ADDRESS|XDG_RUNTIME_DIR|XDG_SESSION_TYPE|XDG_CURRENT_DESKTOP|LANG|LC_ALL|LANGUAGE)
+			export "$_k=$_v" ;;
+		esac
+	done <<ENVEOF
+$(tr '\0' '\n' < "/proc/$SPID/environ")
+ENVEOF
+	echo "session environment taken from lxqt-session pid $SPID (DISPLAY=$DISPLAY DBUS=${DBUS_SESSION_BUS_ADDRESS:-none} XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-none} LANG=${LANG:-none})"
+fi
+su antar -c "gtk-launch antar-installer" >/tmp/antar-walk-installer.log 2>&1 &
 sleep 2
-pgrep -f antar-installer >/dev/null 2>&1 || su antar -c "DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} doas /usr/local/bin/antar-installer" >>/tmp/antar-walk-installer.log 2>&1 &
+pgrep -f antar-installer >/dev/null 2>&1 || su antar -c "doas /usr/local/bin/antar-installer" >>/tmp/antar-walk-installer.log 2>&1 &
 echo "installer pid: $(pgrep -f antar-installer | tr '\n' ' ')"
 
 # In order: language, keyboard, extra programs, account, disk, final
 # confirmation, progress, result. The disk step runs a package and disk preflight
 # without any window of its own, so the confirmation follows the disk list.
 NEXT=LANGUAGE
-if wait_new; then
+if wait_new 180; then
 	dump
 	step LANGUAGE 12
 	xdotool key Return 2>/dev/null
