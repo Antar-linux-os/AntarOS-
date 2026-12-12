@@ -228,8 +228,28 @@ xdo() { xdotool "$@"; }
 # announcing that it worked: the quick settings line used to report a click that
 # opened the calendar.
 shell_state() { sakhr-shell --state 2>/dev/null; }
+# A marker is a claim about the screen, so it may not be a claim about one query.
+# The menu was open in the frame - search field, rows, power buttons - while this
+# printed MENU_NOT_OPENED, because the state came back empty and an empty answer was
+# read as a closed menu. The query is retried for five seconds, and a state that
+# cannot be read at all says so separately instead of being reported as a no.
 assert_state() {   # $1 = pattern, $2 = marker when true, $3 = marker when false
-	if shell_state | grep -Eq -- "$1"; then say "ANTAR_CI_$2"; else say "ANTAR_CI_$3"; fi
+	_i=0
+	_state=
+	while [ "$_i" -lt 10 ]; do
+		_state=$(shell_state)
+		if [ -n "$_state" ]; then
+			if printf '%s' "$_state" | grep -Eq -- "$1"; then
+				say "ANTAR_CI_$2"
+				return 0
+			fi
+		fi
+		sleep 0.5
+		_i=$((_i + 1))
+	done
+	say "ANTAR_CI_$3"
+	[ -n "$_state" ] || say 'ANTAR_CI_STATE_UNREADABLE'
+	return 1
 }
 
 sleep 1
