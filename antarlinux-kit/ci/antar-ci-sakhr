@@ -522,6 +522,50 @@ else
 	echo 'player_window=none player_installed=no'
 fi
 
+# 4f. Is a player that will not draw a player problem or a toolkit problem? Epiphany is in
+# this image and it is GTK4, so it is the control: if it draws where celluloid does not, the
+# toolkit is fine and the player is not; if it does not draw either, then no GTK4
+# application opens on this machine and the answer belongs in the session's environment,
+# where one setting reaches every GTK4 program instead of a wrapper at every call site.
+if command -v epiphany >/dev/null 2>&1; then
+	for renderer in default cairo; do
+		xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-gtk-before.txt
+		if [ "$renderer" = cairo ]; then
+			GSK_RENDERER=cairo epiphany about:blank >/tmp/epiphany.log 2>&1 &
+		else
+			epiphany about:blank >/tmp/epiphany.log 2>&1 &
+		fi
+		epi_pid=$!
+		sleep 25
+		xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-gtk-after.txt
+		gtkwin=$(grep -vxF -f /tmp/w-gtk-before.txt /tmp/w-gtk-after.txt | head -n 1)
+		echo "gtk4_app=epiphany renderer=$renderer window=${gtkwin:-none}"
+		if [ -n "$gtkwin" ]; then
+			xdo windowclose "$gtkwin" 2>/dev/null
+			sleep 2
+		else
+			echo "--- epiphany log ($renderer) ---"
+			tail -n 6 /tmp/epiphany.log
+			echo '--- end ---'
+		fi
+		kill "$epi_pid" 2>/dev/null
+		wait "$epi_pid" 2>/dev/null
+	done
+else
+	echo 'gtk4_app=epiphany missing'
+fi
+
+# 4g. What sudo resolves, not what a file says. An empty /etc/sudoers.d/antar beside a
+# NOPASSWD grant from somewhere else is a policy nobody narrowed, and a byte count would
+# have called that file fine.
+echo '--- sudo as the live user ---'
+su - "$U" -c 'sudo -n -l 2>&1 | head -n 30' 2>&1 || true
+echo '--- end ---'
+for f in /etc/sudoers /etc/sudoers.d/* /etc/doas.conf; do
+	[ -f "$f" ] || continue
+	echo "privilege_file=$f bytes=$(wc -c <"$f") nopasswd_lines=$(grep -c NOPASSWD "$f" 2>/dev/null || echo 0)"
+done
+
 # 4e. The keyboard map the session really has, in the session's own words. Sakhr's
 # document promises two layout toggles; the probe used to pass both by setting them
 # itself, so the only place the promise can be checked is here, on the image's session.
