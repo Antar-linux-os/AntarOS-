@@ -104,6 +104,21 @@ display manager on top of this image, or who builds it without
 `ANTAR_CI_SAKHR_SESSION=1`, gets a dead desktop whose only symptom is a client
 aborting. The build now refuses that mismatch instead of producing it.
 
+## The only path that produces a desktop
+
+Worth saying plainly, because it is a fragile place to be: `antar-session` is currently
+the only thing in this project that puts a desktop on a screen. The other editions start
+one from lxdm, and `overlay/etc/init.d/lxdm` was committed as mode 100644 with nothing
+to chmod it, so OpenRC has never run it: the light edition and the installer ISO have
+never shown a graphical session, and nothing said so because a service that does not
+start looks the same as a session that starts and fails. Three more files carry the same
+mode and the same silence (`antar-terminal`, `antar-trust-launchers`, `antar-welcome`).
+
+So the home edition's session service is not a convenience - it is the only working
+route, and any change that makes it depend on the display manager again takes the last
+desktop with it. The fix for the modes belongs to the installer work; this note is here
+so that the reason the session service exists is not forgotten in the meantime.
+
 ## Which Sakhr tree the image is built from
 
 The build takes a `sakhr_ref` input and compiles the Sakhr repository at that
