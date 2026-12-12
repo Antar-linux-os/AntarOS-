@@ -66,6 +66,13 @@ jobs:
           sh antarlinux-kit.txt
           test -f antarlinux-kit/ci/boot-install.sh
 
+      - name: Take the ISO the build job kept
+        if: ${{ inputs.iso_url == '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: antar-iso
+          path: antarlinux-kit/out
+
       - name: The ISO under test
         run: |
           set -eu
