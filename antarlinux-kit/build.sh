@@ -203,7 +203,7 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		# missing. That is a walk that reports a window which did not open; this is a
 		# build that says the tree has no store at all. The second is the one we want.
 		[ -x "$ROOTDIR/usr/bin/sakhr-store" ] || die "sakhr-store لم يُثبَّت: الصورة ستفتح متجرًا لا وجود له"
-		[ -x "$ROOTDIR/usr/bin/sakhr-settings-app" ] || die "sakhr-settings-app لم يُثبَّت"
+		[ -x "$ROOTDIR/usr/bin/sakhr-settings" ] || die "sakhr-settings لم يُثبَّت"
 		# The file manager is built only when libfm-qt6 is on the build machine, and
 		# this image does not carry it yet (SAKHR_FILEMANAGER=AUTO, OFF without it).
 		# A guard here would fail every build for a component Home does not ship, so
