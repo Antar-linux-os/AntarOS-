@@ -73,15 +73,29 @@ assert rows, 'store search returned no rows'
 print('PASS: antar-store plain search v returned',len(rows),'rows from local signed disc index; first rows:')
 for row in rows[:3]: print(row)
 PYQUERY
-echo '== 4. install htop into loopback target and verify'
+echo '== 4. install a package the disc carries into a loopback target and verify'
+# The test package is taken from target.list rather than named here: a hardcoded
+# name rots the day the lists change, and the failure then looks like a broken
+# image instead of a stale test.
+PKG=''
+for _p in $(grep -v '^[[:space:]]*#' antarlinux-kit/packages/target.list | grep -v '^[[:space:]]*$'); do
+	if chroot /tmp/rootfs apk info -e "$_p" >/dev/null 2>&1; then
+		continue
+	fi
+	PKG="$_p"
+	break
+done
+test -n "$PKG" || { echo 'every package in target.list is already in the live root'; exit 1; }
+grep -qx "$PKG" antarlinux-kit/packages/target.list || { echo "$PKG is not in target.list"; exit 1; }
+echo "test package, taken from target.list: $PKG"
 truncate -s 2G /tmp/test.img
 mkfs.ext4 -F /tmp/test.img
 mkdir -p /tmp/rootfs/mnt/test-root
 mount -o loop /tmp/test.img /tmp/rootfs/mnt/test-root
 mkdir -p /tmp/rootfs/mnt/test-root/etc/apk/keys
 cp -a /tmp/rootfs/etc/apk/keys/. /tmp/rootfs/mnt/test-root/etc/apk/keys/
-chroot /tmp/rootfs apk --root /mnt/test-root --initdb --arch "${ANTAR_ARCH:-x86_64}" --keys-dir /mnt/test-root/etc/apk/keys --repository /media/cdrom/apks add --no-progress htop
-chroot /tmp/rootfs apk --root /mnt/test-root info -e htop
+chroot /tmp/rootfs apk --root /mnt/test-root --initdb --arch "${ANTAR_ARCH:-x86_64}" --keys-dir /mnt/test-root/etc/apk/keys --repository /media/cdrom/apks add --no-progress "$PKG"
+chroot /tmp/rootfs apk --root /mnt/test-root info -e "$PKG"
 umount /tmp/rootfs/mnt/test-root
-echo 'PASS: htop installed and verified in loopback target from signed disc repository.'
+echo "PASS: $PKG installed and verified in loopback target from signed disc repository."
 echo "Four requested CI checks passed for ${ANTAR_ARCH:-x86_64} using the local signed disc package index. Official-network repo query, live VM boot, and peak RAM measurement were not exercised."
