@@ -94,8 +94,15 @@ cd antarlinux-kit
         dirs[:] = sorted(d for d in dirs if d not in {".git", "out", "work", "scripts", "__pycache__"})
         if not dirs and not names and root != KIT:
             out.append("mkdir -p '%s'\n" % os.path.relpath(root, KIT))
-    out.append("\nchmod +x build.sh make-bundle.py genapkovl-antar.sh mkimg.antar.sh genapkovl-antarpro.sh mkimg.antarpro.sh overlay-pro/usr/local/bin/antarpro-installer overlay-pro/etc/init.d/antarpro-setup overlay/usr/local/bin/antar-installer overlay/usr/local/bin/antar-installer-legacy overlay/usr/local/bin/antar-preflight overlay/usr/local/bin/antar-store overlay/etc/init.d/antar-setup ci/antar-ci-getty ci/antar-ci-guest-probe ci/antar-ci-install-walk ci/antar-ci-open-app ci/boot-install.sh 2>/dev/null || true\n")
-    out.append("""# Set source-kit executable bits once; the command above includes all live tools.
+    # Executable bits are copied from the source tree, not from a list kept here.
+    # A list kept here is a second place to forget a file, and it did forget one:
+    # /etc/init.d/lxdm was not on it, so the unpacked kit produced an image whose
+    # display manager was not executable and whose live session never started.
+    execs = [rel for rel, path in items
+             if not os.path.islink(path) and (os.stat(path).st_mode & 0o111)]
+    if execs:
+        out.append("\nchmod 0755 " + " ".join("'%s'" % r for r in execs) + "\n")
+    out.append("""# Executable bits were set above from the modes the source tree carries.
 
 printf '\\nتم إنشاء المجموعة في مجلد antarlinux-kit\\n'
 printf 'اقرأ الآن:  antarlinux-kit/README.ar.txt\\n\\n'

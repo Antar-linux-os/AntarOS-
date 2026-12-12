@@ -26,6 +26,15 @@ fi
 # looks like it was never in the image, which cost a 45 minute wait once already.
 abort() { echo "ANTAR_CI_WALK_RESULT ABORT $1"; echo "walk aborted: $1"; exit 0; }
 
+# Every wait below is bounded by one deadline, and that deadline sits well inside
+# the runner's 2700s step timeout. A harness that can outlast the runner cannot
+# report, and a run that ends without a result cannot be told apart from a run
+# whose harness was never in the image: the waits here used to add up to more than
+# the timeout, so a stuck walk was guaranteed to burn the whole budget and
+# guaranteed to say nothing at the end of it.
+DEADLINE=$(( $(date +%s) + 2100 ))
+over_budget() { [ "$(date +%s)" -ge "$DEADLINE" ]; }
+
 if [ ! -b /dev/vda ]; then
 	abort 'no /dev/vda attached'
 fi
@@ -93,19 +102,21 @@ dump() {
 	done
 }
 # Wait for the top window title to differ from the one we last acted on.
+# Waits 40s, then reports rather than skipping: a step whose window never appears
+# means the walk cannot continue, and the caller has to be able to say which step.
 wait_new() {
 	i=0
-	while [ "$i" -lt 40 ]; do
+	while [ "$i" -lt 20 ]; do
 		NOW=$(top_title)
 		if [ -n "$NOW" ] && [ "$NOW" != "$PREV" ]; then
 			PREV=$NOW
 			return 0
 		fi
+		over_budget && abort "out of time waiting for the ${NEXT:-next} step"
 		sleep 2
 		i=$((i + 2))
 	done
-	echo "no new window within 80s (top window: $NOW)"
-	return 1
+	abort "no window appeared for the ${NEXT:-next} step (top window: ${NOW:-none})"
 }
 step() { # step <marker> <hold>
 	echo "step $1 title=$PREV"
@@ -148,6 +159,13 @@ sleep 1
 echo '=== ANTAR_CI_WALK_BEGIN ==='
 echo "xauth=$AUTH display=$DISPLAY session=$(pgrep -x lxqt-session | tr '\n' ' ')"
 dump
+# No window at all is not a slow session, it is a session that never started: no X
+# server, so no desktop and no installer to walk. An empty xauth line above means
+# there was no Xorg process to take a cookie from. Say so here, in seconds, instead
+# of spending the runner's budget waiting for a window that cannot come.
+if [ -z "$(win_list)" ]; then
+	abort "no windows on the display (xauth=${AUTH:-empty}); the live session did not start"
+fi
 
 PREV=""
 step LIVE_DESKTOP 12
@@ -178,21 +196,25 @@ echo "installer pid: $(pgrep -f antar-installer | tr '\n' ' ')"
 # In order: language, keyboard, extra programs, account, disk, final
 # confirmation, progress, result. The disk step runs a package and disk preflight
 # without any window of its own, so the confirmation follows the disk list.
+NEXT=LANGUAGE
 if wait_new; then
 	dump
 	step LANGUAGE 12
 	xdotool key Return 2>/dev/null
 fi
+NEXT=KEYBOARD
 if wait_new; then
 	dump
 	step KEYBOARD 12
 	xdotool key Return 2>/dev/null
 fi
+NEXT=EXTRA_APPS
 if wait_new; then
 	dump
 	step EXTRA_APPS 12
 	xdotool key Return 2>/dev/null
 fi
+NEXT=ACCOUNT
 if wait_new; then
 	dump
 	step ACCOUNT 14
@@ -207,11 +229,13 @@ if wait_new; then
 	hold 12
 	xdotool key Return 2>/dev/null
 fi
+NEXT=DISK
 if wait_new; then
 	dump
 	step DISK 14
 	xdotool key Return 2>/dev/null
 fi
+NEXT=CONFIRM
 if wait_new; then
 	dump
 	step CONFIRM 16
@@ -221,6 +245,7 @@ if wait_new; then
 	sleep 3
 	echo "after the click the top window is: $(top_title)"
 fi
+NEXT=PROGRESS
 if wait_new; then
 	dump
 	step PROGRESS 10
@@ -228,10 +253,11 @@ fi
 # The install takes around twenty minutes here; report that the window is still
 # up rather than guessing at its state.
 i=0
-while [ "$i" -lt 2400 ]; do
+while [ "$i" -lt 1200 ]; do
 	NOW=$(top_title)
 	if [ -n "$NOW" ] && [ "$NOW" != "$PREV" ]; then break; fi
 	[ $((i % 120)) -eq 0 ] && echo "progress window still up at ${i}s: $NOW"
+	over_budget && abort "out of time in the install progress step"
 	sleep 5
 	i=$((i + 5))
 done

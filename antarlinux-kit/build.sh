@@ -170,8 +170,12 @@ if [ "$MODE" = antar ]; then
 	# Apply the live config as an overlay on the installed root, without producing an apkovl.
 	cp -a "$KIT/overlay/." "$LIVE_OVL/"
 	chown -R 0:0 "$LIVE_OVL"
-	chmod 0755 "$LIVE_OVL/etc/init.d/antar-setup" "$LIVE_OVL/etc/init.d/antar-x-fallback" "$LIVE_OVL/usr/local/bin/antar-x-fallback-monitor" "$LIVE_OVL/usr/local/bin/antar-store" "$LIVE_OVL/usr/local/bin/antar-installer" "$LIVE_OVL/usr/local/bin/antar-installer-legacy" "$LIVE_OVL/usr/local/bin/antar-preflight"
-	chmod 0755 "$KIT/overlay/etc/init.d/antar-x-fallback" "$KIT/overlay/usr/local/bin/antar-x-fallback-monitor"
+	# No chmod list here on purpose. The overlay is copied with cp -a, so the mode
+	# git records is the mode the image gets, and a file that must be executable is
+	# marked executable in the tree instead of being named again in this script.
+	# The old list here named seven files and silently missed /etc/init.d/lxdm, so
+	# the display manager was never executable and the live image never started a
+	# session at all.
 	chmod 0440 "$LIVE_OVL/etc/sudoers.d/antar" 2>/dev/null || true
 	chmod 0640 "$LIVE_OVL/etc/doas.conf" 2>/dev/null || true
 	mkdir -p "$LIVE_OVL/etc/runlevels/boot" "$LIVE_OVL/etc/runlevels/default"
@@ -196,6 +200,19 @@ if [ "$MODE" = antar ]; then
 		find . -mindepth 1 \( -type f -o -type l -o -type d \) -print |
 		sed 's|^\./||' | grep -v '^home/' | sort
 	) > "$ROOTDIR/usr/share/antarlinux/live-manifest.txt"
+	# A file that carries a shebang and is not executable is invisible at build
+	# time and fatal at boot: OpenRC skips a non-executable init script without a
+	# word, so the service it names never runs and the machine comes up without
+	# it. That is exactly how the display manager was lost. The paths below are the
+	# ones this project ships into; anything of ours that starts with #! must be
+	# executable or the build stops here.
+	BADEXEC=$(find "$ROOTDIR/etc/init.d" "$ROOTDIR/etc/local.d" "$ROOTDIR/usr/local/bin" "$ROOTDIR/usr/local/sbin" -type f 2>/dev/null ! -perm -u+x -exec grep -l -m1 '^#!' {} + 2>/dev/null)
+	if [ -n "$BADEXEC" ]; then
+		echo 'refusing to build: these files carry a shebang but are not executable:' >&2
+		echo "$BADEXEC" >&2
+		exit 1
+	fi
+	echo 'every script this project ships is executable'
 	# No battery on the desktop this image targets: the power manager would only
 	# pop up a "no battery found" notice at every login. The package stays
 	# installed, its autostart entry is disabled.
