@@ -134,7 +134,13 @@ DRIVER_PKGS=$(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$PKGDIR/drivers.list" | t
 # Step 5: select and validate target disk. Do not accept the live medium or mounted disks.
 LIVE_SOURCE=$(awk -v mountpoint="$CD" '$2 == mountpoint {print $1; exit}' /proc/mounts)
 LIVE_REAL=$(readlink -f "$LIVE_SOURCE" 2>/dev/null || printf '%s' "$LIVE_SOURCE")
-DISK_ROWS=$(lsblk -dnpo NAME,SIZE,TYPE 2>/dev/null | awk '$3 == "disk" {print $1 "\t" $2 "\t" $3}')
+# zenity --list fills its cells one per line, column by column: a row separated by
+# tabs is a single cell, because the field separator defaults to "|". The first
+# version fed tabs, so the whole row landed in the first column and the installer
+# was handed "/dev/vda 6G disk" as the chosen disk and refused it, on the screen
+# right after the user chose a disk. One value per line is what the legacy and Pro
+# installers already do, and it is why their disk lists work.
+DISK_ROWS=$(lsblk -dnpo NAME,SIZE,TYPE 2>/dev/null | awk '$3 == "disk" {print $1; print $2; print $3}')
 if [ "${ANTAR_NONINTERACTIVE:-0}" != 1 ]; then
 	CHOICE=$(printf '%s\n' "$DISK_ROWS" | dialog --list --title="اختيار قرص التثبيت" \
 		--text="تحذير: سيُمحى القرص المحدد بالكامل. اختر قرصاً لا تحتاج بياناته." \
