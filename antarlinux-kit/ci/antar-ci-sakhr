@@ -26,6 +26,20 @@ echo "probe_start=$(date -Is)"
 # still says whether the instrument was the one the repository has.
 echo "ci_program_source=${ANTAR_CI_PROGRAM_SOURCE:-image}"
 
+# The command line of a running program, read from /proc. `ps -o args= -C name` looks like the
+# obvious way and answers nothing on this image: busybox ps has no -C, and the empty line it
+# returns reads exactly like "the program is not running". Two readings tonight were made with
+# it - the display manager and the window manager - and both would have been empty on a machine
+# that was running them. pgrep finds the pid; /proc/<pid>/cmdline is the command line.
+cmdline_of() { # $1 = program name
+	_pid=$(pgrep -x "$1" 2>/dev/null | head -n 1)
+	if [ -n "$_pid" ]; then
+		tr '\0' ' ' <"/proc/$_pid/cmdline" 2>/dev/null
+	else
+		printf 'none'
+	fi
+}
+
 # PSS of one program name: the number asked for, not RSS. A program with several
 # processes (a shell plus helpers) is summed over all of them.
 pss_of() {
@@ -740,9 +754,18 @@ echo "openbox_theme_name=$(grep -m1 -A2 '<theme>' /usr/share/sakhr/session/openb
 # every window it manages; if they are absent, the title bar in the frame is not openbox's and
 # the layout question is moot, because something else is drawing it. One line, beside the
 # layout reading, so the next frame cannot be argued about.
-_obw=$(xdo search --onlyvisible --name '' 2>/dev/null | head -n 1)
-echo "openbox_window_ob_props=$(xprop -id "${_obw:-0}" 2>/dev/null | grep -c '_OB_APP')"
-echo "openbox_window_ob_name=$(xprop -id "${_obw:-0}" 2>/dev/null | grep -m1 '_OB_APP_NAME' | tr -d '\n')"
+# The root window advertises _OB_APP_NAME in _NET_SUPPORTED, so reading the property from the
+# first window listed proves nothing: the supported list mentions it on every machine. The
+# property is read from a window that actually carries it, and the theme openbox is using comes
+# from the root, where openbox publishes it.
+_obw=
+for _w in $(xdo search --onlyvisible --name '' 2>/dev/null); do
+	if xprop -id "$_w" _OB_APP_NAME 2>/dev/null | grep -q '^_OB_APP_NAME'; then _obw=$_w; break; fi
+done
+echo "openbox_managed_window=${_obw:-none}"
+echo "openbox_window_ob_name=$(xprop -id "${_obw:-0}" _OB_APP_NAME 2>/dev/null | head -n 1)"
+echo "openbox_runtime_theme=$(xprop -root _OB_THEME 2>/dev/null | head -n 1)"
+echo "openbox_runtime_config=$(xprop -root _OB_CONFIG_FILE 2>/dev/null | head -n 1)"
 echo "openbox_log=$(grep -ih 'openbox' /var/log/messages /var/log/syslog 2>/dev/null | tail -n 3 | tr '\n' '|')"
 
 # 4n. The font, which is the row every other row is legible through. Three things can claim to
@@ -762,7 +785,7 @@ echo "font_shell_family=$(grep -m1 -A3 'setFamilies' /dev/null 2>/dev/null || ec
 echo "lxdm_init=$(grep -E '^command|^command_args' /etc/init.d/lxdm 2>/dev/null | tr '\n' '|')"
 echo "lxdm_wrapper=$(ls -l /usr/local/bin/antar-lxdm 2>/dev/null || echo missing)"
 # What the display manager process actually is, not what the init script says it should be.
-echo "lxdm_process=$(ps -o args= -C lxdm 2>/dev/null | head -n 1 || echo 'no lxdm process')"
+echo "lxdm_process=$(cmdline_of lxdm)"
 echo "lxdm_env=$(tr '\0' '\n' <"/proc/$(pgrep -x lxdm | head -n 1)/environ" 2>/dev/null | grep -E '^(LANG|GSK_RENDERER|XDG_CURRENT_DESKTOP|MUSL_LOCPATH)=' | tr '\n' ' ')"
 echo "lang_file=$(grep -vE '^#|^$' /etc/profile.d/00-antar-lang.sh 2>/dev/null | tr '\n' '|')"
 
@@ -776,7 +799,7 @@ echo "road_lxdm_session=$(grep -m1 '^session=' /etc/lxdm/lxdm.conf 2>/dev/null |
 echo "road_sddm_session=$(grep -m1 '^Session=' /etc/sddm.conf.d/10-antarhome-live.conf 2>/dev/null || echo 'no sddm conf')"
 echo "road_xsession_exec=$(grep -m1 '^Exec=' /usr/share/xsessions/sakhr-x11.desktop 2>/dev/null || echo 'no xsessions entry')"
 echo "road_init_exec=$(grep -m1 -o 'antar-sakhr-x11' /etc/init.d/antar-session 2>/dev/null || echo none)"
-_live=$(pgrep -f 'antar-sakhr-x11|sakhr-session' 2>/dev/null | head -n 1)
+_live=$(pgrep -f 'sakhr-shell|sakhr-session|antar-sakhr-x11' 2>/dev/null | head -n 1)
 echo "road_live_pid=${_live:-none}"
 echo "road_live_env=$(tr '\0' '\n' <"/proc/${_live}/environ" 2>/dev/null | grep -E '^(LANG|LANGUAGE|XDG_CURRENT_DESKTOP|GSK_RENDERER|MUSL_LOCPATH)=' | sort | tr '\n' ' ')"
 # The two values that were missing while every file that sets them was correct. Printed as a
@@ -903,7 +926,7 @@ sed -e 's|<titleLayout>.*</titleLayout>|<titleLayout>NMC</titleLayout>|' \
 echo "layout_nmc=$(grep -m1 titleLayout ~/.config/openbox/rc.xml 2>/dev/null | tr -d ' \t')"
 openbox --replace --config-file ~/.config/openbox/rc.xml >/tmp/openbox-nmc.log 2>&1 &
 sleep 3
-echo "layout_nmc_wm=$(ps -o args= -C openbox 2>/dev/null | head -n 1)"
+echo "layout_nmc_wm=$(cmdline_of openbox)"
 xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-nmc-before.txt
 konsole >/tmp/konsole-nmc.log 2>&1 &
 sleep 12
@@ -930,6 +953,7 @@ echo "layout_nmc_log=$(tail -n 2 /tmp/openbox-nmc.log 2>/dev/null | tr '\n' '|')
 # needed: ~/.local/share/themes/<name> is where openbox looks for a theme by name.
 _theme=~/.local/share/themes/SakhrRed
 rm -rf "$_theme"
+mkdir -p "$(dirname "$_theme")" 2>/dev/null
 if cp -a /usr/share/themes/Sakhr/openbox-3 "$_theme" 2>/dev/null; then
 	sed -i 's|^window.active.button.unpressed.image.color:.*|window.active.button.unpressed.image.color: #ff0000|' "$_theme/themerc" 2>/dev/null
 	mkdir -p ~/.config/openbox
@@ -938,7 +962,7 @@ if cp -a /usr/share/themes/Sakhr/openbox-3 "$_theme" 2>/dev/null; then
 	echo "theme_red_colour=$(grep -m1 'unpressed.image.color' "$_theme/themerc" 2>/dev/null)"
 	openbox --replace --config-file ~/.config/openbox/rc.xml >/tmp/openbox-red.log 2>&1 &
 	sleep 3
-	echo "theme_red_wm=$(ps -o args= -C openbox 2>/dev/null | head -n 1)"
+	echo "theme_red_wm=$(cmdline_of openbox)"
 	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-red-before.txt
 	konsole >/tmp/konsole-red.log 2>&1 &
 	sleep 12
