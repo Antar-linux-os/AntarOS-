@@ -7,7 +7,7 @@ name: بناء AntarLinuxOS
 run-name: >-
   بناء ${{ inputs.edition }} ${{ inputs.arch }} —
   ${{ inputs.boots == 'sakhr' && 'مع جولة صخر' || (inputs.boots == 'none' && 'بناء فقط، بلا إقلاع' || 'إقلاع بلا جولة صخر') }}
-  (${{ inputs.tag }})
+  (${{ inputs.boots == 'sakhr' && inputs.stage_tag || inputs.tag }})
 
 on:
   workflow_dispatch:
