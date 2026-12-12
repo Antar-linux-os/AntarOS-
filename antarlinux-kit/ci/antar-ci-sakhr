@@ -334,8 +334,22 @@ scrot -o /tmp/shot-menu.png >/dev/null 2>&1
 echo "menu_shot_bytes=$(stat -c %s /tmp/shot-menu.png 2>/dev/null || echo 0) before_bytes=$(stat -c %s /tmp/shot-before-menu.png 2>/dev/null || echo 0)"
 assert_state 'menu=1' MENU_OPENED MENU_NOT_OPENED
 
-# 2. Hover the first row, then open "كل التطبيقات".
-xdo mousemove 1014 589
+# 2. Hover the first row, then open "كل التطبيقات". The row says where it is: the click used to
+# be a point typed from a frame, so the walk was testing that number rather than the menu, and
+# when the row moved the click landed on nothing and the run said the list had not opened. The
+# fallback stays, and it says when it was used, so a run that falls back is not read as a run
+# that measured the drawn row.
+_apps=$(shell_state 2>/dev/null | tr ' ' '\n' | sed -n 's/^all-apps=//p' | head -n 1)
+if [ -n "$_apps" ]; then
+	_ax=$(printf '%s' "$_apps" | cut -d, -f1); _ay=$(printf '%s' "$_apps" | cut -d, -f2)
+	_aw=$(printf '%s' "$_apps" | cut -d, -f3); _ah=$(printf '%s' "$_apps" | cut -d, -f4)
+	_acx=$((_ax + _aw / 2)); _acy=$((_ay + _ah / 2))
+	echo "all_apps_rect=$_apps click=$_acx,$_acy"
+	xdo mousemove "$_acx" "$_acy"
+else
+	echo 'all_apps_rect=none the shell reported no row; clicking the old point 1014,589'
+	xdo mousemove 1014 589
+fi
 sleep 0.9
 xdo click 1
 sleep 1.5
