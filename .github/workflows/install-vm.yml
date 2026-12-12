@@ -113,7 +113,12 @@ jobs:
           set -u
           export QEMU_BIN=qemu-system-x86_64
           mkdir -p evidence
-          qemu-img create -f qcow2 /tmp/disk.qcow2 6G
+          # 12G, not 6G: the installer refuses a target under 8 GB by design
+          # (antar-preflight), so a 6G test disk made every walk stop at the
+          # preflight with "Target disk is smaller than 8 GB", which reads like a
+          # product fault and is really the test machine being too small. The image
+          # is sparse, so this costs nothing until something writes to it.
+          qemu-img create -f qcow2 /tmp/disk.qcow2 12G
           . ./ci/boot-install.sh
           # run_vm ends with wait on a process it killed, so its status is 143.
           # The marker in the serial is the claim, not the harness's exit code.
