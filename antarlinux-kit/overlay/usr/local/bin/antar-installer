@@ -453,6 +453,21 @@ Section "InputClass"
 EndSection
 EOF
 	mkdir -p "$TARGET/etc/runlevels/boot" "$TARGET/etc/runlevels/default"
+	# A runlevel link to a service the installed system does not carry is a dangling
+	# link OpenRC reports at every boot, and it is how the light edition's installed
+	# system asked for a polkit its image never had: the image's package list has no
+	# polkit daemon at all. Link what exists, and say what did not.
+	link_svc() {   # $1 = runlevel, then the service names
+		_rl=$1
+		shift
+		for s in "$@"; do
+			if [ -e "$TARGET/etc/init.d/$s" ]; then
+				ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/$_rl/$s"
+			else
+				say "== خدمة $s غير موجودة في النظام المثبَّت، فلا تُربط"
+			fi
+		done
+	}
 	if [ -x "$TARGET/etc/init.d/antar-home-display" ]; then
 		# Autologin is for the disposable live account only.
 		rm -f "$TARGET/etc/sddm.conf.d/10-antarhome-live.conf"
@@ -464,12 +479,10 @@ EOF
 		for s in hostname loopback devfs cgroups udev udev-trigger udev-settle modules; do
 			ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/boot/$s"
 		done
-		for s in antar-setup networkmanager dnsmasq dbus polkit antar-home-display; do
-			ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/default/$s"
-		done
+		link_svc default antar-setup networkmanager dnsmasq dbus polkit antar-home-display
 	else
 		for s in hostname loopback cgroups elogind; do ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/boot/$s"; done
-		for s in antar-setup antar-x-fallback dhcpcd dnsmasq dbus polkit lxdm; do ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/default/$s"; done
+		link_svc default antar-setup antar-x-fallback dhcpcd dnsmasq dbus polkit lxdm
 	fi
 
 	# The live session gets its kernel modules from the modloop and its device

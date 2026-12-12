@@ -346,7 +346,18 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	NETSVC=dhcpcd
 	svc_exists networkmanager && NETSVC=networkmanager
 	say "خدمة الشبكة في هذه النسخة: $NETSVC"
-	for svc in antar-setup dnsmasq dbus polkit "$NETSVC" $DISPLAY_SVCS; do
+	# polkit is what answers whether the session may reboot or shut down, and the home
+	# edition carries it. The light edition does not, and nothing in its set asks it for
+	# anything: the store installs through the narrowed sudo rule, power goes through
+	# elogind, and no udisks daemon is installed to mount through. Requiring it there
+	# stopped every light build on 12 December - a rule about one edition enforced on all
+	# of them, and the light edition is the one built for a single-core machine where a
+	# daemon added to satisfy a check is a cost paid at every boot.
+	REQ_SVCS="antar-setup dnsmasq dbus $NETSVC $DISPLAY_SVCS"
+	if [ "$MODE" = antarhome ]; then
+		REQ_SVCS="$REQ_SVCS polkit"
+	fi
+	for svc in $REQ_SVCS; do
 		if ! svc_exists "$svc"; then
 			die "خدمة التشغيل $svc غير موجودة في الجذر ولا في الطبقة"
 		fi
