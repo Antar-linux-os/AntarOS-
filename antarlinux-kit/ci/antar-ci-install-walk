@@ -163,8 +163,14 @@ dump
 # server, so no desktop and no installer to walk. An empty xauth line above means
 # there was no Xorg process to take a cookie from. Say so here, in seconds, instead
 # of spending the runner's budget waiting for a window that cannot come.
-if [ -z "$(win_list)" ]; then
-	abort "no windows on the display (xauth=${AUTH:-empty}); the live session did not start"
+# A fresh desktop has no unfiltered windows: the panel and the file manager are
+# the desktop, and win_list drops both by name, so an empty list here is a healthy
+# session as often as it is a dead one. The panel is the thing to look for. No
+# panel and no other window is what a session that never started looks like, and
+# the xauth value says which: empty means no X server ran at all.
+PANEL=$(xdotool search --class lxqt-panel 2>/dev/null | head -n 1)
+if [ -z "$PANEL" ] && [ -z "$(win_list)" ]; then
+	abort "no panel and no windows on the display (xauth=${AUTH:-empty}); the live session did not start"
 fi
 
 PREV=""
