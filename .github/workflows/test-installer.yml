@@ -66,17 +66,24 @@ jobs:
           sh antarlinux-kit.txt
           test -f antarlinux-kit/ci/boot-install.sh
 
+      - name: Take the ISO the build job kept
+        if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.iso_url == '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: antar-iso
+          path: antarlinux-kit/out
+
       - name: The ISO under test
         run: |
           set -eu
           mkdir -p iso
-          if [ -n "${{ inputs.iso_url }}" ]; then
+          if [ -n "${{ github.event.inputs.iso_url }}" ]; then
             # A published release, possibly split: the parts are joined in order.
-            case "${{ inputs.iso_url }}" in
-              *.part1of2) curl -fsSL -o iso/part1 "${{ inputs.iso_url }}"
-                          curl -fsSL -o iso/part2 "$(printf '%s' "${{ inputs.iso_url }}" | sed 's/part1of2$/part2of2/')"
+            case "${{ github.event.inputs.iso_url }}" in
+              *.part1of2) curl -fsSL -o iso/part1 "${{ github.event.inputs.iso_url }}"
+                          curl -fsSL -o iso/part2 "$(printf '%s' "${{ github.event.inputs.iso_url }}" | sed 's/part1of2$/part2of2/')"
                           cat iso/part1 iso/part2 > iso/antar.iso ;;
-              *) curl -fsSL -o iso/antar.iso "${{ inputs.iso_url }}" ;;
+              *) curl -fsSL -o iso/antar.iso "${{ github.event.inputs.iso_url }}" ;;
             esac
           else
             cp "$(find antarlinux-kit/out -maxdepth 1 -name '*.iso' -print -quit)" iso/antar.iso
