@@ -21,6 +21,10 @@ delta() { awk -v a="$1" -v b="$2" 'BEGIN{printf "%.2f", b-a}'; }
 
 echo '=== ANTAR_CI_SAKHR_BEGIN ==='
 echo "probe_start=$(date -Is)"
+# Which copy of this program is running: the one delivered by the runner at boot, or
+# the one baked into the image. Printed first, so a walk that reports nothing at all
+# still says whether the instrument was the one the repository has.
+echo "ci_program_source=${ANTAR_CI_PROGRAM_SOURCE:-image}"
 
 # PSS of one program name: the number asked for, not RSS. A program with several
 # processes (a shell plus helpers) is summed over all of them.

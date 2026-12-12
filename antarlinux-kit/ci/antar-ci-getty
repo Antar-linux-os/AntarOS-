@@ -2,10 +2,56 @@
 # CI only. Serial getty wrapper. The runner marks itself through the DMI product
 # name, so on any other machine (a real PC, VirtualBox, a user's own VM) this
 # runs an ordinary login prompt and never starts a probe.
+#
+# The program that runs inside the guest is the instrument, and an instrument that
+# can only change when the image it measures is rebuilt cannot be fixed on the day
+# it is wrong: on 12 December two walks were dispatched against an image that
+# carried an older copy of the walk than the repository did, so the fix in the
+# repository was never the thing that ran. The runner therefore attaches the
+# checkout's ci directory as a small disk and names the device in the DMI serial
+# field; a program found there is what runs. No field, nothing found, or a copy
+# that does not parse means the image's own copy runs, exactly as before.
+CI_MEDIA=$(sed -n 's/^ci-deliver://p' /sys/class/dmi/id/product_serial 2>/dev/null)
+
+delivered() {   # $1 = program name; true when its delivered copy is ready to run
+	[ -n "$CI_MEDIA" ] || return 1
+	[ -b "$CI_MEDIA" ] || return 1
+	mkdir -p /run/antar-ci
+	for fs in vfat iso9660; do
+		mount -t "$fs" -o ro "$CI_MEDIA" /run/antar-ci 2>/dev/null || continue
+		if [ -f "/run/antar-ci/$1" ]; then
+			cp "/run/antar-ci/$1" /run/antar-ci-program
+			chmod 0755 /run/antar-ci-program
+			umount /run/antar-ci 2>/dev/null
+			# A file with the right name is not a program: a walk that does not
+			# parse costs a boot and reports nothing, which is the failure this
+			# path exists to prevent, so the copy is checked before it is run.
+			if sh -n /run/antar-ci-program 2>/dev/null; then
+				return 0
+			fi
+			echo 'ci_program_source=image (the delivered copy does not parse)' >/dev/ttyS0
+			return 1
+		fi
+		umount /run/antar-ci 2>/dev/null
+	done
+	return 1
+}
+
+run_program() {   # $1 = program name in ci/
+	if delivered "$1"; then
+		ANTAR_CI_PROGRAM_SOURCE=delivered
+		export ANTAR_CI_PROGRAM_SOURCE
+		exec /run/antar-ci-program
+	fi
+	ANTAR_CI_PROGRAM_SOURCE=image
+	export ANTAR_CI_PROGRAM_SOURCE
+	exec "/usr/local/bin/$1"
+}
+
 case "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" in
-	AntarCI) exec /usr/local/bin/antar-ci-guest-probe ;;
-	AntarCIWalk) exec /usr/local/bin/antar-ci-install-walk ;;
-	AntarCISakhr) exec /usr/local/bin/antar-ci-sakhr ;;
-	AntarCISession) exec /usr/local/bin/antar-ci-session ;;
+	AntarCI) run_program antar-ci-guest-probe ;;
+	AntarCIWalk) run_program antar-ci-install-walk ;;
+	AntarCISakhr) run_program antar-ci-sakhr ;;
+	AntarCISession) run_program antar-ci-session ;;
 esac
 exec /sbin/getty 115200 ttyS0 vt100

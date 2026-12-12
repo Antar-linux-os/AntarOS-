@@ -12,6 +12,12 @@ set -u
 
 ISO=${ISO:?set ISO to the image to boot}
 EVID=${EVID:-evidence}
+# The walk the guest runs is the instrument, so it comes from this checkout and not
+# from the image: the ci directory is attached as a small disk and the getty is told
+# its device through the DMI serial field. Editing a check then costs a dispatch, not
+# a rebuild of the thing being measured.
+CI_MEDIA=${CI_MEDIA:-$(cd "$(dirname "$0")" && pwd)}
+test -f "$CI_MEDIA/antar-ci-sakhr" || { echo "no walk in $CI_MEDIA" >&2; exit 1; }
 MON=/tmp/mon-sakhr.sock
 SER=/tmp/ser-sakhr.sock
 FIFO=/tmp/serial-sakhr.in
@@ -21,6 +27,7 @@ LOG="$EVID/serial-sakhr.log"
 : >"$LOG"
 
 echo "iso=$ISO bytes=$(stat -c %s "$ISO") display=${DISPLAY:-none}"
+echo "ci_media=$CI_MEDIA as /dev/sda (read-only vvfat), walk source decided in the guest"
 echo "qemu RAM: 4096 MiB, 4 emulated cores, accel=tcg (no KVM on a hosted runner), one sound card with no audio backend"
 
 # QEMU's SDL window is created at its 640x480 default and centred, then resized to
@@ -33,7 +40,8 @@ SDL_VIDEO_WINDOW_POS=0,0 SDL_VIDEO_CENTERED=0 \
 SDL_VIDEODRIVER=x11 timeout 2400 qemu-system-x86_64 \
 	-full-screen \
 	-machine accel=tcg -smp 4 -m 4096 \
-	-smbios type=1,product=AntarCISakhr \
+	-smbios type=1,product=AntarCISakhr,serial=ci-deliver:/dev/sda \
+	-drive "file=fat:ro:$CI_MEDIA,format=raw,if=ide" \
 	-nic none -cdrom "$ISO" -boot d -display sdl \
 	-no-reboot -no-shutdown -vga std \
 	-audiodev driver=none,id=snd0 -device intel-hda -device hda-duplex,audiodev=snd0 \
@@ -148,6 +156,10 @@ grep -q '^PSS_sakhr-shell_KB=' "$LOG" || MISSING="$MISSING PSS"
 {
 	echo "markers_dumped:$DUMPED"
 	echo "video_bytes=$(stat -c %s "$EVID/sakhr-session.mp4" 2>/dev/null || echo 0)"
+	# Which copy of the walk ran: the one in this checkout, or the one baked into the
+	# image. Without this line a delivery that silently failed looks like a walk that
+	# quietly tested the old script again.
+	echo "walk_source=$(grep -m1 '^ci_program_source=' "$LOG" 2>/dev/null || echo 'not reported')"
 	grep -q 'ANTAR_CI_APP_LAUNCHED' "$LOG" || echo 'app_launched_from_menu=no (the menu row was clicked and no new window appeared; see shot-allapps.png and shot-app.png)'
 	grep -q 'ANTAR_CI_WINDOW_OPENED' "$LOG" || echo 'window_opened=no'
 	if [ -n "$MISSING" ]; then
