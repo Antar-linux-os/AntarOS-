@@ -693,7 +693,7 @@ jobs:
       - name: أدوات الإقلاع والتسجيل
         run: |
           sudo apt-get update
-          sudo apt-get install -y qemu-system-x86 socat xvfb ffmpeg imagemagick xdotool
+          sudo apt-get install -y qemu-system-x86 socat xvfb ffmpeg imagemagick xdotool genisoimage
 
       - name: إقلاع الصورة وجولة صخر داخلها
         run: |

@@ -36,10 +36,12 @@ echo "qemu RAM: 4096 MiB, 4 emulated cores, accel=tcg (no KVM on a hosted runner
 # right-hand column cut off. SDL_VIDEO_WINDOW_POS does not help, because QEMU asks
 # for a centred window by name, so the display is taken full screen: the guest is
 # then the whole screen and the grab has nothing to miss.
-# The walk's disk is a host directory exposed as a small FAT disk. It is attached
-# read-write because QEMU refuses a read-only vvfat node behind a writable IDE device
-# ("Block node is read-only", which cost a whole walk on 12 December); the guest mounts
-# it read-only, so nothing writes to the checkout.
+# The walk arrives on a second CD-ROM, as an ISO9660 built from this checkout at boot
+# time. The first attempt exposed the directory to QEMU as a FAT disk (vvfat), and QEMU
+# refused it twice - "Block node is read-only" with a read-only node and again with a
+# writable one - so the transport, not the guest, was the thing that failed. ISO9660 is
+# the one filesystem here that is already proven inside the guest: the machine boots
+# from a disc, so the driver is loaded before anything of ours runs.
 #
 # A boot that cannot start is not a finding about the image, and it must not become a
 # finding about the image either: if QEMU is gone a few seconds after launch, the walk
@@ -62,8 +64,14 @@ SDL_VIDEODRIVER=x11 timeout 2400 qemu-system-x86_64 \
 QPID=$!
 }
 
-SMBIOS_ARGS="-smbios type=1,product=AntarCISakhr,serial=ci-deliver:/dev/sda"
-DELIVER_ARGS="-drive file=fat:$CI_MEDIA,format=raw,if=ide"
+CI_ISO=${CI_ISO:-/tmp/antar-ci-$(basename "$CI_MEDIA")-$$.iso}
+genisoimage -quiet -R -J -V ANTAR_CI -o "$CI_ISO" "$CI_MEDIA" || {
+	echo "could not build the walk's disc from $CI_MEDIA" >&2
+	exit 1
+}
+echo "ci_media=$CI_MEDIA as $CI_ISO ($(stat -c %s "$CI_ISO") bytes) on /dev/sr1"
+SMBIOS_ARGS="-smbios type=1,product=AntarCISakhr,serial=ci-deliver:/dev/sr1"
+DELIVER_ARGS="-drive file=$CI_ISO,media=cdrom,index=1,readonly=on"
 start_qemu
 sleep 8
 if ! kill -0 "$QPID" 2>/dev/null; then
