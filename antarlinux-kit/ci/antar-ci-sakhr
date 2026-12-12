@@ -638,6 +638,33 @@ echo "locale_named=${LANG:-absent}/${LC_ALL:-absent}"
 echo "locale_available=$(locale -a 2>/dev/null | tr '\n' ' ')"
 echo "locale_current=$(locale 2>/dev/null | tr '\n' '|' | cut -c1-240)"
 
+# 4l. Which numeral system each surface uses. The shell draws Latin digits by a recorded
+# decision (src/core/settingsstore.cpp: a person arriving from Windows has Latin digits
+# everywhere, and Arabic-Indic stays a choice in the settings window). A Qt program left to
+# QLocale with LANG=ar_EG would use Arabic-Indic, so the desktop can show two numeral systems
+# in two windows - which is the thing to catch before a user does. The file manager's listing
+# carries sizes and dates, so its frame is the reading.
+if command -v sakhr-files >/dev/null 2>&1; then
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-files-before.txt
+	sakhr-files >/tmp/files.log 2>&1 &
+	sleep 14
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-files-after.txt
+	fileswin=$(grep -vxF -f /tmp/w-files-before.txt /tmp/w-files-after.txt | head -n 1)
+	echo "file_manager_window=${fileswin:-none}"
+	if [ -n "$fileswin" ]; then
+		say 'ANTAR_CI_FILES_OPENED'
+		xdo windowactivate "$fileswin" 2>/dev/null
+		sleep 2
+		scrot -o /tmp/shot-files.png >/dev/null 2>&1
+		xdo windowclose "$fileswin" 2>/dev/null
+		sleep 2
+	else
+		tail -n 4 /tmp/files.log
+	fi
+else
+	echo 'file_manager_window=none sakhr-files absent'
+fi
+
 # 4k. Does it die on the way out? A program that segfaults when its window closes will
 # eventually take someone's work with it, so the exit status is read twice rather than
 # inferred from one line in the kernel log.
