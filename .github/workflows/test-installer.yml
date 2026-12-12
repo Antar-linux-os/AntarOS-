@@ -66,13 +66,6 @@ jobs:
           sh antarlinux-kit.txt
           test -f antarlinux-kit/ci/boot-install.sh
 
-      - name: Take the ISO the build job kept
-        if: ${{ inputs.iso_url == '' }}
-        uses: actions/download-artifact@v4
-        with:
-          name: antar-iso
-          path: antarlinux-kit/out
-
       - name: The ISO under test
         run: |
           set -eu
@@ -99,27 +92,49 @@ jobs:
       # The three modes of the kit's own harness, run in the order that makes the
       # claim: install to a blank disk, boot the disk that was written, then boot
       # it again without the runner mark and require that nothing runs.
-      - name: install to a blank disk
+      - name: mode walk - install to a blank disk
         working-directory: antarlinux-kit
         run: |
-          set -eu
+          # No set -e: the sourced harness guards with `[ ... ] && ...`, which
+          # returns 1 whenever the guard is false and would abort the shell.
+          set -u
           mkdir -p evidence
           qemu-img create -f qcow2 /tmp/disk.qcow2 6G
           . ./ci/boot-install.sh
-          run_vm walk 2700 'ANTAR_CI_WALK_RESULT' \
-            -cdrom "$ISO" -drive file=/tmp/disk.qcow2,if=virtio,format=qcow2
-          grep -q 'ANTAR_CI_WALK_RESULT' evidence/serial-walk.log
-          echo 'the installer walked to its result screen on a blank disk'
+          if ! run_vm walk 2700 'ANTAR_CI_WALK_RESULT' \
+               -cdrom "$ISO" -drive file=/tmp/disk.qcow2,if=virtio,format=qcow2; then
+            echo '::error::mode walk failed: the virtual machine did not start'
+            cat evidence/boot-walk.txt 2>/dev/null || true
+            tail -30 evidence/qemu-walk.stderr.log 2>/dev/null || true
+            tail -40 evidence/serial-walk.log 2>/dev/null || true
+            exit 1
+          fi
+          if ! grep -q 'ANTAR_CI_WALK_RESULT' evidence/serial-walk.log; then
+            echo '::error::mode walk failed: the installer never reached its result screen'
+            tail -60 evidence/serial-walk.log 2>/dev/null || true
+            exit 1
+          fi
+          echo 'mode walk: the installer walked to its result screen on a blank disk'
 
-      - name: boot the disk the installer wrote
+      - name: mode installed - boot the disk the installer wrote
         working-directory: antarlinux-kit
         run: |
-          set -eu
+          set -u
           . ./ci/boot-install.sh
-          run_vm installed 1800 'ANTAR_CI_FRAME_READY' \
-            -drive file=/tmp/disk.qcow2,if=virtio,format=qcow2
-          grep -q 'ANTAR_CI_FRAME_READY' evidence/serial-installed.log
-          echo 'the installed disk boots to a session'
+          if ! run_vm installed 1800 'ANTAR_CI_FRAME_READY' \
+               -drive file=/tmp/disk.qcow2,if=virtio,format=qcow2; then
+            echo '::error::mode installed failed: the virtual machine did not start'
+            cat evidence/boot-installed.txt 2>/dev/null || true
+            tail -30 evidence/qemu-installed.stderr.log 2>/dev/null || true
+            tail -40 evidence/serial-installed.log 2>/dev/null || true
+            exit 1
+          fi
+          if ! grep -q 'ANTAR_CI_FRAME_READY' evidence/serial-installed.log; then
+            echo '::error::mode installed failed: the installed disk did not reach a session'
+            tail -60 evidence/serial-installed.log 2>/dev/null || true
+            exit 1
+          fi
+          echo 'mode installed: the installed disk boots to a session'
 
       # mkinitfs is the step that turns an install into a bootable system, and the
       # container check cannot exercise it. So the disk itself is read: the
@@ -153,17 +168,23 @@ jobs:
           fi
           echo "the installed disk carries $found, so the mkinitfs trigger ran"
 
-      - name: the same disk without the runner mark runs nothing
+      - name: mode plain - the same disk without the runner mark runs nothing
         working-directory: antarlinux-kit
         run: |
-          set -eu
+          set -u
           . ./ci/boot-install.sh
-          run_vm plain 900 '' -drive file=/tmp/disk.qcow2,if=virtio,format=qcow2
-          if grep -q 'ANTAR_CI_' evidence/serial-plain.log; then
-            echo '::error::a CI probe ran on a machine that never asked for one'
+          if ! run_vm plain 900 '' -drive file=/tmp/disk.qcow2,if=virtio,format=qcow2; then
+            echo '::error::mode plain failed: the virtual machine did not start'
+            cat evidence/boot-plain.txt 2>/dev/null || true
+            tail -30 evidence/qemu-plain.stderr.log 2>/dev/null || true
             exit 1
           fi
-          echo 'nothing of the CI harness ran without its mark'
+          if grep -q 'ANTAR_CI_' evidence/serial-plain.log; then
+            echo '::error::mode plain failed: a CI probe ran on a machine that never asked for one'
+            grep 'ANTAR_CI_' evidence/serial-plain.log | head -10
+            exit 1
+          fi
+          echo 'mode plain: nothing of the CI harness ran without its mark'
 
       - name: Keep the evidence
         if: always()
