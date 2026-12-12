@@ -141,6 +141,26 @@ collector() {
 	send 'rm -f /tmp/collector-trace.log; setsid sh -c "DISPLAY=:0 XAUTHORITY=/run/antar-xauth.antar sh -x /usr/local/bin/antar-sakhr-x11" >/tmp/collector-trace.log 2>&1 &'
 	sleep 25
 	send 'tail -n 50 /tmp/collector-trace.log'
+	# The menu and the quick settings are the two steps the walk could not confirm on
+	# the release-candidate image. They are asked here directly, with the state the
+	# shell reports before and after each click, and a frame at each step: a click
+	# that lands on the wrong pixel and a menu that draws and closes look identical
+	# in a marker.
+	send 'echo STATE_BEFORE; sakhr-shell --state 2>&1 | head -20'
+	send 'xdotool mousemove 1252 774 click 1'
+	sleep 3
+	frame_x 'menu-click'
+	send 'echo STATE_AFTER_CLICK; sakhr-shell --state 2>&1 | head -20'
+	send 'xdotool key super'
+	sleep 3
+	frame_x 'super'
+	send 'echo STATE_AFTER_SUPER; sakhr-shell --state 2>&1 | head -20'
+	send 'xdotool key Escape'
+	sleep 1
+	send 'xdotool mousemove 37 774 click 1'
+	sleep 3
+	frame_x 'quick-settings'
+	send 'echo STATE_AFTER_QUICK; sakhr-shell --state 2>&1 | head -20'
 	send 'pgrep -a openbox; pgrep -a sakhr-shell; echo COLLECTOR_END'
 	wait_for 'COLLECTOR_END' 90 || echo 'the collector did not finish'
 }
