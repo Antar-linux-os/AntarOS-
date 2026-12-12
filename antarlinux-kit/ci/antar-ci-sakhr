@@ -211,6 +211,14 @@ if [ -n "$t_panel" ]; then
 export DISPLAY=:0
 say() { echo "$*"; }
 xdo() { xdotool "$@"; }
+# A marker is a claim about what is on the screen, so it is printed only when the
+# shell's own state says so. A step that cannot be checked says that instead of
+# announcing that it worked: the quick settings line used to report a click that
+# opened the calendar.
+shell_state() { sakhr-shell --state 2>/dev/null; }
+assert_state() {   # $1 = pattern, $2 = marker when true, $3 = marker when false
+	if shell_state | grep -Eq -- "$1"; then say "ANTAR_CI_$2"; else say "ANTAR_CI_$3"; fi
+}
 
 sleep 1
 
@@ -229,15 +237,15 @@ xdo key --clearmodifiers super
 sleep 1.2
 scrot -o /tmp/shot-menu.png >/dev/null 2>&1
 echo "menu_shot_bytes=$(stat -c %s /tmp/shot-menu.png 2>/dev/null || echo 0) before_bytes=$(stat -c %s /tmp/shot-before-menu.png 2>/dev/null || echo 0)"
-say 'ANTAR_CI_MENU_OPENED'
+assert_state 'menu=1' MENU_OPENED MENU_NOT_OPENED
 
 # 2. Hover the first row, then open "كل التطبيقات".
 xdo mousemove 1014 589
 sleep 0.9
 xdo click 1
 sleep 1.5
-say 'ANTAR_CI_ALL_APPS_OPENED'
 scrot -o /tmp/shot-allapps.png >/dev/null 2>&1
+assert_state 'results=[1-9]' ALL_APPS_OPENED ALL_APPS_EMPTY
 # The exact bytes of the first rows: a mark at the right of every Arabic row is
 # either a character in the name or something the list draws, and this says which.
 echo '--- apps dump ---'
@@ -313,8 +321,8 @@ fi
 # walk did while printing that the quick settings had opened.
 xdo mousemove 163 778 click 1
 sleep 1.2
-say 'ANTAR_CI_QUICK_OPENED'
 scrot -o /tmp/shot-quick.png >/dev/null 2>&1
+assert_state 'quick=1' QUICK_OPENED QUICK_NOT_OPENED
 
 # 6. Drag the transparency slider from its 35% default towards see-through.
 xdo mousemove 200 662
@@ -329,6 +337,7 @@ sleep 0.3
 xdo mouseup 1
 sleep 0.8
 say 'ANTAR_CI_SLIDER_MOVED'
+echo 'slider_and_effects=not asserted (nothing in the shell state reports the slider or the switch; the pictures are the only evidence)'
 
 # 7. The effects switch: the animations off and on again.
 xdo mousemove 310 563 click 1
