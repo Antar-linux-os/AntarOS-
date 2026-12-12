@@ -1,3 +1,13 @@
+# DORMANT. GitHub reads workflow files only from the root `.github/workflows/` of a
+# repository, and this kit is a directory inside AntarOS-, not a repository of its own: so
+# nothing here has ever run and nothing here can run until the kit is published separately.
+# It is kept because a standalone kit would need it, and it says so at the top rather than
+# looking like a workflow that builds the kit today.
+#
+# The check that protects this kit - that the one-file bundle matches the tree it was
+# generated from - runs in the root workflow, before the Alpine download:
+# `python3 antarlinux-kit/ci/check-kit-drift.py`. It has one red run (48997399964, a bundle
+# staged before it was regenerated) and green runs since, which is the proof it is wired.
 name: Antar installer CI verification
 on:
   workflow_dispatch:
