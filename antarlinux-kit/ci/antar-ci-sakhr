@@ -605,12 +605,15 @@ done
 # 4g. What sudo resolves, not what a file says. An empty /etc/sudoers.d/antar beside a
 # NOPASSWD grant from somewhere else is a policy nobody narrowed, and a byte count would
 # have called that file fine.
+# The walk already runs as the live user, so sudo is asked directly: an `su` here failed
+# with "unknown user" because the user variable it was handed was empty, and a probe that
+# cannot run must not look like a policy that is fine.
 echo '--- sudo as the live user ---'
-su - "$U" -c 'sudo -n -l 2>&1 | head -n 30' 2>&1 || true
+sudo -n -l 2>&1 | head -n 30
 echo '--- end ---'
-for f in /etc/sudoers /etc/sudoers.d/* /etc/doas.conf; do
-	[ -f "$f" ] || continue
-	echo "privilege_file=$f bytes=$(wc -c <"$f") nopasswd_lines=$(grep -c NOPASSWD "$f" 2>/dev/null || echo 0)"
+for f in /etc/sudoers /etc/sudoers.d/antar /etc/doas.conf; do
+	[ -e "$f" ] || { echo "privilege_file=$f missing"; continue; }
+	echo "privilege_file=$f bytes=$(wc -c <"$f" 2>&1) nopasswd_lines=$(grep -c NOPASSWD "$f" 2>/dev/null || echo unreadable)"
 done
 
 # 4i. The locale the session can actually resolve, beside the one it names. Alpine's musl
@@ -741,8 +744,16 @@ WALK
 	chmod 0755 /tmp/sakhr-walk.sh
 	chown "$U" /tmp/sakhr-walk.sh
 	# The root side prints what only root can read, before the walk is handed over.
+	# The file the repository ships, the file the image has, and the policy that actually
+	# resolves: three readings, because an empty sudoers.d file beside a grant from
+	# /etc/sudoers looks the same as a narrow policy from the outside.
 	echo '--- /etc/sudoers.d/antar ---'
+	echo "sudoers_path=$(ls -l /etc/sudoers.d/antar 2>&1)"
+	echo "sudoers_bytes=$(wc -c < /etc/sudoers.d/antar 2>&1)"
 	cat /etc/sudoers.d/antar 2>&1
+	echo '--- end ---'
+	echo '--- /etc/sudoers (NOPASSWD and include lines) ---'
+	grep -nE 'NOPASSWD|includedir' /etc/sudoers 2>&1
 	echo '--- end ---'
 	su "$U" -c "DISPLAY=:0 XAUTHORITY=${XA:-/home/$U/.Xauthority} sh /tmp/sakhr-walk.sh"
 
