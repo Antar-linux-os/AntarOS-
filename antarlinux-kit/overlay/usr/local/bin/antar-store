@@ -232,13 +232,13 @@ esac
 # own text, which does take its lines apart.
 SYSTEM_ROW="برامج النظام"
 SEARCH_ROW="بحث في الحزم"
-MODE=$(zenity --list --title="متجر التطبيقات / App store" --width=720 --height=320 \
-	--text="اختر ما تريد.\nالبرامج المرفقة تعمل بلا إنترنت.\nChoose. The bundled programs work offline.\nEvery program with a description. Search Alpine's repositories by name." \
-	--column="الخيار / Choice" --column="الوصف / Description" \
+MODE=$(zenity --list --title="متجر التطبيقات" --width=720 --height=320 \
+	--text="اختر ما تريد.\nالبرامج المرفقة تعمل بلا إنترنت." \
+	--column="الخيار" --column="الوصف" \
 	--print-column=1 \
-	--ok-label="اختيار / Choose" --cancel-label="إلغاء / Cancel" \
+	--ok-label="اختيار" --cancel-label="إلغاء" \
 	"$SYSTEM_ROW" "كل برنامج مع وصفه بالعربية" \
-	"$SEARCH_ROW" "البحث في مستودعات Alpine باسم الحزمة" \
+	"$SEARCH_ROW" "البحث في مستودعات ألباين باسم الحزمة" \
 	) || exit 0
 [ -n "${MODE:-}" ] || exit 0
 
