@@ -101,7 +101,10 @@ while [ "$n" -lt 900 ]; do
 	fi
 	for tag in SESSION_UP MENU_OPENED ALL_APPS_OPENED APP_LAUNCHED WINDOW_OPENED STORE_OPENED QUICK_OPENED SLIDER_MOVED EFFECTS_TOGGLED WALK_END; do
 		case "$DUMPED" in *" $tag "*) continue ;; esac
-		if grep -q "ANTAR_CI_SAKHR_$tag" "$LOG" 2>/dev/null; then
+		# The guest prints SESSION_UP and WALK_END under ANTAR_CI_SAKHR_ and the
+		# rest under ANTAR_CI_ alone, so a frame was only ever kept for two of
+		# the steps: the store and the quick settings had no picture at all.
+		if grep -q -e "ANTAR_CI_SAKHR_$tag" -e "ANTAR_CI_$tag" "$LOG" 2>/dev/null; then
 			frame "$tag"
 			DUMPED="$DUMPED$tag "
 			echo "frame $tag"
