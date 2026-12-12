@@ -65,7 +65,7 @@ QPID=$!
 }
 
 CI_ISO=${CI_ISO:-/tmp/antar-ci-$(basename "$CI_MEDIA")-$$.iso}
-genisoimage -quiet -R -J -V ANTAR_CI -o "$CI_ISO" "$CI_MEDIA" || {
+genisoimage -quiet -R -J -V SAKHRCI -o "$CI_ISO" "$CI_MEDIA" || {
 	echo "could not build the walk's disc from $CI_MEDIA" >&2
 	exit 1
 }
@@ -76,7 +76,7 @@ echo "ci_media=$CI_MEDIA as $CI_ISO ($(stat -c %s "$CI_ISO") bytes) on /dev/sr1"
 # The first attempt named sr1 and mounted the boot disc instead, found no walk in it,
 # and fell back to the image's copy without saying so - which is why the log still read
 # `ci_program_source=image`.
-SMBIOS_ARGS="-smbios type=1,product=AntarCISakhr,serial=ci-deliver:/dev/sr0"
+SMBIOS_ARGS="-smbios type=1,product=AntarCISakhr,serial=ci-deliver:/dev/disk/by-label/SAKHRCI,/dev/sr0,/dev/sr1"
 DELIVER_ARGS="-drive file=$CI_ISO,media=cdrom,index=1,readonly=on"
 start_qemu
 sleep 8

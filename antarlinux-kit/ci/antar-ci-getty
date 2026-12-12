@@ -15,25 +15,36 @@ CI_MEDIA=$(sed -n 's/^ci-deliver://p' /sys/class/dmi/id/product_serial 2>/dev/nu
 
 delivered() {   # $1 = program name; true when its delivered copy is ready to run
 	[ -n "$CI_MEDIA" ] || return 1
-	[ -b "$CI_MEDIA" ] || return 1
 	mkdir -p /run/antar-ci
-	for fs in vfat iso9660; do
-		mount -t "$fs" -o ro "$CI_MEDIA" /run/antar-ci 2>/dev/null || continue
-		if [ -f "/run/antar-ci/$1" ]; then
-			cp "/run/antar-ci/$1" /run/antar-ci-program
-			chmod 0755 /run/antar-ci-program
-			umount /run/antar-ci 2>/dev/null
-			# A file with the right name is not a program: a walk that does not
-			# parse costs a boot and reports nothing, which is the failure this
-			# path exists to prevent, so the copy is checked before it is run.
-			if sh -n /run/antar-ci-program 2>/dev/null; then
-				return 0
+	# The medium is named by the runner as a list, and each name is tried in turn: a
+	# label first, because a disc that names itself cannot be the wrong disc, then the
+	# device nodes, because a machine with no udev has no /dev/disk/by-label at all and
+	# this image boots with mdev. Device numbering is an assumption about the order the
+	# controller happened to enumerate, and on 12 December it was the wrong one.
+	_ifs=$IFS
+	IFS=,
+	for dev in $CI_MEDIA; do
+		IFS=$_ifs
+		[ -b "$dev" ] || continue
+		for fs in iso9660 vfat; do
+			mount -t "$fs" -o ro "$dev" /run/antar-ci 2>/dev/null || continue
+			if [ -f "/run/antar-ci/$1" ]; then
+				cp "/run/antar-ci/$1" /run/antar-ci-program
+				chmod 0755 /run/antar-ci-program
+				umount /run/antar-ci 2>/dev/null
+				# A file with the right name is not a program: a walk that does not
+				# parse costs a boot and reports nothing, which is the failure this
+				# path exists to prevent, so the copy is checked before it is run.
+				if sh -n /run/antar-ci-program 2>/dev/null; then
+					return 0
+				fi
+				echo 'ci_program_source=image (the delivered copy does not parse)' >/dev/ttyS0
+				return 1
 			fi
-			echo 'ci_program_source=image (the delivered copy does not parse)' >/dev/ttyS0
-			return 1
-		fi
-		umount /run/antar-ci 2>/dev/null
+			umount /run/antar-ci 2>/dev/null
+		done
 	done
+	IFS=$_ifs
 	return 1
 }
 
