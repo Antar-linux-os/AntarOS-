@@ -73322,17 +73322,13 @@ xf86-video-tdfx
 xf86-video-vesa
 xf86-video-vmware
 
-# --- درايفرات الإدخال (لوحة مفاتيح، فأرة، شاشة لمس) (12)
+# --- درايفرات الإدخال (لوحة مفاتيح، فأرة، شاشة لمس) (8)
 xf86-input-evdev
-xf86-input-evdev-dev
 xf86-input-libinput
-xf86-input-libinput-dev
 xf86-input-mtrack
 xf86-input-synaptics
-xf86-input-synaptics-dev
 xf86-input-vmmouse
 xf86-input-wacom
-xf86-input-wacom-dev
 xf86-input-wacom-systemd
 xf86-input-wacom-udev
 
