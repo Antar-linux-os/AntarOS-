@@ -1,6 +1,20 @@
 #!/bin/sh
 # Guided whole-disk installer using Alpine's supported setup-disk utility.
 set -eu
+
+# This runs as root and calls other programs by bare name. doas passes the
+# caller's environment through when the rule says keepenv, and PATH is part of
+# that, so a caller with a hostile PATH could choose which program root runs.
+# The path is pinned here, in the program that needs it, rather than trusted to a
+# config flag: then it does not matter what the launcher hands over, and a later
+# change to doas.conf cannot quietly reopen it. IFS is pinned for the same reason.
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+# The default IFS, spelled out: space, tab, newline. The underscore is there
+# because a command substitution drops trailing newlines; it is removed next.
+IFS=$(printf ' \t\n_')
+IFS=${IFS%_}
+export IFS
 LOG=/tmp/antarpro-install.log
 TARGET=/mnt/antarpro-target
 say() { printf '%s\n' "$*" | tee -a "$LOG"; }
