@@ -49,6 +49,11 @@ as it happens rather than at the end.
   graphics cards, sound, and wireless are untested.
 
 ## Next
+- **Win+Shift+S, the screenshot shortcut.** It is the Windows key people reach for in
+  their first week: a screenshot is table stakes on a desktop for an ordinary user, and
+  the home edition is the one made for someone arriving from Windows. Win+V and Win+P can
+  wait behind it. This is written down as a candidate rather than left as an empty row in
+  the shortcuts table, so the first home update starts from a decision and not from a gap.
 - A store that installs from the disc when there is no network, from its own window,
   and says so when it falls back.
 - A progress line in the installing window instead of a fixed message, so a slow
