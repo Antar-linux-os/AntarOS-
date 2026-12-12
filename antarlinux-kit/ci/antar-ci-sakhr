@@ -725,6 +725,18 @@ echo "theme_iconify_first=$(sed -n '4,6p' /usr/share/themes/Sakhr/openbox-3/icon
 echo "theme_button_bg=$(grep -m1 'button.unpressed.bg.color' /usr/share/themes/Sakhr/openbox-3/themerc 2>/dev/null)"
 echo "openbox_config=$(ls -l /usr/share/sakhr/session/openbox-rc.xml 2>/dev/null || echo missing)"
 echo "openbox_title_layout=$(grep -m1 titleLayout /usr/share/sakhr/session/openbox-rc.xml 2>/dev/null | tr -d ' \t')"
+# Which config the running window manager was actually given, and what it said about the theme.
+# openbox reads titleLayout from rc.xml and falls back to the theme's own when rc.xml has none, so
+# the string in the file is not evidence of the layout in the frame - the running command line is.
+_ob=$(pgrep -x openbox 2>/dev/null | head -n 1)
+if [ -n "$_ob" ]; then
+	echo "openbox_cmdline=$(tr '\0' ' ' <"/proc/$_ob/cmdline" 2>/dev/null)"
+	echo "openbox_theme_env=$(tr '\0' '\n' <"/proc/$_ob/environ" 2>/dev/null | grep -E '^(LANG|XDG_CURRENT_DESKTOP)=' | tr '\n' ' ')"
+else
+	echo 'openbox_cmdline=no openbox process'
+fi
+echo "openbox_theme_name=$(grep -m1 -A2 '<theme>' /usr/share/sakhr/session/openbox-rc.xml 2>/dev/null | tr -d ' \n')"
+echo "openbox_log=$(grep -ih 'openbox' /var/log/messages /var/log/syslog 2>/dev/null | tail -n 3 | tr '\n' '|')"
 
 # 4n. The font, which is the row every other row is legible through. Three things can claim to
 # decide it: fontconfig's default, the shell's own QFont family list, and whatever GTK or Qt
