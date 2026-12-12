@@ -73,21 +73,18 @@ assert rows, 'store search returned no rows'
 print('PASS: antar-store plain search v returned',len(rows),'rows from local signed disc index; first rows:')
 for row in rows[:3]: print(row)
 PYQUERY
-echo '== 4. install a package the disc carries into a loopback target and verify'
-# The test package is taken from target.list rather than named here: a hardcoded
-# name rots the day the lists change, and the failure then looks like a broken
-# image instead of a stale test.
-PKG=''
-for _p in $(grep -v '^[[:space:]]*#' antarlinux-kit/packages/target.list | grep -v '^[[:space:]]*$'); do
-	if chroot /tmp/rootfs apk info -e "$_p" >/dev/null 2>&1; then
-		continue
-	fi
-	PKG="$_p"
-	break
-done
-test -n "$PKG" || { echo 'every package in target.list is already in the live root'; exit 1; }
-grep -qx "$PKG" antarlinux-kit/packages/target.list || { echo "$PKG is not in target.list"; exit 1; }
-echo "test package, taken from target.list: $PKG"
+echo '== 4. install linux-lts into a loopback target and verify'
+# linux-lts is named on purpose: its post-install trigger runs mkinitfs, which is
+# the step that turns a package install into a bootable system. It is asserted to
+# be in target.list below, so a change to the lists fails here instead of leaving
+# this test quietly installing something that no longer matters.
+PKG=linux-lts
+grep -qx "$PKG" antarlinux-kit/packages/target.list || { echo "$PKG is not in target.list any more"; exit 1; }
+echo "test package: $PKG (named in target.list)"
+echo 'NOTE: --no-scripts below means this container check does NOT test package'
+echo '      triggers, including mkinitfs. The vm job owns that: it installs to a'
+echo '      real disk and then boots from it.'
+
 truncate -s 2G /tmp/test.img
 mkfs.ext4 -F /tmp/test.img
 mkdir -p /tmp/rootfs/mnt/test-root

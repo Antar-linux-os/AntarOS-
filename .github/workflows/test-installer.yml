@@ -114,6 +114,36 @@ jobs:
           grep -q 'ANTAR_CI_FRAME_READY' evidence/serial-installed.log
           echo 'the installed disk boots to a session'
 
+      # mkinitfs is the step that turns an install into a bootable system, and the
+      # container check cannot exercise it. So the disk itself is read: the
+      # initramfs has to be there, written by the trigger during the install.
+      - name: the installed disk carries an initramfs, so mkinitfs ran
+        run: |
+          set -eu
+          sudo modprobe nbd max_part=8
+          sudo qemu-nbd --connect=/dev/nbd0 /tmp/disk.qcow2
+          trap 'sudo qemu-nbd --disconnect /dev/nbd0 || true' EXIT
+          sleep 3
+          sudo partprobe /dev/nbd0 || true
+          ls -l /dev/nbd0* || true
+          found=''
+          for part in /dev/nbd0p*; do
+            [ -b "$part" ] || continue
+            mkdir -p /tmp/mnt
+            if sudo mount -o ro "$part" /tmp/mnt 2>/dev/null; then
+              if ls /tmp/mnt/boot/initramfs-* >/dev/null 2>&1; then
+                found=$(ls /tmp/mnt/boot/initramfs-* | head -1)
+              fi
+              sudo umount /tmp/mnt
+            fi
+            [ -n "$found" ] && break
+          done
+          if [ -z "$found" ]; then
+            echo '::error::the installed disk has no initramfs: the mkinitfs trigger did not run'
+            exit 1
+          fi
+          echo "the installed disk carries $found, so the mkinitfs trigger ran"
+
       - name: the same disk without the runner mark runs nothing
         working-directory: antarlinux-kit
         run: |
