@@ -61,7 +61,10 @@ wait_x() {   # $1 = seconds to wait for an X server process
 }
 
 display_access() {
-	XA=$(ls /run/user/"$UID_"/xauth_* /home/"$U"/.Xauthority 2>/dev/null | head -n 1)
+	# The session the image starts now keeps its cookie in /run/antar-xauth, and the
+	# desktop user is allowed on the display by name, so root and the user can both
+	# query it without copying anything into the home directory.
+	XA=$(ls /run/antar-xauth /run/user/"$UID_"/xauth_* /home/"$U"/.Xauthority 2>/dev/null | head -n 1)
 	echo "xauthority=${XA:-none}"
 	if [ -n "$XA" ]; then
 		su "$U" -c "DISPLAY=:0 XAUTHORITY=$XA xhost +local:root" >/dev/null 2>&1
@@ -74,13 +77,29 @@ display_access() {
 
 # The panel is 44 px tall (the shell's own panel height) and mapped at the bottom
 # of the screen. Whichever way this process can reach the display, ask that way.
-panel_up() {
+# The panel is the shell's own window: full width, a few dozen pixels tall, at the
+# bottom of the screen. Its height measured 46 px, and an earlier version of this
+# check looked for 44 and called a drawn panel missing - so the geometry is read,
+# not assumed.
+panel_window() {
 	if [ "$ROOTX" = 1 ]; then
-		xwininfo -root -tree 2>/dev/null | grep -qE '[0-9]+x44\+0\+[0-9]+'
+		xwininfo -root -tree 2>/dev/null
 	else
-		su "$U" -c "DISPLAY=:0 XAUTHORITY=${XA:-/home/$U/.Xauthority} xwininfo -root -tree" 2>/dev/null |
-			grep -qE '[0-9]+x44\+0\+[0-9]+'
+		su "$U" -c "DISPLAY=:0 XAUTHORITY=${XA:-/home/$U/.Xauthority} xwininfo -root -tree" 2>/dev/null
 	fi
+}
+
+panel_up() {
+	panel_window | grep '"sakhr-shell"' | grep -oE '[0-9]+x[0-9]+\+[0-9]+\+[0-9]+' |
+		while read -r g; do
+			w=${g%%x*}
+			rest=${g#*x}
+			h=${rest%%+*}
+			if [ "$w" -gt 600 ] && [ "$h" -ge 24 ] && [ "$h" -le 80 ]; then
+				return 0
+			fi
+		done
+	return 1
 }
 
 # Everything a failed start leaves behind, in one block, so a failure is a
@@ -226,8 +245,11 @@ else
 fi
 
 # 4. A window opened by this walk, to show the frame the session puts on every
-# window that is not the shell's own.
-konsole >/dev/null 2>&1 &
+# window that is not the shell's own. The image carries antar-terminal; konsole is
+# only here for a machine that has it.
+( command -v antar-terminal >/dev/null 2>&1 && antar-terminal ) ||
+	( command -v qterminal >/dev/null 2>&1 && qterminal ) ||
+	konsole >/dev/null 2>&1 &
 sleep 10
 xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-konsole.txt
 kwin=$(grep -vxF -f /tmp/w-after.txt /tmp/w-konsole.txt | head -n 1)
@@ -239,6 +261,19 @@ if [ -n "$kwin" ]; then
 	xdo windowclose "$kwin"
 	sleep 3
 	say 'ANTAR_CI_WINDOW_CLOSED'
+fi
+
+# 4b. The store, which is the third thing the clip has to show.
+( command -v antar-store >/dev/null 2>&1 && antar-store ) >/dev/null 2>&1 &
+sleep 8
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-store.txt
+storewin=$(grep -vxF -f /tmp/w-konsole.txt /tmp/w-store.txt | head -n 1)
+echo "store_window=${storewin:-none}"
+if [ -n "$storewin" ]; then
+	say 'ANTAR_CI_STORE_OPENED'
+	sleep 3
+	xdo windowclose "$storewin"
+	sleep 2
 fi
 
 # 5. Quick settings, from the panel's left end.
