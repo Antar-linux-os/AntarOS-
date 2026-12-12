@@ -339,7 +339,16 @@ if [ "$MODE" = antar ]; then
 		echo '--- doas as the database records it:' >&2
 		cat "$_dbdump" >&2
 		echo '--- end of doas' >&2
-		exit 1
+		# A diagnostic build may ask for the image anyway, to answer a question this
+		# check cannot: whether the installer opens a window. Such a build says so in
+		# its own log, and it cannot gate a merge: the blocking build stays red until
+		# the differences are explained. The zero case above is not exempt, because a
+		# check that measured nothing has no result to wave through.
+		if [ "${ANTAR_CI_MODE_CHECK_WARN:-0}" = "1" ]; then
+			echo 'mode check: continuing because ANTAR_CI_MODE_CHECK_WARN=1 asked for the image despite these differences; this build cannot gate a merge' >&2
+		else
+			exit 1
+		fi
 	fi
 	rm -f "$_acl" "$_dbdump"
 	case " $_suid_list " in

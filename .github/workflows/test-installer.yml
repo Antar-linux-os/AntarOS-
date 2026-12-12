@@ -14,6 +14,11 @@ on:
         required: false
         default: ""
         type: string
+      mode_check_warn:
+        description: "Build the image even if the mode check finds differences. Diagnostic only: such a build cannot gate a merge."
+        required: false
+        default: false
+        type: boolean
   schedule:
     - cron: '30 2 * * *'
 
@@ -39,10 +44,12 @@ jobs:
       - name: Build and check inside Alpine, no publication
         env:
           ANTAR_ARCH: x86_64
+          ANTAR_CI_MODE_CHECK_WARN: ${{ inputs.mode_check_warn && '1' || '0' }}
         run: |
           docker pull alpine:3.25
           docker run --privileged --rm \
             -e ANTAR_ARCH="$ANTAR_ARCH" \
+            -e ANTAR_CI_MODE_CHECK_WARN="$ANTAR_CI_MODE_CHECK_WARN" \
             -v "$PWD:/repo" -w /repo \
             alpine:3.25 sh antarlinux-kit/tests/ci-container-check.sh
 
