@@ -26,9 +26,12 @@ echo "qemu RAM: 4096 MiB, 4 emulated cores, accel=tcg (no KVM on a hosted runner
 # QEMU's SDL window is created at its 640x480 default and centred, then resized to
 # the guest's 1280x800: on a 1280x800 Xvfb screen the window ends up at +320+160,
 # so a grab from 0,0 recorded the guest's top-left 960x640 with the panel and the
-# right-hand column cut off. Pin the window to the corner of the screen.
+# right-hand column cut off. SDL_VIDEO_WINDOW_POS does not help, because QEMU asks
+# for a centred window by name, so the display is taken full screen: the guest is
+# then the whole screen and the grab has nothing to miss.
 SDL_VIDEO_WINDOW_POS=0,0 SDL_VIDEO_CENTERED=0 \
 SDL_VIDEODRIVER=x11 timeout 2400 qemu-system-x86_64 \
+	-full-screen \
 	-machine accel=tcg -smp 4 -m 4096 \
 	-smbios type=1,product=AntarCISakhr \
 	-nic none -cdrom "$ISO" -boot d -display sdl \

@@ -684,7 +684,7 @@ jobs:
       - name: أدوات الإقلاع والتسجيل
         run: |
           sudo apt-get update
-          sudo apt-get install -y qemu-system-x86 socat xvfb ffmpeg imagemagick
+          sudo apt-get install -y qemu-system-x86 socat xvfb ffmpeg imagemagick xdotool
 
       - name: إقلاع الصورة وجولة صخر داخلها
         run: |
