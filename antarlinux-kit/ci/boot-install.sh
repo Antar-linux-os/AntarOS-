@@ -22,7 +22,17 @@ run_vm() {
 	# The guest serial goes straight to a file. It used to go through a socket
 	# and a reader process, and when that reader died the whole boot record went
 	# with it: empty logs on a guest that had plainly booted.
-	timeout "$LIMIT" ${QEMU_BIN:-qemu-system-i386} -machine accel=tcg -m 768 $MARKER $NIC \
+	# The guest's architecture picks the emulator: qemu-system-i386's default CPU
+	# has no long mode, so an x86_64 ISO started that way boots to a black screen
+	# and an empty serial, with no error anywhere. ANTAR_ARCH says which guest it is.
+	QEMU=${QEMU_BIN:-}
+	if [ -z "$QEMU" ]; then
+		case "${ANTAR_ARCH:-x86_64}" in
+			x86|i386|i686) QEMU=qemu-system-i386 ;;
+			*) QEMU=qemu-system-x86_64 ;;
+		esac
+	fi
+	timeout "$LIMIT" "$QEMU" -machine accel=tcg -m 768 $MARKER $NIC \
 		-display none -no-reboot -no-shutdown -vga std "$@" \
 		-monitor unix:"$MON",server,nowait -serial "file:$SER" \
 		>"evidence/qemu-$MODE.stderr.log" 2>&1 &

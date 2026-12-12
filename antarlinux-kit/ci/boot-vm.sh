@@ -12,7 +12,17 @@ boot_vm() {
 	# guest starts nothing. Set ANTAR_NO_MARKER=1 for the control boot.
 	MARKER="-smbios type=1,product=AntarCI"
 	[ "${ANTAR_NO_MARKER:-0}" = 1 ] && MARKER=""
-	timeout 420 ${QEMU_BIN:-qemu-system-i386} -machine accel=tcg -m 768 $MARKER "$@" -cdrom "$ISO" -boot d \
+	# The guest's architecture picks the emulator: qemu-system-i386's default CPU
+	# has no long mode, so an x86_64 ISO started that way boots to a black screen
+	# and an empty serial, with no error anywhere. ANTAR_ARCH says which guest it is.
+	QEMU=${QEMU_BIN:-}
+	if [ -z "$QEMU" ]; then
+		case "${ANTAR_ARCH:-x86_64}" in
+			x86|i386|i686) QEMU=qemu-system-i386 ;;
+			*) QEMU=qemu-system-x86_64 ;;
+		esac
+	fi
+	timeout 420 "$QEMU" -machine accel=tcg -m 768 $MARKER "$@" -cdrom "$ISO" -boot d \
 		-display none -no-reboot -no-shutdown -vga "${VGA:-std}" \
 		-monitor unix:"$MON",server,nowait -serial unix:"$SER",server,nowait \
 		>"evidence/qemu-$MODE.stderr.log" 2>&1 &
