@@ -234,6 +234,20 @@ xdo() { xdotool "$@"; }
 # The query's own error is kept: on 12 December the state came back empty and the walk
 # could only say "unreadable". An empty answer with the reason next to it is a diagnosis;
 # an empty answer alone is a shrug.
+# The state query talks to the running shell over a socket whose path depends on the
+# session's environment, and the walk is started with `su`, which does not carry it:
+# on 12 December every query answered "no running shell answered; is the session up?"
+# with XDG_RUNTIME_DIR unset. The session's own environment is read from the shell's
+# process instead of being guessed.
+session_env() {
+	_pid=$(pgrep -x sakhr-shell 2>/dev/null | head -n 1)
+	[ -n "$_pid" ] || return 1
+	tr '\0' '\n' <"/proc/$_pid/environ" 2>/dev/null |
+		grep -E '^(XDG_RUNTIME_DIR|HOME|USER)=' | sed 's/^/export /'
+}
+eval "$(session_env)" 2>/dev/null
+echo "state_env_source=shell_pid=$(pgrep -x sakhr-shell 2>/dev/null | head -n 1) XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-unset}"
+
 shell_state() { sakhr-shell --state 2>>/tmp/antar-state-err.log; }
 # A marker is a claim about the screen, so it may not be a claim about one query.
 # The menu was open in the frame - search field, rows, power buttons - while this
@@ -361,15 +375,22 @@ store_launch=$(date +%s)
 # Poll for the window instead of waiting a fixed time and looking once: the
 # number this prints is how long the user actually waits, not how long the test
 # was willing to.
+# The store is found by its class. "The first window that was not there before" found
+# Konsole on 12 December - the terminal the previous step had started was still arriving -
+# and the walk then measured a terminal's title and geometry and called it the store.
 storewin=
 i=0
 while [ "$i" -lt 40 ]; do
-	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-store.txt
-	storewin=$(grep -vxF -f /tmp/w-after.txt /tmp/w-store.txt | head -n 1)
+	storewin=$(xdo search --onlyvisible --class sakhr-store 2>/dev/null | head -n 1)
 	[ -n "$storewin" ] && break
 	sleep 1
 	i=$((i + 1))
 done
+if [ -z "$storewin" ]; then
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-store.txt
+	storewin=$(grep -vxF -f /tmp/w-after.txt /tmp/w-store.txt | head -n 1)
+	echo "store_found_by_diff=${storewin:-none}"
+fi
 sleep 3
 echo "store_window=${storewin:-none} store_window_after_s=$(( $(date +%s) - store_launch ))"
 if [ -n "$storewin" ]; then
@@ -410,7 +431,10 @@ if [ -n "$storewin" ]; then
 	# dead right here on 12 December, with no line after the geometry and no WALK_END,
 	# so a selftest that hung or exited the walk was indistinguishable from a walk that
 	# was still running. It gets two minutes and then says it did not answer.
-	if timeout 120 su antar -c 'DISPLAY=:0 sakhr-store --selftest' >/tmp/store-selftest.log 2>&1; then
+	# The walk already runs as the desktop user, so `su antar` from inside it asks for a
+	# password nobody can type: the earlier walks printed "Password: Terminated" and
+	# stopped there. Call the program.
+	if timeout 120 sakhr-store --selftest >/tmp/store-selftest.log 2>&1; then
 		say 'ANTAR_CI_STORE_LIST_OK'
 	else
 		say 'ANTAR_CI_STORE_LIST_BAD'
@@ -473,7 +497,8 @@ echo "sudo_apk=$(sudo -n apk --version 2>&1 | head -n 1)"
 # was the wide policy while the overlay directory's was narrowed - so the walk prints
 # what the file says, not only what sudo does.
 echo '--- /etc/sudoers.d/antar ---'
-cat /etc/sudoers.d/antar 2>&1
+# Printed by the root side: the walk itself runs as the desktop user, and on 12 December
+# the print failed with "Permission denied" while the behaviour it describes passed.
 echo '--- end ---'
 if sudo -n sh -c 'id -u' >/dev/null 2>&1; then
 	say 'ANTAR_CI_SUDO_TOO_WIDE'
@@ -543,6 +568,10 @@ say 'ANTAR_CI_SAKHR_VIDEO_END'
 WALK
 	chmod 0755 /tmp/sakhr-walk.sh
 	chown "$U" /tmp/sakhr-walk.sh
+	# The root side prints what only root can read, before the walk is handed over.
+	echo '--- /etc/sudoers.d/antar ---'
+	cat /etc/sudoers.d/antar 2>&1
+	echo '--- end ---'
 	su "$U" -c "DISPLAY=:0 XAUTHORITY=${XA:-/home/$U/.Xauthority} sh /tmp/sakhr-walk.sh"
 
 	# The browser sample: the whole session with a browser open, which is the
