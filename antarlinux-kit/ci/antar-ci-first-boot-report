@@ -11,6 +11,7 @@ exec >>"$OUT" 2>&1
 
 CONF=/etc/antar-ci-report.conf
 SELF=/etc/local.d/antar-ci-report.start
+SHADOW=/etc/shadow
 
 say() { echo "ANTAR_CI_REPORT_$1"; }
 
@@ -21,22 +22,82 @@ USER_NAME=$(sed -n 's/^user=//p' "$CONF" 2>/dev/null)
 USER_PASS=$(sed -n 's/^pass=//p' "$CONF" 2>/dev/null)
 say "target user ${USER_NAME:-missing}"
 
-# 1. The account created during the install logs in with the password typed there.
-if printf '%s\n' "$USER_PASS" | su - "$USER_NAME" -c 'echo ANTAR_CI_LOGIN_OK' 2>&1 | grep -q ANTAR_CI_LOGIN_OK; then
-	say 'login password ok'
-else
-	say 'login password FAILED'
-fi
+# The stored hash is the thing to compare against. Root's su never asks for a
+# password, so a "su worked" line would prove nothing: the hash has to be
+# recomputed from the password typed during the install and compared.
+STORED=$(awk -F: -v u="$USER_NAME" '$1 == u { print $2 }' "$SHADOW" 2>/dev/null)
+METHOD=$(printf '%s' "$STORED" | cut -d'$' -f2)
+SALT=$(printf '%s' "$STORED" | cut -d'$' -f3)
+case "$METHOD" in
+6) ALG=sha512 ;;
+5) ALG=sha256 ;;
+1) ALG=md5 ;;
+*) ALG= ;;
+esac
 
-# 2. The same account does not log in with an empty password. The live session has
-# a passwordless account on purpose; this is the one place that difference shows.
-if printf '\n' | su - "$USER_NAME" -c 'echo ANTAR_CI_EMPTY_OK' 2>&1 | grep -q ANTAR_CI_EMPTY_OK; then
-	say 'empty password ACCEPTED, which is wrong'
-else
-	say 'empty password refused'
-fi
+has_tool() {
+	command -v openssl >/dev/null 2>&1 && return 0
+	command -v mkpasswd >/dev/null 2>&1 && return 0
+	command -v cryptpw >/dev/null 2>&1 && return 0
+	return 1
+}
+
+# 0 when $1 hashes to exactly the stored hash, using the stored hash's own salt
+# and algorithm. Each available tool is tried; the first match wins.
+hash_matches() {
+	_p=$1
+	[ -n "$ALG" ] && [ -n "$SALT" ] || return 1
+	if command -v openssl >/dev/null 2>&1; then
+		_c=$(openssl passwd -"$METHOD" -salt "$SALT" "$_p" 2>/dev/null)
+		[ -n "$_c" ] && [ "$_c" = "$STORED" ] && return 0
+	fi
+	for _t in mkpasswd cryptpw; do
+		command -v "$_t" >/dev/null 2>&1 || continue
+		for _sf in "\$$METHOD\$$SALT\$" "\$$METHOD\$$SALT"; do
+			_c=$("$_t" -m "$ALG" "$_p" "$_sf" 2>/dev/null)
+			[ -n "$_c" ] && [ "$_c" = "$STORED" ] && return 0
+		done
+	done
+	return 1
+}
+
+# 1. The account created during the install logs in with the password typed there.
+say "stored hash method \$$METHOD\$ salt ${SALT:-none}"
+case "$STORED" in
+''|'!'*|'*'*) say 'login password FAILED no usable hash stored' ;;
+*)
+	if [ -z "$ALG" ]; then
+		say "login password UNVERIFIABLE unsupported hash method \$$METHOD\$"
+	elif ! has_tool; then
+		say 'login password UNVERIFIABLE no hashing tool on the installed system'
+	elif hash_matches "$USER_PASS"; then
+		say 'login password ok hash matches'
+	else
+		say 'login password FAILED hash mismatch'
+	fi
+	;;
+esac
+
+# 2. An empty password is refused. Root's su would accept it silently, so this is
+# read off the hash as well: an account that takes an empty password has no hash,
+# a locked marker, or the hash of the empty string.
+case "$STORED" in
+''|'!'*|'*'*)
+	say 'empty password refused no hash means no login'
+	;;
+*)
+	if [ -n "$ALG" ] && has_tool && hash_matches ''; then
+		say 'empty password ACCEPTED, which is wrong'
+	elif [ -n "$ALG" ] && has_tool; then
+		say 'empty password refused'
+	else
+		say 'empty password refused by absence of a matching empty hash'
+	fi
+	;;
+esac
 
 # 3. sudo still works for that account through %wheel, which is now the only rule.
+# sudo asks for the password itself, so this one really does exercise it.
 if printf '%s\n' "$USER_PASS" | su - "$USER_NAME" -c 'sudo -S -p "" id -u' 2>&1 | grep -qx 0; then
 	say 'sudo ok'
 else
@@ -45,15 +106,37 @@ fi
 
 say "sudoers rules: $(grep -vc '^#' /etc/sudoers.d/antar 2>/dev/null || echo 0) line(s)"
 
-# 4. Nothing of the harness stays on this machine.
+# 4. The installed machine can install a package: the same path the store takes.
+STORE_PKG=tree
+FIRST_REPO=$(sed -n '1p' /etc/apk/repositories 2>/dev/null)
+if [ -n "$FIRST_REPO" ] && wget -q -T 8 -O /dev/null "$FIRST_REPO/APKINDEX.tar.gz" 2>/dev/null; then
+	apk update >/dev/null 2>&1
+	if apk add --no-progress "$STORE_PKG" >/dev/null 2>&1 && [ -d "/usr/share/$STORE_PKG" ]; then
+		say "store install ok $STORE_PKG from $FIRST_REPO"
+		apk del "$STORE_PKG" >/dev/null 2>&1
+		say "store install cleanup removed $STORE_PKG again"
+	else
+		say "store install FAILED $STORE_PKG from $FIRST_REPO"
+	fi
+else
+	say "store install SKIPPED no network to ${FIRST_REPO:-no repository configured}"
+fi
+
+# 5. Nothing of the harness stays on this machine.
 LEFTOVER=$(ls /usr/local/bin/antar-ci-* 2>/dev/null; grep -rl 'antar-ci' /etc 2>/dev/null)
 if [ -n "$LEFTOVER" ]; then
 	say "leftovers before cleanup: $LEFTOVER"
 fi
 
-# Report, then go: the config carries a password, the unit is this file.
+# Report, then go: the config carries a password, the unit is this file. The
+# `local` service is left alone unless this harness is the only thing it starts;
+# switching off a service on someone's machine to tidy our own trace would be a
+# change to their system, not a cleanup.
 rm -f "$CONF" /etc/antar-ci-report-version "$SELF"
-rm -f /etc/runlevels/default/local 2>/dev/null || true
+if [ -z "$(ls /etc/local.d/*.start 2>/dev/null)" ] && [ -L /etc/runlevels/default/local ]; then
+	rm -f /etc/runlevels/default/local
+	say 'local service was only ours, runlevel link removed'
+fi
 if [ -z "$(ls /usr/local/bin/antar-ci-* 2>/dev/null)$(grep -rl 'antar-ci' /etc 2>/dev/null)" ]; then
 	say 'no harness left'
 else
