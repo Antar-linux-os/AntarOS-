@@ -91,6 +91,35 @@ if grep -q '=== PROOF_PNG_BEGIN ===' "$LOG" 2>/dev/null; then
 		echo 'the screenshot did not decode'
 	ls -l "$EVID/session-proof.png" 2>/dev/null
 fi
+
+# The probe has answered what it was written to answer. The getty then gives an
+# ordinary login, and the live image has no password on root, so the collector
+# can ask the running machine the questions that only it can answer. This is the
+# half of the diagnosis that costs no image build: it works on an image made
+# before any of these questions were written down.
+collector() {
+	wait_for 'login:' 90 || { echo 'no login prompt after the probe'; return 1; }
+	send 'root'
+	wait_for '#' 60 || { echo 'no root shell after the login'; return 1; }
+	sleep 2
+	send 'echo COLLECTOR_BEGIN'
+	send 'cat /var/log/antar-session.log'
+	send 'ls -ld /run/user /run/user/*'
+	send 'cat /etc/antar-sakhr-commit; ls -l /usr/bin/sakhr-shell /usr/bin/sakhr-session /usr/bin/openbox /usr/bin/picom 2>&1'
+	send 'su antar -c "echo PATH=\$PATH; which apk; which sakhr-shell; which openbox; which picom"'
+	send 'su antar -c "DISPLAY=:0 XAUTHORITY=/run/antar-xauth xdpyinfo >/dev/null 2>&1; echo antar_can_open_display=\$?"'
+	# Run the session entry by hand, as the same user and with the same variables
+	# the service uses, and keep the trace: if it starts openbox by hand, then what
+	# stopped it is how the service starts it, not the script itself.
+	send 'rm -f /tmp/collector-trace.log; setsid su antar -c "DISPLAY=:0 XAUTHORITY=/run/antar-xauth sh -x /usr/local/bin/antar-sakhr-x11" >/tmp/collector-trace.log 2>&1 &'
+	sleep 25
+	send 'tail -n 50 /tmp/collector-trace.log'
+	send 'pgrep -a openbox; pgrep -a sakhr-shell; echo COLLECTOR_END'
+	wait_for 'COLLECTOR_END' 90 || echo 'the collector did not finish'
+}
+if grep -q 'ANTAR_CI_SESSION_END' "$LOG" 2>/dev/null; then
+	collector
+fi
 printf 'info status\n' | socat - UNIX-CONNECT:"$MON" >"$EVID/monitor-home-session.log" 2>&1 || true
 printf 'quit\n' | socat - UNIX-CONNECT:"$MON" >>"$EVID/monitor-home-session.log" 2>&1 || true
 exec 3>&-
