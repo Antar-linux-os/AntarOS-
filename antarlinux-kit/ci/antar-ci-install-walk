@@ -136,9 +136,41 @@ wait_new() { # wait_new [seconds], default 40
 	abort "no window appeared for the ${NEXT:-next} step (top window: ${NOW:-none})"
 }
 step() { # step <marker> <hold>
+	# The runner takes its frame six seconds after the marker, and the marker used
+	# to fire the instant the window existed: the first dialog of the walk came out
+	# as a black rectangle because GTK had not painted it yet. Waiting here moves
+	# the marker past the paint, so the frame is what a person would have seen.
+	hold 5
 	echo "step $1 title=$PREV"
 	mark "$1"
 	hold "$2"
+}
+
+# Press the dialog's OK button, and say whether the screen moved on. Return alone
+# dismisses a plain list, but a checklist keeps the focus in its tree and swallows
+# it: that is how the walk stopped on the extra-programs screen with the dialog
+# still up and every later step waiting for a window that never came. Tab moves to
+# the buttons; if that does not take either, the button is clicked where the dialog
+# puts it, a quarter across the bottom.
+advance_ok() {
+	_before=$(win_list)
+	xdotool key --clearmodifiers Tab 2>/dev/null
+	sleep 1
+	xdotool key --clearmodifiers Return 2>/dev/null
+	sleep 3
+	if [ "$_before" = "$(win_list)" ]; then
+		_w=$(xdotool getactivewindow 2>/dev/null || xdotool search --onlyvisible --name '.' 2>/dev/null | tail -n 1)
+		eval "$(xdotool getwindowgeometry --shell "$_w" 2>/dev/null)"
+		if [ -n "${WIDTH:-}" ]; then
+			xdotool mousemove --sync $(( X + WIDTH / 4 )) $(( Y + HEIGHT - 40 )) click 1 2>/dev/null
+			sleep 3
+		fi
+	fi
+	if [ "$_before" = "$(win_list)" ]; then
+		echo 'advance_ok: the dialog did not accept OK; it is still on screen'
+		return 1
+	fi
+	return 0
 }
 
 t=0
@@ -269,19 +301,19 @@ NEXT=LANGUAGE
 if wait_new 180; then
 	dump
 	step LANGUAGE 12
-	xdotool key Return 2>/dev/null
+	advance_ok
 fi
 NEXT=KEYBOARD
 if wait_new; then
 	dump
 	step KEYBOARD 12
-	xdotool key Return 2>/dev/null
+	advance_ok
 fi
 NEXT=EXTRA_APPS
 if wait_new; then
 	dump
 	step EXTRA_APPS 12
-	xdotool key Return 2>/dev/null
+	advance_ok
 fi
 NEXT=ACCOUNT
 if wait_new; then
@@ -296,7 +328,7 @@ if wait_new; then
 	sleep 2
 	mark ACCOUNT_FILLED
 	hold 12
-	xdotool key Return 2>/dev/null
+	advance_ok
 fi
 NEXT=DISK
 if wait_new; then
