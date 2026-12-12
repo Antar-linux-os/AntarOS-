@@ -785,6 +785,14 @@ if [ "$MODE" = antar ]; then
 	if [ -n "$_no_ar" ]; then
 		echo "catalogues without Arabic:$_no_ar" >&2
 	fi
+	# The list is a maintained reading, not a stderr line nobody keeps: it goes to a
+	# file beside the ISO so the roadmap entry can be updated from a run's numbers
+	# instead of from anyone's memory.
+	{
+		echo "arabic coverage, $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+		echo "ar_missing=$(printf '%s\n' $_no_ar | wc -w | tr -d ' ') of $(wc -l < "$_all_mo" 2>/dev/null || echo 0)"
+		printf '%s\n' $_no_ar | sed '/^$/d'
+	} > "$KIT/out/lang-gaps.txt" 2>/dev/null || true
 	rm -f "$_all_mo" "$_ar_mo"
 	# No battery on the desktop this image targets: the power manager would only
 	# pop up a "no battery found" notice at every login. The package stays
