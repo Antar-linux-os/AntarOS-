@@ -94,7 +94,15 @@ cd antarlinux-kit
         dirs[:] = sorted(d for d in dirs if d not in {".git", "out", "work", "scripts", "__pycache__"})
         if not dirs and not names and root != KIT:
             out.append("mkdir -p '%s'\n" % os.path.relpath(root, KIT))
-    out.append("\nchmod +x build.sh make-bundle.py genapkovl-antar.sh mkimg.antar.sh genapkovl-antarpro.sh mkimg.antarpro.sh overlay-pro/usr/local/bin/antarpro-installer overlay-pro/etc/init.d/antarpro-setup overlay/usr/local/bin/antar-installer overlay/usr/local/bin/antar-installer-legacy overlay/usr/local/bin/antar-preflight overlay/usr/local/bin/antar-store overlay/etc/init.d/antar-setup ci/antar-ci-getty ci/antar-ci-guest-probe ci/antar-ci-install-walk ci/antar-ci-open-app ci/boot-install.sh 2>/dev/null || true\n")
+    # The executable bits come from the tree, not from a list kept here. The list that
+    # used to live on this line missed six files that git records as executable -
+    # etc/init.d/lxdm among them - so a kit unpacked from this file produced a live
+    # image whose display manager was mode 644, and OpenRC skipped it without a word.
+    # A hand-kept list of modes is the same defect as a hand-kept list of settings.
+    execs = [rel for rel, path in items
+             if not os.path.islink(path) and os.stat(path).st_mode & 0o111]
+    out.append("\nchmod +x %s 2>/dev/null || true\n"
+               % " ".join("'%s'" % e for e in execs))
     out.append("""# Set source-kit executable bits once; the command above includes all live tools.
 
 printf '\\nتم إنشاء المجموعة في مجلد antarlinux-kit\\n'

@@ -29,6 +29,7 @@ import sys
 KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TXT = os.path.join(KIT, 'antarlinux-kit.txt')
 BLOB = re.compile(r"^base64 -d > '([^']+)' <<'(ANTAR_B64_[0-9]+)'\s*$")
+CHMOD = re.compile(r"^chmod \+x (.*?)\s*(2>|$)", re.M)
 TEXT = re.compile(r"^cat > '([^']+)' <<'(ANTAR_EOF_[0-9]+)'\s*$")
 LINK = re.compile(r"^ln -sf '([^']*)' '([^']+)'\s*$")
 
@@ -74,6 +75,17 @@ def entries():
         i += 1
 
 
+def _tree_files(kit):
+    for root, dirs, names in os.walk(kit):
+        dirs[:] = sorted(d for d in dirs if d not in {'.git', 'out', 'work', 'scripts', '__pycache__'})
+        for n in sorted(names):
+            p = os.path.join(root, n)
+            rel = os.path.relpath(p, kit)
+            if rel in ('antarlinux-kit.txt',) or rel.endswith('.pyc'):
+                continue
+            yield rel, p
+
+
 def main():
     if not os.path.exists(TXT):
         print('no %s' % TXT)
@@ -114,12 +126,28 @@ def main():
     # clean result that cannot be told apart from a blind spot: this one compared the
     # base64 blobs alone for an afternoon and reported the text half clean while eleven
     # text files were stale. So it says its own scope out loud.
-    print('  compared: %d text files, %d base64 blobs, %d symlinks'
-          % (kinds['text'], kinds['blob'], kinds['link']))
-    print('  not compared: file modes and ownership (the kit sets executability itself), '
-          'empty directories, and timestamps')
+    print('  compared: %d text files, %d base64 blobs, %d symlinks, and the executable bit '
+          'of every entry' % (kinds['text'], kinds['blob'], kinds['link']))
+    print('  not compared: ownership, empty directories, and timestamps')
     for path in missing:
         print('  MISSING %s' % path)
+    # The executable bit, which the kit records on one chmod line. A file the tree marks
+    # executable and the kit does not is a live image whose init script OpenRC will skip
+    # in silence - exactly what happened to /etc/init.d/lxdm.
+    text = open(TXT, encoding='utf-8', errors='replace').read()
+    listed = set()
+    for line in text.split('\n'):
+        if line.startswith('chmod +x '):
+            for word in line[len('chmod +x '):].split():
+                listed.add(word.strip("'"))
+    for rel, path in _tree_files(KIT):
+        if os.path.islink(path):
+            continue
+        want = bool(os.stat(path).st_mode & 0o111)
+        have = rel in listed
+        if want != have:
+            differ.append((rel, 'is executable in the repository and %s in the kit'
+                           % ('not' if want else 'marked executable')))
     for path, why in differ:
         print('  DIFFERS %s (%s)' % (path, why))
     if differ or missing:
