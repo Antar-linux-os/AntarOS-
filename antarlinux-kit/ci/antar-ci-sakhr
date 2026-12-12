@@ -26,20 +26,6 @@ echo "probe_start=$(date -Is)"
 # still says whether the instrument was the one the repository has.
 echo "ci_program_source=${ANTAR_CI_PROGRAM_SOURCE:-image}"
 
-# The command line of a running program, read from /proc. `ps -o args= -C name` looks like the
-# obvious way and answers nothing on this image: busybox ps has no -C, and the empty line it
-# returns reads exactly like "the program is not running". Two readings tonight were made with
-# it - the display manager and the window manager - and both would have been empty on a machine
-# that was running them. pgrep finds the pid; /proc/<pid>/cmdline is the command line.
-cmdline_of() { # $1 = program name
-	_pid=$(pgrep -x "$1" 2>/dev/null | head -n 1)
-	if [ -n "$_pid" ]; then
-		tr '\0' ' ' <"/proc/$_pid/cmdline" 2>/dev/null
-	else
-		printf 'none'
-	fi
-}
-
 # PSS of one program name: the number asked for, not RSS. A program with several
 # processes (a shell plus helpers) is summed over all of them.
 pss_of() {
@@ -241,6 +227,19 @@ if [ -n "$t_panel" ]; then
 export DISPLAY=:0
 say() { echo "$*"; }
 xdo() { xdotool "$@"; }
+# The command line of a running program, read from /proc. `ps -o args= -C name` looks like the
+# obvious way and answers nothing on this image: busybox ps has no -C, and the empty line it
+# returns reads exactly like "the program is not running". It lives inside the walk script
+# because that is the process that reads it: the first version sat in the root-side part that
+# writes this file, so every call was "command not found" and printed nothing at all.
+cmdline_of() { # $1 = program name
+	_pid=$(pgrep -x "$1" 2>/dev/null | head -n 1)
+	if [ -n "$_pid" ]; then
+		tr '\0' ' ' <"/proc/$_pid/cmdline" 2>/dev/null
+	else
+		printf 'none'
+	fi
+}
 # A marker is a claim about what is on the screen, so it is printed only when the
 # shell's own state says so. A step that cannot be checked says that instead of
 # announcing that it worked: the quick settings line used to report a click that
@@ -1021,20 +1020,29 @@ if [ -n "$lnmcwin" ]; then
 fi
 echo "layout_lnmc_log=$(tail -n 2 /tmp/openbox-lnmc.log 2>/dev/null | tr '\n' '|')"
 
-# 6d. Whether the mark in the third button slot is the application's own icon. Every frame shows
-# a 24-pixel dark tile with a light chevron where the minimise line should be, in both layouts and
-# with the theme's icon entries removed, so it is not the theme drawing it. openbox draws the
-# window's _NET_WM_ICON beside its buttons; removing the property from the running window is the
-# test that cannot be argued with: if the line appears under it, the tile was the icon.
+# 6d. Whether the mark in the iconify slot is the application's own icon. Every frame shows a
+# 26-pixel dark tile with a light chevron in the slot the minimise button occupies - under CMNL at
+# the left, under NMC and LNMC at the right - and the installed theme has no icon line left, so
+# neither the layout nor the theme is drawing it. The first version of this round picked the first
+# new window and removed a property that was never there (26 bytes is xprop saying "no such
+# atom"), which proves nothing; it now picks a window that HAS an icon, prints the layout in force
+# and the byte count before and after, and starts from the shipped layout so the round is not
+# confounded by whichever layout the previous round left running.
 xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-noicon-before.txt
+LANG=ar_EG.UTF-8 LC_ALL= openbox --replace --config-file /usr/share/sakhr/session/openbox-rc.xml >/tmp/openbox-noicon.log 2>&1 &
+sleep 3
+echo "noicon_wm=$(cmdline_of openbox)"
 konsole >/tmp/konsole-noicon.log 2>&1 &
 sleep 12
 xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-noicon-after.txt
-nowin=$(grep -vxF -f /tmp/w-noicon-before.txt /tmp/w-noicon-after.txt | head -n 1)
+for _c in $(grep -vxF -f /tmp/w-noicon-before.txt /tmp/w-noicon-after.txt); do
+	if xprop -id "$_c" _NET_WM_ICON 2>/dev/null | grep -q '^_NET_WM_ICON'; then nowin=$_c; break; fi
+done
 echo "noicon_window=${nowin:-none}"
-if [ -n "$nowin" ]; then
+if [ -n "${nowin:-}" ]; then
 	xdo windowactivate "$nowin" 2>/dev/null
 	sleep 2
+	echo "noicon_layout=$(grep -m1 titleLayout ~/.run/openbox-rc.xml 2>/dev/null | tr -d ' \t')"
 	echo "noicon_icon_bytes_before=$(xprop -id "$nowin" _NET_WM_ICON 2>/dev/null | wc -c)"
 	xprop -id "$nowin" -remove _NET_WM_ICON 2>/dev/null
 	sleep 2
