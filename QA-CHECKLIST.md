@@ -4,6 +4,22 @@ What a release must pass before it is published. Every item is checked in the bu
 that produced the ISO being published, not in an earlier one. If a step did not run
 in that build, the release is not published.
 
+## 0. The checks themselves
+
+Every check in this file has to be shown to fail before it is trusted. Three checks
+written on 2026-12-12 each had a blind spot, and each one was found by making it fail on
+purpose: the kit drift check compared only the base64 blobs and reported the text half
+clean while eleven files in the shipped kit were stale; the settings check never read
+`panelHeight`, because its list of keys was maintained by hand and that one was not on
+it; and the one-owner-per-key check could not see a capital letter in `XK_Left`, so the
+duplicate it was built to catch passed.
+
+A check that has never been seen to fail is a check you are trusting. A check whose
+absence cannot be told apart from a pass is worse than no check at all. So: break it on
+purpose, watch it fail with the sentence that names the thing it caught, put it back, and
+write in the commit message what the failure said. A check that cannot say what it did
+not look at is not finished.
+
 ## 1. Build
 - [ ] The image is built inside Alpine Linux 3.25 from the committed kit, on a
       dispatch of `.github/workflows/build.yml` with `edition=light`, `preflight=false`,
