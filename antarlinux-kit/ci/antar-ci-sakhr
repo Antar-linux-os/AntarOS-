@@ -300,6 +300,16 @@ echo "date_local=$(date '+%H:%M %Z %z') date_utc=$(date -u '+%H:%M')"
 echo "localtime=$(readlink /etc/localtime 2>/dev/null || echo none) timezone=$(cat /etc/timezone 2>/dev/null || echo none)"
 echo "zone_file=$(ls -l /usr/share/zoneinfo/Africa/Cairo 2>/dev/null | wc -l)"
 
+# 0. The walk's own conditions, once, before any reading. Five readings today were about the
+# instrument rather than the machine - an empty LANG from a shell that never had one, a
+# "missing" control app that was never in the image, an `su` with an empty variable, a byte
+# count on a file the walk could not read, and a conclusion drawn from one failed attempt.
+# A walk that states who it runs as and what it inherits can be trusted or discounted at a
+# glance, instead of five readings later.
+echo "walk_env user=$(id -un) uid=$(id -u) home=$HOME display=${DISPLAY:-unset} xdg_runtime_dir=${XDG_RUNTIME_DIR:-unset}"
+echo "walk_env lang=${LANG:-unset} language=${LANGUAGE:-unset} lc_all=${LC_ALL:-unset} path=$PATH"
+echo "walk_env session_lang=$(pgrep -x sakhr-shell >/dev/null 2>&1 && tr '\0' '\n' <"/proc/$(pgrep -x sakhr-shell | head -n 1)/environ" 2>/dev/null | grep -m1 '^LANG=' || echo no-shell)"
+
 # 1. The start menu, opened from the Super key the shell owns. The screen is
 # photographed before and after the real keypress: a menu that is open is a
 # different picture, and a picture is what a person can check.
@@ -627,6 +637,27 @@ done
 echo "locale_named=${LANG:-absent}/${LC_ALL:-absent}"
 echo "locale_available=$(locale -a 2>/dev/null | tr '\n' ' ')"
 echo "locale_current=$(locale 2>/dev/null | tr '\n' '|' | cut -c1-240)"
+
+# 4k. Does it die on the way out? A program that segfaults when its window closes will
+# eventually take someone's work with it, so the exit status is read twice rather than
+# inferred from one line in the kernel log.
+if command -v celluloid >/dev/null 2>&1; then
+	for round in 1 2; do
+		celluloid >/tmp/celluloid-exit-$round.log 2>&1 &
+		cpid=$!
+		sleep 14
+		cwin=$(xdo search --onlyvisible --class celluloid 2>/dev/null | head -n 1)
+		if [ -n "$cwin" ]; then
+			xdo windowclose "$cwin" 2>/dev/null
+		else
+			pkill -x celluloid 2>/dev/null
+		fi
+		wait "$cpid" 2>/dev/null
+		cexit=$?
+		sleep 2
+		echo "player_exit_round$round=$cexit window=${cwin:-none} kernel=$(dmesg 2>/dev/null | grep -ci celluloid)"
+	done
+fi
 
 # 4e. The keyboard map the session really has, in the session's own words. Sakhr's
 # document promises two layout toggles; the probe used to pass both by setting them
