@@ -1,5 +1,13 @@
 # AntarLinuxOS x86 build for validation only. No release is published.
 name: بناء AntarLinuxOS
+# A green run is not one thing. This one builds; whether it also proved the session is
+# decided by `boots`, and the run list has to say which it was without anybody opening
+# it. On 12 December a build-only dispatch came back green in 22 minutes and looked
+# exactly like a verified walk: a green run that measured nothing.
+run-name: >-
+  بناء ${{ inputs.edition }} ${{ inputs.arch }} —
+  ${{ inputs.boots == 'sakhr' && 'مع جولة صخر' || (inputs.boots == 'none' && 'بناء فقط، بلا إقلاع' || 'إقلاع بلا جولة صخر') }}
+  (${{ inputs.tag }})
 
 on:
   workflow_dispatch:
@@ -150,7 +158,9 @@ jobs:
 
   build:
     if: ${{ !inputs.preflight && inputs.boots != 'sakhr' && inputs.boots != 'alpine' }}
-    name: بناء صورة النظام
+    name: >-
+      بناء صورة النظام —
+      ${{ inputs.boots == 'sakhr' && 'مع جولة صخر' || (inputs.boots == 'none' && 'بناء فقط، بلا إقلاع' || 'إقلاع بلا جولة صخر') }}
     runs-on: ubuntu-24.04
     env:
       QEMU_BIN: ${{ inputs.arch == 'x86_64' && 'qemu-system-x86_64' || 'qemu-system-i386' }}
@@ -202,6 +212,26 @@ jobs:
       # built from the tree, so this step is what protects the file people download.
       - name: التحقق من مطابقة المجموعة للشجرة
         run: python3 antarlinux-kit/ci/check-kit-drift.py
+
+      # What this run is, at the top of its summary, in the same words as its name. A
+      # reader has to be able to tell a build from a proof without opening a log.
+      - name: ما يقيسه هذا التشغيل وما لا يقيسه
+        run: |
+          case "${{ inputs.boots }}" in
+            sakhr)
+              echo '### هذا التشغيل يبني الصورة ويجول جلسة صخر / builds and walks the Sakhr session' >> "$GITHUB_STEP_SUMMARY"
+              echo 'A walk runs against the image this job builds. Its evidence is the walk job, not this one.' >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            none)
+              echo '### بناء فقط، بلا إقلاع / build only, no boot' >> "$GITHUB_STEP_SUMMARY"
+              echo '**لا جولة: هذا التشغيل يثبت أن الصورة تُبنى، ولا يقول شيئاً عن الجلسة.**' >> "$GITHUB_STEP_SUMMARY"
+              echo '**No walk was requested (`boots=none`): this run proves the image builds and nothing about the session.**' >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            *)
+              echo "### إقلاع بلا جولة صخر / boots, no Sakhr walk (boots=${{ inputs.boots }})" >> "$GITHUB_STEP_SUMMARY"
+              echo '**This run boots the image, but it does not run the Sakhr session walk: what the session does is not measured here.**' >> "$GITHUB_STEP_SUMMARY"
+              ;;
+          esac
 
       - name: تنزيل صورة ألباين 3.25
         run: docker pull alpine:3.25
