@@ -28,15 +28,17 @@ echo "antar-lxdm: LANG=$LANG LANGUAGE=$LANGUAGE" >&2
 # than being assumed from a variable that reads the same whether or not the locale exists.
 _norm=$(printf '%s' "$LANG" | tr 'A-Z' 'a-z')
 _short=${_norm%%.*}.utf8
-if command -v locale >/dev/null 2>&1; then
-	_available=$(locale -a 2>/dev/null | tr 'A-Z' 'a-z')
-	case "$_available" in
-	*"$_short"*|*"$_norm"*)
-		echo "antar-lxdm: locale $_norm is generated" >&2
-		;;
-	*)
-		echo "antar-lxdm: locale $_norm is NOT generated; the C library stays in C, so translation comes from LANGUAGE and the .mo files but dates and collation do not become Arabic" >&2
-		;;
-	esac
-fi
+# The functional reading, not the descriptive one: `locale -a` lists definitions on disk and
+# `locale` echoes the variables it was given, so both can be right while setlocale fails.
+# `date +%B` asks the C library for a month name and can only answer in Arabic if the locale
+# really loaded.
+_month=$(date +%B 2>/dev/null)
+case "$_month" in
+*[A-Za-z]*)
+	echo "antar-lxdm: date +%B answered '$_month' - the C library is in C, so text direction, dates and collation stay C even though translations work" >&2
+	;;
+*)
+	echo "antar-lxdm: date +%B answered '$_month' - the locale loaded" >&2
+	;;
+esac
 exec /usr/sbin/lxdm "$@"

@@ -14,3 +14,17 @@ export LANGUAGE=ar
 # too, to pick its platform theme. It lives here because this file is what the display
 # manager sources, so the session and its login shells get one answer.
 export XDG_CURRENT_DESKTOP=LXQt
+
+# Where musl keeps its locale definitions. musl finds them through this variable and not
+# through a compiled archive, and the package that ships it sets it in /etc/profile.d - a
+# profile script the graphical session never reads. Without it setlocale cannot resolve the
+# locale this file names, and the symptom is not a missing translation: gettext takes its
+# language from LANGUAGE and the .mo files and works anyway, while everything that asks the C
+# library - the text direction GTK uses, dates, collation - stays in C. That is why an Arabic
+# window can come up in a left-to-right frame.
+export MUSL_LOCPATH=/usr/share/i18n/locales/musl
+
+# GTK4 asks for GL before it draws anything. On a machine without a GPU that request fails and
+# the window never maps - celluloid did exactly that, intermittently, and opened every time
+# with this set. One place, inherited by every GTK4 program, instead of a wrapper per app.
+export GSK_RENDERER=${GSK_RENDERER:-cairo}

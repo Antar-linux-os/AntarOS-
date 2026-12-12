@@ -637,6 +637,12 @@ done
 echo "locale_named=${LANG:-absent}/${LC_ALL:-absent}"
 echo "locale_available=$(locale -a 2>/dev/null | tr '\n' ' ')"
 echo "locale_current=$(locale 2>/dev/null | tr '\n' '|' | cut -c1-240)"
+# The functional reading. `locale -a` lists definitions on disk and `locale` echoes the
+# variables it was given, so both can be right while setlocale fails: the C library then
+# answers a month name in English and GTK keeps a left-to-right frame around Arabic strings.
+echo "locale_month=$(date +%B) locale_month_c=$(LC_ALL=C date +%B)"
+echo "locale_direction=$(printf '%s' "$(date +%B)" | grep -qE '^[A-Za-z]' && echo ltr-c-library || echo arabic-resolved)"
+echo "musl_locpath=${MUSL_LOCPATH:-unset} gsk_renderer=${GSK_RENDERER:-unset}"
 
 # 4l. Which numeral system each surface uses. The shell draws Latin digits by a recorded
 # decision (src/core/settingsstore.cpp: a person arriving from Windows has Latin digits
