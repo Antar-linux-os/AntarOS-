@@ -82,11 +82,25 @@ start() {
 	# taken over when a session that was already up has been gone for a minute, which
 	# is not late, it is over.
 	(
+		# Fail closed. Only a positive identification of a live system opens a root
+		# shell; anything else - an odd kernel line, a root filesystem it does not
+		# recognise, a /proc it cannot read - is an installed machine and gets a login
+		# prompt. The safe mistake is typing a password you already have; the unsafe
+		# one is root on a disk that belongs to someone else. A guard that fails open
+		# on its own uncertainty is not a guard.
 		is_live() {
-			grep -qw antar_squashfs_root=1 /proc/cmdline 2>/dev/null && return 0
-			case "$(awk '$2 == "/" {print $3}' /proc/mounts 2>/dev/null)" in
-			squashfs|overlay|overlayfs) return 0 ;;
+			if grep -qw antar_squashfs_root=1 /proc/cmdline 2>/dev/null; then
+				echo "watchdog: live, antar_squashfs_root on the kernel line" >&2
+				return 0
+			fi
+			_fstype=$(awk '$2 == "/" {print $3; exit}' /proc/mounts 2>/dev/null)
+			echo "watchdog: root filesystem type '${_fstype:-unknown}'" >&2
+			case "$_fstype" in
+			squashfs|overlay|overlayfs)
+				echo "watchdog: live, the root is $_fstype" >&2
+				return 0 ;;
 			esac
+			echo "watchdog: not identifiably live, treating this machine as installed" >&2
 			return 1
 		}
 
