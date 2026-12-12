@@ -183,48 +183,6 @@ if [ "$MODE" = antar ]; then
 	# one line in the application's own log: "doas: not installed setuid". Measured
 	# on the image built from this tree, which means the graphical installer has
 	# never started from the desktop on any image this repository has produced.
-	# Every file the package database records as setuid or setgid must be setuid or
-	# setgid on disk. When one is not, it fails silently: doas printed one line into
-	# an application's own log and the installer entry did nothing at all, and the
-	# layer above it reported "no window". passwd, su, mount and pkexec fail the
-	# same way and have no log line at all. The database knows the mode of every
-	# file it installed, so the image is checked against what it was built from and
-	# repaired from the same record, rather than from a list somebody maintains.
-	_db="$ROOTDIR/lib/apk/db/installed"
-	if [ -f "$_db" ]; then
-		_dir=''; _mode=''; _suid_seen=0; _suid_fixed=''; _suid_bad=''
-		while IFS= read -r _line; do
-			case "$_line" in
-			F:*) _dir=${_line#F:} ;;
-			M:*) _mode=${_line##*:} ;;
-			R:*)
-				_rel="$_dir/${_line#R:}"
-				_abs="$ROOTDIR/$_rel"
-				_want=$(( 0$_mode ))
-				if [ $(( _want & 06000 )) -eq 0 ]; then continue; fi
-				_suid_seen=$((_suid_seen + 1))
-				_have=$(stat -c '%a' "$_abs" 2>/dev/null || echo 0)
-				if [ $(( 0$_have & 06000 )) -ne $(( _want & 06000 )) ]; then
-					chmod "$_mode" "$_abs" 2>/dev/null || true
-					_have=$(stat -c '%a' "$_abs" 2>/dev/null || echo 0)
-					if [ $(( 0$_have & 06000 )) -ne $(( _want & 06000 )) ]; then
-						_suid_bad="$_suid_bad $_rel"
-					else
-						_suid_fixed="$_suid_fixed $_rel"
-					fi
-				fi
-				;;
-			esac
-		done < "$_db"
-		echo "setuid check: $((_suid_seen - $(printf '%s\n' $_suid_fixed | wc -w | tr -d ' '))) of $_suid_seen setuid or setgid files were already correct"
-		if [ -n "$_suid_fixed" ]; then
-			echo "setuid check: these lost their bit in the image and were restored from the package database:$_suid_fixed"
-		fi
-		if [ -n "$_suid_bad" ]; then
-			echo "refusing to build: these files are recorded setuid or setgid and cannot be made so:$_suid_bad" >&2
-			exit 1
-		fi
-	fi
 	mkdir -p "$LIVE_OVL/etc/runlevels/boot" "$LIVE_OVL/etc/runlevels/default"
 	for svc in hostname loopback devfs cgroups elogind; do ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/boot/$svc"; done
 	for svc in antar-setup dnsmasq dbus lxdm antar-x-fallback dhcpcd; do ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/default/$svc"; done
@@ -322,7 +280,21 @@ if [ "$MODE" = antar ]; then
 	mkdir -p "$ROOTDIR/home/antar" "$ROOTDIR/root"
 	chown -R 1000:1000 "$ROOTDIR/home/antar"
 	chmod 700 "$ROOTDIR/root"
-	chown -R 0:0 "$ROOTDIR/etc" "$ROOTDIR/usr" "$ROOTDIR/var" "$ROOTDIR/bin" "$ROOTDIR/sbin" 2>/dev/null || true
+	# chown clears the setuid and setgid bits on every regular file it touches, on
+	# Linux, whether or not the owner actually changes. The blanket chown here
+	# included /usr, /bin and /sbin, so it took the s off every program that
+	# escalates: doas, passwd, su, mount, ping. That is why the desktop installer
+	# entry did nothing at all, with one line in a private log and "no window" in
+	# every layer above it. Nothing under those trees is ever owned by anyone but
+	# root in this build, so they are not chowned at all.
+	chown -R 0:0 "$ROOTDIR/etc" "$ROOTDIR/var" 2>/dev/null || true
+	_suid_list=$(find "$ROOTDIR/bin" "$ROOTDIR/sbin" "$ROOTDIR/usr/bin" "$ROOTDIR/usr/sbin" -type f -perm -4000 2>/dev/null | sed "s|^$ROOTDIR||" | sort | tr '\n' ' ')
+	echo "setuid check: $(printf '%s\n' $_suid_list | wc -w | tr -d ' ') setuid files in the image:$_suid_list"
+	case " $_suid_list " in
+	*" /usr/bin/doas "*) : ;;
+	*) echo 'refusing to build: /usr/bin/doas is not setuid root, so the desktop installer entry cannot run' >&2
+	   exit 1 ;;
+	esac
 	# The on-disc repository index is signed with the build key. The live system
 	# has to trust that key: apk drops an index it cannot verify, and then the
 	# installer finds no packages at all on a perfectly good disc. The target
