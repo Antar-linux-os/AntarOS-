@@ -21,7 +21,9 @@ boot_vm() {
 	DELIVER_ARGS=
 	if [ "${CI_DELIVER:-0}" = 1 ] && [ -f "${CI_MEDIA:-$PWD/antarlinux-kit/ci}/antar-ci-guest-probe" ]; then
 		MARKER="-smbios type=1,product=AntarCI,serial=ci-deliver:/dev/sda"
-		DELIVER_ARGS="-drive file=fat:ro:${CI_MEDIA:-$PWD/antarlinux-kit/ci},format=raw,if=ide"
+		# Read-write: QEMU refuses a read-only vvfat node behind a writable IDE device.
+		# The guest mounts it read-only, so nothing writes to the checkout.
+		DELIVER_ARGS="-drive file=fat:${CI_MEDIA:-$PWD/antarlinux-kit/ci},format=raw,if=ide"
 	fi
 	# The guest probe walks the desktop: it opens the start menu, the browser, the
 	# settings, an Arabic window and then the store, holding each state long enough

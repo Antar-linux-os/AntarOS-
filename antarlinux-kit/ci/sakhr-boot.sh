@@ -27,7 +27,7 @@ LOG="$EVID/serial-sakhr.log"
 : >"$LOG"
 
 echo "iso=$ISO bytes=$(stat -c %s "$ISO") display=${DISPLAY:-none}"
-echo "ci_media=$CI_MEDIA as /dev/sda (read-only vvfat), walk source decided in the guest"
+echo "ci_media=$CI_MEDIA as /dev/sda (vvfat, mounted read-only in the guest), walk source decided in the guest"
 echo "qemu RAM: 4096 MiB, 4 emulated cores, accel=tcg (no KVM on a hosted runner), one sound card with no audio backend"
 
 # QEMU's SDL window is created at its 640x480 default and centred, then resized to
@@ -36,18 +36,42 @@ echo "qemu RAM: 4096 MiB, 4 emulated cores, accel=tcg (no KVM on a hosted runner
 # right-hand column cut off. SDL_VIDEO_WINDOW_POS does not help, because QEMU asks
 # for a centred window by name, so the display is taken full screen: the guest is
 # then the whole screen and the grab has nothing to miss.
+# The walk's disk is a host directory exposed as a small FAT disk. It is attached
+# read-write because QEMU refuses a read-only vvfat node behind a writable IDE device
+# ("Block node is read-only", which cost a whole walk on 12 December); the guest mounts
+# it read-only, so nothing writes to the checkout.
+#
+# A boot that cannot start is not a finding about the image, and it must not cost the
+# walk either: if QEMU is gone a few seconds after launch, the same boot runs again
+# without the disk, and the guest says which copy of the walk it ran.
+start_qemu() {
 SDL_VIDEO_WINDOW_POS=0,0 SDL_VIDEO_CENTERED=0 \
 SDL_VIDEODRIVER=x11 timeout 2400 qemu-system-x86_64 \
 	-full-screen \
 	-machine accel=tcg -smp 4 -m 4096 \
-	-smbios type=1,product=AntarCISakhr,serial=ci-deliver:/dev/sda \
-	-drive "file=fat:ro:$CI_MEDIA,format=raw,if=ide" \
+	$SMBIOS_ARGS \
+	$DELIVER_ARGS \
 	-nic none -cdrom "$ISO" -boot d -display sdl \
 	-no-reboot -no-shutdown -vga std \
 	-audiodev driver=none,id=snd0 -device intel-hda -device hda-duplex,audiodev=snd0 \
 	-monitor unix:"$MON",server,nowait -serial unix:"$SER",server,nowait \
 	>"$EVID/qemu-sakhr.stderr.log" 2>&1 &
 QPID=$!
+}
+
+SMBIOS_ARGS="-smbios type=1,product=AntarCISakhr,serial=ci-deliver:/dev/sda"
+DELIVER_ARGS="-drive file=fat:$CI_MEDIA,format=raw,if=ide"
+start_qemu
+sleep 8
+if ! kill -0 "$QPID" 2>/dev/null; then
+	echo "qemu stopped with the delivery disk attached:" >&2
+	head -n 3 "$EVID/qemu-sakhr.stderr.log" >&2
+	cp "$EVID/qemu-sakhr.stderr.log" "$EVID/qemu-delivery-rejected.log"
+	SMBIOS_ARGS="-smbios type=1,product=AntarCISakhr"
+	DELIVER_ARGS=
+	rm -f "$MON" "$SER"
+	start_qemu
+fi
 
 n=0
 while [ "$n" -lt 120 ]; do
