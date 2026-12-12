@@ -6655,9 +6655,12 @@ echo "qemu RAM: 4096 MiB, 4 emulated cores, accel=tcg (no KVM on a hosted runner
 # ("Block node is read-only", which cost a whole walk on 12 December); the guest mounts
 # it read-only, so nothing writes to the checkout.
 #
-# A boot that cannot start is not a finding about the image, and it must not cost the
-# walk either: if QEMU is gone a few seconds after launch, the same boot runs again
-# without the disk, and the guest says which copy of the walk it ran.
+# A boot that cannot start is not a finding about the image, and it must not become a
+# finding about the image either: if QEMU is gone a few seconds after launch, the walk
+# stops here and says why. Booting on without the disk would run the copy of the walk
+# baked into the image, and a result labelled as a walk of this checkout while measuring
+# the previous one is the failure this whole mechanism exists to end. A missing
+# instrument is a reason not to measure, not a reason to measure with the wrong one.
 start_qemu() {
 SDL_VIDEO_WINDOW_POS=0,0 SDL_VIDEO_CENTERED=0 \
 SDL_VIDEODRIVER=x11 timeout 2400 qemu-system-x86_64 \
@@ -6681,10 +6684,10 @@ if ! kill -0 "$QPID" 2>/dev/null; then
 	echo "qemu stopped with the delivery disk attached:" >&2
 	head -n 3 "$EVID/qemu-sakhr.stderr.log" >&2
 	cp "$EVID/qemu-sakhr.stderr.log" "$EVID/qemu-delivery-rejected.log"
-	SMBIOS_ARGS="-smbios type=1,product=AntarCISakhr"
-	DELIVER_ARGS=
-	rm -f "$MON" "$SER"
-	start_qemu
+	echo 'walk_source=aborted (the machine did not start with the walk disk attached; nothing was measured)' \
+		| tee "$EVID/sakhr-verdict.txt"
+	wait "$QPID" 2>/dev/null
+	exit 1
 fi
 
 n=0
