@@ -861,6 +861,44 @@ if [ "$(xprop -root _NET_SHOWING_DESKTOP 2>/dev/null | awk -F'= ' '{print $2}')"
 else
 	say 'ANTAR_CI_DESKTOP_LEFT_SHOWING'
 fi
+# 6. The garish-glyph test, last on purpose: it restarts the window manager, so everything the
+# walk needs has already been measured by the time it runs. The theme's iconify.xbm is present
+# and hashes to the repository's file, yet no minimise glyph appears in the frame - so either
+# openbox does not draw it or it draws it in the ground's own colour. Red ink answers which:
+# red means the file loads and the colour hid it, nothing means it is not drawn at all.
+# The live user's own theme and config are used, so /usr/share is untouched and no root is
+# needed: ~/.local/share/themes/<name> is where openbox looks for a theme by name.
+_theme=~/.local/share/themes/SakhrRed
+rm -rf "$_theme"
+if cp -a /usr/share/themes/Sakhr/openbox-3 "$_theme" 2>/dev/null; then
+	sed -i 's|^window.active.button.unpressed.image.color:.*|window.active.button.unpressed.image.color: #ff0000|' "$_theme/themerc" 2>/dev/null
+	mkdir -p ~/.config/openbox
+	sed -e 's|<name>Sakhr</name>|<name>SakhrRed</name>|' \
+	    /usr/share/sakhr/session/openbox-rc.xml > ~/.config/openbox/rc.xml 2>/dev/null
+	echo "theme_red_colour=$(grep -m1 'unpressed.image.color' "$_theme/themerc" 2>/dev/null)"
+	openbox --replace --config-file ~/.config/openbox/rc.xml >/tmp/openbox-red.log 2>&1 &
+	sleep 3
+	echo "theme_red_wm=$(ps -o args= -C openbox 2>/dev/null | head -n 1)"
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-red-before.txt
+	konsole >/tmp/konsole-red.log 2>&1 &
+	sleep 12
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-red-after.txt
+	redwin=$(grep -vxF -f /tmp/w-red-before.txt /tmp/w-red-after.txt | head -n 1)
+	echo "theme_red_window=${redwin:-none}"
+	if [ -n "$redwin" ]; then
+		xdo windowactivate "$redwin" 2>/dev/null
+		sleep 2
+		say 'ANTAR_CI_THEME_RED'
+		sleep 1
+		scrot -o /tmp/shot-theme-red.png >/dev/null 2>&1
+		xdo windowclose "$redwin" 2>/dev/null
+		sleep 2
+	fi
+	echo "theme_red_openbox_log=$(tail -n 3 /tmp/openbox-red.log 2>/dev/null | tr '\n' '|')"
+else
+	echo 'theme_red_colour=copy failed'
+fi
+
 say 'ANTAR_CI_SAKHR_WALK_END'
 say 'ANTAR_CI_SAKHR_VIDEO_END'
 WALK
