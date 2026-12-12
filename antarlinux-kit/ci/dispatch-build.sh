@@ -25,6 +25,45 @@ echo "antaros_branch=$BRANCH antaros_ref=$ANTAROS_REF"
 echo "sakhr_dir=$SAKHR_DIR sakhr_ref=$SAKHR_REF"
 git -C "$SAKHR_DIR" log -1 --format='sakhr_commit=%h %s'
 
+# An input left out is not a neutral omission: the workflow fills it from its own
+# defaults, and those defaults answer a different question. On 12 December a dispatch
+# without edition and arch built the light 32-bit image, ran home's checks against it
+# and failed on a service home carries and light does not - an artefact nobody asked
+# for, from a command that looked complete. So the inputs that say what to build are
+# required here, and a value outside the workflow's own choices is refused with the
+# choices printed. Passing exactly what it is given is the dispatcher's job; refusing
+# an incomplete set is what makes that safe on the day you are tired.
+ARGS=$(printf '%s\n' "$@")
+missing=
+for k in edition arch boots; do
+	printf '%s\n' "$ARGS" | grep -q "^$k=..*" || missing="$missing $k"
+done
+if [ -n "$missing" ]; then
+	echo "missing inputs:$missing" >&2
+	echo "the workflow's defaults would build an image nobody asked for; nothing was dispatched" >&2
+	exit 1
+fi
+value_of() { printf '%s\n' "$ARGS" | sed -n "s/^$1=//p" | head -n 1; }
+check_value() {   # $1 = input name, $2 = the workflow's choices
+	_v=$(value_of "$1")
+	case " $2 " in
+	*" $_v "*) return 0 ;;
+	esac
+	echo "$1=$_v is not one of: $2" >&2
+	echo "nothing was dispatched" >&2
+	exit 1
+}
+check_value edition 'light home pro'
+check_value arch 'x86 x86_64'
+check_value boots 'capture all none sakhr alpine homesession'
+# A walk boots an image that already exists, so the tag is what it builds nothing
+# from; without it the job downloads a release called "" and stops at the download.
+if [ "$(value_of boots)" = sakhr ] && [ -z "$(value_of stage_tag)" ]; then
+	echo "boots=sakhr needs stage_tag=<the draft release holding the image>" >&2
+	echo "nothing was dispatched" >&2
+	exit 1
+fi
+
 inputs=$(printf '%s\n' "$@" | jq -R 'select(length > 0) | split("=") | {(.[0]): (.[1:] | join("="))}' | jq -s 'add // {}')
 inputs=$(printf '%s' "$inputs" | jq --arg r "$SAKHR_REF" '. + {sakhr_ref: $r}')
 
