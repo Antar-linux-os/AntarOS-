@@ -563,6 +563,20 @@ xdo mousemove 1014 589
 sleep 0.7
 xdo key --clearmodifiers super
 sleep 1.0
+
+# The desktop is left as it was found. Showing the desktop is a state, and the walk on
+# 12 December ended with every window hidden behind an empty wallpaper while the taskbar
+# still listed them - which reads as a taskbar that never removes closed windows, and is
+# not one. Restored, and said out loud, so the frame cannot be misread.
+if [ "$(xprop -root _NET_SHOWING_DESKTOP 2>/dev/null | awk -F'= ' '{print $2}')" = 1 ]; then
+	timeout 5 xdotool key --clearmodifiers super+d
+	sleep 1
+fi
+if [ "$(xprop -root _NET_SHOWING_DESKTOP 2>/dev/null | awk -F'= ' '{print $2}')" = 0 ]; then
+	say 'ANTAR_CI_DESKTOP_RESTORED'
+else
+	say 'ANTAR_CI_DESKTOP_LEFT_SHOWING'
+fi
 say 'ANTAR_CI_SAKHR_WALK_END'
 say 'ANTAR_CI_SAKHR_VIDEO_END'
 WALK

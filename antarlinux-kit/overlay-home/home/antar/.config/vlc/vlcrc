@@ -1,0 +1,16 @@
+# VLC asks, on its first start, whether it may read metadata over the network - a modal
+# in English that stops the player until it is dismissed. A distro for people coming from
+# Windows should not open with a dialog, and the question has an answer that loses
+# nothing: VLC's default is to fetch cover art and track names, and this image has no
+# network on the live system anyway.
+#
+# The file is written before the first start, so the question is already answered. It is
+# the same shape as the settings the settings app writes: one writer, one reader, and no
+# question left for the person to answer twice.
+[qt]
+# Ask about network access on first run (1 = ask). Answered here.
+qt-privacy-ask=0
+
+[metadata]
+# Read metadata from the network for the media in the playlist (1 = yes).
+metadata-network-access=0
