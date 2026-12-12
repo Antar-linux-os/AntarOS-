@@ -712,13 +712,47 @@ if [ "$MODE" = antar ]; then
 	# one line in the application's own log: "doas: not installed setuid". Measured
 	# on the image built from this tree, which means the graphical installer has
 	# never started from the desktop on any image this repository has produced.
-	if [ -f "$ROOTDIR/usr/bin/doas" ]; then
-		chmod 4755 "$ROOTDIR/usr/bin/doas"
-		case "$(ls -l "$ROOTDIR/usr/bin/doas")" in
-		-rws*) echo 'doas: setuid root' ;;
-		*) echo 'refusing to build: doas is in the image and not setuid root, so the installer entry cannot run' >&2
-		   exit 1 ;;
-		esac
+	# Every file the package database records as setuid or setgid must be setuid or
+	# setgid on disk. When one is not, it fails silently: doas printed one line into
+	# an application's own log and the installer entry did nothing at all, and the
+	# layer above it reported "no window". passwd, su, mount and pkexec fail the
+	# same way and have no log line at all. The database knows the mode of every
+	# file it installed, so the image is checked against what it was built from and
+	# repaired from the same record, rather than from a list somebody maintains.
+	_db="$ROOTDIR/lib/apk/db/installed"
+	if [ -f "$_db" ]; then
+		_dir=''; _mode=''; _suid_seen=0; _suid_fixed=''; _suid_bad=''
+		while IFS= read -r _line; do
+			case "$_line" in
+			F:*) _dir=${_line#F:} ;;
+			M:*) _mode=${_line##*:} ;;
+			R:*)
+				_rel="$_dir/${_line#R:}"
+				_abs="$ROOTDIR/$_rel"
+				_want=$(( 0$_mode ))
+				if [ $(( _want & 06000 )) -eq 0 ]; then continue; fi
+				_suid_seen=$((_suid_seen + 1))
+				_have=$(stat -c '%a' "$_abs" 2>/dev/null || echo 0)
+				if [ $(( 0$_have & 06000 )) -ne $(( _want & 06000 )) ]; then
+					chmod "$_mode" "$_abs" 2>/dev/null || true
+					_have=$(stat -c '%a' "$_abs" 2>/dev/null || echo 0)
+					if [ $(( 0$_have & 06000 )) -ne $(( _want & 06000 )) ]; then
+						_suid_bad="$_suid_bad $_rel"
+					else
+						_suid_fixed="$_suid_fixed $_rel"
+					fi
+				fi
+				;;
+			esac
+		done < "$_db"
+		echo "setuid check: $((_suid_seen - $(printf '%s\n' $_suid_fixed | wc -w | tr -d ' '))) of $_suid_seen setuid or setgid files were already correct"
+		if [ -n "$_suid_fixed" ]; then
+			echo "setuid check: these lost their bit in the image and were restored from the package database:$_suid_fixed"
+		fi
+		if [ -n "$_suid_bad" ]; then
+			echo "refusing to build: these files are recorded setuid or setgid and cannot be made so:$_suid_bad" >&2
+			exit 1
+		fi
 	fi
 	mkdir -p "$LIVE_OVL/etc/runlevels/boot" "$LIVE_OVL/etc/runlevels/default"
 	for svc in hostname loopback devfs cgroups elogind; do ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/boot/$svc"; done
