@@ -41,19 +41,21 @@ jobs:
           test -n "$ISO"
           mkdir -p artifacts
           run_vm() {
-            MODE="$1"; EXTRA="$2"; RAM="$3"
+            MODE="$1"; shift
+            RAM="$1"; shift
+            SOCK="/tmp/qemu-${MODE}-${ANTAR_ARCH}.sock"
             timeout 120s xvfb-run -a qemu-system-x86_64 -machine accel=kvm:tcg -m "$RAM" \
-              $EXTRA -cdrom "$ISO" -boot d -display sdl -no-reboot -no-shutdown \
-              -monitor unix:/tmp/qemu-${MODE}-${ANTAR_ARCH}.sock,server,nowait \
-              -serial file:artifacts/serial-${MODE}-${ANTAR_ARCH}.log \
-              >artifacts/qemu-${MODE}-${ANTAR_ARCH}.log 2>&1 &
+              "$@" -cdrom "$ISO" -boot d -display sdl -no-reboot -no-shutdown \
+              -monitor "unix:${SOCK},server,nowait" \
+              -serial "file:artifacts/serial-${MODE}-${ANTAR_ARCH}.log" \
+              >"artifacts/qemu-${MODE}-${ANTAR_ARCH}.log" 2>&1 &
             QEMU_PID=$!
             sleep 75
-            for attempt in 1 2 3; do
+            for _ in 1 2 3; do
               sleep 10
-              { printf 'sendkey ctrl-alt-f7\n'; sleep 2; printf 'info status\n'; printf 'screendump artifacts/screenshot-%s-%s.ppm\n' "$MODE" "$ANTAR_ARCH"; } | nc -U /tmp/qemu-${MODE}-${ANTAR_ARCH}.sock >>artifacts/monitor-${MODE}-${ANTAR_ARCH}.log 2>&1 || true
+              { printf 'sendkey ctrl-alt-f7\n'; sleep 2; printf 'info status\n'; printf 'screendump artifacts/screenshot-%s-%s.ppm\n' "$MODE" "$ANTAR_ARCH"; } | nc -U "$SOCK" >>"artifacts/monitor-${MODE}-${ANTAR_ARCH}.log" 2>&1 || true
             done
-            { sleep 1; printf 'quit\n'; } | nc -U /tmp/qemu-${MODE}-${ANTAR_ARCH}.sock >>artifacts/monitor-${MODE}-${ANTAR_ARCH}.log 2>&1 || true
+            { sleep 1; printf 'quit\n'; } | nc -U "$SOCK" >>"artifacts/monitor-${MODE}-${ANTAR_ARCH}.log" 2>&1 || true
             set +e
             wait "$QEMU_PID"
             QEMU_RC=$?
@@ -62,12 +64,12 @@ jobs:
             test -s "artifacts/screenshot-${MODE}-${ANTAR_ARCH}.ppm"
             convert "artifacts/screenshot-${MODE}-${ANTAR_ARCH}.ppm" "artifacts/screenshot-${MODE}-${ANTAR_ARCH}.png"
           }
-          run_vm bios '' 512
-          run_vm bios-vga '-vga std' 768
+          run_vm bios 512
+          run_vm bios-vga 768 -vga std
           OVMF_CODE=/usr/share/OVMF/OVMF_CODE.fd
           if [ ! -f "$OVMF_CODE" ]; then OVMF_CODE=/usr/share/OVMF/OVMF_CODE_4M.fd; fi
           test -f "$OVMF_CODE"
-          run_vm uefi "-drive if=pflash,format=raw,readonly=on,file=$OVMF_CODE" 512
+          run_vm uefi 512 -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE"
           printf '%s\n' "QEMU: BIOS and OVMF UEFI at -m 512, BIOS -vga std at -m 768, 120s; VT switch via QEMU monitor" >artifacts/qemu-command-${ANTAR_ARCH}.txt
           stat -c 'ISO bytes: %s' "$ISO" | tee artifacts/iso-size-${ANTAR_ARCH}.txt
           ls -lh "$ISO" artifacts
