@@ -224,16 +224,22 @@ esac
 #  النافذة الأولى: برامج النظام أو البحث في المستودع
 # ============================================================
 
-MODE=$(zenity --list --title="متجر التطبيقات / App store" --width=760 --height=340 \
-	--text="اختر ما تريد. البرامج المرفقة تعمل بلا إنترنت، والباقي يُنزَّل عند الحاجة.\nChoose. The bundled programs work offline; the rest is fetched when needed." \
+# كل لغة في سطرها: سطر واحد يجمع العربية والإنجليزية يخرج مقلوباً في الاتجاهين.
+# One language per line, and short: a single run holding both comes out reversed,
+# and a row wider than the window is a row with its end cut off.
+SYSTEM_ROW="برامج النظام / System programs"
+SEARCH_ROW="بحث في الحزم / Search packages"
+MODE=$(zenity --list --title="متجر التطبيقات / App store" --width=720 --height=320 \
+	--text="اختر ما تريد.\nالبرامج المرفقة تعمل بلا إنترنت.\nChoose. The bundled programs work offline." \
 	--column="الخيار / Choice" --column="الوصف / Description" \
 	--print-column=1 \
-	"برامج النظام / This system's programs" "كل برنامج مع وصفه بالعربية، والمثبَّت منها يُفتح بنقرة / Every program with a description in Arabic; installed ones open with a click" \
-	"بحث في كل الحزم / Search all packages" "البحث في مستودعات Alpine الرسمية باسم الحزمة / Search Alpine's official repositories by package name" \
+	--ok-label="اختيار / Choose" --cancel-label="إلغاء / Cancel" \
+	"$SYSTEM_ROW" "كل برنامج مع وصفه بالعربية\nEvery program with a description" \
+	"$SEARCH_ROW" "البحث في مستودعات Alpine باسم الحزمة\nSearch Alpine's repositories by name" \
 	) || exit 0
 [ -n "${MODE:-}" ] || exit 0
 
-if [ "$MODE" = "برامج النظام / This system's programs" ]; then
+if [ "$MODE" = "$SYSTEM_ROW" ]; then
 	ROWS=$(catalogue_rows)
 	if [ -z "${ROWS:-}" ]; then
 		zenity --info --title="متجر التطبيقات / App store" --width=560 \
