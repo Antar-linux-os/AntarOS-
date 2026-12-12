@@ -349,6 +349,21 @@ assert_state 'quick=1' QUICK_OPENED QUICK_NOT_OPENED
 # network page. Every mark is clicked and the window it should produce is
 # checked, because a mark that answers with an error looks exactly like a mark
 # that works until someone looks.
+# The sudo policy: the store's apk path has to work without a password, and
+# nothing else may become root. Both directions are checked, because a policy
+# that only allows is a policy that was never narrowed.
+echo "sudo_apk=$(sudo -n apk --version 2>&1 | head -n 1)"
+if sudo -n sh -c 'id -u' >/dev/null 2>&1; then
+	say 'ANTAR_CI_SUDO_TOO_WIDE'
+else
+	say 'ANTAR_CI_SUDO_NARROW'
+fi
+if sudo -n apk info >/dev/null 2>&1; then
+	say 'ANTAR_CI_STORE_CAN_INSTALL'
+else
+	say 'ANTAR_CI_STORE_CANNOT_INSTALL'
+fi
+
 echo "settings_bin=$(ls -l /usr/bin/sakhr-settings 2>&1 | awk '{print $1, $NF}')"
 echo "mixer=$(command -v wpctl || echo none) pipewire=$(pgrep -x pipewire | head -n 1 || echo none)"
 xdo mousemove 640 400 click 1
