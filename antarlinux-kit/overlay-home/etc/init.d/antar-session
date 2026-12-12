@@ -64,46 +64,87 @@ start() {
 	nohup su antar -c "DISPLAY=$DISPLAY_NUM XAUTHORITY=$XAUTH_USER /usr/local/bin/antar-sakhr-x11" \
 		>/var/log/antar-session.log 2>&1 &
 
-	# Fail open. Both accounts on this image are locked for password login (root by
-	# the base image, the desktop user by `adduser -D`), so there is no getty anyone
-	# can sign in at, and a session that does not reach a panel leaves a black screen
-	# with no way in: no shell, no su, nothing. The people this edition is for are
-	# coming from Windows on old hardware and will not add a kernel parameter to a
-	# boot line. So if the panel does not appear, or the session ends after it did,
-	# the machine opens a root shell on tty1 with a line saying why. A component that
-	# fails must fail into something usable.
+	# Fail open, and only where that is safe. Both accounts on the live image are
+	# locked for password login (root by the base image, the desktop user by
+	# `adduser -D`), so a session that does not reach a panel leaves a black screen
+	# with no shell, no su and no way in. On a disk someone owns that is the opposite
+	# of help: a failed desktop must not hand root to whoever is at the keyboard.
+	#
+	# So the way in is chosen by which system this is. Live: an autologin root shell,
+	# because a live image has no secrets and its whole point is that a person can get
+	# in. Installed: an ordinary login prompt, with the same reason written above it,
+	# and the account's real password.
+	#
+	# And it is additive. Ninety seconds is not long on the hardware this edition is
+	# aimed at: a cold page cache and a USB stick can take two minutes, and a
+	# watchdog that kills a slow start turns a slow desktop into a certain failure.
+	# The way in opens on tty2 and the session keeps running untouched. tty1 is only
+	# taken over when a session that was already up has been gone for a minute, which
+	# is not late, it is over.
 	(
+		is_live() {
+			grep -qw antar_squashfs_root=1 /proc/cmdline 2>/dev/null && return 0
+			case "$(awk '$2 == "/" {print $3}' /proc/mounts 2>/dev/null)" in
+			squashfs|overlay|overlayfs) return 0 ;;
+			esac
+			return 1
+		}
+
+		open_way_in() {   # $1 = tty, $2 = reason
+			{
+				echo
+				echo "AntarLinuxOS: $2."
+				echo "The desktop session's own log is /var/log/antar-session.log."
+				echo "Type 'rc-service antar-session restart' to try the desktop again."
+				echo
+			} >"/dev/$1" 2>/dev/null
+			pkill -f "agetty.*$1" 2>/dev/null
+			if is_live; then
+				setsid agetty -a root 38400 "$1" linux >/dev/null 2>&1 &
+			else
+				setsid agetty 38400 "$1" linux >/dev/null 2>&1 &
+			fi
+		}
+
+		desktop_up() {
+			pgrep -x openbox >/dev/null 2>&1 && pgrep -x sakhr-shell >/dev/null 2>&1
+		}
+
 		_i=0
 		while [ "$_i" -lt 90 ]; do
-			if pgrep -x openbox >/dev/null 2>&1 && pgrep -x sakhr-shell >/dev/null 2>&1; then
-				break
-			fi
+			desktop_up && break
 			sleep 1
 			_i=$((_i + 1))
 		done
+
 		if [ "$_i" -ge 90 ]; then
-			_reason="the desktop did not appear within 90 seconds"
-		else
-			# The session came up. Watch it, because a desktop that dies an hour in
-			# is the same black screen as one that never arrived.
-			while :; do
-				sleep 10
-				pgrep -x openbox >/dev/null 2>&1 && pgrep -x sakhr-shell >/dev/null 2>&1 && continue
-				_reason="the desktop stopped"
-				break
+			# Late, not dead: open the way in beside the session and keep watching.
+			open_way_in tty2 "the desktop has not appeared yet after 90 seconds"
+			_i=0
+			while [ "$_i" -lt 90 ]; do
+				desktop_up && exit 0
+				sleep 1
+				_i=$((_i + 1))
 			done
+			open_way_in tty1 "the desktop did not appear within three minutes"
+			exit 0
 		fi
-		echo "antar-session: $_reason; opening a recovery shell on tty1" >&2
-		{
-			echo
-			echo "AntarLinuxOS: $_reason."
-			echo "This is a recovery shell, running as root, on tty1."
-			echo "The desktop session's own log is /var/log/antar-session.log."
-			echo "Type 'rc-service antar-session restart' to try the desktop again."
-			echo
-		} >/dev/tty1 2>/dev/null
-		pkill -f 'agetty.*tty1' 2>/dev/null
-		setsid agetty -a root 38400 tty1 linux >/dev/null 2>&1 &
+
+		# It came up. Watch it: a desktop that dies an hour in is the same black
+		# screen as one that never arrived. A minute of continuous absence is a
+		# stopped session, not a slow frame.
+		_gone=0
+		while :; do
+			sleep 5
+			if desktop_up; then
+				_gone=0
+				continue
+			fi
+			_gone=$((_gone + 5))
+			[ "$_gone" -lt 60 ] && continue
+			open_way_in tty1 "the desktop stopped"
+			exit 0
+		done
 	) >/var/log/antar-session-watchdog.log 2>&1 &
 	eend 0
 }
