@@ -230,16 +230,12 @@ esac
 # A list cell holds one language: zenity does not break a cell on \n, and a cell
 # holding both comes out as one reversed run. The English lives in the dialog's
 # own text, which does take its lines apart.
+# The store's own window opens on «برامج النظام» and holds both sections inside
+# itself, so this script no longer asks which one first: it goes straight to the
+# list. A system dialog standing in front of the store's first screen is exactly
+# what the store's own window replaced.
 SYSTEM_ROW="برامج النظام"
-SEARCH_ROW="بحث في الحزم"
-MODE=$(zenity --list --title="متجر التطبيقات" --width=720 --height=320 \
-	--text="اختر ما تريد.\nالبرامج المرفقة تعمل بلا إنترنت." \
-	--column="الخيار" --column="الوصف" \
-	--print-column=1 \
-	--ok-label="اختيار" --cancel-label="إلغاء" \
-	"$SYSTEM_ROW" "كل برنامج مع وصفه بالعربية" \
-	"$SEARCH_ROW" "البحث في مستودعات ألباين باسم الحزمة" \
-	) || exit 0
+MODE="$SYSTEM_ROW"
 [ -n "${MODE:-}" ] || exit 0
 
 if [ "$MODE" = "$SYSTEM_ROW" ]; then

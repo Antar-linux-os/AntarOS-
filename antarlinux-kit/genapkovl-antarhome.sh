@@ -20,7 +20,7 @@ cp -a "$KIT/overlay-home/." "$tmp"/
 # كل ملفات النظام تُعاد إلى ملكية الجذر (fakeroot يسجّلها كذلك)،
 # إلا مجلد المستخدم فيُعطى للمستخدم الحيّ في الخطوة 6.
 chown -R 0:0 "$tmp"
-chmod 0755 "$tmp/etc/init.d/antar-setup" "$tmp/usr/local/bin/antar-store" "$tmp/usr/local/bin/antar-installer" "$tmp/usr/local/bin/antar-installer-legacy" "$tmp/usr/local/bin/antar-preflight" "$tmp/usr/local/bin/antar-welcome" "$tmp/usr/local/bin/antar-terminal" "$tmp/usr/local/bin/antar-trust-launchers"
+chmod 0755 "$tmp/etc/init.d/antar-setup" "$tmp/usr/local/bin/antar-store" "$tmp/usr/local/bin/antar-installer" "$tmp/usr/local/bin/antar-installer-legacy" "$tmp/usr/local/bin/antar-preflight" "$tmp/usr/local/bin/antar-welcome" "$tmp/usr/local/bin/antar-terminal" "$tmp/usr/local/bin/antar-trust-launchers" "$tmp/usr/local/bin/antar-store-launch"
 chmod 0440 "$tmp/etc/sudoers.d/antar" 2>/dev/null || true
 chmod 0640 "$tmp/etc/doas.conf" 2>/dev/null || true
 

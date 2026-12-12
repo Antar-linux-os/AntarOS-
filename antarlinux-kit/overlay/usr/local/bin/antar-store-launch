@@ -1,0 +1,10 @@
+#!/bin/sh
+# The store, from the icon and from the menu. The store's own window (sakhr-store)
+# is the one to open; the older list in antar-store stays as the fallback for an
+# image that does not carry it yet. A launcher line cannot carry this choice
+# itself: the desktop entry spec quotes with double quotes, and a shell test needs
+# its own script.
+if command -v sakhr-store >/dev/null 2>&1; then
+	exec sakhr-store
+fi
+exec /usr/local/bin/antar-store
