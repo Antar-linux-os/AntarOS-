@@ -196,7 +196,7 @@ run_install() {
 	[ -e "$TARGET/usr/bin/doas" ] && chmod u+s "$TARGET/usr/bin/doas" 2>/dev/null || true
 
 	ensure_tty0
-	configure_target
+	configure_target || { say "ERROR: the target could not be configured"; return 1; }
 }
 
 # Copy install: the installed system is the live root itself, written to the disk.
@@ -308,7 +308,7 @@ EOF
 	[ -f "$TARGET/usr/share/syslinux/mbr.bin" ] || { say "ERROR: mbr.bin is missing from the image"; return 1; }
 	dd if="$TARGET/usr/share/syslinux/mbr.bin" of="$DISK" bs=440 count=1 conv=notrunc >>"$LOG" 2>&1
 	ensure_tty0
-	configure_target
+	configure_target || { say "ERROR: the target could not be configured"; return 1; }
 }
 
 # The live medium boots with "console=tty0 console=ttyS0,115200"; the installed
@@ -423,7 +423,29 @@ EOF
 	mkdir -p "$TARGET/home/$USER_NAME"
 	# Transfer the live desktop defaults to the chosen account, not a hard-coded
 	# /home/antar path. Keep the preconfigured Antar files and ownership.
-	if [ -d /home/antar ]; then cp -a /home/antar/. "$TARGET/home/$USER_NAME/"; fi
+	# The live session keeps its runtime directory inside the home when /run/user/<uid> is not
+	# there: antar-sakhr-x11 falls back to $HOME/.run, and that directory holds sockets and lock
+	# files that cannot be copied. `cp -a /home/antar/.` died on it - "can't stat
+	# '/home/antar/./.run/doc': Permission denied" - and the machine powered down before the target
+	# was configured, so an installed system came up with no shell at all while the boot itself
+	# reported PASS. A home is copied without its runtime and cache directories; the session
+	# recreates them on the installed system.
+	if [ -d /home/antar ]; then
+		# Both ends of the pipe report separately: a pipeline's status is the last command's, and
+		# the copy that failed here was the first one. /tmp holds only the two status files, not
+		# the home, because the live /tmp is a tmpfs and the home can be larger than it.
+		rm -f /tmp/antar-home-tar-src /tmp/antar-home-tar-dst
+		( cd /home/antar && tar -cf - --exclude=./.run --exclude=./.cache \
+			--exclude=./.local/share/trash . 2>>"$LOG"; echo $? >/tmp/antar-home-tar-src ) \
+			| ( cd "$TARGET/home/$USER_NAME" && tar -xf - 2>>"$LOG"; echo $? >/tmp/antar-home-tar-dst )
+		_src=$(cat /tmp/antar-home-tar-src 2>/dev/null || echo missing)
+		_dst=$(cat /tmp/antar-home-tar-dst 2>/dev/null || echo missing)
+		say "== the live home was copied without .run and .cache (tar src=$_src dst=$_dst)"
+		if [ "$_src" != 0 ] || [ "$_dst" != 0 ]; then
+			say "ERROR: copying the live home to the target failed; the installed system will not have its desktop"
+			return 1
+		fi
+	fi
 	if ! chroot "$TARGET" id "$USER_NAME" >/dev/null 2>&1; then
 		chroot "$TARGET" adduser -D -h "/home/$USER_NAME" -s /bin/sh \
 			-G wheel,audio,video,input,netdev "$USER_NAME" >>"$LOG" 2>&1 || \
