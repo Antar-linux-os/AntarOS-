@@ -73549,7 +73549,11 @@ mkdir -p /tmp/rootfs/mnt/test-root
 mount -o loop /tmp/test.img /tmp/rootfs/mnt/test-root
 mkdir -p /tmp/rootfs/mnt/test-root/etc/apk/keys
 cp -a /tmp/rootfs/etc/apk/keys/. /tmp/rootfs/mnt/test-root/etc/apk/keys/
-chroot /tmp/rootfs apk --root /mnt/test-root --initdb --arch "${ANTAR_ARCH:-x86_64}" --keys-dir /mnt/test-root/etc/apk/keys --repository /media/cdrom/apks add --no-progress "$PKG"
+# --no-scripts: package triggers run unshare and mount, which a container does
+# not allow (the error is "unshare: Invalid argument"). This step proves the disc
+# repository resolves and installs the package; the real installation, with its
+# triggers, is proven on a virtual machine in the vm job.
+chroot /tmp/rootfs apk --root /mnt/test-root --initdb --arch "${ANTAR_ARCH:-x86_64}" --keys-dir /mnt/test-root/etc/apk/keys --repository /media/cdrom/apks add --no-progress --no-scripts "$PKG"
 chroot /tmp/rootfs apk --root /mnt/test-root info -e "$PKG"
 umount /tmp/rootfs/mnt/test-root
 echo "PASS: $PKG installed and verified in loopback target from signed disc repository."
