@@ -237,3 +237,6 @@ picom
 # sddm hands an X11 session its display through an xauth cookie; without this
 # the session cannot open the display it was given.
 xauth
+# The zone files: without them the machine has no zone of its own and the panel
+# reads UTC whatever the user set.
+tzdata

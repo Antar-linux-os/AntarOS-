@@ -33,6 +33,13 @@ done | sort -u > "$tmp/etc/apk/world"
 # but full firmware blobs are installed on disk rather than loaded into the live RAM.
 
 
+# 2a) المنطقة الزمنية: نسخة حيّة بمنطقة حقيقية بدل UTC.
+#     الملف هو ما تقرأه المكتبة القياسية، والرابط هو ما تقرأه بقية الأدوات.
+#     تغييرها لاحقاً هو كتابة الملفين نفسيهما، بلا إعادة إقلاع.
+mkdir -p "$tmp/etc"
+printf '%s\n' 'Africa/Cairo' > "$tmp/etc/timezone"
+ln -sf /usr/share/zoneinfo/Africa/Cairo "$tmp/etc/localtime"
+
 # 2b) مفتاح توقيع مستودع القرص: ننسخ المفتاح العام إلى النظام
 #     حتى يثق بـ apk في المستودع الموجود على القرص نفسه (بلا إنترنت).
 if [ -n "${PACKAGER_PRIVKEY:-}" ] && [ -f "$PACKAGER_PRIVKEY.pub" ]; then
