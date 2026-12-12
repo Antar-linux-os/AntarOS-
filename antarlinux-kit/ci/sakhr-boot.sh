@@ -21,7 +21,7 @@ LOG="$EVID/serial-sakhr.log"
 : >"$LOG"
 
 echo "iso=$ISO bytes=$(stat -c %s "$ISO") display=${DISPLAY:-none}"
-echo "qemu RAM: 4096 MiB, 4 emulated cores, accel=tcg (no KVM on a hosted runner)"
+echo "qemu RAM: 4096 MiB, 4 emulated cores, accel=tcg (no KVM on a hosted runner), one sound card with no audio backend"
 
 # QEMU's SDL window is created at its 640x480 default and centred, then resized to
 # the guest's 1280x800: on a 1280x800 Xvfb screen the window ends up at +320+160,
@@ -36,6 +36,7 @@ SDL_VIDEODRIVER=x11 timeout 2400 qemu-system-x86_64 \
 	-smbios type=1,product=AntarCISakhr \
 	-nic none -cdrom "$ISO" -boot d -display sdl \
 	-no-reboot -no-shutdown -vga std \
+	-audiodev driver=none,id=snd0 -device intel-hda -device hda-duplex,audiodev=snd0 \
 	-monitor unix:"$MON",server,nowait -serial unix:"$SER",server,nowait \
 	>"$EVID/qemu-sakhr.stderr.log" 2>&1 &
 QPID=$!
