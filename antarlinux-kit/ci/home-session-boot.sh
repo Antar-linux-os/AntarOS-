@@ -108,21 +108,37 @@ fi
 # before any of these questions were written down.
 collector() {
 	wait_for 'login:' 90 || { echo 'no login prompt after the probe'; return 1; }
-	send 'root'
-	wait_for '#' 60 || { echo 'no root shell after the login'; return 1; }
+	# The live image is documented to have no root password and to be entered as the
+	# desktop user, which the build creates with `adduser -D` and no password. Root is
+	# locked in the base image. So the collector asks for the desktop user first and
+	# only tries root second, and reports which one opened the door: the answer is a
+	# fact about the image, not a detail of this script.
+	send 'antar'
+	send ''
+	if wait_for '[#$] ' 30; then
+		echo 'collector_login=antar'
+	else
+		send 'root'
+		send ''
+		if wait_for '[#$] ' 30; then
+			echo 'collector_login=root'
+		else
+			echo 'collector_login=none'
+			return 1
+		fi
+	fi
 	sleep 2
 	send 'echo COLLECTOR_BEGIN'
+	send 'id'
 	send 'cat /var/log/antar-session.log'
-	send 'ls -ld /run/user /run/user/*'
+	send 'ls -ld /run/user /run/user/* /run/antar-xauth*'
 	send 'cat /etc/antar-sakhr-commit; ls -l /usr/bin/sakhr-shell /usr/bin/sakhr-session /usr/bin/openbox /usr/bin/picom 2>&1'
-	send 'su antar -c "echo PATH=\$PATH; which apk; which sakhr-shell; which openbox; which picom"'
-	send 'ls -l /run/antar-xauth /run/user 2>&1; id antar'
-	send 'su antar -c "echo XAUTHORITY=\${XAUTHORITY:-unset}; xset -q -display :0 >/dev/null 2>&1; echo antar_xset_noauth=\$?"'
-	send 'su antar -c "DISPLAY=:0 XAUTHORITY=/run/antar-xauth xdpyinfo >/dev/null 2>&1; echo antar_can_open_display=\$?"'
-	# Run the session entry by hand, as the same user and with the same variables
-	# the service uses, and keep the trace: if it starts openbox by hand, then what
-	# stopped it is how the service starts it, not the script itself.
-	send 'rm -f /tmp/collector-trace.log; setsid su antar -c "DISPLAY=:0 XAUTHORITY=/run/antar-xauth sh -x /usr/local/bin/antar-sakhr-x11" >/tmp/collector-trace.log 2>&1 &'
+	send 'echo PATH=$PATH; which apk; which sakhr-shell; which openbox; which picom'
+	send 'DISPLAY=:0 xset -q >/dev/null 2>&1; echo antar_xset_noauth=$?'
+	send 'DISPLAY=:0 XAUTHORITY=/run/antar-xauth xdpyinfo >/dev/null 2>&1; echo antar_can_open_display=$?'
+	send 'DISPLAY=:0 XAUTHORITY=/run/antar-xauth.antar xdpyinfo >/dev/null 2>&1; echo antar_can_open_with_own_cookie=$?'
+	send 'sudo -n /sbin/apk --version 2>&1 | head -2; echo sudo_apk=$?'
+	send 'rm -f /tmp/collector-trace.log; setsid sh -c "DISPLAY=:0 XAUTHORITY=/run/antar-xauth.antar sh -x /usr/local/bin/antar-sakhr-x11" >/tmp/collector-trace.log 2>&1 &'
 	sleep 25
 	send 'tail -n 50 /tmp/collector-trace.log'
 	send 'pgrep -a openbox; pgrep -a sakhr-shell; echo COLLECTOR_END'
