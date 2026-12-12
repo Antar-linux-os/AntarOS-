@@ -104,6 +104,31 @@ while [ "$n" -lt 900 ]; do
 done
 
 [ -n "$REC" ] && { kill -INT "$REC" 2>/dev/null; wait "$REC" 2>/dev/null; }
+
+# One question the walk cannot answer about itself: whether the keypress opened
+# the menu at all, as opposed to opening it and drawing nothing. Once the guest's
+# own script has ended its console is free again, so these lines run in the shell
+# that started it, and the shell's own state string says whether the menu is up.
+if grep -q 'ANTAR_CI_SAKHR_END' "$LOG" 2>/dev/null; then
+	{
+		echo 'export DISPLAY=:0 XAUTHORITY=/run/antar-xauth'
+		echo 'xdotool key --clearmodifiers super'
+		echo 'sleep 2'
+		echo 'echo "POSTWALK_STATE=$(sakhr-shell --state 2>&1)"'
+		echo 'scrot -o /tmp/postwalk-menu.png >/dev/null 2>&1'
+		echo 'echo POSTWALK_SHOT_BEGIN'
+		echo 'base64 /tmp/postwalk-menu.png 2>/dev/null'
+		echo 'echo POSTWALK_SHOT_END'
+		echo 'echo POSTWALK_DONE'
+	} >&3
+	n=0
+	while [ "$n" -lt 20 ]; do
+		grep -q 'POSTWALK_DONE' "$LOG" 2>/dev/null && break
+		sleep 1
+		n=$((n + 1))
+	done
+fi
+
 printf 'screendump %s/screen-sakhr-final.ppm\n' "$EVID" | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1 || true
 printf 'info status\n' | socat - UNIX-CONNECT:"$MON" >"$EVID/monitor-sakhr.log" 2>&1 || true
 printf 'quit\n' | socat - UNIX-CONNECT:"$MON" >>"$EVID/monitor-sakhr.log" 2>&1 || true
