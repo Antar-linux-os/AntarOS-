@@ -214,6 +214,13 @@ xdo() { xdotool "$@"; }
 
 sleep 1
 
+# The machine's own clock, before anything is drawn: what the zone files say and
+# what the system reads from them. The panel showed UTC while the host was two
+# hours ahead, and this is the only place the answer exists.
+echo "date_local=$(date '+%H:%M %Z %z') date_utc=$(date -u '+%H:%M')"
+echo "localtime=$(readlink /etc/localtime 2>/dev/null || echo none) timezone=$(cat /etc/timezone 2>/dev/null || echo none)"
+echo "zone_file=$(ls -l /usr/share/zoneinfo/Africa/Cairo 2>/dev/null | wc -l)"
+
 # 1. The start menu, opened from the Super key the shell owns. The screen is
 # photographed before and after the real keypress: a menu that is open is a
 # different picture, and a picture is what a person can check.
@@ -295,6 +302,7 @@ echo "store_window=${storewin:-none}"
 if [ -n "$storewin" ]; then
 	say 'ANTAR_CI_STORE_OPENED'
 	sleep 3
+	xwininfo -id "$storewin" 2>/dev/null | sed -n '1,12p'
 	scrot -o /tmp/shot-store.png >/dev/null 2>&1
 	xdo windowclose "$storewin"
 	sleep 2

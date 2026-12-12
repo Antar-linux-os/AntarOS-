@@ -99,7 +99,7 @@ while [ "$n" -lt 900 ]; do
 		REC=
 		echo "recording stopped"
 	fi
-	for tag in SESSION_UP MENU_OPENED ALL_APPS_OPENED QUICK_OPENED SLIDER_MOVED EFFECTS_TOGGLED WALK_END; do
+	for tag in SESSION_UP MENU_OPENED ALL_APPS_OPENED APP_LAUNCHED WINDOW_OPENED STORE_OPENED QUICK_OPENED SLIDER_MOVED EFFECTS_TOGGLED WALK_END; do
 		case "$DUMPED" in *" $tag "*) continue ;; esac
 		if grep -q "ANTAR_CI_SAKHR_$tag" "$LOG" 2>/dev/null; then
 			frame "$tag"
