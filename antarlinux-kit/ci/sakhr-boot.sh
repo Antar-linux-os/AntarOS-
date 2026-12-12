@@ -76,7 +76,26 @@ echo "ci_media=$CI_MEDIA as $CI_ISO ($(stat -c %s "$CI_ISO") bytes) on /dev/sr1"
 # The first attempt named sr1 and mounted the boot disc instead, found no walk in it,
 # and fell back to the image's copy without saying so - which is why the log still read
 # `ci_program_source=image`.
-SMBIOS_ARGS="-smbios type=1,product=AntarCISakhr,serial=ci-deliver:/dev/disk/by-label/SAKHRCI,/dev/sr0,/dev/sr1"
+# The serial carries a list of names to try, and qemu splits its own options on commas:
+# a comma inside the value ends it, and everything after it is read as more qemu options.
+# On 12 December that is what happened - the machine never started, and the walk aborted
+# saying the walk disk was not attached, which was true but not the reason. The list is
+# joined with a semicolon, which qemu does not treat as a separator, and a comma anywhere
+# in it stops the walk here with the reason instead of one boot later.
+CI_SERIAL_SEP=';'
+CI_DELIVERY_SERIAL="ci-deliver:/dev/disk/by-label/SAKHRCI${CI_SERIAL_SEP}/dev/sr0${CI_SERIAL_SEP}/dev/sr1"
+case "$CI_DELIVERY_SERIAL" in
+*','*)
+	echo 'the DMI serial must not contain a comma: qemu reads it as an option separator' >&2
+	exit 1
+	;;
+esac
+if [ "${#CI_DELIVERY_SERIAL}" -gt 64 ]; then
+	echo "the DMI serial is ${#CI_DELIVERY_SERIAL} characters; SMBIOS type 1 truncates at 64" >&2
+	exit 1
+fi
+echo "ci_delivery_serial=$CI_DELIVERY_SERIAL (${#CI_DELIVERY_SERIAL} characters)"
+SMBIOS_ARGS="-smbios type=1,product=AntarCISakhr,serial=$CI_DELIVERY_SERIAL"
 DELIVER_ARGS="-drive file=$CI_ISO,media=cdrom,index=1,readonly=on"
 start_qemu
 sleep 8
@@ -159,7 +178,7 @@ while [ "$n" -lt 900 ]; do
 		STORE_GEOMETRY_OK STORE_GEOMETRY_WRONG STORE_LIST_OK STORE_LIST_BAD \
 		QUICK_OPENED QUICK_NOT_OPENED SLIDER_MOVED EFFECTS_TOGGLED \
 		DESKTOP_RESTORED DESKTOP_LEFT_SHOWING \
-		SUDO_NARROW STORE_CAN_INSTALL VLC_OPENED HARUNA_OPENED HARUNA_FAILED \
+		SUDO_NARROW STORE_CAN_INSTALL VLC_OPENED PLAYER_OPENED PLAYER_FAILED \
 		NETWORK_MARK_OPENED WALK_END; do
 		case "$DUMPED" in *" $tag "*) continue ;; esac
 		# The guest prints SESSION_UP and WALK_END under ANTAR_CI_SAKHR_ and the

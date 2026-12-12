@@ -476,30 +476,31 @@ else
 	echo 'vlc_window=none vlc_installed=no'
 fi
 
-# 4d. The Qt player, which is here to answer one question: does its interface come up in
-# Arabic because the system translates it? Its frame is the evidence, and the language
-# facts are printed beside it so the frame is not the only witness.
-if command -v haruna >/dev/null 2>&1; then
-	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-haruna-before.txt
-	haruna >/tmp/haruna.log 2>&1 &
-	sleep 16
-	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-haruna-after.txt
-	harunawin=$(grep -vxF -f /tmp/w-haruna-before.txt /tmp/w-haruna-after.txt | head -n 1)
-	echo "haruna_window=${harunawin:-none}"
-	echo "haruna_qt_arabic=$(ls /usr/share/qt6/translations/qtbase_ar.qm 2>/dev/null || echo none) haruna_lang=$(ls /usr/share/locale/ar/LC_MESSAGES/ 2>/dev/null | grep -ci haruna || echo 0)"
-	if [ -n "$harunawin" ]; then
-		say 'ANTAR_CI_HARUNA_OPENED'
-		xdo windowactivate "$harunawin"
+# 4d. The candidate player, which is here to answer one question: does its interface come
+# up in Arabic because the system translates it? Its frame is the evidence, and the
+# language facts are printed beside it so the frame is not the only witness.
+if command -v celluloid >/dev/null 2>&1; then
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-player-before.txt
+	celluloid >/tmp/celluloid.log 2>&1 &
+	sleep 18
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-player-after.txt
+	playerwin=$(grep -vxF -f /tmp/w-player-before.txt /tmp/w-player-after.txt | head -n 1)
+	echo "player_window=${playerwin:-none}"
+	echo "player_catalogue=$(ls /usr/share/locale/ar/LC_MESSAGES/celluloid.mo 2>/dev/null || echo none)"
+	echo "player_lang_env=$(grep -m1 -o 'LANG=[^ ]*' /proc/$(pgrep -n celluloid 2>/dev/null || echo 1)/environ 2>/dev/null | head -n 1)"
+	if [ -n "$playerwin" ]; then
+		say 'ANTAR_CI_PLAYER_OPENED'
+		xdo windowactivate "$playerwin"
 		sleep 2
-		scrot -o /tmp/shot-haruna.png >/dev/null 2>&1
-		xdo windowclose "$harunawin"
+		scrot -o /tmp/shot-player.png >/dev/null 2>&1
+		xdo windowclose "$playerwin"
 		sleep 2
 	else
-		say 'ANTAR_CI_HARUNA_FAILED'
-		tail -n 5 /tmp/haruna.log
+		say 'ANTAR_CI_PLAYER_FAILED'
+		tail -n 5 /tmp/celluloid.log
 	fi
 else
-	echo 'haruna_window=none haruna_installed=no'
+	echo 'player_window=none player_installed=no'
 fi
 
 # 5. Quick settings: the second of the two marks beside the clock. The clock and

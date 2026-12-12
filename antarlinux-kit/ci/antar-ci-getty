@@ -11,7 +11,10 @@
 # checkout's ci directory as a small disk and names the device in the DMI serial
 # field; a program found there is what runs. No field, nothing found, or a copy
 # that does not parse means the image's own copy runs, exactly as before.
-CI_MEDIA=$(sed -n 's/^ci-deliver://p' /sys/class/dmi/id/product_serial 2>/dev/null)
+# The runner joins the list with a semicolon, because a comma cannot survive qemu's own
+# option parsing. A serial written by an older runner used commas, so both are accepted
+# here: the separator is not what this code is guarding against, the device name is.
+CI_MEDIA=$(sed -n 's/^ci-deliver://p' /sys/class/dmi/id/product_serial 2>/dev/null | tr ',' ';')
 
 delivered() {   # $1 = program name; true when its delivered copy is ready to run
 	[ -n "$CI_MEDIA" ] || return 1
@@ -21,8 +24,9 @@ delivered() {   # $1 = program name; true when its delivered copy is ready to ru
 	# device nodes, because a machine with no udev has no /dev/disk/by-label at all and
 	# this image boots with mdev. Device numbering is an assumption about the order the
 	# controller happened to enumerate, and on 12 December it was the wrong one.
+	echo "ci_delivery_list=$CI_MEDIA" >/dev/ttyS0
 	_ifs=$IFS
-	IFS=,
+	IFS=';'
 	for dev in $CI_MEDIA; do
 		IFS=$_ifs
 		[ -b "$dev" ] || continue

@@ -66,13 +66,16 @@ xwayland
 gparted
 # vlc's interface is English and stays English: Alpine packages no translations for it
 # at all (`vlc-qt` carries no .mo or .qm file), and building it with its own catalogue is
-# a rebuild every upstream release for a project run this way. haruna is a Qt/Kirigami
-# player whose interface comes from translations the system already installs - the same
-# path that made Konsole's menu bar Arabic with no work from us. Both are here while the
-# evaluation runs; one of them is removed when it is decided.
+# a rebuild every upstream release for a project run this way. celluloid is the candidate
+# to replace it: its Arabic ships as a distro translation package (celluloid-lang carries
+# usr/share/locale/ar/LC_MESSAGES/celluloid.mo), it needs only the GTK4 and mpv libraries
+# this image already has, and its whole cost is 5.9 MB against vlc's 59.8 MB.
+# haruna was the first candidate and is not installable in v3.25: the package asks for
+# so:libMpvQt.so.3 and the only provider, mpvqt 1.2.1, provides so:libMpvQt.so.4.
+# Both players are here while the evaluation runs; one of them is removed when it is decided.
 vlc
-haruna
-haruna-lang
+celluloid
+celluloid-lang
 vlc-qt
 # xarchiver هو مدير الملفات المضغوطة بالنقر المزدوج، و7zip يفتح rar و7z
 # (اسم الحزمة في ألباين 3.25 هو 7zip، وp7zip لم يبق منه شيء)
