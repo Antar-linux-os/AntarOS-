@@ -582,6 +582,14 @@ for f in /etc/sudoers /etc/sudoers.d/* /etc/doas.conf; do
 	echo "privilege_file=$f bytes=$(wc -c <"$f") nopasswd_lines=$(grep -c NOPASSWD "$f" 2>/dev/null || echo 0)"
 done
 
+# 4i. The locale the session can actually resolve, beside the one it names. Alpine's musl
+# ships sixteen locale definitions in v3.25 and Arabic is not one of them, so a session can
+# name ar_EG.UTF-8 and still be in C: translation comes from LANGUAGE and the .mo files, and
+# dates and collation do not follow. Both readings are printed so the two cannot be confused.
+echo "locale_named=${LANG:-absent}/${LC_ALL:-absent}"
+echo "locale_available=$(locale -a 2>/dev/null | tr '\n' ' ')"
+echo "locale_current=$(locale 2>/dev/null | tr '\n' '|' | cut -c1-240)"
+
 # 4e. The keyboard map the session really has, in the session's own words. Sakhr's
 # document promises two layout toggles; the probe used to pass both by setting them
 # itself, so the only place the promise can be checked is here, on the image's session.

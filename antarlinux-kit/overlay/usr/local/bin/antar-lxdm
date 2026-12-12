@@ -19,4 +19,22 @@ LANGUAGE=${LANGUAGE:-ar}
 LC_ALL=$LANG
 export LANG LANGUAGE LC_ALL
 echo "antar-lxdm: LANG=$LANG LANGUAGE=$LANGUAGE" >&2
+# A variable that names a locale is not a locale. musl in Alpine 3.25 ships sixteen
+# definitions and Arabic is not one of them, so setlocale("ar_EG.UTF-8") fails and the C
+# library stays in C. Translation does not depend on that - glib and Qt read LANGUAGE and
+# the .mo files - but dates, collation and ctype do, so the two are named apart here rather
+# than being assumed from a variable that reads the same whether or not the locale exists.
+_norm=$(printf '%s' "$LANG" | tr 'A-Z' 'a-z')
+_short=${_norm%%.*}.utf8
+if command -v locale >/dev/null 2>&1; then
+	_available=$(locale -a 2>/dev/null | tr 'A-Z' 'a-z')
+	case "$_available" in
+	*"$_short"*|*"$_norm"*)
+		echo "antar-lxdm: locale $_norm is generated" >&2
+		;;
+	*)
+		echo "antar-lxdm: locale $_norm is NOT generated; the C library stays in C, so translation comes from LANGUAGE and the .mo files but dates and collation do not become Arabic" >&2
+		;;
+	esac
+fi
 exec /usr/sbin/lxdm "$@"
