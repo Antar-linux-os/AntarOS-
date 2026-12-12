@@ -45,6 +45,13 @@ as it happens rather than at the end.
   machine with no GPU, the window can be a blank rectangle for a few seconds while
   the package installs, because the installer has the processor. A window that is
   already drawn and simply stays up is the next idea to try.
+- **The media player's interface is English.** VLC is what ships, and Alpine 3.25 packages no
+  Arabic catalogue for it at all: `vlc-qt` carries no `.mo` or `.qm` file and there is no
+  `vlc-lang`. Celluloid is the Arabic alternative - its catalogue is `celluloid-lang`, 0.8 MB,
+  and its strings do come up in Arabic in a real session - but it segfaults in libgio when its
+  window closes, in one round of two. So the Arabic player is blocked on a crash and not on a
+  package, and until that crash has a cause the player interface stays English. Said here
+  rather than left out of the release notes.
 - **Real hardware.** Every release so far was tested in a virtual machine. Old
   graphics cards, sound, and wireless are untested.
 
