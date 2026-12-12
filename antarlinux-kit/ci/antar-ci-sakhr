@@ -503,6 +503,19 @@ else
 	echo 'player_window=none player_installed=no'
 fi
 
+# 4e. The keyboard map the session really has, in the session's own words. Sakhr's
+# document promises two layout toggles; the probe used to pass both by setting them
+# itself, so the only place the promise can be checked is here, on the image's session.
+xkb=$(setxkbmap -query 2>/dev/null | tr '\n' ' ')
+echo "xkb_query=${xkb:-none}"
+for opt in grp:alt_shift_toggle grp:ctrl_shift_toggle; do
+	case "$xkb" in
+	*"$opt"*) echo "xkb_$opt=present" ;;
+	*) echo "xkb_$opt=MISSING" ;;
+	esac
+done
+echo "xkb_layouts=$(setxkbmap -query 2>/dev/null | awk '/^layout:/ {print $2}')"
+
 # 5. Quick settings: the second of the two marks beside the clock. The clock and
 # its date are the calendar, and clicking there is what the first version of this
 # walk did while printing that the quick settings had opened.

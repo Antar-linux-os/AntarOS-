@@ -92,9 +92,14 @@ start() {
 		echo "$(date): no SiS hardware; leaving Xorg on autodetect" >> "$VIDEO_LOG"
 	fi
 
-	# Arabic/English keyboard toggle, Arabic first.
+	# Arabic/English keyboard toggle, Arabic first. The options come from the
+	# session's own file so this cannot drift from what Sakhr's document promises.
 	if command -v setxkbmap >/dev/null 2>&1; then
-		setxkbmap -layout us,ara -option grp:alt_shift_toggle 2>/dev/null || true
+		if [ -r /usr/share/sakhr/xkb-options ]; then
+			setxkbmap $(cat /usr/share/sakhr/xkb-options) 2>/dev/null || true
+		else
+			setxkbmap -layout us,ara -option grp:alt_shift_toggle,grp:ctrl_shift_toggle 2>/dev/null || true
+		fi
 	fi
 
 	# 2) المستخدم الحيّ
