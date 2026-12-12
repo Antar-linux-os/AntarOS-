@@ -91,7 +91,7 @@ on:
         default: false
         type: boolean
       sakhr_ref:
-        description: "التزام من مستودع صخر تُبنى منه الواجهة (فارغ = المثبّت في build.sh)"
+        description: "التزام من مستودع صخر تُبنى منه الواجهة (مطلوب لبناء home: البناء يرفض قيمة فارغة ولا يختار التزامًا بدلًا عنك)"
         required: false
         default: ""
         type: string

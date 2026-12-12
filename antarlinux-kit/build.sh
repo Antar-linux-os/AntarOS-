@@ -22,7 +22,12 @@ SAKHR_REPO=${SAKHR_REPO:-https://github.com/Antar-linux-os/Sakhr.git}
 # Pinned to a commit whose own CI is green, not to the branch: the shell is
 # being written while the image is built, so an image has to name the shell it
 # holds. Override with SAKHR_REF=<commit> for a build of another one.
-SAKHR_REF=${SAKHR_REF:-2292dc8}
+# There is deliberately no default. A default is a commit nobody chose, and on
+# 12 December it quietly built an image from a tree that predated the store: the
+# build passed, the image shipped, and the only sign was a walk that reported a
+# window which never opened. A build that does not say which shell it holds now
+# stops and says so instead.
+SAKHR_REF=${SAKHR_REF:-}
 OUT=$KIT/out
 WORK=$KIT/work
 
@@ -173,6 +178,7 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	# the Sakhr repository at a recorded commit, and the commit is written into the
 	# image, so the ISO says which shell it carries.
 	if [ "$MODE" = antarhome ]; then
+		[ -n "$SAKHR_REF" ] || die "sakhr_ref فارغ: مرّر input sakhr_ref=<commit> في التشغيل، فالصورة لا تختار التزام صخر عنك"
 		say "بناء واجهة صخر من $SAKHR_REPO ($SAKHR_REF)"
 		# libx11-dev is what turns on the shell's own Super-key grab on X11, the
 		# same optional dependency its own CI build has on Ubuntu.
