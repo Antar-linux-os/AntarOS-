@@ -1013,6 +1013,30 @@ if [ -n "$lnmcwin" ]; then
 fi
 echo "layout_lnmc_log=$(tail -n 2 /tmp/openbox-lnmc.log 2>/dev/null | tr '\n' '|')"
 
+# 6d. Whether the mark in the third button slot is the application's own icon. Every frame shows
+# a 24-pixel dark tile with a light chevron where the minimise line should be, in both layouts and
+# with the theme's icon entries removed, so it is not the theme drawing it. openbox draws the
+# window's _NET_WM_ICON beside its buttons; removing the property from the running window is the
+# test that cannot be argued with: if the line appears under it, the tile was the icon.
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-noicon-before.txt
+konsole >/tmp/konsole-noicon.log 2>&1 &
+sleep 12
+nowin=$(grep -vxF -f /tmp/w-noicon-before.txt /tmp/w-noicon-after.txt 2>/dev/null | head -n 1)
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-noicon-after.txt
+nowin=$(grep -vxF -f /tmp/w-noicon-before.txt /tmp/w-noicon-after.txt | head -n 1)
+echo "noicon_window=${nowin:-none}"
+if [ -n "$nowin" ]; then
+	xdo windowactivate "$nowin" 2>/dev/null
+	sleep 2
+	echo "noicon_icon_bytes_before=$(xprop -id "$nowin" _NET_WM_ICON 2>/dev/null | wc -c)"
+	xprop -id "$nowin" -remove _NET_WM_ICON 2>/dev/null
+	sleep 2
+	echo "noicon_icon_bytes_after=$(xprop -id "$nowin" _NET_WM_ICON 2>/dev/null | wc -c)"
+	scrot -o /tmp/shot-noicon.png >/dev/null 2>&1
+	xdo windowclose "$nowin" 2>/dev/null
+	sleep 2
+fi
+
 # 6. The garish-glyph test, last on purpose: it restarts the window manager, so everything the
 # walk needs has already been measured by the time it runs. The theme's iconify.xbm is present
 # and hashes to the repository's file, yet no minimise glyph appears in the frame - so either
