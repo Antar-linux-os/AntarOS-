@@ -206,7 +206,14 @@ if [ "$MODE" = antar ]; then
 	# it. That is exactly how the display manager was lost. The paths below are the
 	# ones this project ships into; anything of ours that starts with #! must be
 	# executable or the build stops here.
-	BADEXEC=$(find "$ROOTDIR/etc/init.d" "$ROOTDIR/etc/local.d" "$ROOTDIR/usr/local/bin" "$ROOTDIR/usr/local/sbin" -type f 2>/dev/null ! -perm -u+x -exec grep -l -m1 '^#!' {} + 2>/dev/null)
+	# Only directories that exist are scanned: find exits non-zero for a path that
+	# is not there, and under set -e that killed the build with no message at all,
+	# which is the same silent failure this check exists to remove.
+	SCANDIRS=''
+	for d in etc/init.d etc/local.d usr/local/bin usr/local/sbin; do
+		[ -d "$ROOTDIR/$d" ] && SCANDIRS="$SCANDIRS $ROOTDIR/$d"
+	done
+	BADEXEC=$(find $SCANDIRS -type f ! -perm -u+x -exec grep -l -m1 '^#!' {} + 2>/dev/null || true)
 	if [ -n "$BADEXEC" ]; then
 		echo 'refusing to build: these files carry a shebang but are not executable:' >&2
 		echo "$BADEXEC" >&2
