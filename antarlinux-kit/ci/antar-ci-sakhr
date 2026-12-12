@@ -232,52 +232,49 @@ sleep 1.5
 say 'ANTAR_CI_ALL_APPS_OPENED'
 scrot -o /tmp/shot-allapps.png >/dev/null 2>&1
 
-# 3. Click a program in that list. The menu's appActivated is wired to the
-# launcher, so a window should appear; this records what actually happened
-# instead of assuming it.
+# 3. A program from the menu. The list of every program is filtered by typing
+# into the menu's own search box and the first match is started with Enter: a
+# picture is what says whether a window came of it, and a name typed into the box
+# does not depend on where a row happens to sit.
 xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-before.txt
-xdo mousemove 1014 585
-xdo click --repeat 2 --delay 120 1
-sleep 6
+xdo mousemove 1010 532 click 1
+sleep 0.6
+xdo type --delay 80 konsole
+sleep 1.5
+xdo key --clearmodifiers Return
+sleep 10
 xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-after.txt
 newwin=$(grep -vxF -f /tmp/w-before.txt /tmp/w-after.txt | head -n 1)
 if [ -n "$newwin" ]; then
 	echo 'ANTAR_CI_APP_LAUNCHED'
-	xdo windowclose "$newwin"
-	sleep 3
-	say 'ANTAR_CI_WINDOW_CLOSED'
 else
 	echo 'ANTAR_CI_APP_NOT_LAUNCHED'
 	xdo key --clearmodifiers Escape
 	sleep 1
-fi
-scrot -o /tmp/shot-app.png >/dev/null 2>&1
-
-# 4. A window opened by this walk, to show the frame the session puts on every
-# window that is not the shell's own. The image carries antar-terminal; konsole is
-# only here for a machine that has it.
-( command -v antar-terminal >/dev/null 2>&1 && antar-terminal ) ||
-	( command -v qterminal >/dev/null 2>&1 && qterminal ) ||
+	# The clip still has to show a window, so the same program is started the
+	# way its desktop icon starts it. What the menu did is recorded above.
 	konsole >/dev/null 2>&1 &
-sleep 7
-xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-konsole.txt
-kwin=$(grep -vxF -f /tmp/w-after.txt /tmp/w-konsole.txt | head -n 1)
-echo "konsole_window=${kwin:-none}"
-scrot -o /tmp/shot-terminal.png >/dev/null 2>&1
-if [ -n "$kwin" ]; then
+	sleep 10
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-after.txt
+	newwin=$(grep -vxF -f /tmp/w-before.txt /tmp/w-after.txt | head -n 1)
+fi
+if [ -n "$newwin" ]; then
 	say 'ANTAR_CI_WINDOW_OPENED'
-	xdo windowactivate "$kwin"
-	sleep 2
-	xdo windowclose "$kwin"
+	xdo windowactivate "$newwin"
+	sleep 3
+	scrot -o /tmp/shot-app.png >/dev/null 2>&1
+	xdo windowclose "$newwin"
 	sleep 3
 	say 'ANTAR_CI_WINDOW_CLOSED'
+else
+	scrot -o /tmp/shot-app.png >/dev/null 2>&1
 fi
 
 # 4b. The store, which is the third thing the clip has to show.
 ( command -v antar-store >/dev/null 2>&1 && antar-store ) >/dev/null 2>&1 &
-sleep 6
+sleep 10
 xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-store.txt
-storewin=$(grep -vxF -f /tmp/w-konsole.txt /tmp/w-store.txt | head -n 1)
+storewin=$(grep -vxF -f /tmp/w-after.txt /tmp/w-store.txt | head -n 1)
 echo "store_window=${storewin:-none}"
 if [ -n "$storewin" ]; then
 	say 'ANTAR_CI_STORE_OPENED'
