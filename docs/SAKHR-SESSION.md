@@ -17,11 +17,40 @@ and the run that produced them is named where each one appears.
 | `labwc` | The compositor the shell's plan names for Wayland. Installed, with its session entry, and not the default. |
 
 Three sessions ship in the image: **Sakhr** (`/usr/share/xsessions/sakhr-x11.desktop`,
-the default that SDDM signs the live user into), **Sakhr on labwc**
+the one the live user gets), **Sakhr on labwc**
 (`/usr/share/wayland-sessions/sakhr.desktop`), and **Plasma**
 (`/usr/share/wayland-sessions/plasma.desktop`, unchanged from the previous home
-build). Nothing was removed: the Plasma desktop is still installed, and it is
-still selectable at the login screen.
+build). Nothing was removed: the Plasma desktop is still installed. The home
+edition boots straight into Sakhr with no greeter, which is the right shape for a
+single-user machine; a greeter and more than one user are the Pro edition's job,
+and its path is kept below.
+
+## How the session starts, and why not from the display manager
+
+The home image starts the session from an OpenRC service, `antar-session`. It
+starts `Xorg` on vt7 with a cookie in `/run/antar-xauth`, allows the desktop user
+on that display (`xhost +si:localuser:antar`), and then runs `antar-sakhr-x11` as
+that user. The build installs the service and takes sddm's runlevel link away,
+behind the `ANTAR_CI_SAKHR_SESSION` switch in `build.sh`. With the switch off the
+image is what it was before, with sddm in charge, and that path stays in the tree
+on purpose: it is where the Pro edition's greeter and multiple users belong.
+
+The reason for the service is a wall sddm hits on this image and not on a bare
+Alpine one. On a bare Alpine 3.25 image the same sddm runs the session's command.
+Here it does not: sddm logs `Session started true` and the session's command
+never runs at all. A marker entry at the top of `/etc/X11/Xsession.d/`, which
+writes a file before anything else, left no file, so the command was never
+reached rather than reached and failed. What the log does say is `Failed to take
+control of /dev/tty7` and `Auth::HELPER_TTY_ERROR`. That is sddm's helper: it
+starts the session's command as the desktop user and takes control of the
+terminal first, and the kernel refuses because the X server sddm started already
+owns that VT. The helper exits before it execs, which is why sddm's own verdict
+is that the session started.
+
+The difference between the two images is elogind: bare Alpine 3.25 has no logind
+provider, and this image has elogind. So the home edition starts its session the
+way a single-user appliance does, and the display-manager path is kept, not
+deleted.
 
 ## Why the default is X11
 
@@ -43,8 +72,10 @@ it for the day milestone 2 makes the panel a layer-shell surface.
 
 ## What the boot test proves
 
-The test is `.github/workflows/sakhr-test.yml`: it takes the staged image, boots
-it in QEMU with 4 GB of RAM and four emulated cores, and drives the real session
-with real input events from inside the guest (xdotool on the guest's own
-display). It records the guest's screen while it does it.
+The test is the `sakhr-boot` job in `.github/workflows/build.yml`: it takes the
+staged image (the `stage-1.2.0-*` draft release), boots it in QEMU with 4 GB of
+RAM and four emulated cores, and drives the real session with real input events
+from inside the guest (xdotool on the guest's own display). It records the
+guest's screen while it does it, and it writes a picture at every step of the
+walk, so a step that does nothing is visible as a picture that did not change.
 
