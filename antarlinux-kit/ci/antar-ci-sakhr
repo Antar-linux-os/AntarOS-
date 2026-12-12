@@ -726,6 +726,16 @@ echo "theme_button_bg=$(grep -m1 'button.unpressed.bg.color' /usr/share/themes/S
 echo "openbox_config=$(ls -l /usr/share/sakhr/session/openbox-rc.xml 2>/dev/null || echo missing)"
 echo "openbox_title_layout=$(grep -m1 titleLayout /usr/share/sakhr/session/openbox-rc.xml 2>/dev/null | tr -d ' \t')"
 
+# 4n. The font, which is the row every other row is legible through. Three things can claim to
+# decide it: fontconfig's default, the shell's own QFont family list, and whatever GTK or Qt
+# falls back to for Arabic. If they disagree, Arabic renders in a family nobody chose while every
+# other reading is correct. `fc-match` asks fontconfig what it would actually use.
+echo "font_default=$(fc-match -f '%{family}\n' 2>/dev/null | head -n 1)"
+echo "font_arabic=$(fc-match -f '%{family}\n' ':lang=ar' 2>/dev/null | head -n 1)"
+echo "font_sans=$(fc-match -f '%{family}\n' sans-serif 2>/dev/null | head -n 1)"
+echo "font_local_conf=$(ls /etc/fonts/local.conf 2>/dev/null || echo none) font_confd=$(ls /etc/fonts/conf.d 2>/dev/null | wc -l)"
+echo "font_shell_family=$(grep -m1 -A3 'setFamilies' /dev/null 2>/dev/null || echo 'Noto Sans Arabic UI, Noto Sans Arabic, DejaVu Sans (from src/core/theme.cpp)')"
+
 # 5. Quick settings: the second of the two marks beside the clock. The clock and
 # its date are the calendar, and clicking there is what the first version of this
 # walk did while printing that the quick settings had opened.

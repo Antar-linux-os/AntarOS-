@@ -13,6 +13,8 @@ that decide what a session looks like, who owns each one, and how the walk reads
 | Keyboard layouts and toggles | `data/xkb-options` in the Sakhr repository, applied by `/etc/xprofile` and `antar-setup` | X, through `setxkbmap` | `xkb_query=`, `xkb_layouts=`, `xkb_grp:*_toggle=present/MISSING` |
 | Caption button order | `sakhr-session`, from `LANG`, into the runtime copy of the openbox config | openbox | the session logs `caption layout=… from LANG=…`; the frame is the verdict |
 | Window theme | `data/themes/Sakhr/openbox-3`, installed to `/usr/share/themes/Sakhr` | openbox | `theme_dir=`, `theme_files=`, `theme_glyph=<name> <sha256>` |
+| The font | `fontconfig`'s default, plus the shell's own family list in `src/core/theme.cpp` | every program that draws text | `font_default=`, `font_arabic=`, `font_sans=`, `font_local_conf=`, from `fc-match` |
+| Which desktop this is | the same file as the language: `XDG_CURRENT_DESKTOP=LXQt` | GTK and Qt, for theme and platform selection | `session_env desktop=` from the session shell's `/proc` |
 | Privilege policy | `/etc/sudoers.d/antar`, narrowed to the store's apk path | sudo | `sudo -n -l` as the live user, and the root side prints the file |
 
 ## What each of these cost before it was one owner
