@@ -571,6 +571,37 @@ else
 	echo 'gtk4_app=epiphany missing'
 fi
 
+# 4j. The Qt side of the same question. Celluloid is GTK, and glib takes its language from
+# LANGUAGE and the .mo files without asking the C library; Qt gets it through
+# QLocale::system(), which is built on setlocale. This libc has no Arabic locale, so a Qt
+# application can be English while a GTK one is Arabic, and the panel's own Arabic would then
+# be labels in config rather than a translated toolkit. Whichever Qt program with a catalogue
+# exists in this image is launched and photographed, and the catalogue files are listed
+# beside it, because the frame shows the menu and the list shows what could have fed it.
+echo "qt_catalogues=$(ls /usr/share/qt6/translations/ 2>/dev/null | grep -c '^qtbase_ar' || echo 0) qtbase_ar=$(ls /usr/share/qt6/translations/qtbase_ar.qm 2>/dev/null || echo none)"
+for qapp in lxqt-about pcmanfm-qt qterminal qps konsole; do
+	command -v "$qapp" >/dev/null 2>&1 || { echo "qt_app=$qapp absent"; continue; }
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-qt-before.txt
+	"$qapp" >/tmp/qt-app.log 2>&1 &
+	sleep 14
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-qt-after.txt
+	qtwin=$(grep -vxF -f /tmp/w-qt-before.txt /tmp/w-qt-after.txt | head -n 1)
+	echo "qt_app=$qapp window=${qtwin:-none} env=$(probe_env "$qapp")"
+	if [ -n "$qtwin" ]; then
+		xdo windowactivate "$qtwin" 2>/dev/null
+		sleep 2
+		say "ANTAR_CI_QT_$(printf '%s' "$qapp" | tr 'a-z-' 'A-Z_')"
+		sleep 1
+		scrot -o "/tmp/shot-qt-$qapp.png" >/dev/null 2>&1
+		xdo windowclose "$qtwin" 2>/dev/null
+		sleep 2
+	else
+		tail -n 4 /tmp/qt-app.log
+	fi
+	pkill -x "$qapp" 2>/dev/null
+	sleep 1
+done
+
 # 4g. What sudo resolves, not what a file says. An empty /etc/sudoers.d/antar beside a
 # NOPASSWD grant from somewhere else is a policy nobody narrowed, and a byte count would
 # have called that file fine.

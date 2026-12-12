@@ -138,6 +138,15 @@ while [ "$n" -lt 900 ]; do
 	# The guest's serial getty starts its probe again once the first one ends,
 	# and a second VIDEO_START would start a second recording over the first one.
 	# The first END is the end of the walk.
+	# The Qt application frames name themselves: the walk prints ANTAR_CI_QT_<APP> while
+	# the window is up, and every distinct name gets its own frame. A static list cannot
+	# know which of them is installed in the image being walked.
+	for tag in $(grep -o 'ANTAR_CI_QT_[A-Za-z0-9_]*' "$LOG" 2>/dev/null | sort -u); do
+		case "$DUMPED" in *" $tag "*) continue ;; esac
+		frame "$tag"
+		DUMPED="$DUMPED$tag "
+		echo "frame $tag"
+	done
 	grep -q 'ANTAR_CI_SAKHR_END' "$LOG" 2>/dev/null && break
 	if [ -z "$RECORDED" ] && [ -z "$REC" ] && grep -q 'ANTAR_CI_SAKHR_VIDEO_START' "$LOG" 2>/dev/null; then
 		RECORDED=1
