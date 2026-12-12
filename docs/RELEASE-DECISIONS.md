@@ -33,3 +33,35 @@ not have is more useful to us than a clean one.
   slider that shows 40% proves nothing.
 - The installer's acceptance list in `docs/INSTALLER.md`, starting with the
   password it must set for the account it creates.
+
+## The kit and the repository (12 December) — a release blocker
+
+`antarlinux-kit.txt` is consumed, so it cannot simply be deleted: it is the kit as
+one file, `README.md` tells a person to run `sh antarlinux-kit.txt`, the kit's own
+workflow builds the full and Pro images by running it, and
+`tests/ci-container-check.sh` unpacks it before building. So the second branch
+applies.
+
+- **The overlay directory and `ci/` in the repository are the only source.** The
+  kit's 122 blobs are generated output, produced from them, never edited by hand.
+- **The release ISO is built by the repository workflow from the directory**, which
+  is the path every walk has exercised. The artefact we prove is the artefact we
+  ship, and they are now the same path.
+- **The kit's CI proves the kit**: `ci/check-kit-drift.py` compares every blob with
+  the repository and exits non-zero on a difference. Run it before the kit's build,
+  so a drifted kit fails instead of shipping.
+
+On the day this was written the check reported 117 identical, 5 different, and the
+five were not small:
+
+| File | What the kit still said |
+| --- | --- |
+| `overlay/etc/sudoers.d/antar` | `%wheel ALL=(ALL:ALL) NOPASSWD: ALL` — the wide policy, while the repository was narrowed to `/sbin/apk` |
+| `overlay-home/usr/local/bin/antar-sakhr-x11` | no weak-mode question, no timezone export, no locale export |
+| `overlay/usr/local/bin/antar-store` | no installed index: the twenty-second wait between the click and the window |
+| `ci/antar-ci-getty` | the older serial getty wrapper |
+| `ci/antar-ci-sakhr` | the older walk, so a kit-built image would be walked by a different instrument |
+
+A kit-built image was therefore not the image we proved, in five material ways, and
+three of them were fixes made the same afternoon. The three fixes must be in the kit
+before any release, whichever way the kit is maintained.
