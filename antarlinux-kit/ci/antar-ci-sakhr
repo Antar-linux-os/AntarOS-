@@ -337,6 +337,28 @@ if [ -n "$storewin" ]; then
 	sleep 2
 fi
 
+# 4c. vlc refuses to run as root, and the store audit could not test it as a
+# normal user. This is the question asked the way a person would ask it: start it
+# as the desktop user and see whether a window appears. It is not a gate.
+if command -v vlc >/dev/null 2>&1; then
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-vlc-before.txt
+	vlc >/tmp/vlc.log 2>&1 &
+	sleep 14
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-vlc-after.txt
+	vlcwin=$(grep -vxF -f /tmp/w-vlc-before.txt /tmp/w-vlc-after.txt | head -n 1)
+	echo "vlc_window=${vlcwin:-none} vlc_user=$(id -un)"
+	if [ -n "$vlcwin" ]; then
+		say 'ANTAR_CI_VLC_OPENED'
+		xdo windowclose "$vlcwin"
+		sleep 2
+	else
+		say 'ANTAR_CI_VLC_FAILED'
+		tail -n 5 /tmp/vlc.log
+	fi
+else
+	echo 'vlc_window=none vlc_installed=no'
+fi
+
 # 5. Quick settings: the second of the two marks beside the clock. The clock and
 # its date are the calendar, and clicking there is what the first version of this
 # walk did while printing that the quick settings had opened.
