@@ -70,7 +70,13 @@ genisoimage -quiet -R -J -V ANTAR_CI -o "$CI_ISO" "$CI_MEDIA" || {
 	exit 1
 }
 echo "ci_media=$CI_MEDIA as $CI_ISO ($(stat -c %s "$CI_ISO") bytes) on /dev/sr1"
-SMBIOS_ARGS="-smbios type=1,product=AntarCISakhr,serial=ci-deliver:/dev/sr1"
+# Which /dev/sr* this disc becomes is decided by the controller index, and the boot
+# ISO takes one of them: `-cdrom` is index=2 on the default IDE bus, so the walk's disc
+# at index=1 is the first CD the kernel finds, /dev/sr0, and the Alpine disc is sr1.
+# The first attempt named sr1 and mounted the boot disc instead, found no walk in it,
+# and fell back to the image's copy without saying so - which is why the log still read
+# `ci_program_source=image`.
+SMBIOS_ARGS="-smbios type=1,product=AntarCISakhr,serial=ci-deliver:/dev/sr0"
 DELIVER_ARGS="-drive file=$CI_ISO,media=cdrom,index=1,readonly=on"
 start_qemu
 sleep 8
