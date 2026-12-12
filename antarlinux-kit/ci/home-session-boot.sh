@@ -128,7 +128,7 @@ collector() {
 	send 'pgrep -a openbox; pgrep -a sakhr-shell; echo COLLECTOR_END'
 	wait_for 'COLLECTOR_END' 90 || echo 'the collector did not finish'
 }
-if grep -q 'ANTAR_CI_SESSION_END' "$LOG" 2>/dev/null; then
+if [ "$DMI" != AntarCISession ] || grep -q 'ANTAR_CI_SESSION_END' "$LOG" 2>/dev/null; then
 	collector
 fi
 printf 'info status\n' | socat - UNIX-CONNECT:"$MON" >"$EVID/monitor-home-session.log" 2>&1 || true
@@ -136,7 +136,7 @@ printf 'quit\n' | socat - UNIX-CONNECT:"$MON" >>"$EVID/monitor-home-session.log"
 exec 3>&-
 sleep 2
 kill "$SPID" 2>/dev/null
-kill "$HTTPPID" 2>/dev/null
+[ -n "${HTTPPID:-}" ] && kill "$HTTPPID" 2>/dev/null
 wait "$SPID" 2>/dev/null
 kill "$QPID" 2>/dev/null
 wait "$QPID" 2>/dev/null
