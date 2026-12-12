@@ -17,6 +17,30 @@ set -u
 # change to doas.conf cannot quietly reopen it. IFS is pinned for the same reason.
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
+
+# كل نافذة تمرّ من dialog()، فتُكتب تسميتا الزرّين مرة واحدة هنا بدل كل موضع نداء.
+# zenity يأخذ "OK" و"Cancel" من قاموسه، ولا يوجد لهما مقابل عربي في zenity 4.2.2،
+# فكانت الأزرار تظهر بالإنجليزية داخل نافذة عربية.
+OK_LABEL="متابعة"
+CANCEL_LABEL="إلغاء"
+CLOSE_LABEL="حسناً"
+dialog() {
+	_have_ok=0; _have_cancel=0; _closes=0; _buttons=1
+	for _a in "$@"; do
+		case "$_a" in
+		--ok-label=*) _have_ok=1 ;;
+		--cancel-label=*) _have_cancel=1 ;;
+		--info|--error) _closes=1 ;;
+		--progress) _buttons=0 ;;
+		esac
+	done
+	[ "$_buttons" = 1 ] || { zenity "$@"; return $?; }
+	if [ "$_have_ok" = 0 ]; then
+		if [ "$_closes" = 1 ]; then set -- --ok-label="$CLOSE_LABEL" "$@"; else set -- --ok-label="$OK_LABEL" "$@"; fi
+	fi
+	[ "$_have_cancel" = 1 ] || [ "$_closes" = 1 ] || set -- --cancel-label="$CANCEL_LABEL" "$@"
+	zenity "$@"
+}
 # The default IFS, spelled out: space, tab, newline. The underscore is there
 # because a command substitution drops trailing newlines; it is removed next.
 IFS=$(printf ' \t\n_')
@@ -30,7 +54,7 @@ TARGET=/mnt
 ARCH=$(apk --print-arch)
 
 say() { printf '%s\n' "$*" | tee -a "$LOG"; }
-die() { say "خطأ: $*"; zenity --error --title="توقّف التثبيت" --width=520 --ok-label="حسناً" \
+die() { say "خطأ: $*"; dialog --error --title="توقّف التثبيت" --width=520 \
 	--text="توقّف التثبيت: $*\n\nالسجل: $LOG"; exit 1; }
 
 [ "$(id -u)" = 0 ] || die "شغّل المُثبِّت بصلاحية الجذر"
@@ -68,7 +92,7 @@ SSE2=0
 grep -qw sse2 /proc/cpuinfo && SSE2=1
 
 # ---------- 2) اللغة ----------
-LANG_CODE=$(zenity --list --title="AntarLinuxOS" --text="اختر لغة النظام:" --ok-label="متابعة" --cancel-label="إلغاء" \
+LANG_CODE=$(dialog --list --title="AntarLinuxOS" --text="اختر لغة النظام:" \
 	--column="الرمز" --column="اللغة" --hide-column=1 --print-column=1 \
 	ar "العربية" en "English" fr "Français" de "Deutsch" \
 	--height=260 --width=380)
@@ -80,7 +104,7 @@ DISKS=$(lsblk -dno NAME,SIZE,MODEL 2>/dev/null | awk '{printf "%s\t%s\t%s\n", $1
 CHOICE=$(printf '%s\n' "$DISKS" | while IFS="$(printf '\t')" read -r n s m; do
 	[ "/dev/$n" = "$LIVE_DEV" ] && continue
 	printf '%s\n%s\n' "$n" "$s  $m"
-done | zenity --list --title="اختيار القرص" --ok-label="متابعة" --cancel-label="إلغاء" \
+done | dialog --list --title="اختيار القرص" \
 	--text="اختر القرص الذي ستُثبَّت عليه (سيُمحى بالكامل):" \
 	--column="القرص" --column="الحجم والطراز" --hide-column=1 --print-column=1 \
 	--height=300 --width=520)
@@ -89,14 +113,14 @@ DISK=/dev/$CHOICE
 [ -b "$DISK" ] || die "القرص غير موجود: $DISK"
 
 # ---------- 4) كلمة السر ----------
-if zenity --question --title="كلمة السر" \
+if dialog --question --title="كلمة السر" \
 	--text="هل تريد كلمة سر لحسابك؟\n\nنعم: تُطلب عند كل دخول.\nلا: دخول تلقائي بلا كلمة سر." \
 	--ok-label="نعم" --cancel-label="لا"; then USE_PASS=yes; else USE_PASS=no; fi
 
 USER_NAME=antar
 USER_PASS=
 if [ "$USE_PASS" = yes ]; then
-	CRED=$(zenity --forms --title="الحساب" --text="اكتب اسم المستخدم وكلمة السر:" --ok-label="متابعة" --cancel-label="إلغاء" \
+	CRED=$(dialog --forms --title="الحساب" --text="اكتب اسم المستخدم وكلمة السر:" \
 		--add-entry="اسم المستخدم" --add-password="كلمة السر" \
 		--add-password="تأكيد كلمة السر" --width=420)
 	[ -n "${CRED:-}" ] || exit 0
@@ -111,7 +135,7 @@ fi
 # ---------- 5) المتصفح (فقط لو المعالج يدعم SSE2) ----------
 BROWSER=none
 if [ "$SSE2" = 1 ]; then
-	BROWSER=$(zenity --list --title="المتصفح" --text="اختر متصفحاً (أو بلا متصفح):" --ok-label="متابعة" --cancel-label="إلغاء" \
+	BROWSER=$(dialog --list --title="المتصفح" --text="اختر متصفحاً (أو بلا متصفح):" \
 		--column="الخيار" --column="الوصف" --hide-column=1 --print-column=1 \
 		none "بلا متصفح (الافتراضي)" \
 		epiphany "متصفح ويب كيت: يعرض العربية، ثقيل (270 ميجا)" \
@@ -122,14 +146,14 @@ if [ "$SSE2" = 1 ]; then
 		BROWSER=none
 	fi
 else
-	zenity --info --title="المتصفح" --width=520 --ok-label="حسناً" \
+	dialog --info --title="المتصفح" --width=520 \
 		--text="معالج هذا الجهاز لا يدعم SSE2، لذا لن يعمل أي متصفح رسومي حديث.\nلن يُثبَّت متصفح، وسيُثبَّت سطح مكتب GTK بدل Qt."
 	FALLBACK_DESKTOP=1
 fi
 [ -n "${FALLBACK_DESKTOP:-}" ] || FALLBACK_DESKTOP=0
 
 # ---------- 6) تأكيد ----------
-zenity --question --title="تأكيد" --width=560 \
+dialog --question --title="تأكيد" --width=560 \
 	--text="سيُمحى كل ما على  $DISK  بالكامل.\n\nاللغة: $LANG_CODE\nالمستخدم: $USER_NAME\nكلمة السر: $([ -n "$USER_PASS" ] && echo "نعم" || echo "لا، دخول تلقائي")\nالمتصفح: $BROWSER${SKIPPED:+\n\nلن تُثبَّت لأنها غير موجودة على هذا القرص:$SKIPPED}\n\nهل أبدأ؟" \
 	--ok-label="ابدأ التثبيت" --cancel-label="إلغاء" || exit 0
 
@@ -237,16 +261,16 @@ EOF
 
 run_install >>"$LOG" 2>&1 &
 PID=$!
-zenity --progress --title="جارٍ التثبيت" --text="يتم التثبيت... لا تُطفئ الجهاز." \
+dialog --progress --title="جارٍ التثبيت" --text="يتم التثبيت... لا تُطفئ الجهاز." \
 	--pulsate --auto-close --no-cancel --width=460 &
 YPID=$!
 wait $PID; RC=$?
 kill $YPID 2>/dev/null || true
 
 if [ $RC -eq 0 ]; then
-	zenity --info --title="تم" --width=520 --ok-label="حسناً" \
+	dialog --info --title="تم" --width=520 \
 		--text="تم التثبيت على $DISK.\n\nأخرج القرص ثم أعد التشغيل، واختر الإقلاع من القرص الصلب.\n\nالسجل: $LOG"
 else
-	zenity --error --title="فشل" --width=560 --ok-label="حسناً" \
+	dialog --error --title="فشل" --width=560 \
 		--text="توقّف التثبيت. آخر السطور:\n\n$(tail -n 8 "$LOG")"
 fi

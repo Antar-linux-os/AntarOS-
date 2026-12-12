@@ -10,6 +10,33 @@ set -u
 # change to doas.conf cannot quietly reopen it. IFS is pinned for the same reason.
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
+
+# Every dialog in this script goes through dialog(), so the button labels are
+# written once here instead of at each call site. zenity takes "OK" and "Cancel"
+# from its own catalogue, zenity 4.2.2 has no Arabic for them, and zenity-lang is
+# installed, so the buttons came up in English inside an otherwise Arabic window.
+# A call site that wants different words passes its own --ok-label; everything else
+# gets these, and a dialog added later cannot come up in English by accident.
+OK_LABEL="متابعة / Continue"
+CANCEL_LABEL="إلغاء / Cancel"
+CLOSE_LABEL="حسناً / OK"
+dialog() {
+	_have_ok=0; _have_cancel=0; _closes=0; _buttons=1
+	for _a in "$@"; do
+		case "$_a" in
+		--ok-label=*) _have_ok=1 ;;
+		--cancel-label=*) _have_cancel=1 ;;
+		--info|--error) _closes=1 ;;
+		--progress) _buttons=0 ;;
+		esac
+	done
+	[ "$_buttons" = 1 ] || { zenity "$@"; return $?; }
+	if [ "$_have_ok" = 0 ]; then
+		if [ "$_closes" = 1 ]; then set -- --ok-label="$CLOSE_LABEL" "$@"; else set -- --ok-label="$OK_LABEL" "$@"; fi
+	fi
+	[ "$_have_cancel" = 1 ] || [ "$_closes" = 1 ] || set -- --cancel-label="$CANCEL_LABEL" "$@"
+	zenity "$@"
+}
 # The default IFS, spelled out: space, tab, newline. The underscore is there
 # because a command substitution drops trailing newlines; it is removed next.
 IFS=$(printf ' \t\n_')
@@ -39,7 +66,7 @@ say() { printf '%s\n' "$*" | tee -a "$LOG"; }
 fail() {
 	msg=$1
 	say "ERROR: $msg"
-	zenity --error --title="Installation stopped / توقّف التثبيت" --width=560 --ok-label="حسناً / OK" \
+	dialog --error --title="Installation stopped / توقّف التثبيت" --width=560 \
 		--text="$msg\n\nNo disk was erased. / لم يُمحَ أي قرص.\n\nالسجل / Log: $LOG"
 	exit 1
 }
@@ -59,21 +86,21 @@ if [ "${ANTAR_NONINTERACTIVE:-0}" = 1 ]; then
 	CHOICE=${ANTAR_DISK:-}
 	[ -n "$LANG_CODE" ] && [ -n "$KEYMAP" ] && [ -n "$USER_NAME" ] && [ -n "$USER_PASS" ] && [ -n "$PASS2" ] && [ -n "$CHOICE" ] || fail "Non-interactive answers are incomplete."
 else
-	LANG_CODE=$(zenity --list --title="تثبيت AntarLinuxOS" --text="أولاً، اختر لغة النظام:" --ok-label="متابعة / Continue" --cancel-label="إلغاء / Cancel" \
+	LANG_CODE=$(dialog --list --title="تثبيت AntarLinuxOS" --text="أولاً، اختر لغة النظام:" \
 		--column="الرمز" --column="اللغة" --hide-column=1 --print-column=1 \
 		ar "العربية (مقترحة)" en "English" fr "Français" de "Deutsch" --height=280 --width=430) || exit 0
 	[ -n "$LANG_CODE" ] || exit 0
-	KEYMAP=$(zenity --list --title="لوحة المفاتيح" --text="اختر تخطيط لوحة المفاتيح:" --ok-label="متابعة / Continue" --cancel-label="إلغاء / Cancel" \
+	KEYMAP=$(dialog --list --title="لوحة المفاتيح" --text="اختر تخطيط لوحة المفاتيح:" \
 		--column="القيمة" --column="التخطيط" --hide-column=1 --print-column=1 \
 		us,ara "العربية والإنجليزية (تبديل Alt+Shift)" ar "العربية" us "English (US)" --height=260 --width=500) || exit 0
 	[ -n "$KEYMAP" ] || exit 0
-	APP_CHOICES=$(zenity --list --checklist --title="برامج إضافية عبر الإنترنت" --ok-label="متابعة / Continue" --cancel-label="إلغاء / Cancel" \
+	APP_CHOICES=$(dialog --list --checklist --title="برامج إضافية عبر الإنترنت" \
 		--text="هذه البرامج تُنزّل أثناء التثبيت من مستودعات Alpine الرسمية. يلزم اتصال بالإنترنت. البرامج الأساسية ودرايفرات العرض والفيرموير تُثبَّت من القرص بلا إنترنت." \
 		--column="تثبيت" --column="المجموعة" --column="حزم من مستودعات Alpine الرسمية (تتطلب الإنترنت)" \
 		FALSE "الرسم والتصميم" "gimp" FALSE "المراسلة" "telegram-desktop" \
 		FALSE "أدوات النظام" "qps gparted htop" FALSE "برامج إضافية" "7zip ffmpeg evince file-roller pavucontrol qbittorrent" \
 		--print-column=3 --separator=' ' --height=430 --width=920) || exit 0
-	CRED=$(zenity --forms --title="حساب المستخدم" --ok-label="متابعة / Continue" --cancel-label="إلغاء / Cancel" \
+	CRED=$(dialog --forms --title="حساب المستخدم" \
 		--text="أدخل اسم المستخدم وكلمة السر:" \
 		--add-entry="اسم المستخدم (بالإنجليزية)" --add-password="كلمة السر" --add-password="تأكيد كلمة السر" --width=560) || exit 0
 	USER_NAME=$(printf '%s' "$CRED" | cut -d'|' -f1)
@@ -106,7 +133,7 @@ LIVE_SOURCE=$(awk -v mountpoint="$CD" '$2 == mountpoint {print $1; exit}' /proc/
 LIVE_REAL=$(readlink -f "$LIVE_SOURCE" 2>/dev/null || printf '%s' "$LIVE_SOURCE")
 DISK_ROWS=$(lsblk -dnpo NAME,SIZE,TYPE 2>/dev/null | awk '$3 == "disk" {print $1 "\t" $2 "\t" $3}')
 if [ "${ANTAR_NONINTERACTIVE:-0}" != 1 ]; then
-	CHOICE=$(printf '%s\n' "$DISK_ROWS" | zenity --list --title="اختيار قرص التثبيت" --ok-label="متابعة / Continue" --cancel-label="إلغاء / Cancel" \
+	CHOICE=$(printf '%s\n' "$DISK_ROWS" | dialog --list --title="اختيار قرص التثبيت" \
 		--text="تحذير: سيُمحى القرص المحدد بالكامل. اختر قرصاً لا تحتاج بياناته." \
 		--column="Device" --column="Size" --column="Type" --print-column=1 --height=360 --width=820) || exit 0
 	[ -n "${CHOICE:-}" ] || exit 0
@@ -127,7 +154,7 @@ fi
 if [ "${ANTAR_NONINTERACTIVE:-0}" = 1 ]; then
 	[ "${ANTAR_CONFIRM_ERASE:-}" = yes ] || { say "Erase not confirmed; setup-disk was not started."; exit 0; }
 else
-	zenity --question --title="تأكيد نهائي / Final confirmation" --width=700 \
+	dialog --question --title="تأكيد نهائي / Final confirmation" --width=700 \
 		--ok-label="أوافق على محو القرص وتثبيت النظام / Erase and install" \
 		--cancel-label="إلغاء / Cancel" \
 		--text="تحذير: سيتم محو القرص التالي بالكامل الآن:\n\n$DISK\n\nالمستخدم: $USER_NAME\nاللغة: $LANG_CODE\nلوحة المفاتيح: $KEYMAP\nالبرامج الإضافية: ${PKGS:-لا شيء}\n\nكل البيانات على هذا القرص ستُفقد نهائياً. هل تريد المتابعة؟" || exit 0
@@ -344,7 +371,7 @@ if [ "${ANTAR_NONINTERACTIVE:-0}" = 1 ]; then
 else
 	run_install >>"$LOG" 2>&1 &
 	PID=$!
-	zenity --progress --title="جارٍ التثبيت" \
+	dialog --progress --title="جارٍ التثبيت" \
 		--text="يهيّئ Alpine القرص ويثبّت النظام والبرامج. لا تُطفئ الجهاز." \
 		--pulsate --auto-close --no-cancel --width=560 &
 	ZPID=$!
@@ -355,9 +382,9 @@ fi
 if [ "${ANTAR_NONINTERACTIVE:-0}" = 1 ]; then
 	exit "$RC"
 elif [ "$RC" -eq 0 ]; then
-	zenity --info --title="اكتمل التثبيت" --width=650 --ok-label="حسناً / OK" \
+	dialog --info --title="اكتمل التثبيت" --width=650 \
 		--text="تم التثبيت على $DISK، وتحقّق المثبّت من وجود البرامج المختارة.\nأخرج وسيط الإقلاع ثم أعد التشغيل.\n\nالسجل: $LOG"
 else
-	zenity --error --title="فشل التثبيت" --width=650 --ok-label="حسناً / OK" \
+	dialog --error --title="فشل التثبيت" --width=650 \
 		--text="فشل التثبيت أو فحص إحدى الحزم. راجع السجل قبل أي محاولة أخرى:\n\n$(tail -n 16 "$LOG")\n\nالسجل: $LOG"
 fi
