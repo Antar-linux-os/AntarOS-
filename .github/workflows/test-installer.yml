@@ -14,6 +14,12 @@ jobs:
     steps:
       - name: Checkout test branch
         uses: actions/checkout@v7
+      # The kit lives in one self-extracting file: without this the check script
+      # it names does not exist, and the job could never have passed.
+      - name: Unpack the kit
+        run: |
+          sh antarlinux-kit.txt
+          test -f antarlinux-kit/tests/ci-container-check.sh
       - name: Run Alpine build and installer checks, no publication
         env:
           ANTAR_ARCH: ${{ matrix.arch }}

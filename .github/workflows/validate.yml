@@ -1,0 +1,107 @@
+name: validate
+
+# The gate that is always on. It checks what breaks silently: a workflow with a
+# bad expression, a script with a syntax error, an apkovl that cannot be built,
+# a path a workflow names that is not there. It boots nothing and builds no
+# image; the expensive jobs stay manual in build.yml and test-installer.yml.
+
+on:
+  push:
+    branches: ['main', 'work/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: workflows, scripts, kit and paths
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack the kit
+        run: |
+          sh antarlinux-kit.txt
+          test -d antarlinux-kit
+
+      - name: actionlint, every workflow in the repo
+        run: |
+          docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:latest -color
+
+      # SC2148 asks for a shebang. The four profile.d snippets are sourced by
+      # the login shell and must not have one, so that one is excluded; every
+      # other error class stays.
+      - name: shellcheck, the kit file and every script it unpacks
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck
+          shellcheck --version
+          shellcheck -S error --exclude=SC2148 antarlinux-kit.txt
+          find antarlinux-kit -name '*.sh' -print0 \
+            | xargs -0 -r shellcheck -S error --exclude=SC2148
+
+      - name: The paths the workflows name exist after their step
+        run: |
+          set -eu
+          missing=0
+          for p in antarlinux-kit.txt \
+                   antarlinux-kit/build.sh \
+                   antarlinux-kit/mkimg.antar.sh \
+                   antarlinux-kit/genapkovl-antar.sh \
+                   antarlinux-kit/config \
+                   antarlinux-kit/overlay \
+                   antarlinux-kit/packages \
+                   antarlinux-kit/tests/ci-container-check.sh; do
+            if [ ! -e "$p" ]; then
+              echo "::error::$p is named by a workflow and is not there"
+              missing=1
+            fi
+          done
+          [ "$missing" = 0 ]
+
+      - name: The apkovl builds, and holds what the system boots from
+        run: |
+          set -eu
+          mkdir -p /tmp/apkovl && cd /tmp/apkovl
+          ANTAR_KIT="$GITHUB_WORKSPACE/antarlinux-kit" \
+            sh "$GITHUB_WORKSPACE/antarlinux-kit/genapkovl-antar.sh" antar
+          test -s antar.apkovl.tar.gz
+          tar tzf antar.apkovl.tar.gz > list.txt
+          for f in etc/apk/world etc/hostname etc/init.d/antar-setup \
+                   usr/local/bin/antar-store usr/local/bin/antar-installer; do
+            if ! grep -qx "./$f" list.txt; then
+              echo "::error::the apkovl has no $f"
+              exit 1
+            fi
+          done
+          echo "the apkovl holds $(wc -l < list.txt) entries, world starts with:"
+          tar xzOf antar.apkovl.tar.gz ./etc/apk/world | head -3
+
+      - name: The image config parses
+        run: |
+          set -eu
+          for f in antarlinux-kit/config/mkinitfs/features.d/*; do
+            if [ ! -s "$f" ]; then
+              echo "::error::$f is empty"
+              exit 1
+            fi
+            if grep -qvE '^[a-z0-9_./-]+$' "$f"; then
+              echo "::error::$f has a line that is not a feature name"
+              grep -nvE '^[a-z0-9_./-]+$' "$f"
+              exit 1
+            fi
+          done
+
+      - name: Nothing the image runs carries a carriage return
+        run: |
+          set -eu
+          bad=$(find antarlinux-kit -type f \( -name '*.sh' -o -path '*/init.d/*' \) -exec grep -lI "$(printf '\r')" {} + || true)
+          if [ -n "$bad" ]; then
+            echo "::error::a CRLF file does not run on Alpine"
+            echo "$bad"
+            exit 1
+          fi
