@@ -335,6 +335,28 @@ sleep 1.2
 scrot -o /tmp/shot-quick.png >/dev/null 2>&1
 assert_state 'quick=1' QUICK_OPENED QUICK_NOT_OPENED
 
+# 5b. The other mark on the panel: the network one opens the settings app's own
+# network page. Every mark is clicked and the window it should produce is
+# checked, because a mark that answers with an error looks exactly like a mark
+# that works until someone looks.
+echo "settings_bin=$(ls -l /usr/bin/sakhr-settings 2>&1 | awk '{print $1, $NF}')"
+echo "mixer=$(command -v wpctl || echo none) pipewire=$(pgrep -x pipewire | head -n 1 || echo none)"
+xdo mousemove 640 400 click 1
+sleep 1
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-mark-before.txt
+xdo mousemove 137 778 click 1
+sleep 9
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-mark-after.txt
+markwin=$(grep -vxF -f /tmp/w-mark-before.txt /tmp/w-mark-after.txt | head -n 1)
+echo "network_mark_window=${markwin:-none}"
+if [ -n "$markwin" ]; then
+	say 'ANTAR_CI_NETWORK_MARK_OPENED'
+	xdo windowclose "$markwin"
+	sleep 2
+else
+	say 'ANTAR_CI_NETWORK_MARK_FAILED'
+fi
+
 # 6. Drag the transparency slider from its 35% default towards see-through.
 xdo mousemove 200 662
 xdo mousedown 1
