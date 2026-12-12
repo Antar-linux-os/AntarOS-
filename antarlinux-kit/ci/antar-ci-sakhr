@@ -971,6 +971,34 @@ if [ -n "$ltrwin" ]; then
 fi
 echo "layout_ltr_log=$(tail -n 2 /tmp/openbox-ltr.log 2>/dev/null | tr '\n' '|')"
 
+# 6c. The left-end cluster, tried as a config value before anything is patched. Windows draws the
+# caption buttons at the upper-left in a right-to-left language with close outermost, and the
+# store's own bar already draws exactly that (close, maximise, minimise from the left edge). If
+# openbox's mirroring places the first letter of the layout at the trailing edge, then a layout
+# that names the label first and close last should land close at the left end. That is one
+# dispatch to find out, and it is the difference between a config value and a patch.
+sed -e 's|<titleLayout>[^<]*</titleLayout>|<titleLayout>LNMC</titleLayout>|' \
+    /usr/share/sakhr/session/openbox-rc.xml > ~/.config/openbox/rc.xml 2>/dev/null
+echo "layout_lnmc=$(grep -m1 titleLayout ~/.config/openbox/rc.xml 2>/dev/null | tr -d ' \t')"
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-lnmc-before.txt
+LANG=ar_EG.UTF-8 LC_ALL= openbox --replace --config-file ~/.config/openbox/rc.xml >/tmp/openbox-lnmc.log 2>&1 &
+sleep 3
+echo "layout_lnmc_wm=$(cmdline_of openbox)"
+konsole >/tmp/konsole-lnmc.log 2>&1 &
+sleep 12
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-lnmc-after.txt
+lnmcwin=$(grep -vxF -f /tmp/w-lnmc-before.txt /tmp/w-lnmc-after.txt | head -n 1)
+echo "layout_lnmc_window=${lnmcwin:-none}"
+if [ -n "$lnmcwin" ]; then
+	xdo windowactivate "$lnmcwin" 2>/dev/null
+	sleep 2
+	echo "layout_lnmc_geometry=$(xdotool getwindowgeometry --shell "$lnmcwin" 2>/dev/null | sed -n 's/^[XYWH]=//p' | tr '\n' ' ')"
+	scrot -o /tmp/shot-layout-lnmc.png >/dev/null 2>&1
+	xdo windowclose "$lnmcwin" 2>/dev/null
+	sleep 2
+fi
+echo "layout_lnmc_log=$(tail -n 2 /tmp/openbox-lnmc.log 2>/dev/null | tr '\n' '|')"
+
 # 6. The garish-glyph test, last on purpose: it restarts the window manager, so everything the
 # walk needs has already been measured by the time it runs. The theme's iconify.xbm is present
 # and hashes to the repository's file, yet no minimise glyph appears in the frame - so either
