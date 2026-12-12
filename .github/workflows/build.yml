@@ -366,6 +366,10 @@ jobs:
             exit 1
           fi
           . antarlinux-kit/ci/boot-vm.sh
+          # The guest's program comes from this checkout, not from the image: the ci
+          # directory is attached as a read-only disk and the getty is told its device.
+          CI_DELIVER=1
+          export CI_DELIVER
           VGA_DEVICE=std
           # The home edition's menu carries the three session controls, so its
           # BIOS pass also clicks them and records what the machine did.

@@ -5175,6 +5175,17 @@ boot_vm() {
 	# guest starts nothing. Set ANTAR_NO_MARKER=1 for the control boot.
 	MARKER="-smbios type=1,product=AntarCI"
 	[ "${ANTAR_NO_MARKER:-0}" = 1 ] && MARKER=""
+	# The program that drives the guest comes from this checkout and not from the
+	# image, so a check can be corrected without rebuilding the thing it measures: the
+	# ci directory is attached as a small read-only disk and the getty is told its
+	# device through the DMI serial field. CI_DELIVER=1 asks for it; without it the
+	# boot is exactly what it was, because an image that predates the getty change
+	# would ignore the field and the disk either way.
+	DELIVER_ARGS=
+	if [ "${CI_DELIVER:-0}" = 1 ] && [ -f "${CI_MEDIA:-$PWD/antarlinux-kit/ci}/antar-ci-guest-probe" ]; then
+		MARKER="-smbios type=1,product=AntarCI,serial=ci-deliver:/dev/sda"
+		DELIVER_ARGS="-drive file=fat:ro:${CI_MEDIA:-$PWD/antarlinux-kit/ci},format=raw,if=ide"
+	fi
 	# The guest probe walks the desktop: it opens the start menu, the browser, the
 	# settings, an Arabic window and then the store, holding each state long enough
 	# for a frame, and a software-rendered guest is slow. At 1500 s the run was
@@ -5198,7 +5209,7 @@ boot_vm() {
 	# the power test could not run.
 	NR="-no-reboot"
 	[ "${POWER_TEST:-0}" = 1 ] || [ "${EDITION_NAME:-}" != home ] || [ "${MODE:-}" != bios ] || NR=""
-	timeout 2700 ${QEMU_BIN:-qemu-system-i386} -machine accel=tcg -smp 4 -m "${ANTAR_RAM_MB:-768}" $MARKER $INPUT_ARGS $NET "$@" -cdrom "$ISO" -boot d \
+	timeout 2700 ${QEMU_BIN:-qemu-system-i386} -machine accel=tcg -smp 4 -m "${ANTAR_RAM_MB:-768}" $MARKER $DELIVER_ARGS $INPUT_ARGS $NET "$@" -cdrom "$ISO" -boot d \
 		-display none $NR -no-shutdown -vga "${VGA:-std}" \
 		-monitor unix:"$MON",server,nowait -serial unix:"$SER",server,nowait \
 		>"evidence/qemu-$MODE.stderr.log" 2>&1 &
