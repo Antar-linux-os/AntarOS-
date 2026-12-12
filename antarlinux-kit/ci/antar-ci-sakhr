@@ -476,28 +476,47 @@ else
 	echo 'vlc_window=none vlc_installed=no'
 fi
 
-# 4d. The candidate player, which is here to answer one question: does its interface come
-# up in Arabic because the system translates it? Its frame is the evidence, and the
-# language facts are printed beside it so the frame is not the only witness.
+# 4d. The candidate player, which is here to answer two questions: does it open at all
+# on this machine, and does its interface come up in Arabic because the system translates
+# it? On 12 December it did not open: it started, printed `MESA-EGL: DRI3 error` and never
+# mapped a window, because this machine has no GPU and GTK4 asks for GL first. So the
+# attempt is made twice and the renderer is named: once as it ships, and once with GTK's
+# software renderer, which is what a machine without GL has to fall back to. The frame is
+# the evidence and the language facts are printed beside it.
 if command -v celluloid >/dev/null 2>&1; then
-	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-player-before.txt
-	celluloid >/tmp/celluloid.log 2>&1 &
-	sleep 18
-	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-player-after.txt
-	playerwin=$(grep -vxF -f /tmp/w-player-before.txt /tmp/w-player-after.txt | head -n 1)
-	echo "player_window=${playerwin:-none}"
+	player_opened=none
+	for renderer in default cairo; do
+		xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-player-before.txt
+		if [ "$renderer" = cairo ]; then
+			GSK_RENDERER=cairo celluloid >/tmp/celluloid.log 2>&1 &
+		else
+			celluloid >/tmp/celluloid.log 2>&1 &
+		fi
+		player_pid=$!
+		sleep 18
+		xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-player-after.txt
+		playerwin=$(grep -vxF -f /tmp/w-player-before.txt /tmp/w-player-after.txt | head -n 1)
+		echo "player_renderer=$renderer player_window=${playerwin:-none}"
+		if [ -n "$playerwin" ]; then
+			player_opened=$renderer
+			xdo windowactivate "$playerwin"
+			sleep 2
+			scrot -o /tmp/shot-player.png >/dev/null 2>&1
+			xdo windowclose "$playerwin"
+			sleep 2
+			break
+		fi
+		echo "--- celluloid log ($renderer) ---"
+		tail -n 8 /tmp/celluloid.log
+		echo '--- end ---'
+		kill "$player_pid" 2>/dev/null
+		wait "$player_pid" 2>/dev/null
+	done
 	echo "player_catalogue=$(ls /usr/share/locale/ar/LC_MESSAGES/celluloid.mo 2>/dev/null || echo none)"
-	echo "player_lang_env=$(grep -m1 -o 'LANG=[^ ]*' /proc/$(pgrep -n celluloid 2>/dev/null || echo 1)/environ 2>/dev/null | head -n 1)"
-	if [ -n "$playerwin" ]; then
-		say 'ANTAR_CI_PLAYER_OPENED'
-		xdo windowactivate "$playerwin"
-		sleep 2
-		scrot -o /tmp/shot-player.png >/dev/null 2>&1
-		xdo windowclose "$playerwin"
-		sleep 2
-	else
+	if [ "$player_opened" = none ]; then
 		say 'ANTAR_CI_PLAYER_FAILED'
-		tail -n 5 /tmp/celluloid.log
+	else
+		say 'ANTAR_CI_PLAYER_OPENED'
 	fi
 else
 	echo 'player_window=none player_installed=no'
