@@ -303,7 +303,9 @@ fi
 
 # 4b. The store, which is the third thing the clip has to show.
 store_launch=$(date +%s)
-( command -v antar-store >/dev/null 2>&1 && antar-store ) >/dev/null 2>&1 &
+# Through the launcher, which is what the icon and the menu run: testing the old
+# script directly would prove nothing about what a person clicks.
+( /usr/local/bin/antar-store-launch ) >/dev/null 2>&1 &
 # Poll for the window instead of waiting a fixed time and looking once: the
 # number this prints is how long the user actually waits, not how long the test
 # was willing to.

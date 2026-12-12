@@ -35,6 +35,11 @@ compositor_wanted() {
 # read those, and this session is openbox: nothing would ever start pipewire here,
 # so the mixer answers nothing and the panel can only say the sound is
 # unavailable, on every machine including one with a card.
+# pipewire keeps its sockets in the runtime directory, and a session started by a
+# service rather than by a display manager does not always have one exported.
+: "${XDG_RUNTIME_DIR:=/run/user/$(id -u)}"
+export XDG_RUNTIME_DIR
+mkdir -p "$XDG_RUNTIME_DIR" 2>/dev/null
 [ -x /usr/local/bin/antar-sound ] && /usr/local/bin/antar-sound
 
 if compositor_wanted; then
