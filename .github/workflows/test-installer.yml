@@ -131,9 +131,11 @@ jobs:
             [ -b "$part" ] || continue
             mkdir -p /tmp/mnt
             if sudo mount -o ro "$part" /tmp/mnt 2>/dev/null; then
-              if ls /tmp/mnt/boot/initramfs-* >/dev/null 2>&1; then
-                found=$(ls /tmp/mnt/boot/initramfs-* | head -1)
-              fi
+              for f in /tmp/mnt/boot/initramfs-*; do
+                [ -e "$f" ] || continue
+                found="$f"
+                break
+              done
               sudo umount /tmp/mnt
             fi
             [ -n "$found" ] && break
