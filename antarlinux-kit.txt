@@ -705,15 +705,46 @@ if [ "$MODE" = antar ]; then
 	# The old list here named seven files and silently missed /etc/init.d/lxdm, so
 	# the display manager was never executable and the live image never started a
 	# session at all.
+	# sudo refuses a file that is not 0440, and sudoers.d/antar is a file this
+	# project creates rather than one a package installed, so there is no recorded
+	# mode to take it from. It is the one entry that has to be named.
 	chmod 0440 "$LIVE_OVL/etc/sudoers.d/antar" 2>/dev/null || true
-	chmod 0640 "$LIVE_OVL/etc/doas.conf" 2>/dev/null || true
-	# lxdm.conf is a package file this overlay replaces, and the package records it
-	# 0640 root:root. git cannot record 0640, so the copy in the tree is 0644 and the
-	# image was shipping the file one bit wider than the package intends. This is the
-	# package's own mode restored, not an allowance in the check: the check compares
-	# against the database, and the database is what this line makes the file agree
-	# with. It was the only difference in 16121 files.
-	chmod 0640 "$LIVE_OVL/etc/lxdm/lxdm.conf" 2>/dev/null || true
+	# Everything else that shadows a packaged file takes the mode, owner and group
+	# the package database records, derived rather than listed. git knows 644 and
+	# 755 only, so 0640 and 0440 cannot be expressed in the tree at all: doas.conf
+	# and lxdm.conf were both shipping one bit wider than their packages intend, and
+	# the list of files that do this would have grown by one per discovery, which is
+	# how the 644 lxdm init script happened in the first place.
+	_ovl_acl=$(mktemp)
+	awk -F: '
+		/^F:/ { dir = substr($0, 3); pending = 0; next }
+		/^M:/ { next }
+		/^R:/ { file = substr($0, 3); pending = 1; next }
+		/^a:/ && pending { print dir "/" file "\t" $2 ":" $3 ":" $4; pending = 0; next }
+		/^Z:/ { pending = 0; next }
+	' "$ROOTDIR/lib/apk/db/installed" > "$_ovl_acl" 2>/dev/null || true
+	_ovl_fixed=0
+	while IFS="$(printf '\t')" read -r _rel _want; do
+		[ -n "$_rel" ] || continue
+		[ -e "$LIVE_OVL/$_rel" ] || continue
+		# A symlink has no mode of its own, and chmod would follow it and change
+		# whatever it points at. The database records 777 for those, so skipping them
+		# is also the only answer that does not touch a file outside this step.
+		[ -L "$LIVE_OVL/$_rel" ] && continue
+		_wu=${_want%%:*}; _rest=${_want#*:}; _wg=${_rest%%:*}; _wm=${_rest##*:}
+		_hu=$(stat -c '%u' "$LIVE_OVL/$_rel" 2>/dev/null || echo '?')
+		_hg=$(stat -c '%g' "$LIVE_OVL/$_rel" 2>/dev/null || echo '?')
+		_hm=$(stat -c '%a' "$LIVE_OVL/$_rel" 2>/dev/null || echo '?')
+		if [ "$_wu:$_wg:$((0$_wm))" = "$_hu:$_hg:$((0$_hm))" ]; then
+			continue
+		fi
+		chown "$_wu:$_wg" "$LIVE_OVL/$_rel"
+		chmod "$_wm" "$LIVE_OVL/$_rel"
+		_ovl_fixed=$((_ovl_fixed + 1))
+		echo "overlay: $_rel takes the package's $_want, not $_hu:$_hg:$_hm"
+	done < "$_ovl_acl"
+	echo "overlay: $_ovl_fixed of the $(wc -l < "$_ovl_acl" | tr -d ' ') files the package database records were shadowed by the overlay and corrected"
+	rm -f "$_ovl_acl"
 	# doas is what the desktop's installer entry runs, and it only works setuid
 	# root. When it is not, the entry does nothing at all and the only evidence is
 	# one line in the application's own log: "doas: not installed setuid". Measured
