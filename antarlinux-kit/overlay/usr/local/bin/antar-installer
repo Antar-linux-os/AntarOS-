@@ -366,6 +366,20 @@ ensure_tty0() {
 # initramfs. Kept in one place so a change cannot land in only one path.
 configure_target() {
 	say "== Copying Antar configuration and package lists"
+	# One display manager, and it is lxdm: the home edition enables it, its session line points at
+	# the Sakhr session, and it draws a plain login screen. sddm comes in with a package and
+	# carries its own runlevel link, so both were enabled and sddm won - the installed system
+	# showed sddm's greeter with no default session, which starts LXQt or Plasma for anyone who
+	# signs in. A system with two display managers has whichever one is faster, not whichever one
+	# was chosen.
+	if [ -e "$TARGET/etc/init.d/sddm" ]; then
+		rm -f "$TARGET/etc/runlevels/default/sddm"
+		say "== sddm removed from the installed runlevels; lxdm is the display manager"
+	fi
+	if [ -e "$TARGET/etc/init.d/lxdm" ]; then
+		mkdir -p "$TARGET/etc/runlevels/default"
+		ln -sf /etc/init.d/lxdm "$TARGET/etc/runlevels/default/lxdm"
+	fi
 	# The installed system must carry the same customisation the live session
 	# runs with. The list comes from the image itself: build.sh writes it from
 	# the overlay, so a file added to the live system cannot be forgotten here.

@@ -106,6 +106,19 @@ if [ -x /etc/init.d/antar-home-display ]; then
 		printf 'lxdm config: '; grep -hE '^(autologin|skip_password|session)=' /etc/lxdm/lxdm.conf 2>/dev/null | tr '\n' ' '; echo
 		printf 'lxdm process: '; cmdline_of lxdm; echo
 		printf 'xsessions: '; ls -1 /usr/share/xsessions 2>/dev/null | tr '\n' ' '; echo
+		# The login screen needs a person, and the harness types on the emulated keyboard. It waits
+		# for this marker, which the sddm road printed and this one did not - so on the lxdm road
+		# nothing was ever typed, no session appeared, and every check downstream of signing in
+		# went red on a system that was waiting at its login screen. The marker means "a greeter is
+		# on screen and the keyboard is wanted", whichever display manager draws it.
+		g=0
+		while [ "$g" -lt 60 ]; do
+			if pgrep -x lxdm >/dev/null 2>&1 || pgrep -f sddm-greeter >/dev/null 2>&1; then break; fi
+			sleep 2
+			g=$((g + 2))
+		done
+		printf 'greeter processes: '; pgrep -a -f 'lxdm|sddm-greeter' 2>/dev/null | head -n 3 | tr '\n' ' '; echo
+		echo 'ANTAR_GREETER_READY'
 	fi
 	if [ "$session_kind" = plasma-wayland ] && ! grep -q squashfs /proc/mounts 2>/dev/null; then
 		g=0
