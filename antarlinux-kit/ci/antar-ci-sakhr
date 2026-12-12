@@ -974,13 +974,12 @@ if [ "$(xprop -root _NET_SHOWING_DESKTOP 2>/dev/null | awk -F'= ' '{print $2}')"
 else
 	say 'ANTAR_CI_DESKTOP_LEFT_SHOWING'
 fi
-# 6a. Which mark sits in the leftmost button slot. The frame shows a dark tile with a light
-# chevron there, and none of the theme's four xbms draws a chevron: iconify is a five-pixel
-# line. The layout letter that draws an application icon is I, and the shipped rc.xml has none,
-# so the tile should not be there at all. Round A runs the same theme with a layout that cannot
-# draw an icon (NMC) and captures the same slot: a five-pixel line means the tile was the
-# application icon and the layout in the file is not the layout in the frame; the tile again
-# means neither, and the next question is who else draws a title bar.
+# 6a. Which side the caption cluster sits on, and what decides it. openbox's letters are its own:
+# N is the window icon, I is iconify, L is the label. A layout that ends in L puts the buttons at
+# the leading edge with the label filling the rest; one with no L puts them at the trailing edge.
+# Round A runs the same theme with NMC - icon, maximise, close, no label - and captures the same
+# bar, which is where the "mirrored to the right" reading came from before the letters were read.
+
 mkdir -p ~/.config/openbox
 sed -e 's|<titleLayout>.*</titleLayout>|<titleLayout>NMC</titleLayout>|' \
     /usr/share/sakhr/session/openbox-rc.xml > ~/.config/openbox/rc.xml 2>/dev/null
