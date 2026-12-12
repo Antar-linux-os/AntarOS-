@@ -63,7 +63,9 @@ jobs:
           set -eu
           rm -rf /tmp/unpacked && mkdir -p /tmp/unpacked && cd /tmp/unpacked
           sh "$GITHUB_WORKSPACE/antarlinux-kit.txt"
-          if ! diff -r /tmp/unpacked/antarlinux-kit "$GITHUB_WORKSPACE/antarlinux-kit" \
+          # --no-dereference: the kit carries a symlink, and following it would
+          # compare the file it points at (or fail when it points nowhere).
+          if ! diff -r --no-dereference /tmp/unpacked/antarlinux-kit "$GITHUB_WORKSPACE/antarlinux-kit" \
                --exclude antarlinux-kit.txt; then
             echo "::error::the bundle does not unpack to the committed tree"
             exit 1
