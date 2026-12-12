@@ -64,7 +64,15 @@ xwayland
 # جي بارتد أداة أساسية لا تُترك للمتجر: صاحب التوزيعة طلبها مثبّتة (2026-12-11)،
 # وتظهر في «كل التطبيقات» في النسخة الحيّة وفي المثبَّتة معاً.
 gparted
+# vlc's interface is English and stays English: Alpine packages no translations for it
+# at all (`vlc-qt` carries no .mo or .qm file), and building it with its own catalogue is
+# a rebuild every upstream release for a project run this way. haruna is a Qt/Kirigami
+# player whose interface comes from translations the system already installs - the same
+# path that made Konsole's menu bar Arabic with no work from us. Both are here while the
+# evaluation runs; one of them is removed when it is decided.
 vlc
+haruna
+haruna-lang
 vlc-qt
 # xarchiver هو مدير الملفات المضغوطة بالنقر المزدوج، و7zip يفتح rar و7z
 # (اسم الحزمة في ألباين 3.25 هو 7zip، وp7zip لم يبق منه شيء)
