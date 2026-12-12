@@ -119,6 +119,22 @@ jobs:
           # product fault and is really the test machine being too small. The image
           # is sparse, so this costs nothing until something writes to it.
           qemu-img create -f qcow2 /tmp/disk.qcow2 12G
+          # Two numbers in two files have to satisfy an inequality: this disk and the
+          # minimum the installer refuses to go below. Printed on one line and compared
+          # here, a change to either announces itself instead of producing a walk that
+          # cannot pass. A 6G disk against an 8 GB floor did exactly that, six times,
+          # while every layer above reported "the installer stopped".
+          MIN_BYTES=$(grep -o 'ge [0-9]\{6,\}' overlay/usr/local/bin/antar-preflight | head -n 1 | awk '{print $2}')
+          HAVE_BYTES=$(qemu-img info --output=json /tmp/disk.qcow2 | sed -n 's/.*"virtual-size": *\([0-9]*\).*/\1/p')
+          echo "test disk ${HAVE_BYTES:-unknown} bytes, installer minimum ${MIN_BYTES:-unknown} bytes"
+          if [ -z "${MIN_BYTES:-}" ] || [ -z "${HAVE_BYTES:-}" ]; then
+            echo '::error::could not read the disk size or the installer minimum, so the walk was not started'
+            exit 1
+          fi
+          if [ "$HAVE_BYTES" -le "$MIN_BYTES" ]; then
+            echo '::error::the test disk is not larger than the installer minimum, so the walk cannot pass'
+            exit 1
+          fi
           . ./ci/boot-install.sh
           # run_vm ends with wait on a process it killed, so its status is 143.
           # The marker in the serial is the claim, not the harness's exit code.
