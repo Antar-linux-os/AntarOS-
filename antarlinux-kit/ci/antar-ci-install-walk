@@ -63,8 +63,11 @@ geom() { xdotool getwindowgeometry --shell "$(top_id)" 2>/dev/null | sed -n 's/^
 # edge; the store dialog in the 1.0.2 frames measures 0.78 and 30 px, and the
 # geometry of the dialog this clicks on is written to the log with the click.
 click_affirmative() {
-	set -- $(geom)
-	X0=$1; Y0=$2; W0=$3; H0=$4
+	# geom prints four numbers; they are read as four fields rather than split out
+	# of a command substitution, so a stray space cannot become a fifth argument.
+	read -r X0 Y0 W0 H0 <<EOF
+$(geom)
+EOF
 	CX=$((X0 + W0 * 78 / 100)); CY=$((Y0 + H0 - 30))
 	echo "confirm dialog x=$X0 y=$Y0 w=$W0 h=$H0 click=$CX,$CY"
 	xdotool mousemove "$CX" "$CY" click 1 2>/dev/null

@@ -162,7 +162,7 @@ run_install() {
 	[ -n "$ROOT_PART" ] || { say "setup-disk completed but installed root was not found"; return 1; }
 	mount "$ROOT_PART" "$TARGET"
 
-	if [ -n "$PKGS $DRIVER_PKGS" ]; then
+	if [ -n "$PKGS" ] || [ -n "$DRIVER_PKGS" ]; then
 		say "== تثبيت البرامج والدرايفرات والفيرموير المختارة"
 		REPO_ARGS="--repository $REPO"
 		if [ -n "$PKGS" ] || have_route; then
@@ -243,7 +243,10 @@ EOF
 	for g in wheel audio video input netdev; do
 		chroot "$TARGET" addgroup "$USER_NAME" "$g" >>"$LOG" 2>&1 || true
 	done
-	printf '%%wheel ALL=(ALL:ALL) ALL\n%s ALL=(ALL:ALL) ALL\n' "$USER_NAME" > "$TARGET/etc/sudoers.d/antar"
+	# %wheel is the rule. The account is in wheel above, so a line naming it as
+	# well says the same thing twice, and the second line is the one that will be
+	# forgotten when the group changes.
+	printf '%%wheel ALL=(ALL:ALL) ALL\n' > "$TARGET/etc/sudoers.d/antar"
 	chmod 0440 "$TARGET/etc/sudoers.d/antar"
 	printf 'export LANG=%s.UTF-8\nexport LANGUAGE=%s\n' "$LANG_CODE" "$LANG_CODE" >"$TARGET/etc/profile.d/00-antar-lang.sh"
 	if [ -f "$TARGET/etc/lxdm/lxdm.conf" ]; then
@@ -262,14 +265,30 @@ EOF
 	for s in hostname loopback cgroups elogind; do ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/boot/$s"; done
 	for s in antar-setup antar-x-fallback dhcpcd dnsmasq dbus lxdm; do ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/default/$s"; done
 
+	# A CI image carries a one-shot reporter for its first boot; a shipping image
+	# does not carry the file at all, so this branch cannot run there and the
+	# installer never learns the name of anything that is not in the image.
+	if [ -x /usr/local/bin/antar-ci-first-boot-report ]; then
+		mkdir -p "$TARGET/etc/local.d"
+		cp /usr/local/bin/antar-ci-first-boot-report "$TARGET/etc/local.d/antar-ci-report.start"
+		chmod 0755 "$TARGET/etc/local.d/antar-ci-report.start"
+		printf 'user=%s\npass=%s\n' "$USER_NAME" "$USER_PASS" >"$TARGET/etc/antar-ci-report.conf"
+		chmod 0600 "$TARGET/etc/antar-ci-report.conf"
+		printf '%s\n' "$(cat /etc/antar-ci-version 2>/dev/null || echo unknown)" >"$TARGET/etc/antar-ci-report-version"
+		chmod 0644 "$TARGET/etc/antar-ci-report-version"
+		ln -sf /etc/init.d/local "$TARGET/etc/runlevels/default/local"
+		printf '%s\n' 'ANTAR_CI_REPORT installed for the first boot' >>"$LOG"
+	fi
+
 	# The live session gets its kernel modules from the modloop and its device
 	# drivers from mdev's coldplug. An installed system that ends up with
 	# neither boots with no network card, no DRM driver and no sound: on the
 	# machine this is built for that means vesa and no internet. Carry both over
 	# explicitly instead of trusting that the copy carried them.
 	if [ -d /lib/modules ]; then
-		for KVER in $(ls -1 /lib/modules 2>/dev/null); do
-			[ -d "/lib/modules/$KVER" ] || continue
+		for KVER_DIR in /lib/modules/*; do
+			[ -d "$KVER_DIR" ] || continue
+			KVER=${KVER_DIR##*/}
 			[ -d "$TARGET/lib/modules/$KVER" ] && continue
 			say "== نسخ وحدات النواة $KVER إلى النظام المثبَّت / copying kernel modules"
 			mkdir -p "$TARGET/lib/modules"
