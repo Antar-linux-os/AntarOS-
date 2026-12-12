@@ -67,6 +67,20 @@ not look at is not finished.
       window with text.
 - [ ] The package is present afterwards and reports its version.
 
+## 4b. Every surface that draws a number
+- [ ] Every screen that shows a number uses Latin digits, and it is checked on each
+      one rather than assumed from the one that was looked at: the panel clock, the
+      calendar, the file manager's sizes and dates, the store's sizes and prices, the
+      settings window, and the installer's first screen. The rule and its reason are in
+      `src/core/settingsstore.cpp` (`d4b3eb7`): a person arriving from Windows has Latin
+      digits everywhere, and an Arabic-first system that opens with ٥ and ٣ in its file
+      sizes reads as harder, not more Arabic. Arabic-Indic stays a choice in the settings
+      window, never the opening state.
+- [ ] The reason this is an assertion and not a note: the shell draws its own digits by
+      that rule, while a Qt program left to `QLocale` with `LANG=ar_EG.UTF-8` draws
+      Arabic-Indic. Two surfaces, two answers, one desktop - and the installer shows a
+      number before the desktop exists at all.
+
 ## 5. Evidence
 - [ ] Every frame is looked at, and described from the frame alone.
 - [ ] The desktop frame shows a window open and the memory line.
