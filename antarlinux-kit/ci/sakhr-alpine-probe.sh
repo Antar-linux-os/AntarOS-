@@ -256,7 +256,7 @@ d_run() {  # $1 = label, $2 = sddm config to write (empty = the package default)
 	echo "D_$1 shell=$(count sakhr-shell) openbox=$(count openbox) picom=$(count picom) x=$(count X) xorg=$(count Xorg) active_vt=$(cat /sys/class/tty/tty0/active 2>/dev/null)"
 	report_panel "$1"
 	echo "--- sddm log ($1) ---"
-	grep -E 'Logind|take control|Jumping|Session started|Closing session|exited|Removing display|Display server' /var/log/sddm.log 2>/dev/null | tail -n 10
+	grep -E 'Logind|take control|Jumping|Session started|Closing session|exited|Removing display|Display server|Starting X11 session|selected, command' /var/log/sddm.log 2>/dev/null | tail -n 12
 }
 
 # The traced session: the same wrapper, with its output kept and its children
@@ -294,6 +294,14 @@ ENTRY
 # run puts it back to root:tty first.
 d_run base ''
 echo "D_tty_after_base=$(ls -l /dev/tty7 2>&1)"
+
+# sddm hands the display server to the session when logind is there: the helper then
+# opens the terminal, makes itself session leader and takes it with TIOCSCTTY, and
+# exits before running the session command when that is refused - which is why no
+# session program ever appeared. Forcing the rootful display server keeps the helper
+# out of the terminal altogether, which is the mode the guest uses when it works.
+d_run forcex11 '[General]
+DisplayServer=x11'
 chown root:tty /dev/tty7 2>/dev/null
 chmod 0620 /dev/tty7 2>/dev/null
 echo "D_tty_before_owner=$(ls -l /dev/tty7 2>&1)"
