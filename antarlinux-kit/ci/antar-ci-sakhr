@@ -392,7 +392,6 @@ if [ -n "$storewin" ]; then
 		say 'ANTAR_CI_STORE_LIST_BAD'
 		tail -n 5 /tmp/store-selftest.log
 	fi
-	esac
 	sleep 3
 	xwininfo -id "$storewin" 2>/dev/null | sed -n '1,12p'
 	scrot -o /tmp/shot-store.png >/dev/null 2>&1
