@@ -1,0 +1,22 @@
+#!/bin/sh
+# The display manager, started with the session's language from one file.
+#
+# The language was written into four places: this init script's command line, /etc/xprofile,
+# /etc/profile.d/00-antar-lang.sh, and the file the installer writes on a real install. One
+# fact with four copies drifts, and this one had already started to: the init script pinned
+# ar_EG.UTF-8, so an installed system whose user chose another language would still start its
+# graphical session in Arabic while its login shells used the choice.
+#
+# /etc/profile.d/00-antar-lang.sh decides now - the kit ships it in Arabic, the installer
+# rewrites it with the language the person chose - and this wrapper is what makes the display
+# manager and the session it starts read that same file. Nothing else sets LANG.
+set -e
+if [ -r /etc/profile.d/00-antar-lang.sh ]; then
+	. /etc/profile.d/00-antar-lang.sh
+fi
+LANG=${LANG:-ar_EG.UTF-8}
+LANGUAGE=${LANGUAGE:-ar}
+LC_ALL=$LANG
+export LANG LANGUAGE LC_ALL
+echo "antar-lxdm: LANG=$LANG LANGUAGE=$LANGUAGE" >&2
+exec /usr/sbin/lxdm "$@"
