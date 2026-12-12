@@ -12,6 +12,10 @@ exec >>"$OUT" 2>&1
 if [ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" != "AntarCI" ]; then
 	exit 0
 fi
+# Which copy of this program is running: the one the runner delivered at boot, or the
+# one baked into the image. A walk that tested the old script must not look like a walk
+# that tested the repository.
+echo "ci_program_source=${ANTAR_CI_PROGRAM_SOURCE:-image}"
 
 # CI only: a live boot with a blank virtio disk attached installs to that disk
 # end to end instead of probing a desktop. The installed system boots the same

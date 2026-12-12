@@ -9,6 +9,10 @@ exec >>"$OUT" 2>&1
 if [ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" != "AntarCIWalk" ]; then
 	exit 0
 fi
+# Which copy of this program is running: the one the runner delivered at boot, or the
+# one baked into the image. A walk that tested the old script must not look like a walk
+# that tested the repository.
+echo "ci_program_source=${ANTAR_CI_PROGRAM_SOURCE:-image}"
 if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 	echo 'not a live session; nothing to walk through'
 	exec /sbin/getty 115200 ttyS0 vt100

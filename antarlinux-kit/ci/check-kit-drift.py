@@ -34,7 +34,7 @@ LINK = re.compile(r"^ln -sf '([^']*)' '([^']+)'\s*$")
 
 
 def entries():
-    """Every file the kit writes: (path, bytes or None, error or None, link target)."""
+    """Every file the kit writes: (path, bytes or None, error or None, link target, kind)."""
     lines = open(TXT, encoding='utf-8', errors='replace').read().split('\n')
     i = 0
     while i < len(lines):
@@ -48,9 +48,9 @@ def entries():
                 data.append(lines[i])
                 i += 1
             try:
-                yield path, base64.b64decode(''.join(data)), None, None
+                yield path, base64.b64decode(''.join(data)), None, None, 'blob'
             except Exception as exc:                 # noqa: BLE001 - reported, not raised
-                yield path, None, str(exc), None
+                yield path, None, str(exc), None, 'blob'
             i += 1
             continue
         m = TEXT.match(line)
@@ -65,12 +65,12 @@ def entries():
             # is read back joined with newlines is the file, and the newline that
             # ended its last line is the one the split took away.
             body = '\n'.join(data) + '\n' if data else ''
-            yield path, body.encode('utf-8'), None, None
+            yield path, body.encode('utf-8'), None, None, 'text'
             i += 1
             continue
         m = LINK.match(line)
         if m:
-            yield m.group(2), None, None, m.group(1)
+            yield m.group(2), None, None, m.group(1), 'link'
         i += 1
 
 
@@ -81,7 +81,9 @@ def main():
     total = same = 0
     differ = []
     missing = []
-    for path, decoded, err, link in entries():
+    kinds = {'text': 0, 'blob': 0, 'link': 0}
+    for path, decoded, err, link, kind in entries():
+        kinds[kind] = kinds.get(kind, 0) + 1
         total += 1
         if err:
             differ.append((path, 'does not decode: %s' % err))
@@ -108,6 +110,14 @@ def main():
             else:
                 differ.append((path, 'differs from the repository'))
     print('kit entries=%d identical=%d differ=%d missing=%d' % (total, same, len(differ), len(missing)))
+    # What this compared, and what it did not. A checker that only says "no drift" is a
+    # clean result that cannot be told apart from a blind spot: this one compared the
+    # base64 blobs alone for an afternoon and reported the text half clean while eleven
+    # text files were stale. So it says its own scope out loud.
+    print('  compared: %d text files, %d base64 blobs, %d symlinks'
+          % (kinds['text'], kinds['blob'], kinds['link']))
+    print('  not compared: file modes and ownership (the kit sets executability itself), '
+          'empty directories, and timestamps')
     for path in missing:
         print('  MISSING %s' % path)
     for path, why in differ:

@@ -11,6 +11,11 @@ exec >>"$OUT" 2>&1
 
 [ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" = "AntarCISession" ] || exit 0
 
+# Which copy of this program is running: the one the runner delivered at boot, or the
+# one baked into the image. A walk that tested the old script must not look like a walk
+# that tested the repository.
+echo "ci_program_source=${ANTAR_CI_PROGRAM_SOURCE:-image}"
+
 U=antar
 UID_=$(id -u "$U" 2>/dev/null || echo 1000)
 now() { date +%s; }
