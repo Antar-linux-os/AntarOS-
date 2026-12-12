@@ -1084,9 +1084,14 @@ if [ -n "${nowin:-}" ]; then
 	sleep 2
 	echo "noicon_layout=$(grep -m1 titleLayout ~/.run/openbox-rc.xml 2>/dev/null | tr -d ' \t')"
 	echo "noicon_icon_bytes_before=$(xprop -id "$nowin" _NET_WM_ICON 2>/dev/null | wc -c)"
-	xprop -id "$nowin" -remove _NET_WM_ICON 2>/dev/null
+	# Removing the property is not a test on this application: Konsole puts it back, and the byte
+	# count read 7920 after a removal that was supposed to leave nothing. Overwriting it with a
+	# one-pixel icon is a test that cannot be undone by the application: a 1x1 red icon is 1,1 and
+	# one pixel, and if the mark in that slot turns red then the slot is drawing _NET_WM_ICON and
+	# nothing else. If it stays a dark tile with a chevron, the tile is not the icon.
+	xprop -id "$nowin" -f _NET_WM_ICON 32c -set _NET_WM_ICON 1,1,4294901760 2>/dev/null
 	sleep 2
-	echo "noicon_icon_bytes_after=$(xprop -id "$nowin" _NET_WM_ICON 2>/dev/null | wc -c)"
+	echo "noicon_icon_after_set=$(xprop -id "$nowin" _NET_WM_ICON 2>/dev/null | head -c 120 | tr '\n' ' ')"
 	scrot -o /tmp/shot-noicon.png >/dev/null 2>&1
 	xdo windowclose "$nowin" 2>/dev/null
 	sleep 2
