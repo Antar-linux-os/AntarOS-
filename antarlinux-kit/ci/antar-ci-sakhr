@@ -410,6 +410,13 @@ if command -v vlc >/dev/null 2>&1; then
 	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-vlc-after.txt
 	vlcwin=$(grep -vxF -f /tmp/w-vlc-before.txt /tmp/w-vlc-after.txt | head -n 1)
 	echo "vlc_window=${vlcwin:-none} vlc_user=$(id -un)"
+	# The window existing says nothing about the language inside it, and the first
+	# report of this image was a VLC menu bar in English on an Arabic desktop. The
+	# facts that decide it are printed beside the frame: what the session exported,
+	# and whether the Arabic catalogue is actually on the machine. A failure then
+	# arrives with its own cause attached instead of starting the hunt from zero.
+	echo "vlc_lang_env=$(locale 2>/dev/null | tr '\n' ' ')"
+	echo "vlc_arabic_catalogue=$(ls -l /usr/share/locale/ar/LC_MESSAGES/vlc.mo 2>/dev/null || echo none) qt_arabic=$(ls /usr/share/qt6/translations/qtbase_ar.qm 2>/dev/null || echo none)"
 	if [ -n "$vlcwin" ]; then
 		say 'ANTAR_CI_VLC_OPENED'
 		xdo windowclose "$vlcwin"
