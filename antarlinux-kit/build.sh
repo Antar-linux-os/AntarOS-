@@ -290,6 +290,42 @@ if [ "$MODE" = antar ]; then
 	chown -R 0:0 "$ROOTDIR/etc" "$ROOTDIR/var" 2>/dev/null || true
 	_suid_list=$(find "$ROOTDIR/bin" "$ROOTDIR/sbin" "$ROOTDIR/usr/bin" "$ROOTDIR/usr/sbin" -type f -perm -4000 2>/dev/null | sed "s|^$ROOTDIR||" | sort | tr '\n' ' ')
 	echo "setuid check: $(printf '%s\n' $_suid_list | wc -w | tr -d ' ') setuid files in the image:$_suid_list"
+	# Modes, owners and groups, for every file the package database describes with
+	# a non-default one. apk records F:<dir>, M:<dir acl>, then R:<name> and, only
+	# when the file's acl is not the default, a:<uid>:<gid>:<mode> with the mode in
+	# octal. Reading M: as a file's mode is what made the first version of this
+	# check print "0 of 0": M: is the directory's own acl, the file's is a:.
+	_dbdump=$(mktemp)
+	awk 'BEGIN { RS="\n\n" } /(^|\n)P:doas(\n|$)/ { print; exit }' "$ROOTDIR/lib/apk/db/installed" > "$_dbdump" 2>/dev/null || true
+	_acl=$(mktemp)
+	awk -F: '
+		/^F:/ { dir = substr($0, 3); pending = 0; next }
+		/^M:/ { next }
+		/^R:/ { file = substr($0, 3); pending = 1; next }
+		/^a:/ && pending { print dir "/" file "\t" $2 ":" $3 ":" $4; pending = 0; next }
+		/^Z:/ { pending = 0; next }
+	' "$ROOTDIR/lib/apk/db/installed" > "$_acl" 2>/dev/null || true
+	_acl_checked=0; _acl_bad=''
+	while IFS="$(printf '\t')" read -r _rel _want; do
+		[ -n "$_rel" ] || continue
+		_acl_checked=$((_acl_checked + 1))
+		_have=$(stat -c '%u:%g:%a' "$ROOTDIR$_rel" 2>/dev/null || echo 'missing')
+		_wu=${_want%%:*}; _rest=${_want#*:}; _wg=${_rest%%:*}; _wm=${_rest##*:}
+		_hu=${_have%%:*}; _rest=${_have#*:}; _hg=${_rest%%:*}; _hm=${_rest##*:}
+		if [ "$_wu" = "$_hu" ] && [ "$_wg" = "$_hg" ] && [ $((0$_wm)) -eq $((0$_hm)) ] 2>/dev/null; then
+			continue
+		fi
+		_acl_bad="$_acl_bad $_rel(want $_want have $_have)"
+	done < "$_acl"
+	echo "mode check: $(printf '%s\n' $_acl_bad | wc -w | tr -d ' ') of $_acl_checked files with a recorded acl do not match the database"
+	if [ -n "$_acl_bad" ]; then
+		echo "mode check: these differ from what the package database records:$_acl_bad" >&2
+		echo '--- doas as the database records it:' >&2
+		cat "$_dbdump" >&2
+		echo '--- end of doas' >&2
+		exit 1
+	fi
+	rm -f "$_acl" "$_dbdump"
 	case " $_suid_list " in
 	*" /usr/bin/doas "*) : ;;
 	*) echo 'refusing to build: /usr/bin/doas is not setuid root, so the desktop installer entry cannot run' >&2
