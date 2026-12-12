@@ -25,6 +25,20 @@ if [ -r /etc/timezone ]; then
 	[ -n "$TZ" ] && export TZ
 fi
 
+# The language of everything that is not our own shell. The session exported no
+# locale at all, so every application inherited C: VLC drew its menu bar in English
+# on an Arabic desktop, and anything that formats a date or sorts a name did the same.
+# musl does not use glibc's locale files, but gettext and Qt both read these to find
+# their own catalogues, and this image carries them: vlc's Arabic catalogue is inside
+# the vlc package and Qt's are in qt6-qttranslations. Without the variables nothing
+# looks for either.
+export LANG=ar_EG.UTF-8
+export LANGUAGE=ar
+export LC_MESSAGES=ar_EG.UTF-8
+export LC_CTYPE=ar_EG.UTF-8
+echo "antar-sakhr-x11: LANG=$LANG LANGUAGE=$LANGUAGE" >&2
+[ -d /usr/share/locale/ar ] || echo "antar-sakhr-x11: no /usr/share/locale/ar on this image" >&2
+
 compositor_wanted() {
 	command -v sakhr-shell >/dev/null 2>&1 || return 1
 	answer=$(sakhr-shell --weak-mode 2>/dev/null) || return 1
