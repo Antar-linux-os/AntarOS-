@@ -308,8 +308,10 @@ if [ -n "$storewin" ]; then
 	sleep 2
 fi
 
-# 5. Quick settings, from the panel's left end.
-xdo mousemove 60 778 click 1
+# 5. Quick settings: the second of the two marks beside the clock. The clock and
+# its date are the calendar, and clicking there is what the first version of this
+# walk did while printing that the quick settings had opened.
+xdo mousemove 163 778 click 1
 sleep 1.2
 say 'ANTAR_CI_QUICK_OPENED'
 scrot -o /tmp/shot-quick.png >/dev/null 2>&1

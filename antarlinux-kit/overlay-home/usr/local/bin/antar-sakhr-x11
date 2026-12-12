@@ -17,6 +17,14 @@
 # anything else, gets no compositor: a machine that cannot give a clear answer is
 # more likely to be the weak one, and guessing the other way costs it the one thing
 # weak mode exists to protect.
+# The machine's zone, as a file the user can change: the C library takes it from
+# here for the whole session, so the panel and everything under it agree, and a
+# change is one line in /etc/timezone and a new session rather than a rebuild.
+if [ -r /etc/timezone ]; then
+	TZ=$(sed -n '1s/[[:space:]]*$//p' /etc/timezone)
+	[ -n "$TZ" ] && export TZ
+fi
+
 compositor_wanted() {
 	command -v sakhr-shell >/dev/null 2>&1 || return 1
 	answer=$(sakhr-shell --weak-mode 2>/dev/null) || return 1
