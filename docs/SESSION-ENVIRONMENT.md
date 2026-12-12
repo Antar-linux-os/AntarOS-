@@ -35,6 +35,12 @@ that decide what a session looks like, who owns each one, and how the walk reads
 - **The caption order.** The window manager put close innermost while the GTK window beside it
   put close at its left edge: one screen teaching two opposite rules. The order is a fact
   about the language, so it is decided with the language.
+- **The C library's other categories.** musl implements two categories, `LC_CTYPE` and
+  `LC_MESSAGES`. The rest are accepted and do nothing, so `date +%B` prints English however
+  correct `MUSL_LOCPATH` is. The session reads `ctype_ar_alpha=1` and `locale_month=December`
+  in the same breath, which is what a working musl locale looks like. Dates in a terminal are
+  English on this distro by construction; the panel clock is Arabic because Qt formats it
+  through CLDR and never asks libc. That is a property of the C library, not a gap in the work.
 - **The privilege policy.** `sudo -n apk` worked while `/etc/sudoers.d/antar` printed empty as
   root. The effective policy is right - `(root) NOPASSWD: /sbin/apk` and nothing else - but
   the file the repository ships is not the file that grants it, and on an installed system
