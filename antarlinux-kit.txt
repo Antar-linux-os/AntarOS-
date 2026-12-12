@@ -73483,7 +73483,11 @@ chmod +x antarlinux-kit/overlay/usr/local/bin/antar-installer*
 chmod +x antarlinux-kit/overlay/usr/local/bin/antar-store antarlinux-kit/overlay/usr/local/bin/antar-preflight
 # Build the real image with the same Alpine builder as the normal workflow.
 apk add --no-progress bash
-ANTAR_ARCH=${ANTAR_ARCH:-x86_64} ANTAR_MODE=antar bash antarlinux-kit/build.sh
+# ANTAR_CI_PROBE=1 puts the CI harness inside the image: the serial getty that
+# starts the install walk, and the probe that runs it. Without it the ISO boots
+# and nothing in it can ever report what happened, which is how the walk "ran"
+# for 45 minutes without a single marker. A shipping build does not set it.
+ANTAR_ARCH=${ANTAR_ARCH:-x86_64} ANTAR_MODE=antar ANTAR_CI_PROBE=1 bash antarlinux-kit/build.sh
 echo '== locate generated ISO'
 ISO=$(ls antarlinux-kit/out/*.iso | head -1)
 test -n "$ISO"
