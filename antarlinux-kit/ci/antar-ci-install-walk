@@ -168,6 +168,16 @@ xdotool mousemove 512 384 click 1 2>/dev/null
 sleep 1
 
 echo '=== ANTAR_CI_WALK_BEGIN ==='
+# The live session's own values, printed here so the run can compare them with the installed
+# system's. The comparison is the check: a guard on one file catches the value we already know
+# about, while two roads read from the two running sessions catch the next one. The live session
+# is the shell's own process, not a file that claims to set it.
+_ls=$(pgrep -f 'sakhr-shell' 2>/dev/null | head -n 1)
+echo "live_session_pid=${_ls:-none}"
+echo "live_session_cmd=$(tr '\0' ' ' <"/proc/${_ls}/cmdline" 2>/dev/null | tr -d '\n')"
+echo "live_session_env=$(tr '\0' '\n' <"/proc/${_ls}/environ" 2>/dev/null | grep -E '^(LANG|LANGUAGE|XDG_CURRENT_DESKTOP|GSK_RENDERER|MUSL_LOCPATH)=' | sort | tr '\n' ' ')"
+echo "live_session_dm=$(ps -o args= -C lxdm 2>/dev/null | head -n 1)"
+echo "live_session_road=$(grep -m1 '^session=' /etc/lxdm/lxdm.conf 2>/dev/null)"
 xdiag
 echo "root shadow field: $(awk -F: '$1=="root"{print substr($2,1,4)}' /etc/shadow 2>/dev/null)"
 echo "passwd -S root: $(passwd -S root 2>&1 | head -n 1)"

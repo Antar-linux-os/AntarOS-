@@ -626,6 +626,32 @@ jobs:
             # the desktop user, so there is no greeter to answer and no GREETER_LOGIN line: the
             # proof of that road is the session itself, with the display manager, the window
             # manager and the shell all running as the user.
+            # The two roads, compared variable by variable instead of checking one of them. The
+            # live session's values come from the live boot's own shell process, the installed
+            # ones from the installed session's; a pair that differs is the bug that cost a night,
+            # and a pair that was never printed is named as unmeasured rather than counted equal.
+            live_env=$(sed -n 's/^live_session_env=//p' evidence/serial-install.log 2>/dev/null | head -n 1)
+            inst_env=$(sed -n 's/^installed_lang=//p' evidence/serial-installed.log 2>/dev/null | head -n 1)
+            ROADS=unmeasured
+            ROAD_BAD=
+            if [ -n "$live_env" ] && [ -n "$inst_env" ]; then
+              ROADS=equal
+              for v in LANG LANGUAGE XDG_CURRENT_DESKTOP GSK_RENDERER; do
+                lv=$(printf '%s\n' "$live_env" | tr ' ' '\n' | sed -n "s/^$v=//p" | head -n 1)
+                iv=$(printf '%s\n' "$inst_env" | tr ' ' '\n' | sed -n "s/^$v=//p" | head -n 1)
+                if [ "${lv:-}" != "${iv:-}" ]; then
+                  ROADS=mismatch
+                  ROAD_BAD="$ROAD_BAD $v live=${lv:-(unset)} installed=${iv:-(unset)}"
+                fi
+              done
+            fi
+            if [ "$ROADS" = mismatch ]; then
+              echo "road_mismatch$ROAD_BAD"
+            elif [ "$ROADS" = equal ]; then
+              echo 'road_match=all four equal'
+            else
+              echo "road_unmeasured live='${live_env:-none}' installed='${inst_env:-none}'"
+            fi
             SESSION_KIND=$(sed -n 's/^installed_session_kind=//p' evidence/serial-installed.log 2>/dev/null | head -n 1)
             SHELL_UP=no
             grep -q '^installed_wm=openbox' evidence/serial-installed.log 2>/dev/null && SHELL_UP=yes
@@ -647,6 +673,7 @@ jobs:
               echo "installed_frame_source=$FRAME_SOURCE"
               echo "installed_session_kind=${SESSION_KIND:-none}"
               echo "installed_shell_up=$SHELL_UP"
+              echo "road_compare=$ROADS$ROAD_BAD"
               echo "installed_signin=$SIGNIN"
               echo "installed_tty0=$TTY0"
               echo "start_menu_opens=$MENU"
@@ -655,6 +682,7 @@ jobs:
             } | tee -a evidence/install-proof.txt
             [ "$FRAME" = PASS ] || bad="$bad installed_frame=$FRAME"
             [ "$SIGNIN" = PASS ] || bad="$bad installed_signin=$SIGNIN"
+            [ "$ROADS" = equal ] || bad="$bad roads=$ROADS$ROAD_BAD"
             [ "$TTY0" = PASS ] || bad="$bad installed_tty0=$TTY0"
             # The menu and store checks below click the old panel's coordinates, so on the Sakhr
             # session they are not a claim about anything yet. They are named as pending rather
