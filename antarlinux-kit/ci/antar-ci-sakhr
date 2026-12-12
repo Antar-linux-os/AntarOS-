@@ -231,6 +231,11 @@ xdo click 1
 sleep 1.5
 say 'ANTAR_CI_ALL_APPS_OPENED'
 scrot -o /tmp/shot-allapps.png >/dev/null 2>&1
+# The exact bytes of the first rows: a mark at the right of every Arabic row is
+# either a character in the name or something the list draws, and this says which.
+echo '--- apps dump ---'
+sakhr-shell --apps-dump 2>&1 | head -n 6 | od -c | head -n 24
+echo '--- apps dump end ---'
 # The list holds more programs than the menu shows at once. Scrolling it to its
 # end and photographing that is the proof that the rest can be reached at all,
 # and it is where the entries that carry an Arabic name are listed.
@@ -283,7 +288,7 @@ fi
 
 # 4b. The store, which is the third thing the clip has to show.
 ( command -v antar-store >/dev/null 2>&1 && antar-store ) >/dev/null 2>&1 &
-sleep 16
+sleep 28
 xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-store.txt
 storewin=$(grep -vxF -f /tmp/w-after.txt /tmp/w-store.txt | head -n 1)
 echo "store_window=${storewin:-none}"
