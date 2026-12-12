@@ -34,6 +34,14 @@ abort() {
 		echo '--- installer log tail:'
 		tail -n 20 /tmp/antar-walk-installer.log
 	fi
+	# The launcher's stderr says only that a dialog appeared. What the installer
+	# itself decided is in its own log, and that is where a preflight or a package
+	# failure says which check refused: without this the abort says "the installer
+	# stopped" and leaves the next person to guess why.
+	if [ -s /tmp/antar-install.log ]; then
+		echo '--- the installer own log, last 40 lines:'
+		tail -n 40 /tmp/antar-install.log
+	fi
 	echo "installer process now: $(pgrep -f antar-installer | tr '\n' ' ')"
 	for _p in $(pgrep -f antar-installer 2>/dev/null); do
 		echo "--- installer pid $_p environment (filtered):"
