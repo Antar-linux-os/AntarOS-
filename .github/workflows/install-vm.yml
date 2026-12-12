@@ -81,12 +81,33 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y qemu-system-x86 qemu-utils socat
 
+      # The ISO is x86_64. The harness defaults to qemu-system-i386, whose default
+      # CPU has no long mode, so a 64-bit kernel boots to a blank screen and an
+      # empty serial with no error anywhere. This probe says so in three minutes
+      # instead of forty-five.
+      - name: the guest boots at all
+        working-directory: antarlinux-kit
+        run: |
+          set -u
+          export QEMU_BIN=qemu-system-x86_64
+          mkdir -p evidence
+          . ./ci/boot-install.sh
+          run_vm probe 240 'Linux version' -cdrom "$ISO" -boot d
+          if [ ! -s evidence/serial-probe.log ]; then
+            echo '::error::the guest printed nothing on the serial port'
+            tail -20 evidence/qemu-probe.stderr.log 2>/dev/null || true
+            exit 1
+          fi
+          echo 'the guest boots and writes to the serial port:'
+          head -3 evidence/serial-probe.log
+
       - name: mode walk - install to a blank disk
         working-directory: antarlinux-kit
         run: |
           # No set -e: the sourced harness guards with `[ ... ] && ...`, which
           # returns 1 whenever the guard is false and would abort the shell.
           set -u
+          export QEMU_BIN=qemu-system-x86_64
           mkdir -p evidence
           qemu-img create -f qcow2 /tmp/disk.qcow2 6G
           . ./ci/boot-install.sh
@@ -109,6 +130,7 @@ jobs:
         working-directory: antarlinux-kit
         run: |
           set -u
+          export QEMU_BIN=qemu-system-x86_64
           . ./ci/boot-install.sh
           if ! run_vm installed 1800 'ANTAR_CI_FRAME_READY' \
                -drive file=/tmp/disk.qcow2,if=virtio,format=qcow2; then
@@ -160,6 +182,7 @@ jobs:
         working-directory: antarlinux-kit
         run: |
           set -u
+          export QEMU_BIN=qemu-system-x86_64
           . ./ci/boot-install.sh
           if ! run_vm plain 900 '' -drive file=/tmp/disk.qcow2,if=virtio,format=qcow2; then
             echo '::error::mode plain failed: the virtual machine did not start'
