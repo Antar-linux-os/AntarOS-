@@ -1,0 +1,62 @@
+#!/bin/sh
+# CI only. Runs once, in the *installed* system, on its first boot, and then
+# removes itself and everything it left behind.
+#
+# Why it exists: the acceptance question is what the installed machine does, and
+# the only thing that can answer it from inside is something that runs there. The
+# rule that goes with it: nothing of this may remain on the machine afterwards,
+# and an image that was not built for CI never carries this file at all.
+OUT=/dev/ttyS0
+exec >>"$OUT" 2>&1
+
+CONF=/etc/antar-ci-report.conf
+SELF=/etc/local.d/antar-ci-report.start
+
+say() { echo "ANTAR_CI_REPORT_$1"; }
+
+echo 'ANTAR_CI_REPORT_BEGIN'
+say "harness present $(cat /etc/antar-ci-report-version 2>/dev/null || echo unknown)"
+
+USER_NAME=$(sed -n 's/^user=//p' "$CONF" 2>/dev/null)
+USER_PASS=$(sed -n 's/^pass=//p' "$CONF" 2>/dev/null)
+say "target user ${USER_NAME:-missing}"
+
+# 1. The account created during the install logs in with the password typed there.
+if printf '%s\n' "$USER_PASS" | su - "$USER_NAME" -c 'echo ANTAR_CI_LOGIN_OK' 2>&1 | grep -q ANTAR_CI_LOGIN_OK; then
+	say 'login password ok'
+else
+	say 'login password FAILED'
+fi
+
+# 2. The same account does not log in with an empty password. The live session has
+# a passwordless account on purpose; this is the one place that difference shows.
+if printf '\n' | su - "$USER_NAME" -c 'echo ANTAR_CI_EMPTY_OK' 2>&1 | grep -q ANTAR_CI_EMPTY_OK; then
+	say 'empty password ACCEPTED, which is wrong'
+else
+	say 'empty password refused'
+fi
+
+# 3. sudo still works for that account through %wheel, which is now the only rule.
+if printf '%s\n' "$USER_PASS" | su - "$USER_NAME" -c 'sudo -S -p "" id -u' 2>&1 | grep -qx 0; then
+	say 'sudo ok'
+else
+	say 'sudo FAILED'
+fi
+
+say "sudoers rules: $(grep -vc '^#' /etc/sudoers.d/antar 2>/dev/null || echo 0) line(s)"
+
+# 4. Nothing of the harness stays on this machine.
+LEFTOVER=$(ls /usr/local/bin/antar-ci-* 2>/dev/null; grep -rl 'antar-ci' /etc 2>/dev/null)
+if [ -n "$LEFTOVER" ]; then
+	say "leftovers before cleanup: $LEFTOVER"
+fi
+
+# Report, then go: the config carries a password, the unit is this file.
+rm -f "$CONF" /etc/antar-ci-report-version "$SELF"
+rm -f /etc/runlevels/default/local 2>/dev/null || true
+if [ -z "$(ls /usr/local/bin/antar-ci-* 2>/dev/null)$(grep -rl 'antar-ci' /etc 2>/dev/null)" ]; then
+	say 'no harness left'
+else
+	say "harness LEFT BEHIND: $(ls /usr/local/bin/antar-ci-* 2>/dev/null) $(grep -rl 'antar-ci' /etc 2>/dev/null)"
+fi
+echo 'ANTAR_CI_REPORT_END'

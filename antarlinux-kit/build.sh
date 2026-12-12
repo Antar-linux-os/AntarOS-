@@ -217,12 +217,30 @@ if [ "$MODE" = antar ]; then
 	fi
 	# Install CI-only diagnostics before making SquashFS. They do not enter
 	# normal builds because ANTAR_CI_PROBE is only set by the validation workflow.
+	if [ "${ANTAR_CI_PROBE:-0}" != "1" ]; then
+		# The other half of the rule: a shipping image must not carry the harness
+		# at all, not even by accident. If a file named antar-ci is in the tree,
+		# the build stops here rather than shipping a probe to someone's machine.
+		LEAK=$(find "$ROOTDIR" -name 'antar-ci*' 2>/dev/null)
+		if [ -n "$LEAK" ]; then
+			echo "refusing to build a shipping image that carries the CI harness:" >&2
+			echo "$LEAK" >&2
+			exit 1
+		fi
+		if grep -q 'antar-ci-getty' "$ROOTDIR/etc/inittab" 2>/dev/null; then
+			echo 'refusing to build a shipping image whose inittab starts a CI getty' >&2
+			exit 1
+		fi
+		echo 'shipping image: no CI harness in the tree'
+	fi
 	if [ "${ANTAR_CI_PROBE:-0}" = "1" ]; then
 		install -D -m 0755 "$KIT/ci/antar-ci-guest-probe" "$ROOTDIR/usr/local/bin/antar-ci-guest-probe"
 		install -D -m 0755 "$KIT/ci/antar-ci-open-app" "$ROOTDIR/usr/local/bin/antar-ci-open-app"
 		install -D -m 0755 "$KIT/ci/antar-ci-terminal" "$ROOTDIR/usr/local/bin/antar-ci-terminal"
 		install -D -m 0755 "$KIT/ci/antar-ci-getty" "$ROOTDIR/usr/local/bin/antar-ci-getty"
 		install -D -m 0755 "$KIT/ci/antar-ci-install-walk" "$ROOTDIR/usr/local/bin/antar-ci-install-walk"
+		install -D -m 0755 "$KIT/ci/antar-ci-first-boot-report" "$ROOTDIR/usr/local/bin/antar-ci-first-boot-report"
+		printf '%s\n' "$(cat "$KIT/VERSION" 2>/dev/null || echo unknown)" >"$ROOTDIR/etc/antar-ci-version"
 		install -D -m 0644 "$KIT/ci/antar-ci-open-app.desktop" "$ROOTDIR/etc/xdg/autostart/antar-ci-open-app.desktop"
 		printf '%s\n' 'ttyS0::respawn:/usr/local/bin/antar-ci-getty' >> "$ROOTDIR/etc/inittab"
 		# These are written into the live root by this script, not by the
