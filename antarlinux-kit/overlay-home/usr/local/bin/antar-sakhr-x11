@@ -37,10 +37,29 @@ compositor_wanted() {
 # unavailable, on every machine including one with a card.
 # pipewire keeps its sockets in the runtime directory, and a session started by a
 # service rather than by a display manager does not always have one exported.
-: "${XDG_RUNTIME_DIR:=/run/user/$(id -u)}"
+# A session that dies before it draws anything has to say so. The service sends
+# this script's stderr to /var/log/antar-session.log, and without this line the
+# only trace of a session that never reached openbox is the absence of windows.
+trap 'rc=$?; echo "antar-sakhr-x11: exited before the session, rc=$rc" >&2' EXIT
+echo "antar-sakhr-x11: start uid=$(id -u) display=${DISPLAY:-none} xdg_runtime_dir=${XDG_RUNTIME_DIR:-unset}" >&2
+
+# The runtime directory pipewire keeps its sockets in. A session started by a
+# service rather than a display manager does not always have one, and the path may
+# exist without being writable by this user. Neither case may stop the session, so
+# this picks a directory that is usable and cannot fail.
+if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -d "$XDG_RUNTIME_DIR" ] || [ ! -w "$XDG_RUNTIME_DIR" ]; then
+	XDG_RUNTIME_DIR=/run/user/$(id -u)
+	if [ ! -d "$XDG_RUNTIME_DIR" ] || [ ! -w "$XDG_RUNTIME_DIR" ]; then
+		XDG_RUNTIME_DIR=${HOME:-/tmp}/.run
+		mkdir -p "$XDG_RUNTIME_DIR" 2>/dev/null
+		chmod 700 "$XDG_RUNTIME_DIR" 2>/dev/null
+	fi
+fi
 export XDG_RUNTIME_DIR
-mkdir -p "$XDG_RUNTIME_DIR" 2>/dev/null
-[ -x /usr/local/bin/antar-sound ] && /usr/local/bin/antar-sound
+echo "antar-sakhr-x11: xdg_runtime_dir=$XDG_RUNTIME_DIR" >&2
+if [ -x /usr/local/bin/antar-sound ]; then
+	/usr/local/bin/antar-sound || echo "antar-sakhr-x11: antar-sound returned $?" >&2
+fi
 
 if compositor_wanted; then
 	# The log goes somewhere this user can write. /tmp belongs to root as much as
