@@ -640,8 +640,11 @@ echo "locale_current=$(locale 2>/dev/null | tr '\n' '|' | cut -c1-240)"
 # The functional reading. `locale -a` lists definitions on disk and `locale` echoes the
 # variables it was given, so both can be right while setlocale fails: the C library then
 # answers a month name in English and GTK keeps a left-to-right frame around Arabic strings.
+# Two categories, two questions: the month name is LC_TIME, and the text direction GTK uses
+# comes from LC_CTYPE. A session can load one and not the other, so they are printed apart and
+# neither is read as the other's verdict.
 echo "locale_month=$(date +%B) locale_month_c=$(LC_ALL=C date +%B)"
-echo "locale_direction=$(printf '%s' "$(date +%B)" | grep -qE '^[A-Za-z]' && echo ltr-c-library || echo arabic-resolved)"
+echo "ctype_ar_alpha=$(printf 'أ' | grep -c '[[:alpha:]]') ctype_ar_alpha_c=$(printf 'أ' | LC_ALL=C grep -c '[[:alpha:]]')"
 echo "musl_locpath=${MUSL_LOCPATH:-unset} gsk_renderer=${GSK_RENDERER:-unset}"
 
 # 4l. Which numeral system each surface uses. The shell draws Latin digits by a recorded
