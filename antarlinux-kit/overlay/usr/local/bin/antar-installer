@@ -17,9 +17,12 @@ export PATH
 # installed, so the buttons came up in English inside an otherwise Arabic window.
 # A call site that wants different words passes its own --ok-label; everything else
 # gets these, and a dialog added later cannot come up in English by accident.
-OK_LABEL="متابعة / Continue"
-CANCEL_LABEL="إلغاء / Cancel"
-CLOSE_LABEL="حسناً / OK"
+# Arabic only, no English half: every other word in these dialogs is Arabic, and a
+# button that says two things in a window that says one reads as unfinished rather
+# than bilingual. The Pro installer is the English edition and keeps English.
+OK_LABEL="متابعة"
+CANCEL_LABEL="إلغاء"
+CLOSE_LABEL="حسناً"
 dialog() {
 	_have_ok=0; _have_cancel=0; _closes=0; _buttons=1
 	for _a in "$@"; do
