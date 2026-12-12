@@ -736,6 +736,13 @@ else
 	echo 'openbox_cmdline=no openbox process'
 fi
 echo "openbox_theme_name=$(grep -m1 -A2 '<theme>' /usr/share/sakhr/session/openbox-rc.xml 2>/dev/null | tr -d ' \n')"
+# Whether openbox is decorating the window at all. It sets _OB_APP_NAME and its siblings on
+# every window it manages; if they are absent, the title bar in the frame is not openbox's and
+# the layout question is moot, because something else is drawing it. One line, beside the
+# layout reading, so the next frame cannot be argued about.
+_obw=$(xdo search --onlyvisible --name '' 2>/dev/null | head -n 1)
+echo "openbox_window_ob_props=$(xprop -id "${_obw:-0}" 2>/dev/null | grep -c '_OB_APP')"
+echo "openbox_window_ob_name=$(xprop -id "${_obw:-0}" 2>/dev/null | grep -m1 '_OB_APP_NAME' | tr -d '\n')"
 echo "openbox_log=$(grep -ih 'openbox' /var/log/messages /var/log/syslog 2>/dev/null | tail -n 3 | tr '\n' '|')"
 
 # 4n. The font, which is the row every other row is legible through. Three things can claim to

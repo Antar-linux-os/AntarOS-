@@ -65,13 +65,35 @@ if [ -x /etc/init.d/antar-home-display ]; then
 	user_id=$(id -u antar 2>/dev/null || echo 1000)
 	ready="/run/user/$user_id/antar-ci-terminal-ready"
 	layout=/home/antar/.config/plasma-org.kde.plasma.desktop-appletsrc
+	# Which session the installed system starts, and the checks follow it. This block was written
+	# for a Plasma Wayland session: it waited for plasmashell and kwin_wayland, so a home image
+	# that starts the Sakhr session on X11 reported no session at all while the desktop was on
+	# screen. lxdm's own session line is the fact, and the wait is built from it.
+	sess_cmd=$(grep -m1 '^session=' /etc/lxdm/lxdm.conf 2>/dev/null | cut -d= -f2-)
+	sddm_sess=$(grep -m1 '^Session=' /etc/sddm.conf.d/*.conf 2>/dev/null | cut -d= -f2-)
+	case "$sess_cmd" in
+	*antar-sakhr-x11*) session_kind=sakhr-x11 ;;
+	*) session_kind=plasma-wayland ;;
+	esac
+	echo "installed_session_cmd=${sess_cmd:-none}"
+	echo "installed_sddm_session=${sddm_sess:-none}"
+	echo "installed_session_kind=$session_kind"
 	# The installed system keeps its login screen, and that is right: a real user
 	# signs in with the password they chose. sddm's greeter is a Wayland client, so
 	# this probe cannot type into it from here. It announces the greeter and the CI
 	# harness types the test password on the emulated keyboard, the same input a
 	# person produces; whatever session follows is the installed system signing a
 	# user in, not this probe starting a desktop.
-	if ! grep -q squashfs /proc/mounts 2>/dev/null; then
+	# lxdm autologins the desktop user, so the Sakhr session arrives with no greeter to photograph.
+	# What is printed instead is the login configuration and the display manager process: the
+	# proof of that road is the session itself, not a prompt.
+	if [ "$session_kind" = sakhr-x11 ] && ! grep -q squashfs /proc/mounts 2>/dev/null; then
+		echo '=== HOME_LOGIN ==='
+		printf 'lxdm config: '; grep -hE '^(autologin|skip_password|session)=' /etc/lxdm/lxdm.conf 2>/dev/null | tr '\n' ' '; echo
+		printf 'lxdm process: '; ps -o args= -C lxdm 2>/dev/null | head -n 1; echo
+		printf 'xsessions: '; ls -1 /usr/share/xsessions 2>/dev/null | tr '\n' ' '; echo
+	fi
+	if [ "$session_kind" = plasma-wayland ] && ! grep -q squashfs /proc/mounts 2>/dev/null; then
 		g=0
 		while [ "$g" -lt 180 ]; do
 			if pgrep -x sddm-greeter-qt6 >/dev/null 2>&1 ||
@@ -97,7 +119,7 @@ if [ -x /etc/init.d/antar-home-display ]; then
 	# socket only exists in a live boot and an installed system has no konsole
 	# running, so neither can gate the session check: waiting on them is why the
 	# installed boot reported nothing at all.
-	session_up() {
+	session_up_plasma() {
 		pgrep -u "$user_id" -x plasmashell >/dev/null 2>&1 || return 1
 		pgrep -u "$user_id" -x kwin_wayland >/dev/null 2>&1 || return 1
 		[ -s "$layout" ] || return 1
@@ -109,6 +131,17 @@ if [ -x /etc/init.d/antar-home-display ]; then
 			pgrep -u "$user_id" -x konsole >/dev/null 2>&1 || return 1
 		fi
 		return 0
+	}
+	# The Sakhr session's own condition: the shell and the window manager, both owned by the
+	# desktop user. A session that is up on X11 has no plasmashell and no kwin_wayland, which is
+	# why the old check could never pass here.
+	session_up() {
+		if [ "$session_kind" = sakhr-x11 ]; then
+			pgrep -u "$user_id" -x sakhr-shell >/dev/null 2>&1 || return 1
+			pgrep -u "$user_id" -x openbox >/dev/null 2>&1 || return 1
+			return 0
+		fi
+		session_up_plasma
 	}
 	for i in $(seq 1 240); do
 		session_up && break
@@ -122,6 +155,13 @@ if [ -x /etc/init.d/antar-home-display ]; then
 		# BusyBox ps has no -u, and every process list this probe printed through
 		# it came out empty: the installed boot was reported as having no window and
 		# no sound server while the desktop was on screen. The owner is a column.
+		if [ "$session_kind" = sakhr-x11 ]; then
+			_sp=$(pgrep -u "$user_id" -x sakhr-shell 2>/dev/null | head -n 1)
+			echo "installed_display_manager=$(ps -o args= -C lxdm 2>/dev/null | head -n 1)"
+			echo "installed_wm=$(ps -o args= -C openbox 2>/dev/null | head -n 1)"
+			echo "installed_lang=$(tr '\0' '\n' <"/proc/${_sp}/environ" 2>/dev/null | grep -E '^(LANG|LANGUAGE|XDG_CURRENT_DESKTOP|GSK_RENDERER|MUSL_LOCPATH)=' | sort | tr '\n' ' ')"
+			echo "installed_session_pids=$(pgrep -u "$user_id" -f 'sakhr-shell|sakhr-session|openbox' 2>/dev/null | tr '\n' ' ')"
+		fi
 		echo "windows: $(ps -o user,comm 2>/dev/null | awk '$1 == "antar" {print $2}' | grep -E '^(konsole|dolphin|firefox|kate)$' | tr '\n' ' ')"
 		# A desktop without sound is not finished, so the sound server is
 		# reported with the session rather than assumed from the package list.
