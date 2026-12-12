@@ -151,6 +151,20 @@ say '=== END OF THE TRACED SESSION ==='
 # sourced file that calls exit ends the session with status 0 and writes nothing
 # anywhere, which is the signature this image has shown all night. These are the
 # files that could do it, and they are the first thing on the record.
+# The boot's own sddm log, before anything restarts sddm and truncates it. This is
+# the only record of whether sddm started its X server itself or fell back to the
+# user-session display server, and the fallback is what fails here: in that mode the
+# helper takes the virtual terminal for the session and exits when it cannot.
+say '=== THE BOOT SDDM LOG ==='
+cp /var/log/sddm.log /tmp/sddm-boot.log 2>/dev/null
+if [ -s /tmp/sddm-boot.log ]; then
+	say "boot_sddm_log_bytes=$(stat -c %s /tmp/sddm-boot.log)"
+	cat /tmp/sddm-boot.log
+else
+	say 'no sddm log from the boot'
+fi
+say '=== END OF THE BOOT SDDM LOG ==='
+
 say '=== THE FILES THAT RUN BEFORE THE SESSION COMMAND ==='
 for d in /etc/X11/Xsession.d /etc/X11/xinit/xinitrc.d /etc/profile.d; do
 	say "--- $d ---"
