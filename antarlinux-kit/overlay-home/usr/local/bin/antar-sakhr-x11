@@ -31,6 +31,12 @@ compositor_wanted() {
 	[ "$answer" = "normal" ]
 }
 
+# The sound server. It is started by an XDG autostart entry for the desktops that
+# read those, and this session is openbox: nothing would ever start pipewire here,
+# so the mixer answers nothing and the panel can only say the sound is
+# unavailable, on every machine including one with a card.
+[ -x /usr/local/bin/antar-sound ] && /usr/local/bin/antar-sound
+
 if compositor_wanted; then
 	# The log goes somewhere this user can write. /tmp belongs to root as much as
 	# to anyone, and a root-owned /tmp/picom.log left by an earlier run made picom

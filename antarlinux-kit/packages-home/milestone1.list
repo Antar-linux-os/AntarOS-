@@ -240,3 +240,6 @@ xauth
 # The zone files: without them the machine has no zone of its own and the panel
 # reads UTC whatever the user set.
 tzdata
+# The lock: X11, PAM, no compositor, and small enough for the machine this
+# edition is for.
+slock
