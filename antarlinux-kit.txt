@@ -847,6 +847,15 @@ if [ "$MODE" = antar ]; then
 		_acl_bad="$_acl_bad $_rel(want $_want have $_have)"
 	done < "$_acl"
 	echo "mode check: $(printf '%s\n' $_acl_bad | wc -w | tr -d ' ') of $_acl_checked files with a recorded acl do not match the database"
+	# A small number here is correct, not suspicious: apk writes a: only for files
+	# whose acl is not the default, so the population is exactly the unusual ones,
+	# setuid and setgid and non-root, and doas lives in it. Zero is not small, it is
+	# the parser having found nothing, and it must say so instead of passing.
+	if [ "$_acl_checked" -eq 0 ]; then
+		echo 'refusing to build: the package database yielded no file acl to compare, so this check measured nothing' >&2
+		cat "$_dbdump" >&2
+		exit 1
+	fi
 	if [ -n "$_acl_bad" ]; then
 		echo "mode check: these differ from what the package database records:$_acl_bad" >&2
 		echo '--- doas as the database records it:' >&2
