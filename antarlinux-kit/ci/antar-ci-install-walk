@@ -146,26 +146,27 @@ step() { # step <marker> <hold>
 	hold "$2"
 }
 
-# Press the dialog's OK button, and say whether the screen moved on. Return alone
-# dismisses a plain list, but a checklist keeps the focus in its tree and swallows
-# it: that is how the walk stopped on the extra-programs screen with the dialog
-# still up and every later step waiting for a window that never came. Tab moves to
-# the buttons; if that does not take either, the button is clicked where the dialog
-# puts it, a quarter across the bottom.
-advance_ok() {
-	_before=$(win_list)
-	xdotool key --clearmodifiers Tab 2>/dev/null
-	sleep 1
-	xdotool key --clearmodifiers Return 2>/dev/null
+# Press the dialog's OK button, and say whether the screen moved on. Return
+# dismisses a plain list, but a checklist keeps the focus in its tree: there Return
+# either does nothing or toggles the row under the cursor, and toggling would ask
+# for a package to be downloaded. So the caller says which dialog it is holding and
+# the other method is only a fallback.
+dialog_key() { xdotool key --clearmodifiers Return 2>/dev/null; sleep 3; }
+dialog_click_ok() {
+	_w=$(xdotool getactivewindow 2>/dev/null || xdotool search --onlyvisible --name '.' 2>/dev/null | tail -n 1)
+	eval "$(xdotool getwindowgeometry --shell "$_w" 2>/dev/null)"
+	[ -n "${WIDTH:-}" ] || return 1
+	# The buttons run along the bottom, and in this right-to-left layout OK is the
+	# left-hand one: a quarter across, forty pixels up from the bottom edge.
+	xdotool mousemove --sync $(( X + WIDTH / 4 )) $(( Y + HEIGHT - 40 )) click 1 2>/dev/null
 	sleep 3
-	if [ "$_before" = "$(win_list)" ]; then
-		_w=$(xdotool getactivewindow 2>/dev/null || xdotool search --onlyvisible --name '.' 2>/dev/null | tail -n 1)
-		eval "$(xdotool getwindowgeometry --shell "$_w" 2>/dev/null)"
-		if [ -n "${WIDTH:-}" ]; then
-			xdotool mousemove --sync $(( X + WIDTH / 4 )) $(( Y + HEIGHT - 40 )) click 1 2>/dev/null
-			sleep 3
-		fi
-	fi
+}
+advance_ok() { # advance_ok key|click
+	_before=$(win_list)
+	case "${1:-key}" in
+	click) dialog_click_ok; [ "$_before" = "$(win_list)" ] && dialog_key ;;
+	*)     dialog_key;     [ "$_before" = "$(win_list)" ] && dialog_click_ok ;;
+	esac
 	if [ "$_before" = "$(win_list)" ]; then
 		echo 'advance_ok: the dialog did not accept OK; it is still on screen'
 		return 1
@@ -301,19 +302,19 @@ NEXT=LANGUAGE
 if wait_new 180; then
 	dump
 	step LANGUAGE 12
-	advance_ok
+	advance_ok key
 fi
 NEXT=KEYBOARD
 if wait_new; then
 	dump
 	step KEYBOARD 12
-	advance_ok
+	advance_ok key
 fi
 NEXT=EXTRA_APPS
 if wait_new; then
 	dump
 	step EXTRA_APPS 12
-	advance_ok
+	advance_ok click
 fi
 NEXT=ACCOUNT
 if wait_new; then
@@ -328,7 +329,7 @@ if wait_new; then
 	sleep 2
 	mark ACCOUNT_FILLED
 	hold 12
-	advance_ok
+	advance_ok key
 fi
 NEXT=DISK
 if wait_new; then
