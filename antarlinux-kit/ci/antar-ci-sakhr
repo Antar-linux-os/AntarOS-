@@ -304,9 +304,19 @@ fi
 # 4b. The store, which is the third thing the clip has to show.
 store_launch=$(date +%s)
 ( command -v antar-store >/dev/null 2>&1 && antar-store ) >/dev/null 2>&1 &
-sleep 28
-xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-store.txt
-storewin=$(grep -vxF -f /tmp/w-after.txt /tmp/w-store.txt | head -n 1)
+# Poll for the window instead of waiting a fixed time and looking once: the
+# number this prints is how long the user actually waits, not how long the test
+# was willing to.
+storewin=
+i=0
+while [ "$i" -lt 40 ]; do
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-store.txt
+	storewin=$(grep -vxF -f /tmp/w-after.txt /tmp/w-store.txt | head -n 1)
+	[ -n "$storewin" ] && break
+	sleep 1
+	i=$((i + 1))
+done
+sleep 3
 echo "store_window=${storewin:-none} store_window_after_s=$(( $(date +%s) - store_launch ))"
 if [ -n "$storewin" ]; then
 	say 'ANTAR_CI_STORE_OPENED'
