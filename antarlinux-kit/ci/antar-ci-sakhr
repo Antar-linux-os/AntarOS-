@@ -159,6 +159,10 @@ t_panel=
 if wait_x 90; then echo 'x_server=up'; else echo 'x_server=down'; fi
 display_access
 
+# The clip starts here, while the session is still arriving: the panel comes up a
+# few seconds later, and that arrival is the first thing the clip has to show.
+echo 'ANTAR_CI_SAKHR_VIDEO_START'
+
 if ! wait_session 120; then
 	echo 'ANTAR_CI_SAKHR_SDDM_FAILED'
 	diag
@@ -208,8 +212,6 @@ export DISPLAY=:0
 say() { echo "$*"; }
 xdo() { xdotool "$@"; }
 
-sleep 2
-say 'ANTAR_CI_SAKHR_VIDEO_START'
 sleep 1
 
 # 1. The start menu, opened from the Super key the shell owns. The screen is
@@ -228,14 +230,15 @@ sleep 0.9
 xdo click 1
 sleep 1.5
 say 'ANTAR_CI_ALL_APPS_OPENED'
+scrot -o /tmp/shot-allapps.png >/dev/null 2>&1
 
-# 3. Click a program in that list. Milestone 1 emits appActivated and nothing is
-# connected to it yet, so this records what actually happened instead of
-# assuming a window appeared.
+# 3. Click a program in that list. The menu's appActivated is wired to the
+# launcher, so a window should appear; this records what actually happened
+# instead of assuming it.
 xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-before.txt
 xdo mousemove 1014 585
 xdo click --repeat 2 --delay 120 1
-sleep 8
+sleep 6
 xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-after.txt
 newwin=$(grep -vxF -f /tmp/w-before.txt /tmp/w-after.txt | head -n 1)
 if [ -n "$newwin" ]; then
@@ -248,6 +251,7 @@ else
 	xdo key --clearmodifiers Escape
 	sleep 1
 fi
+scrot -o /tmp/shot-app.png >/dev/null 2>&1
 
 # 4. A window opened by this walk, to show the frame the session puts on every
 # window that is not the shell's own. The image carries antar-terminal; konsole is
@@ -255,10 +259,11 @@ fi
 ( command -v antar-terminal >/dev/null 2>&1 && antar-terminal ) ||
 	( command -v qterminal >/dev/null 2>&1 && qterminal ) ||
 	konsole >/dev/null 2>&1 &
-sleep 10
+sleep 7
 xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-konsole.txt
 kwin=$(grep -vxF -f /tmp/w-after.txt /tmp/w-konsole.txt | head -n 1)
 echo "konsole_window=${kwin:-none}"
+scrot -o /tmp/shot-terminal.png >/dev/null 2>&1
 if [ -n "$kwin" ]; then
 	say 'ANTAR_CI_WINDOW_OPENED'
 	xdo windowactivate "$kwin"
@@ -270,13 +275,14 @@ fi
 
 # 4b. The store, which is the third thing the clip has to show.
 ( command -v antar-store >/dev/null 2>&1 && antar-store ) >/dev/null 2>&1 &
-sleep 8
+sleep 6
 xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-store.txt
 storewin=$(grep -vxF -f /tmp/w-konsole.txt /tmp/w-store.txt | head -n 1)
 echo "store_window=${storewin:-none}"
 if [ -n "$storewin" ]; then
 	say 'ANTAR_CI_STORE_OPENED'
 	sleep 3
+	scrot -o /tmp/shot-store.png >/dev/null 2>&1
 	xdo windowclose "$storewin"
 	sleep 2
 fi
@@ -285,6 +291,7 @@ fi
 xdo mousemove 60 778 click 1
 sleep 1.2
 say 'ANTAR_CI_QUICK_OPENED'
+scrot -o /tmp/shot-quick.png >/dev/null 2>&1
 
 # 6. Drag the transparency slider from its 35% default towards see-through.
 xdo mousemove 200 662
@@ -342,12 +349,12 @@ WALK
 	session_pss
 	pss_of sakhr-shell
 	pss_of firefox
-	for shot in /tmp/shot-before-menu.png /tmp/shot-menu.png; do
-	[ -s "$shot" ] || continue
-	echo "=== SHOT_PNG_BEGIN ${shot##*/} ==="
-	base64 "$shot"
-	echo "=== SHOT_PNG_END ${shot##*/} ==="
-done
+	for shot in /tmp/shot-*.png; do
+		[ -s "$shot" ] || continue
+		echo "=== SHOT_PNG_BEGIN ${shot##*/} ==="
+		base64 "$shot"
+		echo "=== SHOT_PNG_END ${shot##*/} ==="
+	done
 echo 'ANTAR_CI_SAKHR_END'
 else
 	echo 'ANTAR_CI_SAKHR_END'
