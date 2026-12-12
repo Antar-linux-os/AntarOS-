@@ -231,6 +231,15 @@ xdo click 1
 sleep 1.5
 say 'ANTAR_CI_ALL_APPS_OPENED'
 scrot -o /tmp/shot-allapps.png >/dev/null 2>&1
+# The list holds more programs than the menu shows at once. Scrolling it to its
+# end and photographing that is the proof that the rest can be reached at all,
+# and it is where the entries that carry an Arabic name are listed.
+xdo mousemove 1010 620
+xdo click --repeat 12 5
+sleep 1.2
+scrot -o /tmp/shot-allapps-end.png >/dev/null 2>&1
+xdo click --repeat 24 4
+sleep 0.8
 
 # 3. A program from the menu. The list of every program is filtered by typing
 # into the menu's own search box and the first match is started with Enter: a
