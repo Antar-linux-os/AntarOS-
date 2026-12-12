@@ -243,7 +243,7 @@ session_env() {
 	_pid=$(pgrep -x sakhr-shell 2>/dev/null | head -n 1)
 	[ -n "$_pid" ] || return 1
 	tr '\0' '\n' <"/proc/$_pid/environ" 2>/dev/null |
-		grep -E '^(XDG_RUNTIME_DIR|HOME|USER|LANG|LC_ALL|LANGUAGE|XDG_CURRENT_DESKTOP|GSK_RENDERER)=' |
+		grep -E '^(XDG_RUNTIME_DIR|HOME|USER|LANG|LC_ALL|LANGUAGE|XDG_CURRENT_DESKTOP|GSK_RENDERER|MUSL_LOCPATH)=' |
 		sed 's/^/export /'
 }
 eval "$(session_env)" 2>/dev/null
@@ -735,6 +735,15 @@ echo "font_arabic=$(fc-match -f '%{family}\n' ':lang=ar' 2>/dev/null | head -n 1
 echo "font_sans=$(fc-match -f '%{family}\n' sans-serif 2>/dev/null | head -n 1)"
 echo "font_local_conf=$(ls /etc/fonts/local.conf 2>/dev/null || echo none) font_confd=$(ls /etc/fonts/conf.d 2>/dev/null | wc -l)"
 echo "font_shell_family=$(grep -m1 -A3 'setFamilies' /dev/null 2>/dev/null || echo 'Noto Sans Arabic UI, Noto Sans Arabic, DejaVu Sans (from src/core/theme.cpp)')"
+
+# 4o. Which display manager script the image runs, and whether it is the wrapper. The session
+# reported no GSK_RENDERER and no XDG_CURRENT_DESKTOP, and both are exported by the file the
+# wrapper sources - so either the wrapper is not installed, or the init script still runs lxdm
+# directly. Three files, printed, rather than a fourth inference.
+echo "lxdm_init=$(grep -E '^command|^command_args' /etc/init.d/lxdm 2>/dev/null | tr '\n' '|')"
+echo "lxdm_wrapper=$(ls -l /usr/local/bin/antar-lxdm 2>/dev/null || echo missing)"
+echo "lang_file=$(grep -vE '^#|^$' /etc/profile.d/00-antar-lang.sh 2>/dev/null | tr '\n' '|')"
+echo "xprofile=$(grep -vE '^#|^$' /etc/xprofile 2>/dev/null | tr '\n' '|')"
 
 # 5. Quick settings: the second of the two marks beside the clock. The clock and
 # its date are the calendar, and clicking there is what the first version of this
