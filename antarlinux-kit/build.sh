@@ -208,6 +208,10 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		# this image does not carry it yet (SAKHR_FILEMANAGER=AUTO, OFF without it).
 		# A guard here would fail every build for a component Home does not ship, so
 		# it says which of the two happened instead of choosing for the walker.
+		# The file manager is not optional in the end: it is what makes this a desktop
+		# rather than a menu. The day it is meant to ship, this becomes two changes,
+		# in this order: libfm-qt6 in the image's package list, then this guard a die.
+		# Until then the soft line below is the honest state, and it is not the fix.
 		if [ -x "$ROOTDIR/usr/bin/sakhr-filemanager" ]; then
 			say "مدير الملفات: sakhr-filemanager مثبّت"
 		else

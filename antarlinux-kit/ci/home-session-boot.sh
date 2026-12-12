@@ -107,6 +107,8 @@ collector() {
 	send 'ls -ld /run/user /run/user/*'
 	send 'cat /etc/antar-sakhr-commit; ls -l /usr/bin/sakhr-shell /usr/bin/sakhr-session /usr/bin/openbox /usr/bin/picom 2>&1'
 	send 'su antar -c "echo PATH=\$PATH; which apk; which sakhr-shell; which openbox; which picom"'
+	send 'ls -l /run/antar-xauth /run/user 2>&1; id antar'
+	send 'su antar -c "echo XAUTHORITY=\${XAUTHORITY:-unset}; xset -q -display :0 >/dev/null 2>&1; echo antar_xset_noauth=\$?"'
 	send 'su antar -c "DISPLAY=:0 XAUTHORITY=/run/antar-xauth xdpyinfo >/dev/null 2>&1; echo antar_can_open_display=\$?"'
 	# Run the session entry by hand, as the same user and with the same variables
 	# the service uses, and keep the trace: if it starts openbox by hand, then what
