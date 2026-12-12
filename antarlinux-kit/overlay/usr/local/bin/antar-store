@@ -58,12 +58,30 @@ on_disc() {
 	esac
 	return 1
 }
+# What is installed, asked once. The rows used to ask apk about each program in
+# turn, and on a small machine that was twenty seconds of nothing between the
+# click and the window: the user clicks again, and then decides the machine has
+# hung. One call answers for all of them.
+INSTALLED=
+installed_index() {
+	if [ -z "$INSTALLED" ]; then
+		INSTALLED=$(apk info 2>/dev/null | sort -u | tr '\n' ' ')
+	fi
+	[ -n "$INSTALLED" ]
+}
+installed_here() {
+	installed_index || return 1
+	case " $INSTALLED " in
+	*" $1 "*) return 0 ;;
+	esac
+	return 1
+}
 catalogue_rows() {
 	[ -r "$CATALOGUE" ] || return 1
 	awk -F'\t' '!/^#/ && NF >= 6 { print $1 "\t" $4 "\t" $5 "\t" $3 }' "$CATALOGUE" |
 	while IFS="$(printf '\t')" read -r cat name desc pkg; do
 		[ -n "${pkg:-}" ] || continue
-		if apk info -e "$pkg" >/dev/null 2>&1; then state="مثبَّت في النظام / installed"
+		if installed_here "$pkg"; then state="مثبَّت في النظام / installed"
 		elif on_disc "$pkg"; then state="يُثبَّت من القرص / from the disc"
 		else state="يحتاج إنترنت / needs internet"; fi
 		printf '%s\t%s\t%s\t%s\t%s\n' "$cat" "$name" "$desc" "$state" "$pkg"
