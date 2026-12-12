@@ -243,6 +243,20 @@ if [ "$MODE" = antar ]; then
 		echo "refusing to build: the repositories have a language catalogue for these installed packages and the image does not carry it:$_lang_missing" >&2
 		exit 1
 	fi
+	# The claim this project makes is Arabic, not "has a catalogue": a package can
+	# ship a -lang with no Arabic in it, and then its chrome is still English while
+	# the check above is green. Compare the Arabic catalogues with every catalogue
+	# in the image and print the number that cannot speak Arabic, with the size the
+	# catalogues added, because every build has to stay inside one ISO under 2 GB.
+	_all_mo=$(mktemp); _ar_mo=$(mktemp)
+	ls "$ROOTDIR"/usr/share/locale/*/LC_MESSAGES/*.mo 2>/dev/null | sed 's|.*/||' | sort -u > "$_all_mo"
+	ls "$ROOTDIR"/usr/share/locale/ar/LC_MESSAGES/*.mo 2>/dev/null | sed 's|.*/||' | sort -u > "$_ar_mo"
+	_no_ar=$(comm -23 "$_all_mo" "$_ar_mo" | tr '\n' ' ')
+	echo "arabic check: ar_missing=$(printf '%s\n' $_no_ar | wc -w | tr -d ' ') of $(wc -l < "$_all_mo" | tr -d ' ') catalogues in the image have no Arabic; arabic_catalogues=$(wc -l < "$_ar_mo" | tr -d ' '); locale size=$(du -sh "$ROOTDIR/usr/share/locale" 2>/dev/null | cut -f1)"
+	if [ -n "$_no_ar" ]; then
+		echo "catalogues without Arabic:$_no_ar" >&2
+	fi
+	rm -f "$_all_mo" "$_ar_mo"
 	# No battery on the desktop this image targets: the power manager would only
 	# pop up a "no battery found" notice at every login. The package stays
 	# installed, its autostart entry is disabled.
