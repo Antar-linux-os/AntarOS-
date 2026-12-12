@@ -1,0 +1,2 @@
+# Local live session requires no password; installed accounts use their password.
+%wheel ALL=(ALL:ALL) NOPASSWD: ALL

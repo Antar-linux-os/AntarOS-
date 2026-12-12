@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=AntarLinuxOS Pro branding
+Exec=sh -c "/usr/local/bin/antarpro-branding &"
+NoDisplay=true
+X-KDE-autostart-phase=2

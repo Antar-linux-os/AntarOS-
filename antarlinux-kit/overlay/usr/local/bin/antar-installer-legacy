@@ -1,0 +1,238 @@
+#!/bin/sh
+# ============================================================
+#  مُثبِّت AntarLinuxOS - يعمل من النسخة الحيّة بلا إنترنت.
+#
+#  ما يفعله: يسأل اللغة وكلمة السر والمتصفح، يهيّئ القرص،
+#  يثبّت الحزم من القرص نفسه، ينقل الضبط، يثبّت الإقلاع.
+#
+#  كل خطوة تُسجَّل في  /tmp/antar-install.log
+# ============================================================
+set -u
+
+LOG=/tmp/antar-install.log
+CD=/media/cdrom
+REPO=$CD/apks
+TARGET=/mnt
+ARCH=$(apk --print-arch)
+
+say() { printf '%s\n' "$*" | tee -a "$LOG"; }
+die() { say "خطأ: $*"; zenity --error --title="توقّف التثبيت" --width=520 \
+	--text="توقّف التثبيت: $*\n\nالسجل: $LOG"; exit 1; }
+
+[ "$(id -u)" = 0 ] || die "شغّل المُثبِّت بصلاحية الجذر"
+[ -d "$REPO" ] || die "لم أجد مستودع الحزم على القرص ($REPO)"
+: > "$LOG"
+
+# ---------- 0) فحص الحزم قبل لمس أي قرص ----------
+# أسماء الحزم (والأسماء الافتراضية) الموجودة فعلاً في مستودع القرص.
+DISC_NAMES=/tmp/antar-disc-names
+tar -xzOf "$REPO/$ARCH/APKINDEX.tar.gz" APKINDEX 2>/dev/null | awk '
+	/^P:/ { print substr($0, 3) }
+	/^p:/ { n = split(substr($0, 3), a, " "); for (i = 1; i <= n; i++) { s = a[i]; sub(/[=<>~].*/, "", s); print s } }
+' | sort -u > "$DISC_NAMES"
+[ -s "$DISC_NAMES" ] || die "تعذّرت قراءة فهرس الحزم على القرص. لم يُمحَ أي شيء."
+have() { grep -qx -- "$1" "$DISC_NAMES"; }
+list_names() { sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "${ANTAR_PKGDIR:-/usr/share/antarlinux/packages}/$1.list"; }
+
+# الأساسي: لو غاب منه شيء نتوقف الآن، قبل أي كتابة على القرص.
+MISSING_REQ=$( { list_names milestone1; list_names installer; printf '%s\n' linux-lts mkinitfs syslinux; } | sort -u | while read -r p; do have "$p" || printf '%s ' "$p"; done)
+if [ -n "$MISSING_REQ" ]; then
+	say "حزم أساسية غير موجودة على القرص: $MISSING_REQ"
+	die "حزم أساسية غير موجودة على القرص: $MISSING_REQ. لم يُمحَ القرص ولم يتغيّر شيء."
+fi
+# الاختياري (اليومي): نثبّت ما هو موجود فقط ونتخطى الباقي.
+PKGS=$(list_names milestone1; list_names installer)
+SKIPPED=
+for p in $(list_names everyday); do
+	if have "$p"; then PKGS="$PKGS $p"; else SKIPPED="$SKIPPED $p"; fi
+done
+PKGS=$(printf '%s\n' $PKGS | sort -u | tr '\n' ' ')
+[ -n "$SKIPPED" ] && say "برامج غير موجودة على هذا القرص وسيُتخطّى تثبيتها:$SKIPPED"
+
+# ---------- 1) فحص المعالج ----------
+SSE2=0
+grep -qw sse2 /proc/cpuinfo && SSE2=1
+
+# ---------- 2) اللغة ----------
+LANG_CODE=$(zenity --list --title="AntarLinuxOS" --text="اختر لغة النظام:" \
+	--column="الرمز" --column="اللغة" --hide-column=1 --print-column=1 \
+	ar "العربية" en "English" fr "Français" de "Deutsch" \
+	--height=260 --width=380)
+[ -n "${LANG_CODE:-}" ] || exit 0
+
+# ---------- 3) القرص ----------
+LIVE_DEV=$(findmnt -no SOURCE "$CD" 2>/dev/null | sed 's/[0-9]*$//')
+DISKS=$(lsblk -dno NAME,SIZE,MODEL 2>/dev/null | awk '{printf "%s\t%s\t%s\n", $1, $2, substr($0, index($0,$3))}')
+CHOICE=$(printf '%s\n' "$DISKS" | while IFS="$(printf '\t')" read -r n s m; do
+	[ "/dev/$n" = "$LIVE_DEV" ] && continue
+	printf '%s\n%s\n' "$n" "$s  $m"
+done | zenity --list --title="اختيار القرص" \
+	--text="اختر القرص الذي ستُثبَّت عليه (سيُمحى بالكامل):" \
+	--column="القرص" --column="الحجم والطراز" --hide-column=1 --print-column=1 \
+	--height=300 --width=520)
+[ -n "${CHOICE:-}" ] || exit 0
+DISK=/dev/$CHOICE
+[ -b "$DISK" ] || die "القرص غير موجود: $DISK"
+
+# ---------- 4) كلمة السر ----------
+if zenity --question --title="كلمة السر" \
+	--text="هل تريد كلمة سر لحسابك؟\n\nنعم: تُطلب عند كل دخول.\nلا: دخول تلقائي بلا كلمة سر." \
+	--ok-label="نعم" --cancel-label="لا"; then USE_PASS=yes; else USE_PASS=no; fi
+
+USER_NAME=antar
+USER_PASS=
+if [ "$USE_PASS" = yes ]; then
+	CRED=$(zenity --forms --title="الحساب" --text="اكتب اسم المستخدم وكلمة السر:" \
+		--add-entry="اسم المستخدم" --add-password="كلمة السر" \
+		--add-password="تأكيد كلمة السر" --width=420)
+	[ -n "${CRED:-}" ] || exit 0
+	USER_NAME=$(printf '%s' "$CRED" | cut -d'|' -f1)
+	P1=$(printf '%s' "$CRED" | cut -d'|' -f2)
+	P2=$(printf '%s' "$CRED" | cut -d'|' -f3)
+	[ -n "$P1" ] || die "كلمة السر فارغة"
+	[ "$P1" = "$P2" ] || die "كلمتا السر غير متطابقتين"
+	USER_PASS=$P1
+fi
+
+# ---------- 5) المتصفح (فقط لو المعالج يدعم SSE2) ----------
+BROWSER=none
+if [ "$SSE2" = 1 ]; then
+	BROWSER=$(zenity --list --title="المتصفح" --text="اختر متصفحاً (أو بلا متصفح):" \
+		--column="الخيار" --column="الوصف" --hide-column=1 --print-column=1 \
+		none "بلا متصفح (الافتراضي)" \
+		epiphany "متصفح ويب كيت: يعرض العربية، ثقيل (270 ميجا)" \
+		--height=220 --width=520)
+	[ -n "${BROWSER:-}" ] || BROWSER=none
+	if [ "$BROWSER" != none ] && ! have "$BROWSER"; then
+		say "المتصفح $BROWSER غير موجود على هذا القرص، لن يُثبَّت."
+		BROWSER=none
+	fi
+else
+	zenity --info --title="المتصفح" --width=520 \
+		--text="معالج هذا الجهاز لا يدعم SSE2، لذا لن يعمل أي متصفح رسومي حديث.\nلن يُثبَّت متصفح، وسيُثبَّت سطح مكتب GTK بدل Qt."
+	FALLBACK_DESKTOP=1
+fi
+[ -n "${FALLBACK_DESKTOP:-}" ] || FALLBACK_DESKTOP=0
+
+# ---------- 6) تأكيد ----------
+zenity --question --title="تأكيد" --width=560 \
+	--text="سيُمحى كل ما على  $DISK  بالكامل.\n\nاللغة: $LANG_CODE\nالمستخدم: $USER_NAME\nكلمة السر: $([ -n "$USER_PASS" ] && echo "نعم" || echo "لا، دخول تلقائي")\nالمتصفح: $BROWSER${SKIPPED:+\n\nلن تُثبَّت لأنها غير موجودة على هذا القرص:$SKIPPED}\n\nهل أبدأ؟" \
+	--ok-label="ابدأ التثبيت" --cancel-label="إلغاء" || exit 0
+
+# ---------- 7) التثبيت ----------
+run_install() {
+	set -e
+	say "== تهيئة القرص $DISK"
+	umount ${DISK}* 2>/dev/null || true
+	dd if=/dev/zero of="$DISK" bs=1M count=4 conv=notrunc 2>>"$LOG"
+	printf 'label: dos\n,,83,*\n' | sfdisk --force "$DISK" >>"$LOG" 2>&1
+	sleep 2
+	PART=${DISK}1
+	[ -b "$PART" ] || die "لم يظهر قسم القرص"
+	mkfs.ext4 -F -L antar "$PART" >>"$LOG" 2>&1
+	mount "$PART" "$TARGET"
+
+	say "== تثبيت الحزم من القرص"
+	mkdir -p "$TARGET/etc/apk/keys"
+	cp /etc/apk/keys/* "$TARGET/etc/apk/keys/" 2>/dev/null || true
+	# PKGS حُسبت وفُحصت في أول السكربت، قبل لمس القرص
+	# shellcheck disable=SC2086
+	apk add --root "$TARGET" --initdb --arch "$ARCH" \
+		--keys-dir "$TARGET/etc/apk/keys" \
+		--repository "$REPO" $PKGS >>"$LOG" 2>&1
+
+	say "== النواة وأدوات الإقلاع"
+	apk add --root "$TARGET" --arch "$ARCH" \
+		--keys-dir "$TARGET/etc/apk/keys" \
+		--repository "$REPO" linux-lts mkinitfs syslinux >>"$LOG" 2>&1
+
+	if [ "$BROWSER" != none ]; then
+		say "== المتصفح: $BROWSER"
+		apk add --root "$TARGET" --arch "$ARCH" --keys-dir "$TARGET/etc/apk/keys" \
+			--repository "$REPO" "$BROWSER" >>"$LOG" 2>&1 || say "تنبيه: تعذّر تثبيت المتصفح"
+	fi
+
+	say "== نقل الضبط"
+	for p in etc/hostname etc/hosts etc/motd etc/lxdm etc/sudoers.d etc/doas.conf \
+	         etc/profile.d etc/xprofile etc/X11 etc/init.d/antar-setup \
+	         etc/dnsmasq.conf etc/dnsmasq.d etc/resolv.conf etc/dhcpcd.conf etc/udhcpc \
+	         usr/share/antarlinux usr/share/backgrounds usr/share/themes/Antar10 \
+	         usr/share/applications/antar-store.desktop usr/local/bin/antar-store \
+	         home/antar; do
+		[ -e "/$p" ] || continue
+		mkdir -p "$TARGET/$(dirname "$p")"
+		cp -a "/$p" "$TARGET/$(dirname "$p")/" >>"$LOG" 2>&1
+	done
+	# الخدمات
+	for s in loopback cgroups elogind; do mkdir -p "$TARGET/etc/runlevels/boot"; ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/boot/$s"; done
+	for s in antar-setup dhcpcd dnsmasq dbus lxdm; do mkdir -p "$TARGET/etc/runlevels/default"; ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/default/$s"; done
+
+	# اللغة
+	printf 'export LANG=%s.UTF-8\nexport LANGUAGE=%s\n' "$LANG_CODE" "$LANG_CODE" > "$TARGET/etc/profile.d/00-antar-lang.sh"
+
+	# الحساب
+	mount --bind /dev "$TARGET/dev" 2>/dev/null || true
+	mount -t proc proc "$TARGET/proc" 2>/dev/null || true
+	mount -t sysfs sys "$TARGET/sys" 2>/dev/null || true
+	if ! chroot "$TARGET" id "$USER_NAME" >/dev/null 2>&1; then
+		chroot "$TARGET" adduser -D -h "/home/$USER_NAME" -s /bin/sh \
+			-G wheel,audio,video,input,netdev "$USER_NAME" >>"$LOG" 2>&1 || \
+		chroot "$TARGET" adduser -D -h "/home/$USER_NAME" -s /bin/sh "$USER_NAME" >>"$LOG" 2>&1
+	fi
+	if [ -n "$USER_PASS" ]; then
+		printf '%s:%s\n' "$USER_NAME" "$USER_PASS" | chroot "$TARGET" chpasswd >>"$LOG" 2>&1
+		sed -i '/^autologin=/d;/^skip_password=/d' "$TARGET/etc/lxdm/lxdm.conf"
+	else
+		sed -i "s/^#*autologin=.*/autologin=$USER_NAME/" "$TARGET/etc/lxdm/lxdm.conf"
+		grep -q '^skip_password=' "$TARGET/etc/lxdm/lxdm.conf" || echo 'skip_password=1' >> "$TARGET/etc/lxdm/lxdm.conf"
+	fi
+
+	# initramfs للنظام المُنصَّب
+	chroot "$TARGET" mkinitfs >>"$LOG" 2>&1 || say "تنبيه: mkinitfs أعطى تحذيراً"
+
+	# fstab
+	UUID=$(blkid -s UUID -o value "$PART")
+	printf 'UUID=%s\t/\text4\tdefaults\t0 1\n' "$UUID" > "$TARGET/etc/fstab"
+
+	# الإقلاع: extlinux على القرص
+	cp -a /usr/share/syslinux "$TARGET/usr/share/" 2>/dev/null || true
+	chroot "$TARGET" extlinux --install /boot >>"$LOG" 2>&1 || die "فشل تثبيت extlinux"
+	dd if=/usr/share/syslinux/mbr.bin of="$DISK" bs=440 count=1 conv=notrunc >>"$LOG" 2>&1
+	cat > "$TARGET/boot/extlinux.conf" <<EOF
+DEFAULT antar
+PROMPT 0
+TIMEOUT 50
+
+LABEL antar
+	MENU LABEL AntarLinuxOS
+	LINUX /boot/vmlinuz-lts
+	INITRD /boot/initramfs-lts
+	APPEND root=UUID=$UUID modules=loop,squashfs,sd-mod,usb-storage nomodeset quiet
+
+LABEL antarsafe
+	MENU LABEL AntarLinuxOS (safe graphics - VESA)
+	LINUX /boot/vmlinuz-lts
+	INITRD /boot/initramfs-lts
+	APPEND root=UUID=$UUID modules=loop,squashfs,sd-mod,usb-storage nomodeset antar_safe=1
+EOF
+	umount "$TARGET/sys" "$TARGET/proc" "$TARGET/dev" 2>/dev/null || true
+	sync
+	umount "$TARGET" 2>/dev/null || true
+	say "== انتهى التثبيت بنجاح"
+}
+
+run_install >>"$LOG" 2>&1 &
+PID=$!
+zenity --progress --title="جارٍ التثبيت" --text="يتم التثبيت... لا تُطفئ الجهاز." \
+	--pulsate --auto-close --no-cancel --width=460 &
+YPID=$!
+wait $PID; RC=$?
+kill $YPID 2>/dev/null || true
+
+if [ $RC -eq 0 ]; then
+	zenity --info --title="تم" --width=520 \
+		--text="تم التثبيت على $DISK.\n\nأخرج القرص ثم أعد التشغيل، واختر الإقلاع من القرص الصلب.\n\nالسجل: $LOG"
+else
+	zenity --error --title="فشل" --width=560 \
+		--text="توقّف التثبيت. آخر السطور:\n\n$(tail -n 8 "$LOG")"
+fi

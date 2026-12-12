@@ -32,17 +32,43 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:latest -color
 
-      # SC2148 asks for a shebang. The four profile.d snippets are sourced by
-      # the login shell and must not have one, so that one is excluded; every
-      # other error class stays.
+      # Three checks are excluded by name, each for a reason, so the level stays
+      # at warning for everything else:
+      #   SC2148  the profile.d snippets are sourced and must not have a shebang
+      #   SC2034  mkimg's config variables are read by the engine after sourcing
+      #   SC3043  'local' is busybox ash, which is what the engine runs
       - name: shellcheck, the kit file and every script it unpacks
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq shellcheck
           shellcheck --version
-          shellcheck -S error --exclude=SC2148 antarlinux-kit.txt
+          shellcheck -S warning --exclude=SC2148,SC2034,SC3043 antarlinux-kit.txt
           find antarlinux-kit -name '*.sh' -print0 \
-            | xargs -0 -r shellcheck -S error --exclude=SC2148
+            | xargs -0 -r shellcheck -S warning --exclude=SC2148,SC2034,SC3043
+
+      # The source tree is the truth and the bundle is generated from it. A
+      # hand-edited bundle, or a tree edited without re-bundling, fails here.
+      - name: The committed bundle is what the source tree generates
+        run: |
+          set -eu
+          python3 antarlinux-kit/make-bundle.py
+          if ! cmp antarlinux-kit/antarlinux-kit.txt antarlinux-kit.txt; then
+            echo "::error::antarlinux-kit.txt is not what antarlinux-kit/ generates"
+            exit 1
+          fi
+          echo "the bundle matches the source tree byte for byte"
+
+      - name: Unpacking the bundle gives back the source tree
+        run: |
+          set -eu
+          rm -rf /tmp/unpacked && mkdir -p /tmp/unpacked && cd /tmp/unpacked
+          sh "$GITHUB_WORKSPACE/antarlinux-kit.txt"
+          if ! diff -r /tmp/unpacked/antarlinux-kit "$GITHUB_WORKSPACE/antarlinux-kit" \
+               --exclude antarlinux-kit.txt; then
+            echo "::error::the bundle does not unpack to the committed tree"
+            exit 1
+          fi
+          echo "the bundle unpacks to the committed tree"
 
       - name: The paths the workflows name exist after their step
         run: |

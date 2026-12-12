@@ -1,0 +1,75 @@
+#!/bin/sh
+# AntarLinuxOS welcome: his logo beside a short system summary.
+#
+# It is drawn only where a person is looking at a terminal: an interactive shell
+# writing to a terminal, in a window that has not drawn it already, on a terminal
+# that can show the colours. A script, a pipe or a redirected output never
+# triggers it. The drawing is bounded by a timeout, so on a slow machine a
+# picture can never sit in front of the prompt waiting for itself.
+set -u
+ALWAYS=0
+[ "${1:-}" = '--always' ] && ALWAYS=1
+[ -n "${ANTAR_WELCOME_SHOWN:-}" ] && exit 0
+if [ "$ALWAYS" = 0 ]; then
+	case $- in *i*) ;; *) exit 0 ;; esac
+	[ -t 1 ] || exit 0
+	case "${TERM:-}" in
+	*256color*|*truecolor*|screen*|tmux*|*kitty*|*alacritty*) ;;
+	*) exit 0 ;;
+	esac
+fi
+command -v fastfetch >/dev/null 2>&1 || exit 0
+LOGO=/usr/share/antarlinux/logo.png
+[ -r "$LOGO" ] || exit 0
+# The picture has to fit the window it is drawn in. A default sized window is
+# about 57 by 17 cells, which cannot hold a 40 by 20 picture beside the module
+# list, so the box and the module list are chosen from the terminal's own size.
+COLS=${ANTAR_WELCOME_COLS:-${COLUMNS:-}}
+ROWS=${ANTAR_WELCOME_ROWS:-${LINES:-}}
+if [ -z "$COLS" ] || [ -z "$ROWS" ]; then
+	SZ=$(stty size 2>/dev/null)
+	if [ -n "$SZ" ]; then
+		ROWS=${SZ% *}
+		COLS=${SZ#* }
+	fi
+fi
+ROWS=${ROWS:-24}
+COLS=${COLS:-80}
+case "$ROWS$COLS" in
+*[!0-9]*) ROWS=24; COLS=80 ;;
+esac
+LOGO_H=20
+LOGO_W=40
+if [ "$ROWS" -lt 26 ]; then
+	LOGO_H=$((ROWS - 4))
+	[ "$LOGO_H" -lt 6 ] && LOGO_H=6
+	LOGO_W=$((LOGO_H * 2))
+fi
+[ "$LOGO_W" -gt 40 ] && LOGO_W=40
+STRUCT='title:os:kernel:cpu:gpu:memory:locale:colors'
+[ "$COLS" -lt 90 ] && STRUCT='title:os:memory'
+# LC_CTYPE is set for this one command: chafa picks its drawing characters from
+# the terminal's character set, and a locale the system cannot resolve leaves it
+# drawing the picture out of ordinary letters instead of blocks. The switch
+# exists so the probe can draw both ways and count the block characters.
+SETENV='LC_CTYPE=C.UTF-8 COLORTERM=truecolor'
+[ -n "${ANTAR_WELCOME_NO_UTF8:-}" ] && SETENV='COLORTERM=truecolor'
+# The picture is drawn by the chafa program into a file and fastfetch prints
+# that file as it is. fastfetch's own image path needs the terminal to report
+# its size in pixels, which this terminal does not, and it then drops back to
+# its built-in letter logo. Explicit half-block symbols keep it working
+# whatever the locale says.
+if command -v chafa >/dev/null 2>&1; then
+	ANS=$(mktemp 2>/dev/null) || ANS=/tmp/antar-welcome-logo.$$
+	if timeout 8 chafa --format symbols --symbols vhalf+space -c full \
+		--size "${LOGO_W}x${LOGO_H}" "$LOGO" >"$ANS" 2>/dev/null && [ -s "$ANS" ]; then
+		# shellcheck disable=SC2086
+		timeout 12 env $SETENV fastfetch --logo-type file-raw --logo "$ANS" \
+			--logo-padding-right 3 --structure "$STRUCT" 2>/dev/null && { rm -f "$ANS"; exit 0; }
+	fi
+	rm -f "$ANS"
+fi
+# shellcheck disable=SC2086
+timeout 12 env $SETENV fastfetch --pipe false --logo-type chafa --logo "$LOGO" \
+	--logo-width "$LOGO_W" --logo-height "$LOGO_H" --chafa-canvas-mode TRUECOLOR \
+	--logo-padding-right 3 --structure "$STRUCT" 2>/dev/null || true

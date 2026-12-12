@@ -1,0 +1,225 @@
+#!/bin/sh
+# CI only: walks the graphical installer one screen at a time so the run can
+# photograph each screen for INSTALL.md. Runs only when the runner marks itself
+# with the DMI product name AntarCIWalk, and only in a live (squashfs) session.
+# It erases the throwaway virtio disk attached to this virtual machine.
+OUT=/dev/ttyS0
+exec >>"$OUT" 2>&1
+
+if [ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" != "AntarCIWalk" ]; then
+	exit 0
+fi
+if ! grep -q squashfs /proc/mounts 2>/dev/null; then
+	echo 'not a live session; nothing to walk through'
+	exit 0
+fi
+# This walkthrough erases the disk it installs to, so it must only ever run
+# against the throwaway virtio disk of the runner's own virtual machine: the
+# runner's DMI name above, and here a virtio disk that reports itself as QEMU.
+if [ ! -b /dev/vda ]; then
+	echo 'no virtio disk attached; nothing to install to'
+	exit 0
+fi
+MODEL=$(cat /sys/block/vda/device/model 2>/dev/null)
+case "$MODEL" in
+	*QEMU*|*qemu*) echo "target disk /dev/vda reports: $MODEL" ;;
+	*) echo "target disk is not a QEMU virtio disk ($MODEL); refusing to erase anything"; exit 0 ;;
+esac
+
+xorg_auth() {
+	pid=$(pgrep -x Xorg 2>/dev/null | head -n 1)
+	[ -n "$pid" ] || return 1
+	tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | sed -n 's/.*-auth[[:space:]]\{1,\}\([^[:space:]]*\).*/\1/p'
+}
+
+FLOG=/var/log/antar-video-fallback.log
+mark() { echo "ANTAR_CI_WALK_$1"; date; }
+# The host takes the frame six seconds after the marker, and a marker means the
+# window exists rather than that it has been drawn: hold every screen long
+# enough for the paint plus the frame.
+hold() { sleep "$1"; }
+win_list() {
+	xdotool search --onlyvisible --name '.' 2>/dev/null | while read -r w; do
+		CLS=$(xdotool getwindowclassname "$w" 2>/dev/null)
+		case "$CLS" in
+			lxqt-panel|pcmanfm-qt|desktop|qterminal|lxdm-greeter) continue ;;
+		esac
+		printf '%s\t%s\n' "$w" "$(xdotool getwindowname "$w" 2>/dev/null)"
+	done
+}
+top_title() { win_list | tail -n 1 | cut -f2; }
+top_id() { win_list | tail -n 1 | cut -f1; }
+geom() { xdotool getwindowgeometry --shell "$(top_id)" 2>/dev/null | sed -n 's/^[XYWH]=//p' | tr '\n' ' '; }
+# The final confirmation is a question dialog, and a bare Return answers it No:
+# zenity's default button on --question is the cancel side, and the installer
+# treats No as "stop, nothing erased". The affirmative button is clicked instead.
+# GTK spreads a two-button action area evenly, so the right-hand button sits at
+# about four fifths of the dialog's width and one button-height above its bottom
+# edge; the store dialog in the 1.0.2 frames measures 0.78 and 30 px, and the
+# geometry of the dialog this clicks on is written to the log with the click.
+click_affirmative() {
+	set -- $(geom)
+	X0=$1; Y0=$2; W0=$3; H0=$4
+	CX=$((X0 + W0 * 78 / 100)); CY=$((Y0 + H0 - 30))
+	echo "confirm dialog x=$X0 y=$Y0 w=$W0 h=$H0 click=$CX,$CY"
+	xdotool mousemove "$CX" "$CY" click 1 2>/dev/null
+}
+dump() {
+	echo "--- visible windows:"
+	win_list | while IFS="$(printf '\t')" read -r w n; do
+		printf '  %s %s %s\n' "$w" "$n" "$(xdotool getwindowgeometry --shell "$w" 2>/dev/null | sed -n 's/^[XYWH]=//p' | tr '\n' ' ')"
+	done
+}
+# Wait for the top window title to differ from the one we last acted on.
+wait_new() {
+	i=0
+	while [ "$i" -lt 40 ]; do
+		NOW=$(top_title)
+		if [ -n "$NOW" ] && [ "$NOW" != "$PREV" ]; then
+			PREV=$NOW
+			return 0
+		fi
+		sleep 2
+		i=$((i + 2))
+	done
+	echo "no new window within 80s (top window: $NOW)"
+	return 1
+}
+step() { # step <marker> <hold>
+	echo "step $1 title=$PREV"
+	mark "$1"
+	hold "$2"
+}
+
+t=0
+while [ "$t" -lt 150 ]; do
+	grep -q 'ANTAR_X_VERDICT' "$FLOG" 2>/dev/null && break
+	sleep 2
+	t=$((t + 2))
+done
+sleep 20
+AUTH=$(xorg_auth)
+[ -n "$AUTH" ] && chmod 0644 "$AUTH" 2>/dev/null
+export DISPLAY=:0
+[ -n "$AUTH" ] && export XAUTHORITY="$AUTH"
+
+if ! pgrep -x lxqt-session >/dev/null 2>&1; then
+	echo "starting the LXQt session as antar"
+	su antar -c "DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} LANG=ar_EG.UTF-8 startlxqt" >/tmp/antar-walk-session.log 2>&1 &
+fi
+t=0
+while [ "$t" -lt 90 ]; do
+	pgrep -x lxqt-panel >/dev/null 2>&1 && break
+	sleep 2
+	t=$((t + 2))
+done
+
+# The validation ISO autostarts a browser for the store test; a browser window
+# over the desktop would sit in every frame of this walk.
+pkill -f 'firefox' 2>/dev/null
+sleep 3
+xdotool search --onlyvisible --class firefox 2>/dev/null | while read -r w; do xdotool windowkill "$w" 2>/dev/null; done
+sleep 2
+xdotool mousemove 512 384 click 1 2>/dev/null
+sleep 1
+
+echo '=== ANTAR_CI_WALK_BEGIN ==='
+echo "xauth=$AUTH display=$DISPLAY session=$(pgrep -x lxqt-session | tr '\n' ' ')"
+dump
+
+PREV=""
+step LIVE_DESKTOP 12
+
+# The start menu, with the installer entry visible. The menu is an
+# override-redirect popup with no name of its own, so the click is placed on the
+# panel's start button and the frame proves whether it opened.
+GEOM=$(xdotool getwindowgeometry --shell "$(xdotool search --class lxqt-panel 2>/dev/null | head -n 1)" 2>/dev/null)
+PX=$(printf '%s\n' "$GEOM" | sed -n 's/^X=//p'); PY=$(printf '%s\n' "$GEOM" | sed -n 's/^Y=//p')
+PW=$(printf '%s\n' "$GEOM" | sed -n 's/^WIDTH=//p'); PH=$(printf '%s\n' "$GEOM" | sed -n 's/^HEIGHT=//p')
+echo "panel x=${PX:-none} y=${PY:-none} w=${PW:-none} h=${PH:-none}"
+if [ -n "${PH:-}" ] && [ "$PH" -gt 0 ]; then
+	CY=$((PY + PH / 2))
+	xdotool mousemove $((PX + 30)) "$CY" click 1 2>/dev/null
+	sleep 3
+fi
+mark MENU
+hold 12
+xdotool key Escape 2>/dev/null
+sleep 2
+
+# Launch the way the menu entry does: the same desktop file, so the same Exec.
+su antar -c "DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} gtk-launch antar-installer" >/tmp/antar-walk-installer.log 2>&1 &
+sleep 2
+pgrep -f antar-installer >/dev/null 2>&1 || su antar -c "DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} doas /usr/local/bin/antar-installer" >>/tmp/antar-walk-installer.log 2>&1 &
+echo "installer pid: $(pgrep -f antar-installer | tr '\n' ' ')"
+
+# In order: language, keyboard, extra programs, account, disk, final
+# confirmation, progress, result. The disk step runs a package and disk preflight
+# without any window of its own, so the confirmation follows the disk list.
+if wait_new; then
+	dump
+	step LANGUAGE 12
+	xdotool key Return 2>/dev/null
+fi
+if wait_new; then
+	dump
+	step KEYBOARD 12
+	xdotool key Return 2>/dev/null
+fi
+if wait_new; then
+	dump
+	step EXTRA_APPS 12
+	xdotool key Return 2>/dev/null
+fi
+if wait_new; then
+	dump
+	step ACCOUNT 14
+	# Demo values in a throwaway machine, typed the way a person types them.
+	xdotool type --delay 120 'antar' 2>/dev/null
+	xdotool key Tab 2>/dev/null
+	xdotool type --delay 120 'antar' 2>/dev/null
+	xdotool key Tab 2>/dev/null
+	xdotool type --delay 120 'antar' 2>/dev/null
+	sleep 2
+	mark ACCOUNT_FILLED
+	hold 12
+	xdotool key Return 2>/dev/null
+fi
+if wait_new; then
+	dump
+	step DISK 14
+	xdotool key Return 2>/dev/null
+fi
+if wait_new; then
+	dump
+	step CONFIRM 16
+	# The ok button erases the disk, which is what this run is for: the frame of
+	# this screen is the last chance to see it before the erase starts.
+	click_affirmative
+	sleep 3
+	echo "after the click the top window is: $(top_title)"
+fi
+if wait_new; then
+	dump
+	step PROGRESS 10
+fi
+# The install takes around twenty minutes here; report that the window is still
+# up rather than guessing at its state.
+i=0
+while [ "$i" -lt 2400 ]; do
+	NOW=$(top_title)
+	if [ -n "$NOW" ] && [ "$NOW" != "$PREV" ]; then break; fi
+	[ $((i % 120)) -eq 0 ] && echo "progress window still up at ${i}s: $NOW"
+	sleep 5
+	i=$((i + 5))
+done
+PREV=$NOW
+if [ -n "$NOW" ]; then
+	dump
+	step RESULT 16
+	xdotool key Return 2>/dev/null
+fi
+sleep 4
+echo "installer running: $(pgrep -f antar-installer | tr '\n' ' ')"
+echo "walk log: $(tail -n 3 /tmp/antar-walk-installer.log 2>/dev/null | tr '\n' ' ')"
+echo 'ANTAR_CI_WALK_END rc=0'

@@ -1,0 +1,18 @@
+#!/bin/sh
+VER=$(cat /etc/antar-version 2>/dev/null || echo 1.0.2)
+if grep -q squashfs /proc/mounts 2>/dev/null; then
+	printf '\033]0;AntarLinuxOS %s live session\007' "$VER"
+else
+	printf '\033]0;AntarLinuxOS %s (installed)\007' "$VER"
+fi
+# CI only: the same welcome the terminal window draws, plus a line under it so
+# the probe can tell a blank terminal from a terminal whose command never ran.
+SZ=$(stty size 2>/dev/null)
+if [ -n "$SZ" ]; then
+	ANTAR_WELCOME_ROWS=${SZ% *}
+	ANTAR_WELCOME_COLS=${SZ#* }
+	export ANTAR_WELCOME_ROWS ANTAR_WELCOME_COLS
+fi
+/usr/local/bin/antar-welcome --always | tee /tmp/antar-ci-terminal.out
+echo "AntarLinuxOS $VER - Alpine Linux 3.25 - LXQt" | tee -a /tmp/antar-ci-terminal.out
+sleep 900

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=تثبيت النظام
+Name[en]=Install AntarLinuxOS
+Comment=تثبيت AntarLinuxOS على القرص
+Comment[en]=Install AntarLinuxOS on disk
+Exec=doas /usr/local/bin/antar-installer
+Icon=drive-harddisk
+Terminal=false
+Categories=System;

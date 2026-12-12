@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=QTerminal
+Name[ar]=الطرفية
+Comment=Terminal emulator
+Comment[ar]=سطر الأوامر
+Exec=qterminal -e /usr/local/bin/antar-terminal
+TryExec=qterminal
+Icon=qterminal
+Terminal=false
+Categories=System;TerminalEmulator;Utility;
+Keywords=shell;prompt;command;commandline;

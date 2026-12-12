@@ -1,0 +1,119 @@
+#!/sbin/openrc-run
+# ============================================================
+#  تجهيزات النظام الحيّ قبل بدء سطح المكتب:
+#   1) اختيار درايفر الشاشة: SiS فقط لو الكارت SiS فعلاً،
+#      وإلا يترك Xorg يكتشف الكارت بنفسه،
+#      ومع المدخل الآمن (safe graphics) نفرض VESA.
+#   2) إنشاء حساب المستخدم الحيّ  antar
+# ============================================================
+
+description="AntarLinuxOS live setup (video driver + live user)"
+
+depend() {
+	need localmount
+	before lxdm dbus elogind
+}
+
+start() {
+	# أجهزة /dev الأساسية: جذر النظام للقراءة فقط، وأي /dev/null خاطئ يمنع
+	# الجلسة كلها من البدء (كل برنامج يكتب إلى /dev/null يفشل).
+	if [ ! -c /dev/null ]; then
+		mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+	fi
+	# The live /dev may still be the minimal tree the initramfs built, which has
+	# no /dev/ptmx. Without it no terminal can get a pty: the shell runs with no
+	# terminal attached and the window draws a black body with no text.
+	for spec in null:1:3 zero:1:5 full:1:7 random:1:8 urandom:1:9 ptmx:5:2; do
+		node="/dev/${spec%%:*}"; rest="${spec#*:}"
+		if [ ! -c "$node" ]; then
+			rm -f "$node"
+			mknod -m 666 "$node" c "${rest%%:*}" "${rest##*:}" 2>/dev/null || true
+		fi
+		chmod 666 "$node" 2>/dev/null || true
+	done
+	if [ ! -c /dev/tty ]; then
+		rm -f /dev/tty
+		mknod -m 666 /dev/tty c 5 0 2>/dev/null || true
+	fi
+	chmod 666 /dev/tty 2>/dev/null || true
+	mkdir -p /dev/pts /dev/shm 2>/dev/null || true
+	# devpts is mounted without ptmxmode by default, which leaves the ptmx node
+	# unusable for the session user. Make it usable and guarantee /dev/ptmx.
+	if grep -qw '/dev/pts' /proc/mounts; then
+		mount -o remount,gid=5,mode=620,ptmxmode=0666 /dev/pts 2>/dev/null || true
+	else
+		mount -t devpts devpts /dev/pts -o gid=5,mode=620,ptmxmode=0666 2>/dev/null || true
+	fi
+	[ -e /dev/ptmx ] || ln -s pts/ptmx /dev/ptmx 2>/dev/null || true
+	chmod 666 /dev/ptmx 2>/dev/null || true
+
+	# The installer, its preflight gate and the store all read the signed package
+	# repository from the boot medium at /media/cdrom. The initramfs mounts that
+	# medium under /media/<device name>, which is /media/cdrom on a CD-ROM drive
+	# but /media/sr0, /media/sdb1 or /media/ventoy on anything else, so bind the
+	# medium where they look for it. Without this the installer stops at its
+	# first check on every machine that does not boot from a CD.
+	if [ ! -d /media/cdrom/apks ]; then
+		for cand in /media/*/apks; do
+			[ -d "$cand" ] || continue
+			mkdir -p /media/cdrom
+			mount --bind "${cand%/apks}" /media/cdrom 2>/dev/null && break
+		done
+	fi
+
+	# قوالب إعدادات الشاشة تسكن خارج xorg.conf.d حتى لا يقرأها Xorg
+	# على الأجهزة التي لا تحتاجها. لا يبقى داخل xorg.conf.d إلا ملف واحد.
+	VIDEO_DIR=/usr/share/antarlinux/video
+	XORG_D=/etc/X11/xorg.conf.d
+	VIDEO_LOG=/var/log/antar-video-fallback.log
+	mkdir -p "$XORG_D" /var/log
+	rm -f "$XORG_D/20-sis.conf" "$XORG_D/20-vesa.conf" "$XORG_D/20-video.conf"
+
+	safe=0
+	grep -qw 'antar_safe=1' /proc/cmdline 2>/dev/null && safe=1
+	sis=0
+	if [ "$safe" -eq 0 ]; then
+		for vendor in /sys/bus/pci/devices/*/vendor; do
+			[ -r "$vendor" ] || continue
+			if [ "$(cat "$vendor" 2>/dev/null)" = "0x1039" ]; then
+				sis=1
+				break
+			fi
+		done
+	fi
+
+	if [ "$safe" -eq 1 ]; then
+		cp -f "$VIDEO_DIR/20-vesa.conf" "$XORG_D/20-video.conf"
+		echo "$(date): safe graphics requested; forcing vesa" >> "$VIDEO_LOG"
+	elif [ "$sis" -eq 1 ]; then
+		cp -f "$VIDEO_DIR/20-sis.conf" "$XORG_D/20-video.conf"
+		echo "$(date): PCI vendor 0x1039 found; forcing sis" >> "$VIDEO_LOG"
+	else
+		echo "$(date): no SiS hardware; leaving Xorg on autodetect" >> "$VIDEO_LOG"
+	fi
+
+	# Arabic/English keyboard toggle, Arabic first.
+	if command -v setxkbmap >/dev/null 2>&1; then
+		setxkbmap -layout us,ara -option grp:alt_shift_toggle 2>/dev/null || true
+	fi
+
+	# 2) المستخدم الحيّ
+	if ! id antar >/dev/null 2>&1; then
+		ebegin "Creating the live user"
+		adduser -D -H -u 1000 -h /home/antar -s /bin/sh \
+			-G wheel,audio,video,input,netdev antar 2>/dev/null \
+			|| adduser -D -H -h /home/antar -s /bin/sh antar
+		eend $?
+	fi
+	# The fallback above creates the account without groups, and the installer
+	# copies this account into the installed system, so wheel is set explicitly.
+	for g in wheel audio video input netdev; do
+		addgroup antar "$g" 2>/dev/null || true
+	done
+
+	uid=$(id -u antar 2>/dev/null)
+	if [ -n "$uid" ]; then
+		chown -R "$uid:$uid" /home/antar
+	fi
+	return 0
+}

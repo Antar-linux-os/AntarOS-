@@ -1,0 +1,325 @@
+#!/bin/sh
+# ============================================================
+#  AntarLinuxOS - بناء صورة ISO (المرحلة الأولى)
+#
+#  الاستعمال (بصلاحية الجذر، من داخل مجلد المجموعة):
+#      doas sh build.sh
+#
+#  يحتاج: ألباين مثبّتة على الجهاز + إنترنت أول مرة + مساحة فاضية
+#  حوالي 5 جيجا في هذا المجلد.
+# ============================================================
+set -e
+
+KIT=$(cd "$(dirname "$0")" && pwd)
+BRANCH=3.25-stable
+TAG=3.25
+# ملاحظة مهمة: فرع git اسمه 3.25-stable، لكن مسار المستودع على خادم
+# ألباين اسمه v3.25. لو استعملنا اسم الفرع في المسار يرجّع 404.
+REPO="https://dl-cdn.alpinelinux.org/alpine/v${TAG}"
+OUT=$KIT/out
+WORK=$KIT/work
+
+say() { printf '\n\033[1;33m>>> %s\033[0m\n' "$*"; }
+die() { printf '\n\033[1;31m!!! %s\033[0m\n' "$*" >&2; exit 1; }
+
+[ "$(id -u)" = 0 ] || die "شغّل السكربت بصلاحية الجذر:  doas sh build.sh"
+
+# المعمارية: تُقرأ من الجهاز، ويمكن تحديدها صراحةً (بناء 32 بت على جهاز 64 بت)
+ARCH=${ANTAR_ARCH:-$(apk --print-arch)}
+MODE=${ANTAR_MODE:-antar}
+case "$MODE" in antar|antarpro) ;; *) die "Unknown build mode: $MODE" ;; esac
+[ "$MODE" != antarpro ] || [ "$ARCH" = x86_64 ] || die "AntarLinuxOS Pro is x86_64 only"
+REL=$(cat /etc/alpine-release 2>/dev/null || echo "?")
+say "جهاز البناء: ألباين $REL، المعمارية $ARCH"
+case $ARCH in
+	x86|x86_64) ;;
+	*) die "المعمارية $ARCH غير مدعومة في هذه المجموعة (x86 أو x86_64 فقط)" ;;
+esac
+
+say "تثبيت أدوات البناء (يحتاج إنترنت أول مرة فقط)"
+apk add --no-progress abuild apk-tools alpine-conf busybox fakeroot mkinitfs \
+	openssl syslinux grub grub-efi xorriso squashfs-tools mtools ca-certificates curl dnsmasq \
+	|| die "فشل تثبيت أدوات البناء"
+
+# مفتاح توقيع: النظام الحيّ يثبت حزمه من مستودع موجود على القرص نفسه،
+# وبدون مفتاح لن يقبل apk ذلك المستودع.
+# ننشئه بأنفسنا وننسخ المفتاح العام إلى /etc/apk/keys لأننا نعمل كالجذر
+# بالفعل، فلا داعي لأدوات رفع الصلاحيات.
+# مسار مفتاح abuild اختلف بين إصدارات ألباين: القديم $HOME/.abuild
+# والجديد $HOME/.config/abuild. نبحث في الاثنين.
+find_key() {
+	for _d in "$HOME/.abuild" "$HOME/.config/abuild"; do
+		_k=$(ls "$_d"/*.rsa 2>/dev/null | head -n1)
+		if [ -n "$_k" ]; then
+			printf '%s\n' "$_k"
+			return 0
+		fi
+	done
+	return 0
+}
+
+KEY=$(find_key)
+if [ -z "$KEY" ]; then
+	say "إنشاء مفتاح توقيع (مرة واحدة)"
+	abuild-keygen -a -n >/dev/null || die "فشل إنشاء مفتاح abuild"
+	KEY=$(find_key)
+fi
+[ -n "$KEY" ] || die "لم أجد مفتاح التوقيع في $HOME/.abuild ولا في $HOME/.config/abuild"
+mkdir -p /etc/apk/keys
+cp -n "$KEY.pub" /etc/apk/keys/ 2>/dev/null || true
+export PACKAGER_PRIVKEY=$KEY
+say "مفتاح التوقيع: $KEY"
+
+say "تنزيل سكربتات mkimage الرسمية من ألباين $BRANCH"
+mkdir -p "$KIT/scripts" "$HOME/.mkimage"
+for f in mkimage.sh mkimg.base.sh; do
+	ok=0
+	for b in "$BRANCH" master; do
+		if curl -fsSL -o "$KIT/scripts/$f" \
+			"https://raw.githubusercontent.com/alpinelinux/aports/$b/scripts/$f"; then
+			ok=1; break
+		fi
+	done
+	[ "$ok" = 1 ] || die "فشل تنزيل $f من GitHub. تأكد من الاتصال بالإنترنت."
+done
+grep -q 'build_profile' "$KIT/scripts/mkimage.sh" || die "الملف المنزّل mkimage.sh غير سليم"
+grep -q 'profile_base' "$KIT/scripts/mkimg.base.sh" || die "الملف المنزّل mkimg.base.sh غير سليم"
+chmod +x "$KIT/scripts/mkimage.sh"
+
+# apk-tools 3.x: صار --no-chown يعني --usermode، وapk يرفضه عند العمل
+# كالجذر. سكربت mkimage الرسمي ما زال يستعمله، فنحذفه بعد التنزيل.
+sed -i 's/ --no-chown//g' "$KIT/scripts/mkimage.sh"
+
+# ملف التعريف وسكربت الإعدادات يُقرآن من  ~/.mkimage  (يُحمّل بعد mkimg.base.sh
+# فيتغلب على دواله الافتراضية، مثل قائمة الإقلاع)
+# mkimage يشغّل genapkovl بـ fakeroot، فلازم يكون قابل للتنفيذ.
+# التشفير في الحزمة قد يفقد صلاحية التنفيذ، فنضبطها هنا صراحةً.
+if [ "$MODE" = antarpro ]; then
+    apk add --no-progress alpine-conf e2fsprogs dosfstools sfdisk util-linux zenity grub grub-efi
+    chmod +x "$KIT/genapkovl-antarpro.sh" "$KIT/mkimg.antarpro.sh" "$KIT/overlay-pro/usr/local/bin/antarpro-installer" "$KIT/overlay-pro/etc/init.d/antarpro-setup"
+    cp "$KIT/mkimg.antarpro.sh" "$KIT/genapkovl-antarpro.sh" "$HOME/.mkimage/"
+    chmod +x "$HOME/.mkimage/genapkovl-antarpro.sh" "$HOME/.mkimage/mkimg.antarpro.sh"
+else
+    chmod +x "$KIT/genapkovl-antar.sh" "$KIT/mkimg.antar.sh"
+    cp "$KIT/mkimg.antar.sh" "$KIT/genapkovl-antar.sh" "$HOME/.mkimage/"
+    chmod +x "$HOME/.mkimage/genapkovl-antar.sh" "$HOME/.mkimage/mkimg.antar.sh"
+fi
+export ANTAR_KIT=$KIT
+
+mkdir -p "$OUT" "$WORK"
+
+# Build the ordinary live system once into an installed root, then squash it.
+# At boot mkinitfs mounts this read-only root from the ISO; it does not install
+# packages into RAM. Runtime writes use a tmpfs overlay only.
+if [ "$MODE" = antar ]; then
+	ROOTFS="$WORK/antar-rootfs.squashfs"
+	ROOTDIR="$WORK/antar-rootfs"
+	LIVE_OVL="$WORK/live-overlay"
+	rm -rf "$ROOTDIR" "$LIVE_OVL"
+	mkdir -p "$ROOTDIR" "$ROOTDIR/usr/share/antarlinux/packages" "$LIVE_OVL"
+	case "$ARCH" in
+		x86|x86_64) ;;
+		*) die "المعمارية $ARCH لا تتوفر لها إعدادات minirootfs في هذه المجموعة" ;;
+	esac
+	MINIROOTFS_URL="$REPO/releases/$ARCH/alpine-minirootfs-${TAG}.0-$ARCH.tar.gz"
+	MINIROOTFS_SHA="$MINIROOTFS_URL.sha256"
+	curl -fsSL "$MINIROOTFS_URL" -o "$WORK/alpine-minirootfs-${TAG}.0-${ARCH}.tar.gz" || die "فشل تنزيل Alpine $ARCH minirootfs"
+	curl -fsSL "$MINIROOTFS_SHA" -o "$WORK/alpine-minirootfs-${TAG}.0-${ARCH}.tar.gz.sha256" || die "فشل تنزيل بصمة minirootfs"
+	(cd "$WORK" && sha256sum -c "alpine-minirootfs-${TAG}.0-${ARCH}.tar.gz.sha256") || die "فشلت مطابقة بصمة minirootfs"
+	tar -xzf "$WORK/alpine-minirootfs-${TAG}.0-${ARCH}.tar.gz" -C "$ROOTDIR"
+	# The live session and the system installed from it both take their name from
+	# here. Without this file the kernel keeps its default and every title and
+	# prompt shows (none).
+	printf 'antar\n' > "$ROOTDIR/etc/hostname"
+	cp /etc/resolv.conf "$ROOTDIR/etc/resolv.conf"
+	printf '%s\n' "$REPO/main" "$REPO/community" > "$ROOTDIR/etc/apk/repositories"
+	cleanup_root_mounts() { umount "$ROOTDIR/sys" 2>/dev/null || true; umount "$ROOTDIR/proc" 2>/dev/null || true; umount "$ROOTDIR/dev" 2>/dev/null || true; }
+	trap cleanup_root_mounts EXIT HUP INT TERM
+	mount --bind /dev "$ROOTDIR/dev"
+	mount -t proc proc "$ROOTDIR/proc"
+	mount -t sysfs sysfs "$ROOTDIR/sys"
+	chroot "$ROOTDIR" /sbin/apk update
+	chroot "$ROOTDIR" /sbin/apk add --no-progress alpine-base
+	LIVE_PKGS=$(for f in milestone1 installer drivers target; do sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$KIT/packages/$f.list"; done | sort -u | tr '\n' ' ')
+	chroot "$ROOTDIR" /sbin/apk add --no-progress $LIVE_PKGS
+	# fastfetch draws image logos by dlopening libchafa.so, while Alpine's
+	# chafa-libs package installs only the versioned SONAME. Without this link
+	# the logo silently falls back to ASCII art.
+	if [ -e "$ROOTDIR/usr/lib/libchafa.so.0" ] && [ ! -e "$ROOTDIR/usr/lib/libchafa.so" ]; then
+		ln -s libchafa.so.0 "$ROOTDIR/usr/lib/libchafa.so"
+	fi
+	# fastfetch also opens ImageMagick by its unversioned name to decode the logo
+	# PNG, and the package ships only the versioned library.
+	for lib in MagickCore MagickWand; do
+		v=$(ls "$ROOTDIR"/usr/lib/lib${lib}-7.Q16HDRI.so.* 2>/dev/null | head -n 1)
+		[ -n "$v" ] && [ ! -e "$ROOTDIR/usr/lib/lib${lib}-7.Q16HDRI.so" ] && ln -s "$(basename "$v")" "$ROOTDIR/usr/lib/lib${lib}-7.Q16HDRI.so"
+	done
+	# Yaru ships nothing for the screenshot entry, so it inherits Tango for the
+	# names it lacks instead of falling back to a generic sheet.
+	if [ -f "$ROOTDIR/usr/share/icons/Yaru/index.theme" ]; then
+		sed -i 's/^Inherits=hicolor$/Inherits=Tango,hicolor/' "$ROOTDIR/usr/share/icons/Yaru/index.theme"
+	fi
+	# mkimage uses the host apk client for target-release repositories. Trust
+	# those signatures on the host by adding the matching official keyring.
+	mkdir -p /etc/apk/keys
+	cp -a "$ROOTDIR/etc/apk/keys/." /etc/apk/keys/
+	# Unmount virtual filesystems before the image is squashed.
+	cleanup_root_mounts
+	trap - EXIT HUP INT TERM
+	cp "$KIT"/packages/*.list "$ROOTDIR/usr/share/antarlinux/packages/"
+	# Apply the live config as an overlay on the installed root, without producing an apkovl.
+	cp -a "$KIT/overlay/." "$LIVE_OVL/"
+	chown -R 0:0 "$LIVE_OVL"
+	chmod 0755 "$LIVE_OVL/etc/init.d/antar-setup" "$LIVE_OVL/etc/init.d/antar-x-fallback" "$LIVE_OVL/usr/local/bin/antar-x-fallback-monitor" "$LIVE_OVL/usr/local/bin/antar-store" "$LIVE_OVL/usr/local/bin/antar-installer" "$LIVE_OVL/usr/local/bin/antar-installer-legacy" "$LIVE_OVL/usr/local/bin/antar-preflight"
+	chmod 0755 "$KIT/overlay/etc/init.d/antar-x-fallback" "$KIT/overlay/usr/local/bin/antar-x-fallback-monitor"
+	chmod 0440 "$LIVE_OVL/etc/sudoers.d/antar" 2>/dev/null || true
+	chmod 0640 "$LIVE_OVL/etc/doas.conf" 2>/dev/null || true
+	mkdir -p "$LIVE_OVL/etc/runlevels/boot" "$LIVE_OVL/etc/runlevels/default"
+	for svc in hostname loopback devfs cgroups elogind; do ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/boot/$svc"; done
+	for svc in antar-setup dnsmasq dbus lxdm antar-x-fallback dhcpcd; do ln -sf "/etc/init.d/$svc" "$LIVE_OVL/etc/runlevels/default/$svc"; done
+	# CI-only Xorg fallback monitor retries vesa, then fbdev when X is unhealthy.
+	# CI-only serial getty is injected into ROOTDIR below before SquashFS; it
+	# must not be appended after the root image has already been packed.
+	cp -a "$LIVE_OVL/." "$ROOTDIR/"
+	# One version string for the whole image: the boot menus, the login motd and
+	# the terminal banner all read it instead of each carrying its own number.
+	ANTAR_VERSION=$(cat "$KIT/VERSION" 2>/dev/null || echo 1.0.2)
+	printf '%s\n' "$ANTAR_VERSION" > "$ROOTDIR/etc/antar-version"
+	sed -i "s/^   AntarLinuxOS [0-9][0-9.]* (safe graphics - VESA)/   AntarLinuxOS $ANTAR_VERSION (safe graphics - VESA)/" "$ROOTDIR/etc/motd" 2>/dev/null || true
+	# One list of the live customisation set, written from the overlay itself.
+	# The installer reads it out of the image, so the installed system gets the
+	# same files the live session runs with instead of a hand-written list that
+	# silently falls behind whenever something is added to the overlay.
+	mkdir -p "$ROOTDIR/usr/share/antarlinux"
+	(
+		cd "$LIVE_OVL" &&
+		find . -mindepth 1 \( -type f -o -type l -o -type d \) -print |
+		sed 's|^\./||' | grep -v '^home/' | sort
+	) > "$ROOTDIR/usr/share/antarlinux/live-manifest.txt"
+	# No battery on the desktop this image targets: the power manager would only
+	# pop up a "no battery found" notice at every login. The package stays
+	# installed, its autostart entry is disabled.
+	# A stub with Hidden=true survives a package reinstall, which a deleted file
+	# does not: the notification then reappears at every login.
+	printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=LXQt Power Management' 'Hidden=true' \
+		> "$ROOTDIR/etc/xdg/autostart/lxqt-powermanagement.desktop"
+	mkdir -p "$ROOTDIR/home/antar" "$ROOTDIR/root"
+	chown -R 1000:1000 "$ROOTDIR/home/antar"
+	chmod 700 "$ROOTDIR/root"
+	chown -R 0:0 "$ROOTDIR/etc" "$ROOTDIR/usr" "$ROOTDIR/var" "$ROOTDIR/bin" "$ROOTDIR/sbin" 2>/dev/null || true
+	# The on-disc repository index is signed with the build key. The live system
+	# has to trust that key: apk drops an index it cannot verify, and then the
+	# installer finds no packages at all on a perfectly good disc. The target
+	# inherits this keyring through the overlay setup-disk restores.
+	if [ -n "${KEY:-}" ] && [ -f "$KEY.pub" ]; then
+		mkdir -p "$ROOTDIR/etc/apk/keys"
+		install -m 0644 "$KEY.pub" "$ROOTDIR/etc/apk/keys/"
+	fi
+	# Install CI-only diagnostics before making SquashFS. They do not enter
+	# normal builds because ANTAR_CI_PROBE is only set by the validation workflow.
+	if [ "${ANTAR_CI_PROBE:-0}" = "1" ]; then
+		install -D -m 0755 "$KIT/ci/antar-ci-guest-probe" "$ROOTDIR/usr/local/bin/antar-ci-guest-probe"
+		install -D -m 0755 "$KIT/ci/antar-ci-open-app" "$ROOTDIR/usr/local/bin/antar-ci-open-app"
+		install -D -m 0755 "$KIT/ci/antar-ci-terminal" "$ROOTDIR/usr/local/bin/antar-ci-terminal"
+		install -D -m 0755 "$KIT/ci/antar-ci-getty" "$ROOTDIR/usr/local/bin/antar-ci-getty"
+		install -D -m 0755 "$KIT/ci/antar-ci-install-walk" "$ROOTDIR/usr/local/bin/antar-ci-install-walk"
+		install -D -m 0644 "$KIT/ci/antar-ci-open-app.desktop" "$ROOTDIR/etc/xdg/autostart/antar-ci-open-app.desktop"
+		printf '%s\n' 'ttyS0::respawn:/usr/local/bin/antar-ci-getty' >> "$ROOTDIR/etc/inittab"
+		# These are written into the live root by this script, not by the
+		# overlay, so the manifest the installer reads has to name them too.
+		for p in usr/local/bin/antar-ci-guest-probe usr/local/bin/antar-ci-open-app \
+			usr/local/bin/antar-ci-terminal usr/local/bin/antar-ci-getty \
+			usr/local/bin/antar-ci-install-walk \
+			etc/xdg/autostart/antar-ci-open-app.desktop; do
+			printf '%s\n' "$p" >> "$ROOTDIR/usr/share/antarlinux/live-manifest.txt"
+		done
+	fi
+	# qtermwidget resolves a colour scheme name against its own compiled-in
+	# directory first, so the shipped scheme must live there as well as in the
+	# user directory, otherwise every colour falls back to black.
+	for scheme_dir in "$ROOTDIR"/usr/share/qtermwidget*/color-schemes; do
+		[ -d "$scheme_dir" ] || continue
+		install -m 0644 "$ROOTDIR/home/antar/.local/share/qterminal/color-schemes/Antar.colorscheme" \
+			"$scheme_dir/Antar.colorscheme"
+		case "$scheme_dir" in
+		"$ROOTDIR"/*)
+			printf '%s\n' "${scheme_dir#"$ROOTDIR"/}/Antar.colorscheme" \
+				>> "$ROOTDIR/usr/share/antarlinux/live-manifest.txt"
+			;;
+		esac
+	done
+	# Remove package/index caches from the live root; the installed package
+	# database and trusted keys remain available for normal online updates.
+	rm -rf "$ROOTDIR/var/cache/apk"/* "$ROOTDIR/etc/apk/cache"/* 2>/dev/null || true
+	# Keep installed system able to access official repositories after boot.
+	printf '%s\n' "$REPO/main" "$REPO/community" > "$ROOTDIR/etc/apk/repositories"
+	say "Live root source tree size: $(du -sh "$ROOTDIR" | awk '{print $1}')"
+	mksquashfs "$ROOTDIR" "$ROOTFS" -noappend -comp xz -b 128K
+	say "Live root SquashFS size: $(stat -c %s "$ROOTFS") bytes"
+	export ANTAR_ROOTFS="$ROOTFS"
+	# Intercept the mkinitfs invocation used by update-kernel. It always passes
+	# -b ROOTFS, so install the custom init at mkinitfs's compiled datadir path
+	# inside that exact temporary root before its initfs_base copies /init.
+	REAL_MKINITFS=$(command -v mkinitfs)
+	[ -n "$REAL_MKINITFS" ] || { echo "mkinitfs missing" >&2; exit 1; }
+	mkdir -p "$KIT/bin"
+	cat > "$KIT/bin/mkinitfs" <<'SHIM'
+#!/bin/sh
+set -e
+REAL_MKINITFS="__REAL_MKINITFS__"
+BASEDIR=
+PREV=
+for arg do
+  if [ "$PREV" = basedir ]; then BASEDIR=$arg; PREV=; continue; fi
+  case "$arg" in -b) PREV=basedir;; esac
+done
+if [ -n "$BASEDIR" ] && [ -n "$ANTAR_INIT" ]; then
+  mkdir -p "$BASEDIR/usr/share/mkinitfs"
+  sed "s/@VERSION@/3.15.0-r0/g" "$ANTAR_INIT" > "$BASEDIR/usr/share/mkinitfs/initramfs-init"
+  grep -q 'ANTAR_LIVE_SQUASHFS_INIT_V1' "$BASEDIR/usr/share/mkinitfs/initramfs-init"
+  exec "$REAL_MKINITFS" -i "$BASEDIR/usr/share/mkinitfs/initramfs-init" -P "$ANTAR_KIT/config/mkinitfs/features.d" "$@"
+fi
+exec "$REAL_MKINITFS" "$@"
+SHIM
+	sed -i "s|__REAL_MKINITFS__|$REAL_MKINITFS|" "$KIT/bin/mkinitfs"
+	chmod +x "$KIT/bin/mkinitfs"
+	export ANTAR_INIT="$KIT/initramfs-init-antar.in"
+	export ANTAR_KIT="$KIT"
+	export PATH="$KIT/bin:$PATH"
+	# The initramfs is built against update-kernel's temporary ROOTFS, not ROOTDIR.
+	# The wrapper adds our feature directory explicitly with mkinitfs -P.
+	grep -q 'ANTAR_LIVE_SQUASHFS_INIT_V1' "$ANTAR_INIT" || die "custom init marker missing from source"
+	# The committed workflow verifies the finished ISO by mounting it, extracting
+	# its initramfs, and checking the marker plus root image before QEMU.
+	# dhcpcd is enabled on purpose: it takes the lease and writes resolv.conf, so the
+	# installed system comes up with an address and working name resolution. The
+	# store and the browser both need that, and neither works without it.
+	rm -f "$ROOTDIR/etc/runlevels/default/networking"
+	cp -a "$LIVE_OVL/etc/runlevels/." "$ROOTDIR/etc/runlevels/"
+	# No serial shell is added after SquashFS creation. CI-only instrumentation
+	# has already been injected above, before mksquashfs.
+
+fi
+
+say "بدء بناء الصورة. على بنتيوم 4 قد يأخذ هذا ساعات. اتركه يعمل ولا تقطعه."
+"$KIT/scripts/mkimage.sh" \
+	--tag "$TAG" \
+	--arch "$ARCH" \
+	--profile "$MODE" \
+	--outdir "$OUT" \
+	--workdir "$WORK" \
+	--repository "$REPO/main" \
+	--repository "$REPO/community"
+
+# The GitHub workflow verifies the completed ISO from the host runner. Mounting
+# loopback ISO files from inside the Docker build container is not supported by
+# the hosted runner, so keep this container step limited to producing the ISO.
+ISO=$(find "$OUT" -maxdepth 1 -name '*.iso' -print -quit)
+[ -n "$ISO" ] || die "لم يتم إنشاء ملف ISO"
+IMAGE=$(find "$WORK" -maxdepth 1 -type d -name 'image-*' -print -quit)
+if [ -n "$IMAGE" ]; then
+	say "ISO components: apk repository=$(du -sb "$IMAGE/apks" | awk '{print $1}') bytes, boot=$(du -sb "$IMAGE/boot" | awk '{print $1}') bytes"
+fi
+
+say "انتهى البناء. الملف الناتج:"
+ls -l "$OUT"/*.iso

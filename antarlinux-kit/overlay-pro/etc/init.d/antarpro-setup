@@ -1,0 +1,12 @@
+#!/sbin/openrc-run
+# Create the disposable live-session account before Plasma starts.
+description="AntarLinuxOS Pro live session setup"
+depend() { need localmount; before sddm dbus elogind networkmanager; }
+start() {
+    if ! id antar >/dev/null 2>&1; then
+        adduser -D -H -u 1000 -h /home/antar -s /bin/ash -G wheel,audio,video,input,netdev antar 2>/dev/null || adduser -D -H -h /home/antar -s /bin/ash antar
+    fi
+    mkdir -p /home/antar
+    chown -R antar:antar /home/antar
+    return 0
+}

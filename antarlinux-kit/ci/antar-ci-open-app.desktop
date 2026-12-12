@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Antar CI Open App
+Exec=/usr/local/bin/antar-ci-open-app
+X-GNOME-Autostart-enabled=true

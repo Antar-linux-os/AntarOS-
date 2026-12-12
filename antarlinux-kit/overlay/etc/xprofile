@@ -1,0 +1,5 @@
+# Arabic-first live LXQt session.
+export LANG=ar_EG.UTF-8
+export LANGUAGE=ar
+export XDG_CURRENT_DESKTOP=LXQt
+setxkbmap -layout us,ara -option grp:alt_shift_toggle 2>/dev/null || true

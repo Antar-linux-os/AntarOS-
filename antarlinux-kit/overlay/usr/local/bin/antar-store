@@ -1,0 +1,190 @@
+#!/bin/sh
+# Lightweight GUI for packages in Alpine's official repositories.
+#
+# Opening the store asks for nothing. The catalogue is read from the index apk
+# already keeps on disk, or from a copy downloaded into the user's own cache,
+# which needs no root: fetching an index is only a file download. The password
+# is asked for at the moment of installing, which is the moment it protects.
+set -u
+LOG=/tmp/antar-store.log
+CACHE=${ANTAR_STORE_CACHE:-/tmp/antar-store-cache}
+MEDIA_REPO=${ANTAR_REPO:-/media/cdrom/apks}
+ASKPASS=/tmp/antar-askpass-$$
+cleanup() { rm -f "$ASKPASS"; }
+trap cleanup EXIT HUP INT TERM
+
+cat >"$ASKPASS" <<'EOF'
+#!/bin/sh
+exec zenity --password --title="مصادقة بصلاحية الجذر / Administrator authentication" --text="أدخل كلمة سر حسابك للسماح بتثبيت البرنامج. / Enter your account password to install this package."
+EOF
+chmod 700 "$ASKPASS"
+export SUDO_ASKPASS="$ASKPASS"
+
+if ! command -v apk >/dev/null 2>&1; then
+	zenity --error --title="متجر التطبيقات / App store" --text="أداة apk غير موجودة."
+	exit 1
+fi
+mkdir -p "$CACHE" 2>/dev/null || true
+
+# Searching never needs a password. First the user's own cache, which apk fills
+# from the network on its own; then the system index if one is already there;
+# then whatever is on the disc. Anything found is printed in apk's own
+# name-version - description form.
+store_search() {
+	q=$1
+	apk --cache-dir "$CACHE" search --available --all-matches -v "$q" 2>/dev/null && return 0
+	apk search --available --all-matches -v "$q" 2>/dev/null && return 0
+	apk search --all-matches -v "$q" 2>/dev/null && return 0
+	return 1
+}
+
+# CLI search mode is also used by automated checks.
+if [ "${1:-}" = "--search" ]; then
+	QUERY=${2:-}
+	[ -n "$QUERY" ] || { echo 'Usage: antar-store --search QUERY' >&2; exit 2; }
+	RC=0
+	OUT=$(store_search "$QUERY") || RC=$?
+	if [ -r "$MEDIA_REPO/$(apk --print-arch)/APKINDEX.tar.gz" ]; then
+		DISC=$(apk search --all-matches -v --repository "$MEDIA_REPO" "$QUERY" 2>/dev/null) || true
+		[ -n "${DISC:-}" ] && OUT=$(printf '%s\n%s\n' "$OUT" "$DISC")
+	fi
+	[ -n "${OUT:-}" ] && printf '%s\n' "$OUT"
+	exit "$RC"
+fi
+
+QUERY=$(zenity --entry --title="متجر التطبيقات / App store" \
+	--text="ابحث باسم الحزمة أو جزء منه. يبحث المتجر في مستودعات Alpine الرسمية.\nSearch official Alpine repositories by package name or substring." \
+	--entry-text="" --width=640) || exit 0
+[ -n "${QUERY:-}" ] || exit 0
+
+# A slow machine must never be left looking at an empty grid, so a window says
+# what is happening while the search runs, and it stays on top until the list
+# window has had time to draw its rows.
+LOADING=
+show_loading() {
+	zenity --info --width=520 </dev/null >>"$LOG" 2>&1 \
+		--title="جارٍ البحث / Searching" \
+		--text="يبحث المتجر في مستودعات Alpine الرسمية عن $QUERY.\nSearching the official Alpine repositories for $QUERY." &
+	LOADING=$!
+}
+hide_loading() {
+	[ -n "${LOADING:-}" ] || return 0
+	kill "$LOADING" 2>/dev/null
+	wait "$LOADING" 2>/dev/null
+	LOADING=
+}
+show_loading
+
+TMP=$(mktemp)
+if ! store_search "$QUERY" >"$TMP" 2>>"$LOG"; then
+	: >"$TMP"
+fi
+if [ -r "$MEDIA_REPO/$(apk --print-arch)/APKINDEX.tar.gz" ]; then
+	apk search --available --all-matches -v --repository "$MEDIA_REPO" "$QUERY" >>"$TMP" 2>>"$LOG" || true
+fi
+ROWS=$(python3 - "$TMP" <<'PYROWS'
+import re,sys
+seen=set()
+for line in open(sys.argv[1],encoding='utf-8',errors='replace'):
+ line=line.strip()
+ if not line: continue
+ spec,sep,desc=line.partition(' - ')
+ m=re.match(r'^(.*?)-([0-9][A-Za-z0-9.+_~-]*)$',spec)
+ name=m.group(1) if m else spec
+ if name in seen: continue
+ seen.add(name)
+ print(name)
+ print(desc.strip())
+PYROWS
+)
+rm -f "$TMP"
+hide_loading
+if [ -z "$ROWS" ]; then
+	zenity --info --title="نتائج البحث / Search results" --width=620 \
+		--text="لم توجد حزم مطابقة بالاسم. إن لم تكن قائمة الحزم قد نُزّلت بعد فستُحمَّل عند أول تثبيت، ويمكنك كتابة اسم الحزمة بدقة ثم التثبيت.\nNo matching package names. If the catalogue has not been downloaded yet it is fetched at the first install, and you can type an exact package name and install it directly."
+	exit 0
+fi
+
+# The list is opened in the background and the searching window stays on top
+# until the list window exists and has had time to draw, so nobody sees an
+# empty grid while the rows are being painted.
+PICKFILE=/tmp/antar-store-pick-$$
+rm -f "$PICKFILE"
+printf '%s\n' "$ROWS" | zenity --list --title="حزم Alpine / Alpine packages" \
+	--text="اختر حزمة لتثبيتها من المستودعات الرسمية.\nSelect a package to install from the official repositories." \
+	--column="Package" --column="Description" \
+	--print-column=1 --height=620 --width=1000 >"$PICKFILE" 2>>"$LOG" &
+LISTPID=$!
+if command -v xdotool >/dev/null 2>&1; then
+	i=0
+	while [ "$i" -lt 40 ]; do
+		xdotool search --onlyvisible --name "Alpine packages" >/dev/null 2>&1 && break
+		sleep 0.5
+		i=$((i + 1))
+	done
+fi
+sleep 2
+hide_loading
+wait "$LISTPID" 2>/dev/null || true
+PICK=$(cat "$PICKFILE" 2>/dev/null)
+rm -f "$PICKFILE"
+[ -n "${PICK:-}" ] || exit 0
+
+if zenity --question --title="تأكيد التثبيت / Confirm installation" --width=600 \
+	--text="سيُثبَّت $PICK من مستودعات Alpine الرسمية عبر الإنترنت، أو من المستودع المحلي إن لم يتوفر الاتصال.\nInstall $PICK from Alpine's official online repositories, or from the local catalog if the network is not available."; then
+	# The add takes tens of seconds, so a window stays on screen for it instead
+	# of leaving the desktop with nothing happening.
+	zenity --info --width=560 </dev/null >>"$LOG" 2>&1 \
+		--title="جارٍ التثبيت / Installing" \
+		--text="يُثبَّت $PICK من مستودعات Alpine الرسمية. قد يأخذ هذا نصف دقيقة.\nInstalling $PICK from Alpine's official repositories. This can take half a minute." &
+	NOTICE=$!
+	# The notice comes from a background process, so the window manager does not
+	# raise it and it can land behind whatever window is focused. Put it in front
+	# and wait until it is really on screen before apk starts loading the machine.
+	if command -v xdotool >/dev/null 2>&1; then
+		WID=""
+		i=0
+		while [ "$i" -lt 40 ]; do
+			WID=$(xdotool search --onlyvisible --name "جارٍ التثبيت" 2>/dev/null | head -n 1)
+			[ -n "$WID" ] && break
+			sleep 0.25
+			i=$((i + 1))
+		done
+		if [ -n "$WID" ]; then
+			xdotool windowactivate --sync "$WID" 2>/dev/null
+			xdotool windowraise "$WID" 2>/dev/null
+			printf 'NOTICE_WINDOW=%s\n' "$WID" >>"$LOG"
+			xwininfo -id "$WID" >>"$LOG" 2>&1
+		else
+			printf 'NOTICE_WINDOW=none\n' >>"$LOG"
+		fi
+	fi
+	# A GTK window on a machine without a GPU takes several seconds to draw itself,
+	# and the add below keeps the CPU busy, so without this quiet pause the notice
+	# stays a black rectangle until the install finishes. On a machine with a GPU
+	# the window is drawn at once and this pause is the only cost.
+	sleep 8
+	# This is the step that changes the system, so this is where the password
+	# is asked for. sudo keeps it for the add that follows.
+	INSTALL_OK=0
+	printf 'INSTALL_START=%s\n' "$(date +%s)" >>"$LOG"
+	if sudo -A apk update >>"$LOG" 2>&1 && sudo -A apk add "$PICK" >>"$LOG" 2>&1 && apk info -e "$PICK" >/dev/null 2>&1; then
+		INSTALL_OK=1
+	elif [ -r "$MEDIA_REPO/$(apk --print-arch)/APKINDEX.tar.gz" ] &&
+		sudo -A apk add --repository "$MEDIA_REPO" "$PICK" >>"$LOG" 2>&1 &&
+		apk info -e "$PICK" >/dev/null 2>&1; then
+		INSTALL_OK=1
+	fi
+	printf 'INSTALL_END=%s\n' "$(date +%s)" >>"$LOG"
+	kill "$NOTICE" 2>/dev/null
+	wait "$NOTICE" 2>/dev/null
+	# Let apk's own triggers finish before the result window opens, so the window
+	# is drawn on a quiet system instead of being left as a black rectangle.
+	sleep 2
+	if [ "$INSTALL_OK" = 1 ]; then
+		zenity --info </dev/null >>"$LOG" 2>&1 --title="تم التثبيت / Installed" --text="تم تثبيت $PICK والتحقق من وجوده.\n$PICK installed and verified."
+	else
+		zenity --error </dev/null >>"$LOG" 2>&1 --title="فشل التثبيت / Install failed" --width=600 \
+			--text="تعذّر تثبيت $PICK أو التحقق منه. راجع $LOG.\nCould not install or verify $PICK."
+	fi
+fi

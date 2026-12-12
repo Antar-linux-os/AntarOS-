@@ -1,0 +1,18 @@
+AntarLinuxOS — شكر وتنويه بالمصادر / Credits and attribution
+============================================================
+
+موضوع لوحة LXQt: win-eleven-dark
+LXQt panel theme: win-eleven-dark
+  المؤلف / Author: Bapt17
+  ملفات النمط / Style sheets: lxqt-panel.qss, lxqt-notificationd.qss, lxqt-runner.qss
+  الأيقونات / Icons: from Microsoft Fluent UI System Icons
+    https://github.com/microsoft/fluentui-system-icons
+  بعض ملفات SVG تحمل إشارة إلى رخصة CC BY-SA 3.0 في بياناتها الوصفية.
+  Some SVG files carry a CC BY-SA 3.0 reference in their metadata.
+  الملفات منقولة كما هي دون تعديل. / Files are shipped unmodified.
+
+موضوع الأيقونات: Faenza (حزمة faenza-icon-theme في ألباين)
+Icon theme: Faenza
+
+النظام مبني على Alpine Linux — https://alpinelinux.org
+Built on Alpine Linux

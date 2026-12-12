@@ -1,0 +1,134 @@
+# ============================================================
+#  AntarLinuxOS - المرحلة الأولى
+#  الأساس + LXQt + العربية + الخطوط
+#
+#  كل سطر حزمة واحدة، والأسطر التي تبدأ بـ # تُتجاهل.
+#  هذه القائمة تُستخدم في مكانين: مستودع الحزم على القرص،
+#  وقائمة /etc/apk/world داخل النظام الحيّ.
+#
+#  فايرفوكس متصفح النسخة الحية. LibreOffice غير مثبت في النظام الحي.
+# ============================================================
+
+# --- الأساس ---
+alpine-base
+doas
+sudo
+dhcpcd
+dhcpcd-openrc
+
+# --- الأجهزة والصوت ---
+pciutils
+usbutils
+alsa-utils
+
+# --- سيرفر الرسوميات ---
+xorg-server
+xinit
+setxkbmap
+xf86-input-libinput
+xf86-input-evdev
+xf86-input-synaptics
+xf86-input-vmmouse
+
+# شاشة SiS 330 + بدائل احتياطية
+xf86-video-sis
+xf86-video-vesa
+xf86-video-fbdev
+xdpyinfo
+xwininfo
+xf86-video-intel
+xf86-video-amdgpu
+xf86-video-nouveau
+mesa-dri-gallium
+mesa-egl
+mesa-gl
+
+
+# --- الخدمات ---
+dbus
+dbus-openrc
+dbus-x11
+elogind
+elogind-openrc
+lxdm
+lxdm-lang
+lxdm-openrc
+
+# --- سطح المكتب LXQt (أصغر من XFCE بحوالي 38 ميجا) ---
+lxqt-session
+lxqt-panel
+lxqt-runner
+lxqt-config
+lxqt-qtplugin
+lxqt-powermanagement
+lxqt-about
+lxqt-menu-data
+lxqt-notificationd
+lxqt-policykit
+lxqt-sudo
+lxqt-archiver
+pcmanfm-qt
+lximage-qt
+qterminal
+obconf-qt
+openbox
+qt6-qtbase
+qt6-qtsvg
+qt6-qttranslations
+
+# --- مظهر Windows-inspired ---
+yaru-icon-theme
+tango-icon-theme
+adwaita-icon-theme
+numix-themes
+
+# --- الخطوط ---
+font-noto-arabic
+font-noto-kufi-arabic
+font-noto-naskh-arabic
+font-dejavu
+font-liberation
+harfbuzz
+fribidi
+
+# --- اللغات: عربي أولاً + إنجليزي وفرنسي وألماني ---
+musl-locales
+glib-lang
+lxqt-session-lang
+lxqt-themes
+lxqt-panel-lang
+lxqt-runner-lang
+lxqt-config-lang
+lxqt-powermanagement-lang
+lxqt-about-lang
+lxqt-admin-lang
+pcmanfm-qt-lang
+qterminal-lang
+openbox-lang
+lximage-qt-lang
+lxqt-policykit-lang
+lxqt-sudo-lang
+lxqt-notificationd-lang
+lxqt-archiver-lang
+musl-locales-lang
+xkeyboard-config-lang
+
+dnsmasq
+dnsmasq-openrc
+
+# Essential tools and apps in the live desktop.
+scrot
+fastfetch
+chafa-libs
+xdotool
+mpv
+audacious
+firefox
+mousepad
+# gvfs holds the metadata pcmanfm-qt reads to know a launcher is trusted;
+# without it the desktop icons carry a warning emblem that cannot be cleared.
+gvfs
+# fastfetch decodes the logo PNG through ImageMagick before chafa draws it
+imagemagick-libs
+# draws the terminal logo into a file for fastfetch to print
+chafa

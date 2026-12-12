@@ -73488,7 +73488,9 @@ mount --bind /tmp/iso /tmp/rootfs/media/cdrom
 # its exact APK world from the signed disc repo, then apply the project overlay.
 for f in antarlinux-kit/packages/milestone1.list antarlinux-kit/packages/installer.list; do sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$f"; done | sort -u >/tmp/live-world
 printf '%s\n' "$(cat /tmp/live-world)" >/tmp/rootfs/etc/apk/world
-apk --root /tmp/rootfs --initdb --arch "${ANTAR_ARCH:-x86_64}" --keys-dir /tmp/rootfs/etc/apk/keys --repository /tmp/iso/apks add --no-progress $(cat /tmp/live-world) alpine-conf
+# The package list is passed as arguments, not as a command substitution that
+# gets split: one package name with a space in it would become two packages.
+{ cat /tmp/live-world; echo alpine-conf; } | xargs -r apk --root /tmp/rootfs --initdb --arch "${ANTAR_ARCH:-x86_64}" --keys-dir /tmp/rootfs/etc/apk/keys --repository /tmp/iso/apks add --no-progress
 cp -a antarlinux-kit/overlay/. /tmp/rootfs/
 mkdir -p /tmp/rootfs/usr/share/antarlinux/packages
 cp antarlinux-kit/packages/*.list /tmp/rootfs/usr/share/antarlinux/packages/

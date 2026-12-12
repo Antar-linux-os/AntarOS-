@@ -1,0 +1,110 @@
+#!/bin/sh
+# Require a persistent X server and a working display before calling X healthy.
+# If the autodetected configuration is unhealthy, retry VESA, then fbdev, and
+# record which driver actually worked.
+LOG=/var/log/antar-video-fallback.log
+VIDEO_DIR=/usr/share/antarlinux/video
+XORG_D=/etc/X11/xorg.conf.d
+mkdir -p /var/log "$XORG_D"
+
+log() { printf '%s: %s\n' "$(date)" "$*" >> "$LOG"; }
+
+# Wait up to $1 seconds for any X server process to appear.
+wait_for_x() {
+	t=0
+	while [ "$t" -lt "$1" ]; do
+		if pgrep -x Xorg >/dev/null 2>&1 || pgrep -x X >/dev/null 2>&1; then
+			return 0
+		fi
+		sleep 2
+		t=$((t + 2))
+	done
+	return 1
+}
+
+# Healthy means: the same X server process is still alive after 15 seconds and
+# a display :0 query answers. A process that appears and dies is not healthy.
+x_healthy() {
+	pid1=$(pgrep -xo Xorg 2>/dev/null || pgrep -xo X 2>/dev/null || true)
+	[ -n "$pid1" ] || return 1
+	sleep 15
+	pid2=$(pgrep -xo Xorg 2>/dev/null || pgrep -xo X 2>/dev/null || true)
+	[ -n "$pid2" ] || return 1
+	[ "$pid1" = "$pid2" ] || return 1
+	# Root has no display cookie of its own; the server names its cookie with
+	# -auth on its own command line, so query the display through that.
+	auth=$(tr '\0' ' ' < "/proc/$pid1/cmdline" 2>/dev/null | sed -n 's/.*-auth[[:space:]]\{1,\}\([^[:space:]]*\).*/\1/p')
+	if command -v xdpyinfo >/dev/null 2>&1; then
+		if [ -n "$auth" ] && [ -r "$auth" ]; then
+			XAUTHORITY="$auth" xdpyinfo -display :0 >/dev/null 2>&1 && return 0
+		fi
+		xdpyinfo -display :0 >/dev/null 2>&1 && return 0
+	fi
+	# No readable cookie: a server that survived 15 s with a live socket and no
+	# fatal termination in its log is running.
+	[ -S /tmp/.X11-unix/X0 ] || return 1
+	! tail -n 5 /var/log/Xorg.0.log 2>/dev/null | grep -q 'Server terminated with error'
+}
+
+report_xlog() {
+	log "Xorg log tail follows ($1)"
+	tail -n 60 /var/log/Xorg.0.log >> "$LOG" 2>&1 || log 'Xorg.0.log not found'
+}
+
+# Leave exactly one forced video config behind, from the templates directory.
+set_driver() {
+	rm -f "$XORG_D/20-sis.conf" "$XORG_D/20-vesa.conf" "$XORG_D/20-video.conf"
+	case "$1" in
+	vesa)
+		cp -f "$VIDEO_DIR/20-vesa.conf" "$XORG_D/20-video.conf"
+		;;
+	fbdev)
+		cat > "$XORG_D/20-video.conf" <<'EOF'
+Section "Device"
+	Identifier "AntarGraphics"
+	Driver "fbdev"
+EndSection
+
+Section "Screen"
+	Identifier "AntarScreen"
+	Device "AntarGraphics"
+	SubSection "Display"
+		Depth 24
+	EndSubSection
+EndSection
+EOF
+		;;
+	esac
+}
+
+if wait_for_x 90 && x_healthy; then
+	log 'ANTAR_X_VERDICT healthy driver=initial (persistent Xorg PID and xdpyinfo :0 succeeded)'
+	exit 0
+fi
+report_xlog 'initial configuration failed health check'
+
+# A UEFI machine has no VGA BIOS, so vesa cannot work there, and the image boots
+# with nomodeset, which keeps the kernel from registering a framebuffer by
+# itself. Ask for the plain framebuffer drivers before falling back to fbdev:
+# without /dev/fb0 a UEFI machine has nothing at all for X to draw on.
+if [ ! -e /dev/fb0 ]; then
+	for m in efifb simpledrm; do
+		modprobe "$m" >>"$LOG" 2>&1 || log "modprobe $m failed"
+		[ -e /dev/fb0 ] && break
+	done
+	log "framebuffer after probe: $(ls /dev/fb* 2>/dev/null || echo none)"
+fi
+
+for driver in vesa fbdev; do
+	log "initial configuration unhealthy; switching to $driver"
+	set_driver "$driver"
+	rc-service lxdm restart >> "$LOG" 2>&1 || true
+	if wait_for_x 60 && x_healthy; then
+		log "ANTAR_X_VERDICT healthy driver=$driver (persistent Xorg PID and xdpyinfo :0 succeeded)"
+		exit 0
+	fi
+	report_xlog "$driver fallback failed health check"
+done
+
+log 'ANTAR_X_VERDICT failed drivers=initial,vesa,fbdev'
+exit 0

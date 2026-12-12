@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=التقاط لقطة شاشة
+Name[en]=Take Screenshot
+Comment=حفظ لقطة الشاشة في مجلد الصور
+Comment[en]=Save a screenshot in Pictures
+Exec=sh -c 'mkdir -p "$HOME/Pictures" && scrot "$HOME/Pictures/Screenshot-%Y%m%d-%H%M%S.png"'
+Icon=camera-photo
+Terminal=false
+Categories=Utility;

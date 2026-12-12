@@ -1,0 +1,873 @@
+#!/bin/sh
+# CI-only guest probe. Called as a serial getty login program.
+# Waits for the video verdict, gives LXDM its chance to autologin, starts the
+# LXQt session itself when autologin did not, then reports display state,
+# session diagnostics, memory and drivers.
+OUT=/dev/ttyS0
+FLOG=/var/log/antar-video-fallback.log
+exec >>"$OUT" 2>&1
+
+# The runner marks itself through the DMI product name. Any other machine exits
+# here, so a user who installs this image never gets a probe process.
+if [ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" != "AntarCI" ]; then
+	exit 0
+fi
+
+# CI only: a live boot with a blank virtio disk attached installs to that disk
+# end to end instead of probing a desktop. The installed system boots the same
+# disk without a squashfs root, so this branch cannot run there.
+if [ -b /dev/vda ] && grep -q squashfs /proc/mounts 2>/dev/null; then
+	echo '=== ANTAR_CI_INSTALL_BEGIN ==='
+	date
+	lsblk -dnpo NAME,SIZE,TYPE 2>&1
+	printf 'live mounts: '; grep -E 'squashfs' /proc/mounts | tr '\n' ' '; echo
+	printf 'network: '; ip -o link 2>/dev/null | awk '{print $2}' | tr '\n' ' '; echo
+	echo '--- media state ---'
+	ls -l /media/ 2>&1
+	ls -l /media/*/apks 2>&1 | head -n 5
+	cat /etc/apk/repositories 2>&1
+	apk --version 2>&1
+	# Can apk actually read the disc repository? This is the question the install
+	# turns on, so ask it directly and print the answer before the run.
+	for d in /media/*/apks; do
+		[ -d "$d" ] || continue
+		echo "repo probe: $d"
+		apk --no-network --repository "$d" search -x xorg-server 2>&1 | head -n 5
+		break
+	done
+	ANTAR_NONINTERACTIVE=1 \
+	ANTAR_LANGUAGE=ar ANTAR_KEYBOARD=us,ara ANTAR_APPS= \
+	ANTAR_USER=antar ANTAR_PASSWORD=antar ANTAR_PASSWORD_CONFIRM=antar \
+	ANTAR_DISK=/dev/vda ANTAR_CONFIRM_ERASE=yes \
+		/usr/local/bin/antar-installer
+	rc=$?
+	echo "=== ANTAR_CI_INSTALL_END rc=$rc ==="
+	echo '=== INSTALL_LOG ==='
+	head -n 30 /tmp/antar-install.log 2>&1
+	tail -n 120 /tmp/antar-install.log 2>&1
+	sync
+	poweroff -f
+	exit 0
+fi
+
+xorg_auth() {
+	pid=$(pgrep -xo Xorg 2>/dev/null || pgrep -xo X 2>/dev/null || true)
+	[ -n "$pid" ] || return 1
+	tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | sed -n 's/.*-auth[[:space:]]\{1,\}\([^[:space:]]*\).*/\1/p'
+}
+
+t=0
+while [ "$t" -lt 120 ]; do
+	grep -q 'ANTAR_X_VERDICT' "$FLOG" 2>/dev/null && break
+	sleep 2
+	t=$((t + 2))
+done
+
+sleep 20
+AUTH=$(xorg_auth)
+[ -n "$AUTH" ] && chmod 0644 "$AUTH" 2>/dev/null
+export DISPLAY=:0
+[ -n "$AUTH" ] && export XAUTHORITY="$AUTH"
+# The installed system shows a login screen and does not sign itself in, so the
+# desktop we proved was started by this probe, not by a login. Try the login the
+# way a person would, and print enough to tell a wrong password from input that
+# never reached the box.
+GREETER=$(xdotool search --class lxdm-greeter 2>/dev/null | head -n 1)
+greeter_wait() {
+	g=0
+	while [ "$g" -lt 25 ]; do
+		pgrep -x lxqt-session >/dev/null 2>&1 && return 0
+		sleep 2
+		g=$((g + 2))
+	done
+	return 1
+}
+if ! pgrep -x lxqt-session >/dev/null 2>&1 && [ -n "$GREETER" ]; then
+	echo '=== GREETER_LOGIN_TEST ==='
+	echo "greeter window: $GREETER"
+	printf 'lxdm autologin line: '; grep -E '^[[:space:]]*autologin' /etc/lxdm/lxdm.conf 2>/dev/null | tr '\n' ' '; echo
+	printf 'session managers: '; apk info -e consolekit2 elogind 2>&1 | tr '\n' ' '; echo
+	printf 'antar shadow: '; grep '^antar:' /etc/shadow 2>/dev/null | cut -d: -f1,2 | cut -c1-24; echo
+	printf 'passwd status: '; passwd -S antar 2>&1 | head -n 1
+	printf 'lxdm share dir: '; ls -1 /usr/share/lxdm/ 2>/dev/null | tr '\n' ' '; echo
+	printf 'lang.txt: '; head -n 6 /usr/share/lxdm/lang.txt 2>/dev/null | tr '\n' ' '; echo
+	printf 'locale.conf: '; cat /etc/locale.conf 2>/dev/null | tr '\n' ' '; echo
+	xdotool windowfocus --sync "$GREETER" 2>&1 | head -n 2
+	sleep 2
+	printf 'focus: %s\n' "$(xdotool getwindowfocus getwindowname 2>&1)"
+	# A Tab first walks the focus into a combo box, and the popup it opens grabs
+	# the pointer and swallows every later keystroke: that is what the frame after
+	# the last attempt showed, an open session dropdown and an empty password box.
+	# Close anything open, click the box itself, type, and take a frame before the
+	# Return so a field that stayed empty is visible as such.
+	echo '--- attempt 1: Escape, click the password box, password, Return'
+	xdotool key Escape 2>&1 | head -n 2
+	sleep 1
+	xdotool mousemove 995 692 click 1 2>&1 | head -n 2
+	sleep 2
+	xdotool type --delay 150 'antar' 2>&1 | head -n 2
+	sleep 2
+	echo '=== GREETER_TYPED ==='
+	xdotool key Return 2>&1 | head -n 2
+	if greeter_wait; then
+		echo 'GREETER_LOGIN=PASS via password box'
+	else
+		echo '--- attempt 2: click the user row, then the password box'
+		xdotool mousemove 995 642 click 1 2>&1 | head -n 2
+		sleep 2
+		xdotool mousemove 995 692 click 1 2>&1 | head -n 2
+		sleep 2
+		xdotool type --delay 150 'antar' 2>&1 | head -n 2
+		sleep 1
+		xdotool key Return 2>&1 | head -n 2
+		if greeter_wait; then
+			echo 'GREETER_LOGIN=PASS via user row'
+		else
+			echo 'GREETER_LOGIN=FAIL both attempts'
+		fi
+	fi
+	echo '=== GREETER_AFTER ==='
+	echo 'windows after login attempt:'
+	xdotool search --onlyvisible --name '.' 2>/dev/null | while read -r w; do
+		printf '  %s %s\n' "$w" "$(xdotool getwindowname "$w" 2>/dev/null)"
+	done
+fi
+if ! pgrep -x lxqt-session >/dev/null 2>&1; then
+	echo "No LXQt session after the autologin window; starting one as antar (auth=$AUTH)"
+	[ -n "$AUTH" ] && chmod 0644 "$AUTH" 2>/dev/null
+	su antar -c "DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} LANG=ar_EG.UTF-8 startlxqt" >/tmp/antar-ci-session.log 2>&1 &
+fi
+
+# Wait until the session has actually drawn a window before the host screenshots.
+t=0
+while [ "$t" -lt 60 ]; do
+	pgrep -x qterminal >/dev/null 2>&1 && break
+	sleep 2
+	t=$((t + 2))
+done
+sleep 20
+
+echo '=== ANTAR_CI_GUEST_PROBE_BEGIN ==='
+date
+echo "X verdict: $(grep 'ANTAR_X_VERDICT' "$FLOG" 2>/dev/null | tail -n 1)"
+echo "xorg auth: $AUTH"
+printf 'xorg.conf.d: '; ls -1 /etc/X11/xorg.conf.d/ 2>/dev/null | tr '\n' ' '; echo
+printf 'dev/null: '; ls -l /dev/null 2>&1; printf 'dev mounts: '; grep -w '/dev' /proc/mounts 2>/dev/null | tr '\n' ' '; echo
+printf 'x11 sockets: '; ls -1 /tmp/.X11-unix/ 2>/dev/null | tr '\n' ' '; echo
+printf 'xdpyinfo: '; XAUTHORITY="$AUTH" xdpyinfo -display :0 2>&1 | grep -E 'dimensions|name of display' | tr '\n' ' '; echo
+printf 'Xorg processes: '; pgrep -a Xorg || echo none
+printf 'LXDM processes: '; pgrep -a lxdm || echo none
+printf 'qterminal processes: '; pgrep -a qterminal || echo none
+printf 'LXQt processes: '; pgrep -a lxqt-session || echo none
+printf 'openbox processes: '; pgrep -a openbox || echo none
+printf 'panel processes: '; pgrep -a lxqt-panel || echo none
+printf 'pcmanfm processes: '; pgrep -a pcmanfm-qt || echo none
+printf 'tools: '; for t in xdotool wmctrl xwininfo xprop fastfetch; do printf '%s=%s ' "$t" "$(command -v $t || echo missing)"; done; echo
+printf 'autostart: '; ls -1 /etc/xdg/autostart/ 2>/dev/null | tr '\n' ' '; echo
+printf 'desktop dir: '; ls -1a /home/antar/Desktop 2>/dev/null | tr '\n' ' '; echo
+printf 'panel.conf read by the panel: '; grep -E '^(plugins|position|height|width)' /home/antar/.config/lxqt/panel.conf 2>/dev/null | tr '\n' ' '; echo
+echo '=== WINDOWS ==='
+for wid in $(xdotool search --onlyvisible --name '.*' 2>/dev/null); do
+	printf '%s | ' "$wid"
+	printf '%s | ' "$(xprop -id "$wid" WM_CLASS 2>/dev/null | sed 's/^WM_CLASS(STRING) = //')"
+	xdotool getwindowname "$wid" 2>/dev/null
+	xdotool getwindowgeometry "$wid" 2>/dev/null | tr '\n' ' '
+	echo
+done
+echo '=== XWININFO_TREE ==='
+if command -v xwininfo >/dev/null 2>&1; then xwininfo -root -tree 2>&1 | head -n 60; else echo "xwininfo not installed"; fi
+echo '=== PANEL_WINDOW ==='
+for wid in $(xdotool search --class lxqt-panel 2>/dev/null); do
+	printf 'panel %s: ' "$wid"
+	xdotool getwindowgeometry "$wid" 2>&1 | tr '\n' ' '
+	echo
+done
+echo '=== QTERMINAL_WINDOW ==='
+for wid in $(xdotool search --class qterminal 2>/dev/null); do
+	printf 'qterminal %s: ' "$wid"
+	xdotool getwindowgeometry "$wid" 2>&1 | tr '\n' ' '
+	echo
+done
+echo '=== OPEN_APP_LOG ==='
+cat /tmp/antar-ci-open-app.log 2>/dev/null || echo 'no open-app log'
+echo '=== WALLPAPER ==='
+ls -l /usr/share/backgrounds/antar/default.png 2>&1
+echo '=== WINDOW_GEOMETRY ==='
+
+cat /tmp/antar-ci-window-geometry.txt 2>/dev/null || echo 'no geometry file'
+echo '=== SESSION_LOG ==='
+tail -n 40 /tmp/antar-ci-session.log 2>/dev/null || echo 'no ci session log'
+echo '=== LXDM_LOG ==='
+tail -n 40 /var/log/lxdm.log 2>/dev/null || echo 'no lxdm log'
+echo '=== XSESSION_ERRORS ==='
+tail -n 40 /home/antar/.xsession-errors 2>/dev/null || echo 'no xsession-errors'
+echo '=== SESSION_BINARIES ==='
+ls -l /usr/bin/startlxqt /usr/bin/lxqt-session /usr/bin/openbox 2>&1
+echo '=== XORG_LOG_TAIL ==='
+tail -n 100 /var/log/Xorg.0.log 2>&1 || echo 'Xorg.0.log not found'
+echo '=== FALLBACK_LOG ==='
+tail -n 120 "$FLOG" 2>&1 || echo 'video fallback log not found'
+echo '=== PROC_TREE ==='
+ps -o pid,ppid,args 2>/dev/null | grep -E 'lxqt|pcmanfm|qterminal|openbox|lxdm|Xorg' | grep -v grep
+echo '=== FREE_MB ==='
+free -m
+echo '=== DRIVER_CHECK ==='
+for driver in xf86-video-sis xf86-video-vesa xf86-video-fbdev; do
+	apk info -e "$driver" >/dev/null 2>&1 && echo "$driver installed" || echo "$driver missing"
+done
+apk info -vv --no-network | grep -E '^xf86-video-' || true
+# CI only: booting the ISO as a CD makes the file manager open a window on the
+# mounted disc. That is an artefact of this test rig, not of the desktop the
+# user gets from a USB stick, so the frame is taken without it.
+echo '=== TERMINAL_OUTPUT ==='
+cat /tmp/antar-ci-terminal.out 2>/dev/null || echo 'the terminal command produced no file'
+echo '=== TERMINAL_PROCS ==='
+ps -o pid,ppid,args 2>/dev/null | grep -E 'fastfetch|antar-ci-terminal|sleep 900' | grep -v grep
+echo '=== TERMINAL_FONTS ==='
+echo 'schemes on disk:'; ls -1 /usr/share/qtermwidget*/color-schemes 2>/dev/null | tr '\n' ' '; echo
+echo 'user schemes:'; ls -1 /home/antar/.local/share/qterminal/color-schemes 2>/dev/null | tr '\n' ' '; echo
+echo 'qterminal.ini:'; cat /home/antar/.config/qterminal.org/qterminal.ini 2>/dev/null | grep -v '^#'
+fc-match monospace 2>/dev/null
+echo '=== LOGO_DIAG ==='
+ls -l /usr/lib/libchafa* 2>&1
+ls -l /usr/share/antarlinux/logo.png 2>&1
+fastfetch --version 2>&1 | head -n 3
+LC_CTYPE=C.UTF-8 COLORTERM=truecolor fastfetch --pipe false --logo-type chafa --logo /usr/share/antarlinux/logo.png --logo-width 34 --logo-height 17 --chafa-canvas-mode TRUECOLOR --logo-padding-right 3 --structure title:os:memory 2>&1 | head -n 6
+# Measure the path antar-welcome actually uses: chafa draws the picture into a
+# file and fastfetch prints it. The old check ran fastfetch's own image logo,
+# which is not what the terminal shows, and read 0 with the penguin on screen.
+echo "LOGO_BLOCKS=$(command -v chafa >/dev/null 2>&1 && chafa --format symbols --symbols vhalf+space -c full --size 40x20 /usr/share/antarlinux/logo.png 2>/dev/null | grep -c '[█▀▄]')"
+ls -l /usr/lib/libMagick* 2>&1
+LC_CTYPE=C.UTF-8 fastfetch --pipe false --show-errors --logo-type chafa --logo /usr/share/antarlinux/logo.png --logo-width 34 --logo-height 17 --structure title 2>&1 >/dev/null | head -n 8
+echo 'LOGO_DIAG_END'
+echo '=== COLOR_SCHEME_DIRS ==='
+ls -d /usr/share/qtermwidget*/color-schemes 2>/dev/null
+ls /usr/share/qtermwidget*/color-schemes 2>/dev/null | grep -i antar || echo 'Antar scheme not in the system directory'
+echo '=== ICON_NAMES ==='
+for n in utilities-terminal system-file-manager system-software-install firefox qterminal pcmanfm-qt; do
+	printf '%s: ' "$n"; find /usr/share/icons -name "$n.*" 2>/dev/null | head -n 1; echo
+done
+echo '=== MEDIA ==='
+ls -1 /media/ 2>/dev/null
+echo '=== WINDOW_NAME_PROPERTIES ==='
+WID=$(xdotool search --class qterminal 2>/dev/null | head -n 1)
+[ -n "$WID" ] && xprop -id "$WID" _NET_WM_NAME WM_NAME 2>&1
+[ -n "$WID" ] && printf 'pid cwd: ' && readlink "/proc/$(pgrep -x qterminal | head -n 1)/cwd" 2>&1
+echo '=== DISPLAY_INFO ==='
+xdpyinfo 2>/dev/null | grep -E 'dimensions|resolution|dots per inch'
+printf 'xterm: '; command -v xterm || echo missing
+[ -x /usr/bin/xterm ] && xterm -version 2>&1 | head -n 2
+apk info -vv --no-network 2>/dev/null | grep -E '^(qtermwidget|qterminal)-' || true
+echo '=== PTY_STATE ==='
+ls -l /dev/ptmx 2>&1
+ls -l /dev/pts/ptmx 2>&1
+ls -1 /dev/pts 2>&1 | head -n 5
+printf 'devpts mount: '; grep -w '/dev/pts' /proc/mounts 2>&1
+printf 'tty group members: '; grep '^tty:' /etc/group 2>&1
+echo '=== PANEL_TREE ==='
+PW=$(xdotool search --class lxqt-panel 2>/dev/null | head -n 1)
+[ -n "$PW" ] && command -v xwininfo >/dev/null 2>&1 && xwininfo -id "$PW" -tree 2>&1 | head -n 40
+echo '=== DESKTOP_ICONS ==='
+for f in /home/antar/Desktop/*.desktop; do
+	[ -f "$f" ] || continue
+	icon=$(sed -n 's/^Icon=//p' "$f" | head -n 1)
+	path=$(find /usr/share/icons /usr/share/pixmaps -name "$icon.*" 2>/dev/null | head -n 1)
+	echo "$(basename "$f") Icon=$icon resolved=${path:-none}"
+done
+echo 'icon themes on disk:'; ls -1 /usr/share/icons 2>/dev/null | tr '\n' ' '; echo
+echo '=== CUSTOMISATION ==='
+for f in "/usr/share/lxqt/themes/Black Beauty by Nudnik/lxqt-panel.qss" \
+	"/usr/share/lxqt/themes/Black Beauty by Nudnik/mainmenu.svg" \
+	"/usr/share/lxqt/themes/Black Beauty by Nudnik/preview.png" \
+	/usr/share/applications/antar-screenshot.desktop \
+	/usr/share/applications/antar-store.desktop \
+	/usr/local/bin/antar-x-fallback-monitor \
+	/etc/runlevels/default/antar-x-fallback; do
+	printf '%s: %s\n' "$f" "$([ -e "$f" ] && echo present || echo MISSING)"
+done
+printf 'active lxqt theme: '; sed -n 's/^theme=//p' "$HOME/.config/lxqt/lxqt.conf" 2>/dev/null
+printf 'panel theme dirs: '; ls -1 /usr/share/lxqt/themes 2>/dev/null | tr '\n' '|'; echo
+# The store installs through sudo as the user, so the account's rights and the
+# wallpaper the session actually loads are printed here rather than guessed at
+# from a frame.
+printf 'user groups: '; id -nG antar 2>/dev/null || echo missing
+printf 'wheel line: '; grep '^wheel:' /etc/group 2>/dev/null | tr '\n' '|'; echo
+printf 'sudoers.d files: '; ls -1 /etc/sudoers.d 2>/dev/null | tr '\n' '|'; echo
+printf 'sudoers.d/antar: '; tr '\n' '|' < /etc/sudoers.d/antar 2>/dev/null; echo
+printf 'sudoers includedir: '; grep -i 'includedir' /etc/sudoers 2>/dev/null | tr '\n' '|'; echo
+printf 'sudo package: '; apk info -e sudo 2>&1 | head -n 1
+printf 'sudo -n as antar: '; su antar -c 'sudo -n true' 2>&1 | head -n 2 | tr '\n' '|'; echo
+printf 'wallpaper settings.conf: '; grep -i '^Wallpaper=' /home/antar/.config/pcmanfm-qt/lxqt/settings.conf 2>/dev/null || echo none
+printf 'wallpaper desktop-items: '; grep -ri '^Wallpaper=' /home/antar/.config/pcmanfm-qt/lxqt/desktop-items-*.conf 2>/dev/null | tr '\n' '|'; echo
+printf 'lxdm bg: '; grep -i '^bg=' /etc/lxdm/lxdm.conf 2>/dev/null || echo none
+printf 'backgrounds on disk: '; ls -1 /usr/share/backgrounds/antar 2>/dev/null | tr '\n' '|'; echo
+printf 'powermanagement autostart: '; grep -i '^Hidden' /etc/xdg/autostart/lxqt-powermanagement.desktop 2>/dev/null || echo 'no stub'
+# The family filter is only real if a name is actually refused and a search
+# engine is actually answered with its safe-search alias, both asked of the
+# local resolver rather than of the network.
+echo '=== FAMILY_FILTER ==='
+printf 'resolv.conf: '; tr '\n' '|' < /etc/resolv.conf 2>/dev/null; echo
+printf 'dnsmasq process: '; (pgrep -f dnsmasq >/dev/null 2>&1 && echo running) || echo 'not running'
+printf 'blocklist lines: '; wc -l < /etc/dnsmasq.d/antar-blocklist.conf 2>/dev/null || echo missing
+printf 'dnsmasq safe-search config: '; grep -c '^cname=' /etc/dnsmasq.conf 2>/dev/null || echo none
+BLOCKED=$(sed -n 's#^address=/\([^/]*\)/.*##p' /etc/dnsmasq.d/antar-blocklist.conf 2>/dev/null | head -n 1)
+if [ -n "$BLOCKED" ]; then
+	busybox nslookup "$BLOCKED" 127.0.0.1 >/tmp/antar-filter-blocked.txt 2>&1
+	if grep -q '0.0.0.0' /tmp/antar-filter-blocked.txt; then
+		echo "FILTER_BLOCKED=$BLOCKED answer=0.0.0.0 PASS"
+	elif grep -qi 'can.t resolve\|NXDOMAIN\|no answer' /tmp/antar-filter-blocked.txt; then
+		echo "FILTER_BLOCKED=$BLOCKED answer=refused PASS"
+	else
+		echo "FILTER_BLOCKED=$BLOCKED answer=unexpected FAIL"
+		head -n 3 /tmp/antar-filter-blocked.txt
+	fi
+else
+	echo 'FILTER_BLOCKED=none FAIL'
+fi
+busybox nslookup www.google.com 127.0.0.1 >/tmp/antar-filter-safe.txt 2>&1
+if grep -qi 'forcesafesearch' /tmp/antar-filter-safe.txt; then
+	echo 'FILTER_SAFESEARCH=forcesafesearch PASS'
+else
+	echo 'FILTER_SAFESEARCH=missing FAIL'
+	head -n 4 /tmp/antar-filter-safe.txt
+fi
+printf 'mainmenu icon: '; sed -n 's/^icon=//p' "$HOME/.config/lxqt/panel.conf" 2>/dev/null | head -n 1
+printf 'lxqt-panel package: '; apk info -e lxqt-panel 2>&1 || echo missing
+printf 'start button icon: %s\n' "$(grep -m1 '^icon=' /home/antar/.config/lxqt/panel.conf 2>/dev/null || echo 'no icon= line')"
+printf 'start button icon file: %s\n' "$(i=$(grep -m1 '^icon=' /home/antar/.config/lxqt/panel.conf 2>/dev/null | cut -d= -f2-); [ -n "$i" ] && ls -l "$i" 2>/dev/null || echo 'no file')"
+printf 'gvfs package: '; apk info -e gvfs 2>&1 | head -n 1 || echo missing
+echo '--- launcher trust log ---'; cat /tmp/antar-trust.log 2>/dev/null || echo 'no trust log'
+printf 'panel plugins: '; ls -1 /usr/lib/lxqt-panel/ 2>/dev/null | tr '\n' ' '; echo
+printf 'firefox package: '; apk info -e firefox 2>&1 || echo missing
+
+# The release notes say the Print Screen key takes a screenshot. Press it and
+# look for the file, so that sentence rests on the guest rather than the config.
+echo '=== SCREENSHOT_KEY_TEST ==='
+shots() { ls -1 /home/antar/Pictures/*.png /root/Pictures/*.png 2>/dev/null; }
+before=$(shots | wc -l)
+xdotool key --clearmodifiers Print 2>&1 | head -n 3
+i=0
+while [ "$i" -lt 10 ]; do
+	[ "$(shots | wc -l)" -gt "$before" ] && break
+	sleep 2
+	i=$((i + 2))
+done
+if [ "$(shots | wc -l)" -gt "$before" ]; then
+	newest=$(ls -1t /home/antar/Pictures/*.png /root/Pictures/*.png 2>/dev/null | head -n 1)
+	echo "SCREENSHOT_KEY=PASS $newest $(stat -c %s "$newest" 2>/dev/null) bytes magic=$(head -c 4 "$newest" | od -An -c | tr -s ' ')"
+else
+	echo "SCREENSHOT_KEY=FAIL files_before=$before dirs=$(ls -d /home/antar/Pictures /root/Pictures 2>/dev/null | tr '\n' ' ')"
+fi
+# Installed system only: prove the network comes up on its own. An address from
+# DHCP, a name that resolves, and the Alpine index actually fetched. A desktop
+# whose store cannot reach a repository is not a working system, and a running
+# daemon on its own proves none of it.
+if ! grep -q squashfs /proc/mounts 2>/dev/null; then
+	# What the installed system does with its kernel modules, printed whether or
+	# not the network works: the same fact decides the network card, the DRM
+	# driver and sound on a real machine, so it belongs in the record.
+	echo '=== MODULES_INSTALLED ==='
+	printf 'kernel: '; uname -r
+	printf 'lib_modules: '; ls -1 /lib/modules 2>/dev/null | tr '\n' ' '; echo
+	printf 'runlevels_sysinit: '; ls -1 /etc/runlevels/sysinit 2>/dev/null | tr '\n' ' '; echo
+	printf 'runlevels_boot: '; ls -1 /etc/runlevels/boot 2>/dev/null | tr '\n' ' '; echo
+	printf 'mdev_modalias_rule: '; grep -c 'MODALIAS' /etc/mdev.conf 2>/dev/null || echo 0
+	printf 'modules_loaded: '; wc -l < /proc/modules 2>/dev/null
+	printf 'nic_modules_loaded: '; grep -E '^(e1000|e1000e|virtio_net|r8169|8139)' /proc/modules 2>/dev/null | awk '{print $1}' | tr '\n' ' '; echo
+	printf 'graphics_modules_loaded: '; grep -E '^(bochs|cirrus|drm|drm_kms_helper|sis|via|snd_hda_intel|snd)' /proc/modules 2>/dev/null | awk '{print $1}' | tr '\n' ' '; echo
+	printf 'e1000_module_file: '; find /lib/modules -name 'e1000.ko*' 2>/dev/null | head -n 1; echo
+	printf 'sis_drm_module_file: '; find /lib/modules -name 'sis.ko*' -o -name 'sisfb.ko*' 2>/dev/null | head -n 2 | tr '\n' ' '; echo
+	echo '--- pci devices and their drivers ---'
+	for d in /sys/bus/pci/devices/*; do
+		[ -d "$d" ] || continue
+		drv=$(basename "$(readlink -f "$d/driver" 2>/dev/null)" 2>/dev/null)
+		printf '%s class=%s driver=%s\n' "$(basename "$d")" "$(cat "$d/class" 2>/dev/null)" "${drv:-none}"
+	done
+	echo '=== NET_INSTALLED_TEST ==='
+	IFACE=""; n=0
+	while [ "$n" -lt 90 ]; do
+		IFACE=$(ip -o -4 route show default 2>/dev/null | awk '{print $5; exit}')
+		[ -n "$IFACE" ] && break
+		sleep 3; n=$((n + 3))
+	done
+	ADDR=""; GW=""
+	if [ -n "$IFACE" ]; then
+		ADDR=$(ip -o -4 addr show dev "$IFACE" 2>/dev/null | awk '{print $4; exit}')
+		GW=$(ip -o -4 route show default 2>/dev/null | awk '{print $3; exit}')
+	fi
+	echo "NET_INSTALLED_LINK iface=${IFACE:-none} addr=${ADDR:-none} gw=${GW:-none}"
+	echo "NET_INSTALLED_DNS=$(nslookup dl-cdn.alpinelinux.org 2>&1 | tr '\n' ' ')"
+	MAINREPO=$(sed -n '1p' /etc/apk/repositories 2>/dev/null)
+	IDX=/tmp/antar-apkindex.tar.gz
+	IDXBYTES=0
+	n=0
+	while [ "$n" -lt 60 ]; do
+		rm -f "$IDX"
+		HTTPREPO=$(printf '%s' "$MAINREPO" | sed 's|^https://|http://|')
+		if wget -q -T 15 -O "$IDX" "$MAINREPO/x86/APKINDEX.tar.gz" 2>/dev/null ||
+			wget -q -T 15 -O "$IDX" "$HTTPREPO/x86/APKINDEX.tar.gz" 2>/dev/null; then
+			IDXBYTES=$(stat -c %s "$IDX" 2>/dev/null || echo 0)
+			[ "$IDXBYTES" -gt 10000 ] && break
+		fi
+		sleep 3; n=$((n + 3))
+	done
+	IDXOK=no
+	if [ "${IDXBYTES:-0}" -gt 10000 ] && tar -tzf "$IDX" 2>/dev/null | grep -qx 'APKINDEX'; then IDXOK=yes; fi
+	APKRC=1
+	if apk update >/tmp/antar-apk-update.log 2>&1; then APKRC=0; fi
+	echo "NET_INSTALLED_INDEX repo=$MAINREPO bytes=$IDXBYTES tarball=$IDXOK apk_update_rc=$APKRC"
+	if [ -n "$ADDR" ] && [ -n "$GW" ] && [ "$APKRC" = 0 ] && [ "$IDXOK" = yes ]; then
+		echo "NET_INSTALLED=PASS iface=$IFACE addr=$ADDR gw=$GW index=$IDXBYTES bytes apk_update=ok"
+	else
+		echo "NET_INSTALLED=FAIL iface=${IFACE:-none} addr=${ADDR:-none} gw=${GW:-none} index=$IDXOK apk_update_rc=$APKRC"
+		echo '--- ip addr ---'; ip -o addr 2>&1
+		echo '--- ip route ---'; ip -o route 2>&1
+		echo '--- resolv.conf ---'; cat /etc/resolv.conf 2>&1
+		echo '--- dhcpcd ---'; rc-service dhcpcd status 2>&1 | head -n 5
+		echo '--- apk update ---'; tail -n 10 /tmp/antar-apk-update.log 2>&1
+		# Name the missing layer here, in the same run that tests the fix,
+		# instead of spending another build on it: coldplug, the driver
+		# module, or dhcpcd. The verdict above stays the honest one; this is
+		# diagnosis after the fact.
+		rec_iface() { ip -o link 2>/dev/null | awk -F': ' '$2 != "lo" {f=1} END {exit !f}'; }
+		REC=none
+		if ! rec_iface; then
+			mdev -s 2>/dev/null
+			sleep 4
+			rec_iface && REC=coldplug_mdev_s
+		fi
+		if [ "$REC" = none ]; then
+			modprobe e1000 2>/dev/null
+			sleep 4
+			rec_iface && REC=modprobe_e1000
+		fi
+		if [ "$REC" != none ]; then
+			rc-service dhcpcd restart >/dev/null 2>&1 || true
+			sleep 12
+			echo "NET_RECOVER=$REC"
+			echo "NET_AFTER_RECOVERY=$(ip -o -4 addr show 2>/dev/null | awk '$2 != "lo" {print $2"="$4}' | tr '\n' ' ')"
+		else
+			echo 'NET_RECOVER=none'
+		fi
+	fi
+fi
+if :; then
+	# Both sessions, not only an installed one: the frames the user judges the
+	# distro by are taken in the live session, so the menu, the browser and the
+	# store have to be exercised there too. The greeter close below is a no-op
+	# when nothing is installed. On the installed system the greeter sits on top
+	# of the session this probe started: close it, let the desktop paint, then
+	# hold still long enough for the host to take a frame of the desktop itself
+	# rather than the login box.
+	for wid in $(xprop -root _NET_CLIENT_LIST 2>/dev/null | sed 's/.*# //' | tr ',' '\n' | tr -d ' '); do
+		case "$(xprop -id "$wid" WM_CLASS 2>/dev/null)" in
+		*lxdm-greeter*) echo "closing greeter $wid"; xdotool windowclose "$wid" 2>&1 ;;
+		esac
+	done
+	sleep 8
+	echo '=== ANTAR_CI_DESKTOP_READY ==='
+	sleep 45
+	echo 'ANTAR_CI_FRAME_READY'
+	sleep 20
+	# The memory reading has to be taken while the window is open, and so does
+	# the cost of the metadata daemon that clears the launcher emblems.
+	echo '=== MEMORY_WITH_WINDOW ==='
+	echo "visible_windows=$(xdotool search --onlyvisible --name '.' 2>/dev/null | wc -l)"
+	free -m
+	ps -o pid,rss,args 2>/dev/null | grep -E 'gvfsd|pcmanfm-qt|lxqt-panel|qterminal|fastfetch' | grep -v grep
+	echo "gvfsd_rss_kb_total=$(ps -o rss,args 2>/dev/null | grep gvfsd | grep -v grep | awk '{s+=$1} END {print s+0}')"
+	echo '=== START_MENU ==='
+	# The start button sits at one end of the bottom panel, and which end depends
+	# on the layout direction, so both ends are tried and the one that opens the
+	# menu is kept. The host takes a frame while the menu is held open.
+	PW2=$(xdotool search --class lxqt-panel 2>/dev/null | head -n 1)
+	PX=0; PY=0; PWIDTH=0; PHT=0
+	if [ -n "$PW2" ]; then
+		GEOM=$(xdotool getwindowgeometry --shell "$PW2" 2>/dev/null)
+		PX=$(printf '%s\n' "$GEOM" | sed -n 's/^X=//p')
+		PY=$(printf '%s\n' "$GEOM" | sed -n 's/^Y=//p')
+		PWIDTH=$(printf '%s\n' "$GEOM" | sed -n 's/^WIDTH=//p')
+		PHT=$(printf '%s\n' "$GEOM" | sed -n 's/^HEIGHT=//p')
+	fi
+	echo "START_MENU_PANEL x=${PX:-none} y=${PY:-none} w=${PWIDTH:-none} h=${PHT:-none}"
+	# The menu is an override-redirect popup with no window name, so counting
+	# named windows misses it. The window tree lists every window, popups
+	# included, so a new id in the tree is what proves the menu opened.
+	menu_ids() {
+		if command -v xwininfo >/dev/null 2>&1; then
+			xwininfo -root -tree 2>/dev/null | sed -n 's/^ *\(0x[0-9a-f][0-9a-f]*\) .*/\1/p' | sort
+		else
+			xdotool search --onlyvisible --name '.' 2>/dev/null | sort
+		fi
+	}
+	menu_open() {
+		menu_ids >/tmp/antar-menu-before.txt
+		xdotool mousemove "$1" "$2" click 1 2>/dev/null
+		sleep 3
+		menu_ids >/tmp/antar-menu-after.txt
+		NEW=$(comm -13 /tmp/antar-menu-before.txt /tmp/antar-menu-after.txt 2>/dev/null | wc -l)
+		echo "START_MENU_CLICK x=$1 y=$2 windows_before=$(wc -l </tmp/antar-menu-before.txt) windows_after=$(wc -l </tmp/antar-menu-after.txt) new_windows=$NEW"
+		[ "$NEW" -gt 0 ]
+	}
+	MENUOPEN=no
+	if [ "${PHT:-0}" -gt 0 ]; then
+		CY=$((PY + PHT / 2))
+		if menu_open $((PX + 30)) "$CY"; then MENUOPEN=yes; fi
+		if [ "$MENUOPEN" = no ]; then
+			xdotool key Escape 2>/dev/null; sleep 1
+			if menu_open $((PX + PWIDTH - 30)) "$CY"; then MENUOPEN=yes; fi
+		fi
+	fi
+	echo "START_MENU_OPEN=$MENUOPEN"
+	if [ "$MENUOPEN" = yes ]; then
+		echo 'ANTAR_CI_MENU_OPEN'
+		sleep 20
+		xdotool search --onlyvisible --name '.' 2>/dev/null | while read -r w; do
+			printf '  menuwin %s name=%s geom=%s\n' "$w" "$(xdotool getwindowname "$w" 2>/dev/null)" "$(xdotool getwindowgeometry --shell "$w" 2>/dev/null | tr '\n' ' ')"
+		done
+		scrot /home/antar/Pictures/start-menu.png 2>/dev/null || true
+		echo "START_MENU_SCROT_BYTES=$(stat -c %s /home/antar/Pictures/start-menu.png 2>/dev/null || echo missing)"
+		echo "START_MENU_ARABIC_ENTRIES=$(grep -l '^Name\[ar\]=' /usr/share/applications/*.desktop 2>/dev/null | wc -l)"
+		xdotool key Escape 2>/dev/null
+		sleep 2
+	fi
+	# A browser that only starts is not a browser that works. This one has to
+	# load a real page over the network before its frame is taken, and the
+	# window title is printed so the frame can be checked against it.
+	echo '=== BROWSER ==='
+	rm -f /tmp/antar-firefox.log
+	if [ "$(id -u)" = 0 ]; then
+		( su antar -c 'DISPLAY=:0 XAUTHORITY=/home/antar/.Xauthority firefox --new-window https://alpinelinux.org/' >/tmp/antar-firefox.log 2>&1 & )
+	else
+		( DISPLAY=:0 firefox --new-window https://alpinelinux.org/ >/tmp/antar-firefox.log 2>&1 & )
+	fi
+	FF=; i=0
+	while [ "$i" -lt 120 ]; do
+		FF=$(xdotool search --onlyvisible --class firefox 2>/dev/null | head -n 1)
+		[ -n "$FF" ] && break
+		sleep 2; i=$((i + 2))
+	done
+	echo "BROWSER_WINDOW=${FF:-none}"
+	if [ -n "$FF" ]; then
+		xdotool windowactivate --sync "$FF" 2>/dev/null
+		sleep 25
+		echo "BROWSER_TITLE=$(xdotool getwindowname "$FF" 2>/dev/null)"
+		echo 'ANTAR_CI_BROWSER_READY'
+		sleep 12
+	fi
+	sleep 45
+	# Everything below runs after the desktop frame has been taken, so it cannot
+	# dirty the picture.
+	echo '=== STORE_NETWORK ==='
+	# The menu entry launches the store by its absolute path, and a person
+	# typing antar-store has to find it too, so the file, the user's PATH and
+	# root's PATH are all checked and printed separately.
+	STORE_BIN=/usr/local/bin/antar-store
+	if [ -x "$STORE_BIN" ]; then echo 'STORE_BIN_PRESENT=yes'; else echo 'STORE_BIN_PRESENT=no'; fi
+	if [ "$(id -u)" = 0 ]; then
+		STORE_USER_PATH=$(su antar -c 'command -v antar-store' 2>/dev/null)
+		STORE_ROOT_PATH=$(command -v antar-store 2>/dev/null)
+	else
+		STORE_USER_PATH=$(command -v antar-store 2>/dev/null)
+		STORE_ROOT_PATH=$STORE_USER_PATH
+	fi
+	echo "STORE_PATH_USER=${STORE_USER_PATH:-missing}"
+	echo "STORE_PATH_ROOT=${STORE_ROOT_PATH:-missing}"
+	PKG=tree
+	apk info -e "$PKG" >/dev/null 2>&1 && apk del "$PKG" >/dev/null 2>&1
+	S0=$(date +%s)
+	apk add --no-progress "$PKG" >/tmp/antar-store-cli.log 2>&1
+	RC=$?
+	S1=$(date +%s)
+	echo "STORE_CLI pkg=$PKG rc=$RC seconds=$((S1-S0))"
+	tail -n 6 /tmp/antar-store-cli.log 2>&1
+	echo "STORE_CLI_BIN=$(command -v $PKG || echo missing)"
+	echo "STORE_CLI_VERSION=$($PKG --version 2>&1 | head -n 1)"
+	echo "STORE_CLI_APK_INFO=$(apk info -e $PKG 2>&1 || echo missing)"
+	if [ "$RC" = 0 ] && command -v "$PKG" >/dev/null 2>&1; then
+		echo "STORE_CLI_RESULT=PASS"
+	else
+		echo "STORE_CLI_RESULT=FAIL"
+	fi
+	# The store's own search path, run as the user with no password: looking
+	# through the catalogue must not ask for anything, and it must still find
+	# a package that only exists online.
+	if [ "$(id -u)" = 0 ]; then
+		timeout 240 su antar -c 'antar-store --search figlet' >/tmp/antar-store-search.log 2>&1
+	else
+		timeout 240 antar-store --search figlet >/tmp/antar-store-search.log 2>&1
+	fi
+	SEARCHRC=$?
+	if [ "$SEARCHRC" -ne 0 ]; then
+		# A bare name the user's shell cannot find is not a store that works,
+		# but the run has to say which of the two is broken.
+		if [ "$(id -u)" = 0 ]; then
+			timeout 240 su antar -c "$STORE_BIN --search figlet" >/tmp/antar-store-search-abs.log 2>&1
+		else
+			timeout 240 "$STORE_BIN" --search figlet >/tmp/antar-store-search-abs.log 2>&1
+		fi
+		echo "STORE_SEARCH_ABS_RC=$? lines=$(wc -l </tmp/antar-store-search-abs.log 2>/dev/null || echo 0)"
+		head -n 3 /tmp/antar-store-search-abs.log 2>&1
+	fi
+	echo "STORE_SEARCH_RC=$SEARCHRC lines=$(wc -l </tmp/antar-store-search.log 2>/dev/null || echo 0)"
+	STORE_ROWS=$(grep -c '^figlet-' /tmp/antar-store-search.log 2>/dev/null || echo 0)
+	echo "STORE_SEARCH_FIGLET_ROWS=$STORE_ROWS"
+	head -n 3 /tmp/antar-store-search.log 2>&1
+	STORE_SEARCH_RESULT=FAIL
+	[ -n "${STORE_USER_PATH:-}" ] && [ "${STORE_ROWS:-0}" -ge 1 ] && STORE_SEARCH_RESULT=PASS
+	echo "STORE_SEARCH_RESULT=$STORE_SEARCH_RESULT"
+	echo '=== STORE_GUI ==='
+	# The store runs as the user, so its sudo asks for the user's password and
+	# zenity raises the askpass dialog. That dialog can appear before the list
+	# (the index refresh) or again after the confirm, so every wait below fills
+	# it wherever it lands instead of assuming an order. Each step prints the
+	# windows that were on screen, so a failure names the dialog it died on.
+	apk del figlet >/dev/null 2>&1 || true
+	rm -f /tmp/antar-store-gui.log /tmp/antar-store.log
+	PWCOUNT=0
+	store_win() { xdotool search --onlyvisible --name "$1" 2>/dev/null | head -n 1; }
+	# xdotool --name matches case-insensitively, and this probe's own terminal is
+	# titled "AntarLinuxOS <version> (installed)", so a plain 'Installed' search matched
+	# the probe's own window and the store check always reported FAIL.
+	store_win_dialog() {
+		for w in $(xdotool search --onlyvisible --name '.' 2>/dev/null); do
+			n=$(xdotool getwindowname "$w" 2>/dev/null) || continue
+			if [ "$1" = success ]; then
+				case "$n" in *"تم التثبيت"*|*" / Installed") echo "$w"; return 0 ;; esac
+			else
+				case "$n" in *"فشل التثبيت"*|*" / Install failed") echo "$w"; return 0 ;; esac
+			fi
+		done
+		return 1
+	}
+	store_fill_password() {
+		PW=$(store_win 'Administrator')
+		[ -z "$PW" ] && PW=$(store_win 'مصادقة')
+		[ -z "$PW" ] && return 1
+		[ "$PWCOUNT" -ge 3 ] && return 1
+		PWCOUNT=$((PWCOUNT + 1))
+		echo "STORE_GUI_PASSWORD_DIALOG=seen attempt=$PWCOUNT"
+		xdotool windowactivate --sync "$PW" 2>/dev/null
+		sleep 1
+		xdotool type --delay 120 'antar'
+		sleep 1
+		xdotool key Return
+		sleep 3
+		return 0
+	}
+	if [ "$(id -u)" = 0 ]; then
+		( su antar -c "DISPLAY=:0 XAUTHORITY=/home/antar/.Xauthority $STORE_BIN" >/tmp/antar-store-gui.log 2>&1 & )
+	else
+		( DISPLAY=:0 "$STORE_BIN" >/tmp/antar-store-gui.log 2>&1 & )
+	fi
+	EW=; i=0
+	while [ "$i" -lt 30 ]; do
+		EW=$(store_win 'App store')
+		[ -n "$EW" ] && break
+		sleep 2; i=$((i + 2))
+	done
+	echo "STORE_GUI_STEP1_ENTRY_WINDOW=${EW:-none}"
+	if [ -n "$EW" ]; then
+		xdotool windowactivate --sync "$EW" 2>/dev/null
+		sleep 1
+		xdotool type --delay 120 'figlet'
+		sleep 1
+		xdotool key Return
+		echo 'STORE_GUI_STEP1=typed figlet and pressed Return'
+	fi
+	LIST=; i=0
+	while [ "$i" -lt 60 ]; do
+		store_fill_password && continue
+		LIST=$(store_win 'Alpine packages')
+		[ -n "$LIST" ] && break
+		if [ -n "$(store_win 'Connection failed')" ]; then
+			echo 'STORE_GUI_STEP2=connection failed dialog shown'
+			break
+		fi
+		if [ -n "$(store_win 'No matching')" ]; then
+			echo 'STORE_GUI_STEP2=no matching package dialog shown'
+			break
+		fi
+		sleep 2; i=$((i + 2))
+	done
+	echo "STORE_GUI_STEP2_LIST_WINDOW=${LIST:-none}"
+	if [ -n "$LIST" ]; then
+		echo 'ANTAR_CI_STORE_READY'
+		sleep 8
+	fi
+	echo "STORE_GUI_PROMPT_BEFORE_LIST=$PWCOUNT"
+	PW_BEFORE_LIST=$PWCOUNT
+	if [ -n "$LIST" ]; then
+		xdotool windowactivate --sync "$LIST" 2>/dev/null
+		sleep 1
+		xdotool key Down
+		sleep 1
+		xdotool key Return
+		echo 'STORE_GUI_STEP2=selected the first result and pressed Return'
+	fi
+	CONFIRMED=0; i=0
+	while [ "$i" -lt 150 ]; do
+		store_fill_password && continue
+		if [ -n "$(store_win 'Confirm installation')" ] && [ "$CONFIRMED" = 0 ]; then
+			# The confirm dialog and the moment after the click are the pictures
+			# of the store actually installing, so each is held on screen long
+			# enough for the host to take its frame.
+			echo 'ANTAR_CI_STORE_CONFIRM'
+			sleep 14
+			xdotool key Return
+			CONFIRMED=1
+			echo 'STORE_GUI_STEP3=confirmed the installation'
+			echo 'ANTAR_CI_STORE_INSTALLING'
+			sleep 2
+			NWIN=$(xdotool search --onlyvisible --name "جارٍ التثبيت" 2>/dev/null | head -n 1)
+			echo "STORE_GUI_NOTICE_WINDOW=${NWIN:-none}"
+			if [ -n "$NWIN" ]; then
+				xwininfo -id "$NWIN" | grep -E 'Absolute upper-left|Width|Height|Map State'
+			fi
+			sleep 8; i=$((i + 10)); continue
+		fi
+		if [ -n "$(store_win_dialog success)" ]; then
+			echo 'STORE_GUI_STEP4=installed dialog shown'
+			echo 'ANTAR_CI_STORE_DONE'
+			sleep 12
+			break
+		fi
+		if [ -n "$(store_win_dialog failed)" ]; then
+			echo 'STORE_GUI_STEP4=install failed dialog shown'
+			echo 'ANTAR_CI_STORE_FAILED'
+			sleep 12
+			break
+		fi
+		if command -v figlet >/dev/null 2>&1; then
+			echo 'STORE_GUI_STEP4=binary appeared'
+			# The store's own result dialog comes after apk finishes, so wait for
+			# it instead of leaving with the dialog about to appear: the frame is
+			# the point of this step.
+			j=0
+			while [ "$j" -lt 24 ]; do
+				if [ -n "$(store_win_dialog success)" ]; then
+					echo 'STORE_GUI_STEP5=installed dialog shown after the binary'
+					echo 'ANTAR_CI_STORE_DONE'
+					sleep 12
+					break
+				fi
+				sleep 2; j=$((j + 2))
+			done
+			break
+		fi
+		sleep 2; i=$((i + 2))
+	done
+	i=0
+	while [ "$i" -lt 60 ]; do
+		command -v figlet >/dev/null 2>&1 && break
+		sleep 2; i=$((i + 2))
+	done
+	echo "STORE_GUI_BIN=$(command -v figlet || echo missing)"
+	echo "STORE_GUI_VERSION=$(figlet -v 2>&1 | head -n 1)"
+	echo "STORE_GUI_APK_RECORD=$(apk info -e figlet 2>&1 | head -n 1)"
+	echo "STORE_GUI_PROMPT_TOTAL=$PWCOUNT"
+	# The password belongs to the install, not to opening the store.
+	if [ "${PW_BEFORE_LIST:-0}" = 0 ] && [ "$PWCOUNT" -gt 0 ]; then
+		echo 'STORE_GUI_PROMPT_PLACEMENT=install'
+	elif [ "${PW_BEFORE_LIST:-0}" -gt 0 ]; then
+		echo 'STORE_GUI_PROMPT_PLACEMENT=search'
+	else
+		echo 'STORE_GUI_PROMPT_PLACEMENT=none'
+	fi
+	# The list holds figlet and figlet-doc; whichever row the Down key lands on,
+	# the store has installed a real package from the list when apk records it.
+	echo "STORE_GUI_APK_FIGLET=$(apk info -e figlet 2>&1 | head -n 1) DOC=$(apk info -e figlet-doc 2>&1 | head -n 1)"
+	if apk info -e figlet >/dev/null 2>&1 || apk info -e figlet-doc >/dev/null 2>&1; then
+		echo 'STORE_GUI_RESULT=PASS'
+	else
+		echo 'STORE_GUI_RESULT=FAIL'
+	fi
+	echo '--- store gui log ---'; tail -n 10 /tmp/antar-store-gui.log 2>&1
+	echo '--- store log ---'; tail -n 40 /tmp/antar-store.log 2>&1
+	# Clear the dialogs so the desktop click test below is not clicking on them.
+	xdotool key Return 2>/dev/null || true
+	sleep 1
+	pkill -f antar-store 2>/dev/null || true
+	pkill zenity 2>/dev/null || true
+	sleep 3
+	echo '=== DESKTOP_TRUST ==='
+	# The launchers on the desktop are links into the user's own applications
+	# folder, which is one of the paths pcmanfm-qt does not mark as untrusted,
+	# so the path each one really resolves to is part of the evidence.
+	for f in /home/antar/Desktop/*.desktop; do
+		printf '%s mode=%s owner=%s link=%s target=%s\n' "$(basename "$f")" "$(stat -c %a "$f" 2>/dev/null)" "$(stat -c %U "$f" 2>/dev/null)" "$([ -L "$f" ] && echo yes || echo no)" "$(readlink -f "$f" 2>/dev/null)"
+	done
+	BEFORE=$(xdotool search --onlyvisible --name '.' 2>/dev/null | wc -l)
+	xdotool mousemove 1815 45 click --repeat 2 --delay 140 1 2>&1 | head -n 2
+	sleep 8
+	AFTER=$(xdotool search --onlyvisible --name '.' 2>/dev/null | wc -l)
+	echo "DESKTOP_LAUNCH windows_before=$BEFORE windows_after=$AFTER"
+	xdotool search --onlyvisible --name '.' 2>/dev/null | while read -r w; do
+		printf '  win %s %s\n' "$w" "$(xdotool getwindowname "$w" 2>/dev/null)"
+	done
+	echo "open-app log:"; cat /tmp/antar-ci-open-app.log 2>&1 | tail -n 12
+	echo "terminal output bytes: $(stat -c %s /tmp/antar-ci-terminal.out 2>/dev/null || echo missing)"
+	# The terminal that the double-click opened is on top of the frame the host
+	# takes at the end, and it is a default sized window: close it so the frame
+	# shows the sized one.
+	FIRSTQ=$(xdotool search --class qterminal 2>/dev/null | head -n 1)
+	for wid in $(xdotool search --class qterminal 2>/dev/null); do
+		[ "$wid" = "$FIRSTQ" ] && continue
+		xdotool windowclose "$wid" 2>/dev/null
+	done
+	echo '=== WELCOME_TEST ==='
+	# The welcome must draw when someone is looking at a terminal and stay
+	# silent everywhere else: a piped or scripted shell gets nothing, and a
+	# window that already drew it gets nothing a second time.
+	as_user() {
+		if [ "$(id -u)" = 0 ]; then su antar -c "$1"; else sh -c "$1"; fi
+	}
+	as_user '/usr/local/bin/antar-welcome </dev/null >/tmp/w-pipe.out 2>&1'
+	echo "WELCOME_PIPED_BYTES=$(stat -c %s /tmp/w-pipe.out 2>/dev/null || echo missing)"
+	as_user 'ANTAR_WELCOME_SHOWN=1 /usr/local/bin/antar-welcome --always >/tmp/w-marker.out 2>&1'
+	echo "WELCOME_MARKER_BYTES=$(stat -c %s /tmp/w-marker.out 2>/dev/null || echo missing)"
+	U0=$(cut -d' ' -f1 /proc/uptime)
+	as_user '/usr/local/bin/antar-welcome --always >/tmp/w-draw.out 2>&1'
+	U1=$(cut -d' ' -f1 /proc/uptime)
+	echo "WELCOME_DRAW_SECONDS=$(awk -v a="$U0" -v b="$U1" 'BEGIN{printf "%.2f", b-a}')"
+	echo "WELCOME_DRAW_BYTES=$(stat -c %s /tmp/w-draw.out 2>/dev/null || echo missing)"
+	echo "WELCOME_DRAW_SAMPLE=$(tr -d '\033' </tmp/w-draw.out 2>/dev/null | grep -a -m1 -i 'kernel\|Alpine' | cut -c1-90)"
+	as_user 'ANTAR_WELCOME_NO_UTF8=1 /usr/local/bin/antar-welcome --always >/tmp/w-plain.out 2>&1'
+	echo "WELCOME_BLOCKCHARS_UTF8=$(python3 -c 'import sys;d=open("/tmp/w-draw.out","rb").read().decode("utf-8","replace");print(sum(1 for c in d if 0x2580<=ord(c)<=0x259f))' 2>/dev/null || echo unknown)"
+	echo "WELCOME_BLOCKCHARS_PLAIN=$(python3 -c 'import sys;d=open("/tmp/w-plain.out","rb").read().decode("utf-8","replace");print(sum(1 for c in d if 0x2580<=ord(c)<=0x259f))' 2>/dev/null || echo unknown)"
+	echo "WELCOME_TERMINAL_WRAPPER=$(ls -l /usr/local/bin/antar-terminal 2>&1 | awk '{print $1, $NF}')"
+	echo "WELCOME_LAUNCHER_EXEC=$(grep -h '^Exec=' /home/antar/Desktop/terminal.desktop 2>/dev/null)"
+fi
+echo '=== WINDOW_CLEANUP ==='
+clients=$(xprop -root _NET_CLIENT_LIST 2>/dev/null | sed 's/.*# //' | tr ',' '\n' | tr -d ' ')
+for wid in $clients; do
+	cls=$(xprop -id "$wid" WM_CLASS 2>/dev/null | sed 's/^WM_CLASS(STRING) = //')
+	name=$(xdotool getwindowname "$wid" 2>/dev/null)
+	geo=$(xdotool getwindowgeometry "$wid" 2>/dev/null | tr '\n' ' ')
+	echo "client $wid class=$cls name=$name $geo"
+	case "$cls" in
+	*pcmanfm-qt*)
+		case "$name" in
+		pcmanfm-desktop*) ;;
+		*) echo "closing disc window $wid"; xdotool windowclose "$wid" 2>&1 ;;
+		esac
+		;;
+	*lxqt-panel*) ;;
+	*qterminal*) ;;
+	*)
+		echo "closing stray window $wid ($name)"; xdotool windowclose "$wid" 2>&1
+		;;
+	esac
+done
+sleep 2
+WID=$(xdotool search --class qterminal 2>/dev/null | head -n 1)
+if [ -n "$WID" ]; then
+	xdotool windowsize "$WID" 700 420 2>&1
+	xdotool windowmove "$WID" 880 140 2>&1
+	xdotool windowraise "$WID" 2>&1
+	xdotool windowactivate "$WID" 2>&1
+	echo "terminal $WID placed: $(xdotool getwindowgeometry "$WID" 2>&1 | tr '\n' ' ')"
+fi
+sleep 5
+echo '=== ANTAR_CI_GUEST_PROBE_END ==='
+exit 0

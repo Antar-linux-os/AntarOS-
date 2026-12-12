@@ -1,0 +1,70 @@
+#!/bin/sh
+# CI only: one QEMU boot of the ISO, the guest serial probe captured, one
+# screendump. Sourced by the build workflow steps.
+#   usage: boot_vm <mode> <vga> [extra qemu arguments...]
+# The QEMU process is capped by timeout, so a boot that never hands back its
+# serial socket cannot hold the job.
+boot_vm() {
+	MODE="$1"; VGA="$2"; shift 2
+	MON="/tmp/mon-$MODE.sock"; SER="/tmp/ser-$MODE.sock"
+	rm -f "$MON" "$SER" "/tmp/serial-$MODE.in"
+	# The runner marks itself so the guest probe runs; without the marker the
+	# guest starts nothing. Set ANTAR_NO_MARKER=1 for the control boot.
+	MARKER="-smbios type=1,product=AntarCI"
+	[ "${ANTAR_NO_MARKER:-0}" = 1 ] && MARKER=""
+	timeout 420 ${QEMU_BIN:-qemu-system-i386} -machine accel=tcg -m 768 $MARKER "$@" -cdrom "$ISO" -boot d \
+		-display none -no-reboot -no-shutdown -vga "${VGA:-std}" \
+		-monitor unix:"$MON",server,nowait -serial unix:"$SER",server,nowait \
+		>"evidence/qemu-$MODE.stderr.log" 2>&1 &
+	QPID=$!
+	for n in $(seq 1 120); do [ -S "$MON" ] && break; sleep 1; done
+	for n in $(seq 1 120); do [ -S "$SER" ] && break; sleep 1; done
+	if [ ! -S "$SER" ]; then
+		echo "serial socket unavailable for $MODE" | tee "evidence/boot-$MODE.txt"
+		kill "$QPID" 2>/dev/null || true
+		wait "$QPID" || true
+		return 0
+	fi
+	mkfifo "/tmp/serial-$MODE.in"
+	socat - UNIX-CONNECT:"$SER" <"/tmp/serial-$MODE.in" >"evidence/serial-$MODE.log" 2>&1 &
+	SPID=$!
+	exec 3>"/tmp/serial-$MODE.in"
+	n=0
+	# One frame per marker the guest raises, each saved on its own so a
+	# picture of the menu, the browser and the store can be checked apart.
+	DUMPED=' '
+	while [ "$n" -lt 150 ]; do
+		grep -q 'ANTAR_CI_GUEST_PROBE_END' "evidence/serial-$MODE.log" 2>/dev/null && break
+		for tag in MENU BROWSER STORE; do
+			case "$DUMPED" in *" $tag "*) continue ;; esac
+			if grep -q "ANTAR_CI_${tag}_" "evidence/serial-$MODE.log" 2>/dev/null; then
+				sleep 2
+				LOWER=$(printf '%s' "$tag" | tr 'A-Z' 'a-z')
+				printf 'screendump evidence/screen-%s-%s.ppm\n' "$MODE" "$LOWER" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE-$LOWER.log" 2>&1 || true
+				DUMPED="$DUMPED$tag "
+			fi
+		done
+		sleep 2
+		n=$((n + 1))
+	done
+	if grep -q 'ANTAR_CI_GUEST_PROBE_BEGIN' "evidence/serial-$MODE.log"; then
+		echo 'Guest diagnostics captured on serial output' >>"evidence/boot-$MODE.txt"
+	else
+		echo 'Guest diagnostic getty output missing' >>"evidence/boot-$MODE.txt"
+	fi
+	if grep -q 'ANTAR_X_VERDICT healthy' "evidence/serial-$MODE.log"; then
+		echo 'X health confirmed before screenshot' >>"evidence/boot-$MODE.txt"
+	else
+		echo 'X health not confirmed before screenshot' >>"evidence/boot-$MODE.txt"
+	fi
+	grep 'ANTAR_X_VERDICT' "evidence/serial-$MODE.log" | tail -n 1 >>"evidence/boot-$MODE.txt" 2>/dev/null || true
+	printf 'screendump evidence/screen-%s.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >"evidence/monitor-$MODE.log" 2>&1 || true
+	printf 'info status\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
+	printf 'quit\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1 || true
+	exec 3>&-
+	sleep 2
+	kill "$SPID" 2>/dev/null || true
+	wait "$SPID" || true
+	kill "$QPID" 2>/dev/null || true
+	wait "$QPID" || true
+}

@@ -1,0 +1,64 @@
+#!/bin/sh
+# Read-only gate shared by the installer and direct CI checks.
+set -eu
+fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+[ "$(id -u)" = 0 ] || fail 'Run as root.'
+[ "$#" -ge 1 ] || fail 'Usage: antar-preflight DISK [PACKAGE ...]'
+DISK=$1; shift
+[ -b "$DISK" ] || fail "Target disk is missing or not a block device: $DISK"
+for cmd in apk tar awk sort grep sed find cp cat basename; do
+ command -v "$cmd" >/dev/null 2>&1 || fail "Required tool is missing: $cmd"
+done
+command -v setup-disk >/dev/null 2>&1 || fail 'Required tool is missing: setup-disk'
+CD=${ANTAR_CD:-/media/cdrom}
+if [ ! -d "$CD/apks" ]; then
+ for cand in /media/*/apks; do
+  [ -d "$cand" ] || continue
+  CD=${cand%/apks}
+  break
+ done
+fi
+ARCH=$(apk --print-arch)
+REPO=${ANTAR_REPO:-$CD/apks}
+case "$REPO" in */"$ARCH") INDEX="$REPO/APKINDEX.tar.gz";; *) INDEX="$REPO/$ARCH/APKINDEX.tar.gz";; esac
+[ -r "$INDEX" ] || fail "Signed package index is missing: $INDEX"
+[ -d /etc/apk/keys ] && [ -n "$(find /etc/apk/keys -type f -name '*.rsa.pub' -print -quit)" ] || fail 'APK trusted public signing key is missing under /etc/apk/keys.'
+# Read disk properties directly from sysfs and refuse mounted/swap targets. These
+# checks need no optional util-linux helpers in the live image.
+SYS_NAME=$(basename "$DISK")
+SYS_PATH="/sys/class/block/$SYS_NAME"
+[ -r "$SYS_PATH/size" ] || SYS_PATH="/sys/block/$SYS_NAME"
+[ -r "$SYS_PATH/size" ] || fail "Cannot read target disk size from sysfs: $DISK"
+SECTORS=$(cat "$SYS_PATH/size")
+[ "$SECTORS" -gt 0 ] || fail "Target disk has no sectors: $DISK"
+[ $((SECTORS * 512)) -ge 8000000000 ] || fail "Target disk is smaller than 8 GB: $DISK"
+if [ -r "$SYS_PATH/removable" ] && [ "$(cat "$SYS_PATH/removable")" = 1 ]; then fail "Target is a removable disk: $DISK"; fi
+while read -r source target rest; do
+ [ -n "${target:-}" ] || continue
+ case "$source" in "$DISK"|"$DISK"[0-9]*|"$DISK"p[0-9]*) fail "Target disk is mounted or in use: $DISK ($target)";; esac
+done < /proc/mounts
+while read -r swap rest; do
+ [ "$swap" = Filename ] && continue
+ case "$swap" in "$DISK"|"$DISK"[0-9]*|"$DISK"p[0-9]*) fail "Target disk has active swap: $DISK";; esac
+done < /proc/swaps
+PKGDIR=${ANTAR_PACKAGE_LIST_DIR:-/usr/share/antarlinux/packages}
+required='linux-lts mkinitfs syslinux e2fsprogs dosfstools python3 alpine-conf font-noto-arabic musl-locales'
+for f in milestone1 installer drivers; do
+ [ -r "$PKGDIR/$f.list" ] || fail "Required package list is missing: $PKGDIR/$f.list"
+ while IFS= read -r p; do case "$p" in ''|\#*) continue;; esac; required="$required $p"; done < "$PKGDIR/$f.list"
+done
+selected_count=$#
+for p in "$@"; do
+ case "$p" in *[!A-Za-z0-9+_.-]*|'') fail "Invalid package name: $p";; esac
+ required="$required $p"
+done
+# Run apk's transaction simulation against the already-initialized live system DB.
+# --simulate does not install or remove packages; apk validates the signed on-disc index.
+set -- $(printf '%s\n' $required | sort -u)
+if ! apk add --simulate --no-progress \
+ --repository "$REPO" \
+ --repository "https://dl-cdn.alpinelinux.org/alpine/v3.25/main" \
+ --repository "https://dl-cdn.alpinelinux.org/alpine/v3.25/community" "$@"; then
+ fail "Package transaction could not be resolved from the signed disc repository."
+fi
+printf 'PASS: preflight succeeded for %s with %s selected packages; signed source %s.\n' "$DISK" "$selected_count" "$INDEX"
