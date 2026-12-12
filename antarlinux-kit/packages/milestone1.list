@@ -167,3 +167,5 @@ qtermwidget-lang
 xdg-user-dirs-lang
 xfconf-lang
 zenity-lang
+gdk-pixbuf-lang
+shared-mime-info-lang
