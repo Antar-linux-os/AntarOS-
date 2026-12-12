@@ -22,12 +22,13 @@ SAKHR_REPO=${SAKHR_REPO:-https://github.com/Antar-linux-os/Sakhr.git}
 # Pinned to a commit whose own CI is green, not to the branch: the shell is
 # being written while the image is built, so an image has to name the shell it
 # holds. Override with SAKHR_REF=<commit> for a build of another one.
-# There is deliberately no default. A default is a commit nobody chose, and on
-# 12 December it quietly built an image from a tree that predated the store: the
-# build passed, the image shipped, and the only sign was a walk that reported a
-# window which never opened. A build that does not say which shell it holds now
-# stops and says so instead.
-SAKHR_REF=${SAKHR_REF:-}
+# There is deliberately no default that predates today. A default is a commit
+# nobody chose, and on 12 December one quietly built an image from a tree that
+# predated the store: the build passed, the image shipped, and the only sign was a
+# walk that reported a window which never opened. The pin below is the merge of
+# main (d4b3eb7) into the session branch, so it holds the session work and the
+# applications together, and the guards further down refuse a tree that lost them.
+SAKHR_REF=${SAKHR_REF:-90001ccf33c5a84b38853c91866326a2a52a7f4f}
 OUT=$KIT/out
 WORK=$KIT/work
 
@@ -198,6 +199,20 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		printf '%s\n' "$SAKHR_COMMIT" > "$ROOTDIR/etc/antar-sakhr-commit"
 		[ -x "$ROOTDIR/usr/bin/sakhr-shell" ] || die "sakhr-shell لم يُثبَّت"
 		[ -x "$ROOTDIR/usr/bin/sakhr-session" ] || die "sakhr-session لم يُثبَّت"
+		# The launcher in the image execs sakhr-store and fails loudly when it is
+		# missing. That is a walk that reports a window which did not open; this is a
+		# build that says the tree has no store at all. The second is the one we want.
+		[ -x "$ROOTDIR/usr/bin/sakhr-store" ] || die "sakhr-store لم يُثبَّت: الصورة ستفتح متجرًا لا وجود له"
+		[ -x "$ROOTDIR/usr/bin/sakhr-settings-app" ] || die "sakhr-settings-app لم يُثبَّت"
+		# The file manager is built only when libfm-qt6 is on the build machine, and
+		# this image does not carry it yet (SAKHR_FILEMANAGER=AUTO, OFF without it).
+		# A guard here would fail every build for a component Home does not ship, so
+		# it says which of the two happened instead of choosing for the walker.
+		if [ -x "$ROOTDIR/usr/bin/sakhr-filemanager" ]; then
+			say "مدير الملفات: sakhr-filemanager مثبّت"
+		else
+			say "مدير الملفات: غير مبني (libfm-qt6 غير موجود، و SAKHR_FILEMANAGER=AUTO)"
+		fi
 		[ -s "$ROOTDIR/usr/share/wayland-sessions/sakhr.desktop" ] || die "مدخل جلسة صخر على Wayland غير موجود"
 		[ -s "$ROOTDIR/usr/share/themes/Sakhr/openbox-3/themerc" ] || die "ثيم صخر غير مثبّت"
 	fi
