@@ -22,9 +22,16 @@ LOG="$EVID/serial-home-session.log"
 : >"$LOG"
 
 echo "iso=$ISO bytes=$(stat -c %s "$ISO")"
+# The product name is the switch. The image's serial getty runs a wrapper that
+# execs a probe when it recognises the name and otherwise falls through to an
+# ordinary /sbin/getty. So the probe is one boot and the collector is another, from
+# the same image: DMI=AntarCISession runs the probe, any other name gives a login
+# the collector can use. The live image has no password on root.
+DMI=${DMI:-AntarCISession}
+echo "dmi_product=$DMI"
 qemu-system-x86_64 \
 	-machine accel=tcg -smp 4 -m 4096 \
-	-smbios type=1,product=AntarCISession \
+	-smbios type=1,product="$DMI" \
 	-nic none -cdrom "$ISO" -boot d -display none -vga std \
 	-no-reboot -no-shutdown \
 	-monitor unix:"$MON",server,nowait -serial unix:"$SER",server,nowait \
@@ -74,6 +81,7 @@ send() { printf '%s\n' "$1" >&3; }
 
 # A frame every fifteen seconds until the probe finishes, so one lands inside
 # whichever run of the five comes up.
+if [ "$DMI" = AntarCISession ]; then
 n=0
 while [ "$n" -lt 600 ]; do
 	sleep 15
@@ -83,6 +91,7 @@ while [ "$n" -lt 600 ]; do
 done
 frame_x final
 sleep 2
+fi
 
 # The session's own screenshot, base64 over the serial line, decoded here.
 if grep -q '=== PROOF_PNG_BEGIN ===' "$LOG" 2>/dev/null; then
@@ -132,4 +141,6 @@ wait "$SPID" 2>/dev/null
 kill "$QPID" 2>/dev/null
 wait "$QPID" 2>/dev/null
 
-grep -q 'ANTAR_CI_SESSION_END' "$LOG"
+if [ "$DMI" = AntarCISession ]; then
+	grep -q 'ANTAR_CI_SESSION_END' "$LOG" 2>/dev/null
+fi

@@ -95,6 +95,11 @@ on:
         required: false
         default: ""
         type: string
+      dmi_name:
+        description: "اسم DMI للمنتج في الجهاز الضيف لمسار home-session (فارغ = مسبار الجلسة؛ أي اسم آخر يعطي getty عاديًا يدخل عليه الجامع)"
+        required: false
+        default: ""
+        type: string
       ghcr:
         description: "دفع الصورة إلى سجل الحزم كملف واحد (يُنشئ حزمة خاصة أولاً)"
         required: false
@@ -747,6 +752,8 @@ jobs:
           sudo apt-get install -y qemu-system-x86 socat imagemagick
 
       - name: إقلاع الصورة وقراءة سجل الجلسة
+        env:
+          DMI: ${{ inputs.dmi_name }}
         run: |
           set +e
           sh antarlinux-kit/ci/home-session-boot.sh
