@@ -281,6 +281,12 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		fi
 		[ -s "$LIVE_OVL/usr/share/plasma/look-and-feel/org.antarlinux.home/contents/layouts/org.kde.plasma.desktop-layout.js" ] || die "وصف شريط home لم يصل إلى الجذر الحيّ"
 		[ -s "$LIVE_OVL/usr/share/backgrounds/antar/00-arabic-green.jpg" ] || die "خلفية home المختارة غير موجودة في الجذر الحيّ"
+		# الثلاث طرق إلى الجلسة يجب أن تنتهي إلى الملف نفسه: الصورة الحيّة عبر sddm، وصورة CI عبر
+		# antar-session، والنظام المثبَّت عبر lxdm. كان lxdm.conf في home يشير إلى
+		# openbox-session، أي مدير نوافذ بلا واجهة: نظام مثبَّت يقلع إلى سطح مكتب فارغ، وكل قراءة
+		# أخذناها الليلة من صورة حيّة تصف سطحاً لا يثبّته أحد. البناء يفشل قبل أن يشحن ذلك.
+		grep -q '^session=/usr/local/bin/antar-sakhr-x11' "$EDITION_OVL/etc/lxdm/lxdm.conf" \
+			|| die "lxdm.conf في home لا يشير إلى جلسة صخر: النظام المثبَّت لن يبدأ الواجهة"
 		[ -s "$ROOTDIR/usr/share/wayland-sessions/plasma.desktop" ] || die "Plasma Wayland session missing"
 		# بلازما ألباين بلا جلسة X11: الحزمة تحمل startplasma-wayland فقط، فالجلسة
 		# Wayland وتحتاج جهاز KMS. الاثنان يُفحصان هنا، لأن غيابهما لا يظهر إلا

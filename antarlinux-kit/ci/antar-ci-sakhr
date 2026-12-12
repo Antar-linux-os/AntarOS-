@@ -758,6 +758,28 @@ echo "lxdm_wrapper=$(ls -l /usr/local/bin/antar-lxdm 2>/dev/null || echo missing
 echo "lxdm_process=$(ps -o args= -C lxdm 2>/dev/null | head -n 1 || echo 'no lxdm process')"
 echo "lxdm_env=$(tr '\0' '\n' <"/proc/$(pgrep -x lxdm | head -n 1)/environ" 2>/dev/null | grep -E '^(LANG|GSK_RENDERER|XDG_CURRENT_DESKTOP|MUSL_LOCPATH)=' | tr '\n' ' ')"
 echo "lang_file=$(grep -vE '^#|^$' /etc/profile.d/00-antar-lang.sh 2>/dev/null | tr '\n' '|')"
+
+# 4p. The roads into a session, because a fix to one is not a fix to the others. Three exist:
+# the CI image starts X from antar-session and the session as the user; the shipping live image
+# goes through sddm and an xsessions entry; an installed system goes through lxdm. Each is
+# printed with the command it would run, so the walk says which road it measured - and the live
+# session's own environment is printed beside them, because a file that exports a value is not
+# a session that has it.
+echo "road_lxdm_session=$(grep -m1 '^session=' /etc/lxdm/lxdm.conf 2>/dev/null || echo 'no lxdm.conf')"
+echo "road_sddm_session=$(grep -m1 '^Session=' /etc/sddm.conf.d/10-antarhome-live.conf 2>/dev/null || echo 'no sddm conf')"
+echo "road_xsession_exec=$(grep -m1 '^Exec=' /usr/share/xsessions/sakhr-x11.desktop 2>/dev/null || echo 'no xsessions entry')"
+echo "road_init_exec=$(grep -m1 -o 'antar-sakhr-x11' /etc/init.d/antar-session 2>/dev/null || echo none)"
+_live=$(pgrep -f 'antar-sakhr-x11|sakhr-session' 2>/dev/null | head -n 1)
+echo "road_live_pid=${_live:-none}"
+echo "road_live_env=$(tr '\0' '\n' <"/proc/${_live}/environ" 2>/dev/null | grep -E '^(LANG|LANGUAGE|XDG_CURRENT_DESKTOP|GSK_RENDERER|MUSL_LOCPATH)=' | sort | tr '\n' ' ')"
+# The two values that were missing while every file that sets them was correct. Printed as a
+# verdict rather than left to the reader.
+for _v in XDG_CURRENT_DESKTOP GSK_RENDERER MUSL_LOCPATH; do
+	case "$(tr '\0' '\n' <"/proc/${_live}/environ" 2>/dev/null)" in
+	*"$_v="*) echo "road_live_$_v=present" ;;
+	*) echo "road_live_$_v=MISSING" ;;
+	esac
+done
 echo "xprofile=$(grep -vE '^#|^$' /etc/xprofile 2>/dev/null | tr '\n' '|')"
 
 # 5. Quick settings: the second of the two marks beside the clock. The clock and
@@ -861,6 +883,37 @@ if [ "$(xprop -root _NET_SHOWING_DESKTOP 2>/dev/null | awk -F'= ' '{print $2}')"
 else
 	say 'ANTAR_CI_DESKTOP_LEFT_SHOWING'
 fi
+# 6a. Which mark sits in the leftmost button slot. The frame shows a dark tile with a light
+# chevron there, and none of the theme's four xbms draws a chevron: iconify is a five-pixel
+# line. The layout letter that draws an application icon is I, and the shipped rc.xml has none,
+# so the tile should not be there at all. Round A runs the same theme with a layout that cannot
+# draw an icon (NMC) and captures the same slot: a five-pixel line means the tile was the
+# application icon and the layout in the file is not the layout in the frame; the tile again
+# means neither, and the next question is who else draws a title bar.
+mkdir -p ~/.config/openbox
+sed -e 's|<titleLayout>.*</titleLayout>|<titleLayout>NMC</titleLayout>|' \
+    /usr/share/sakhr/session/openbox-rc.xml > ~/.config/openbox/rc.xml 2>/dev/null
+echo "layout_nmc=$(grep -m1 titleLayout ~/.config/openbox/rc.xml 2>/dev/null | tr -d ' \t')"
+openbox --replace --config-file ~/.config/openbox/rc.xml >/tmp/openbox-nmc.log 2>&1 &
+sleep 3
+echo "layout_nmc_wm=$(ps -o args= -C openbox 2>/dev/null | head -n 1)"
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-nmc-before.txt
+konsole >/tmp/konsole-nmc.log 2>&1 &
+sleep 12
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-nmc-after.txt
+nmcwin=$(grep -vxF -f /tmp/w-nmc-before.txt /tmp/w-nmc-after.txt | head -n 1)
+echo "layout_nmc_window=${nmcwin:-none}"
+if [ -n "$nmcwin" ]; then
+	xdo windowactivate "$nmcwin" 2>/dev/null
+	sleep 2
+	echo "layout_nmc_icon_bytes=$(xprop -id "$nmcwin" _NET_WM_ICON 2>/dev/null | wc -c)"
+	echo "layout_nmc_icon_files=$(ls /usr/share/icons/*/*/apps/konsole.png 2>/dev/null | head -n 3 | tr '\n' ' ')"
+	scrot -o /tmp/shot-layout-nmc.png >/dev/null 2>&1
+	xdo windowclose "$nmcwin" 2>/dev/null
+	sleep 2
+fi
+echo "layout_nmc_log=$(tail -n 2 /tmp/openbox-nmc.log 2>/dev/null | tr '\n' '|')"
+
 # 6. The garish-glyph test, last on purpose: it restarts the window manager, so everything the
 # walk needs has already been measured by the time it runs. The theme's iconify.xbm is present
 # and hashes to the repository's file, yet no minimise glyph appears in the frame - so either
