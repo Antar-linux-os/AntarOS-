@@ -80,6 +80,11 @@ on:
         required: false
         default: ""
         type: string
+      sakhr_session:
+        description: "جلسة صخر: بدء الجلسة من خدمة مستقلة بدل مدير العرض"
+        required: false
+        default: false
+        type: boolean
       session_trace:
         description: "تتبع الجلسة: تحويل الدخول التلقائي إلى النسخة التي تحفظ كل سطر (لبناء يشخّص جلسة تنتهي)"
         required: false
@@ -197,12 +202,14 @@ jobs:
           INSTALL_MODE: ${{ inputs.installmode }}
           SAKHR_REF: ${{ inputs.sakhr_ref }}
           ANTAR_CI_SESSION_TRACE: ${{ inputs.session_trace && '1' || '0' }}
+          ANTAR_CI_SAKHR_SESSION: ${{ inputs.sakhr_session && '1' || '0' }}
         run: |
           docker run --privileged --rm \
             -v "$PWD/antarlinux-kit:/kit" \
             -w /kit \
             -e SAKHR_REF \
             -e ANTAR_CI_SESSION_TRACE \
+            -e ANTAR_CI_SAKHR_SESSION \
             -e ANTAR_ARCH="$BUILD_ARCH" \
             -e ANTAR_MODE="$(case "$BUILD_MODE" in pro) echo antarpro ;; home) echo antarhome ;; *) echo antar ;; esac)" \
             -e ANTAR_CI_PROBE=1 \

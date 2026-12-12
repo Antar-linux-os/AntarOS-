@@ -286,7 +286,16 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	svc_exists() { [ -e "$ROOTDIR/etc/init.d/$1" ] || [ -e "$LIVE_OVL/etc/init.d/$1" ]; }
 	if [ "$MODE" = antarhome ]; then
 		BOOT_SVCS="hostname loopback devfs cgroups udev udev-trigger udev-settle modules"
-		DISPLAY_SVCS=antar-home-display
+		# A build that runs the Sakhr session starts it from a service of its own
+		# instead of from the display manager: sddm on this image cannot hand a
+		# session over (its helper exits before running the session command), and the
+		# shape that works is X started by root and the session started as the user.
+		# The shipping image keeps the display manager.
+		if [ "${ANTAR_CI_SAKHR_SESSION:-0}" = "1" ]; then
+			DISPLAY_SVCS=antar-session
+		else
+			DISPLAY_SVCS=antar-home-display
+		fi
 	else
 		BOOT_SVCS="hostname loopback devfs cgroups elogind mdev hwdrivers"
 		DISPLAY_SVCS="lxdm antar-x-fallback"
@@ -313,6 +322,12 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	# CI-only serial getty is injected into ROOTDIR below before SquashFS; it
 	# must not be appended after the root image has already been packed.
 	cp -a "$LIVE_OVL/." "$ROOTDIR/"
+	if [ "${ANTAR_CI_SAKHR_SESSION:-0}" = "1" ]; then
+		# sddm carries its own runlevel link from the package; the session service
+		# replaces it, so the link has to go or both would start an X server.
+		rm -f "$ROOTDIR/etc/runlevels/default/sddm"
+		say "جلسة صخر: خدمة antar-session بدل مدير العرض"
+	fi
 	# GTK reads an icon theme's cache file when one exists and does not rescan the
 	# directories, so an icon this edition adds after the cache was built stays
 	# invisible: the start button came up as the generic missing-image sheet while

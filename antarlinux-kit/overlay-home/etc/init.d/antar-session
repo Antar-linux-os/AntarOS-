@@ -1,0 +1,52 @@
+#!/sbin/openrc-run
+# The Home session, started without a display manager.
+#
+# sddm on this image cannot hand a session over: with elogind present it hands the
+# display server to the session, the helper takes the virtual terminal for itself
+# and exits before it runs the session command, and without logind the same helper
+# path still ends the session in under a second. The evidence is in the run log of
+# the boot that found it. What does work on this image is the shape the CI probe
+# uses: X started by root on its own terminal, and the session started as the
+# desktop user on that display. That is all this service does.
+#
+# It replaces the autologin the image used to get from sddm. The greeter is not
+# started: this edition boots straight into the desktop, which is what the live
+# image did anyway with autologin on.
+
+description="Antar Home session (X on vt7, the shell as the desktop user)"
+depend() {
+	need antar-setup dbus udev-settle elogind
+}
+
+XAUTH=/run/antar-xauth
+DISPLAY_NUM=:0
+VT=7
+
+start() {
+	ebegin "Starting the Antar session"
+	rm -f "$XAUTH"
+	: >"$XAUTH"
+	chmod 0600 "$XAUTH"
+
+	start-stop-daemon --start --background --make-pidfile \
+		--pidfile /run/antar-x.pid --exec /usr/libexec/Xorg \
+		-- "$DISPLAY_NUM" "vt$VT" -nolisten tcp -auth "$XAUTH"
+	sleep 2
+
+	# The desktop user is allowed on this display by name, so the session needs no
+	# cookie of its own and nothing has to be copied into the user's home.
+	if ! XAUTHORITY="$XAUTH" DISPLAY="$DISPLAY_NUM" xhost +si:localuser:antar >/dev/null 2>&1; then
+		ewarn "could not allow the desktop user on $DISPLAY_NUM"
+	fi
+
+	nohup su antar -c "DISPLAY=$DISPLAY_NUM XAUTHORITY=$XAUTH /usr/local/bin/antar-sakhr-x11" \
+		>/var/log/antar-session.log 2>&1 &
+	eend 0
+}
+
+stop() {
+	ebegin "Stopping the Antar session"
+	pkill -u antar 2>/dev/null
+	start-stop-daemon --stop --pidfile /run/antar-x.pid 2>/dev/null
+	eend 0
+}
