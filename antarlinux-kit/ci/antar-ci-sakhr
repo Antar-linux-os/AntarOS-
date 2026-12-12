@@ -302,11 +302,12 @@ else
 fi
 
 # 4b. The store, which is the third thing the clip has to show.
+store_launch=$(date +%s)
 ( command -v antar-store >/dev/null 2>&1 && antar-store ) >/dev/null 2>&1 &
 sleep 28
 xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-store.txt
 storewin=$(grep -vxF -f /tmp/w-after.txt /tmp/w-store.txt | head -n 1)
-echo "store_window=${storewin:-none}"
+echo "store_window=${storewin:-none} store_window_after_s=$(( $(date +%s) - store_launch ))"
 if [ -n "$storewin" ]; then
 	say 'ANTAR_CI_STORE_OPENED'
 	sleep 3

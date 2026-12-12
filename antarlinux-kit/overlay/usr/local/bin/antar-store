@@ -227,15 +227,18 @@ esac
 # كل لغة في سطرها: سطر واحد يجمع العربية والإنجليزية يخرج مقلوباً في الاتجاهين.
 # One language per line, and short: a single run holding both comes out reversed,
 # and a row wider than the window is a row with its end cut off.
-SYSTEM_ROW="برامج النظام / System programs"
-SEARCH_ROW="بحث في الحزم / Search packages"
+# A list cell holds one language: zenity does not break a cell on \n, and a cell
+# holding both comes out as one reversed run. The English lives in the dialog's
+# own text, which does take its lines apart.
+SYSTEM_ROW="برامج النظام"
+SEARCH_ROW="بحث في الحزم"
 MODE=$(zenity --list --title="متجر التطبيقات / App store" --width=720 --height=320 \
-	--text="اختر ما تريد.\nالبرامج المرفقة تعمل بلا إنترنت.\nChoose. The bundled programs work offline." \
+	--text="اختر ما تريد.\nالبرامج المرفقة تعمل بلا إنترنت.\nChoose. The bundled programs work offline.\nEvery program with a description. Search Alpine's repositories by name." \
 	--column="الخيار / Choice" --column="الوصف / Description" \
 	--print-column=1 \
 	--ok-label="اختيار / Choose" --cancel-label="إلغاء / Cancel" \
-	"$SYSTEM_ROW" "كل برنامج مع وصفه بالعربية\nEvery program with a description" \
-	"$SEARCH_ROW" "البحث في مستودعات Alpine باسم الحزمة\nSearch Alpine's repositories by name" \
+	"$SYSTEM_ROW" "كل برنامج مع وصفه بالعربية" \
+	"$SEARCH_ROW" "البحث في مستودعات Alpine باسم الحزمة" \
 	) || exit 0
 [ -n "${MODE:-}" ] || exit 0
 
