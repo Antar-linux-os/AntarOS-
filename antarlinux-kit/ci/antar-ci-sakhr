@@ -445,6 +445,13 @@ assert_state 'quick=1' QUICK_OPENED QUICK_NOT_OPENED
 # nothing else may become root. Both directions are checked, because a policy
 # that only allows is a policy that was never narrowed.
 echo "sudo_apk=$(sudo -n apk --version 2>&1 | head -n 1)"
+# The bytes and the behaviour in one artifact. A marker can be true on one image and
+# false on another built from the same repository - the kit's own copy of this file
+# was the wide policy while the overlay directory's was narrowed - so the walk prints
+# what the file says, not only what sudo does.
+echo '--- /etc/sudoers.d/antar ---'
+cat /etc/sudoers.d/antar 2>&1
+echo '--- end ---'
 if sudo -n sh -c 'id -u' >/dev/null 2>&1; then
 	say 'ANTAR_CI_SUDO_TOO_WIDE'
 else
