@@ -236,8 +236,10 @@ shell_state() { sakhr-shell --state 2>/dev/null; }
 assert_state() {   # $1 = pattern, $2 = marker when true, $3 = marker when false
 	_i=0
 	_state=
+	_rc=
 	while [ "$_i" -lt 10 ]; do
-		_state=$(shell_state)
+		_state=$(shell_state 2>/dev/null)
+		_rc=$?
 		if [ -n "$_state" ]; then
 			if printf '%s' "$_state" | grep -Eq -- "$1"; then
 				say "ANTAR_CI_$2"
@@ -247,8 +249,16 @@ assert_state() {   # $1 = pattern, $2 = marker when true, $3 = marker when false
 		sleep 0.5
 		_i=$((_i + 1))
 	done
+	# A command that could not run and a command that ran and answered no are two
+	# different facts. On 12 December a working menu produced MENU_NOT_OPENED because
+	# the query answered nothing and nothing was read as closed. So both are printed:
+	# the exit code, the raw answer, and then the judgement.
+	echo "state_rc=$_rc state_answer='${_state}' pattern='$1'"
+	if [ -z "$_state" ]; then
+		say 'ANTAR_CI_STATE_UNREADABLE'
+		return 1
+	fi
 	say "ANTAR_CI_$3"
-	[ -n "$_state" ] || say 'ANTAR_CI_STATE_UNREADABLE'
 	return 1
 }
 

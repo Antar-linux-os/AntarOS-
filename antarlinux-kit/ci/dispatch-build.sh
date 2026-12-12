@@ -28,6 +28,33 @@ git -C "$SAKHR_DIR" log -1 --format='sakhr_commit=%h %s'
 inputs=$(printf '%s\n' "$@" | jq -R 'select(length > 0) | split("=") | {(.[0]): (.[1:] | join("="))}' | jq -s 'add // {}')
 inputs=$(printf '%s' "$inputs" | jq --arg r "$SAKHR_REF" '. + {sakhr_ref: $r}')
 
+# A guest script that does not parse costs a build, a dispatch and a walk cycle and
+# says nothing about the system: on 12 December a stray `esac` in the walk script
+# killed a walk after the store window had already appeared. The script that runs
+# inside the guest is the one we can see least and check least, so it is checked
+# here, before anything is dispatched, rather than remembered.
+checked=0
+for f in antarlinux-kit/ci/antar-ci-* antarlinux-kit/ci/*.sh \
+	antarlinux-kit/overlay/usr/local/bin/* antarlinux-kit/overlay-home/usr/local/bin/* \
+	antarlinux-kit/overlay/etc/init.d/* antarlinux-kit/overlay-home/etc/init.d/*; do
+	[ -f "$f" ] || continue
+	case "$(head -c 2 "$f" 2>/dev/null)" in
+	'#!') ;;
+	*) continue ;;
+	esac
+	case "$(head -n 1 "$f")" in
+	*sh) ;;
+	*) continue ;;
+	esac
+	if ! sh -n "$f"; then
+		echo "does not parse: $f" >&2
+		echo "nothing was dispatched" >&2
+		exit 1
+	fi
+	checked=$((checked + 1))
+done
+echo "guest scripts checked: $checked"
+
 curl -fsS -X POST \
 	-H "Authorization: Bearer $GH_TOKEN" \
 	-H "Accept: application/vnd.github+json" \
