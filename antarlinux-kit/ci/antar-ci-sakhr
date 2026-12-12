@@ -90,16 +90,16 @@ panel_window() {
 }
 
 panel_up() {
-	panel_window | grep '"sakhr-shell"' | grep -oE '[0-9]+x[0-9]+\+[0-9]+\+[0-9]+' |
-		while read -r g; do
-			w=${g%%x*}
-			rest=${g#*x}
-			h=${rest%%+*}
-			if [ "$w" -gt 600 ] && [ "$h" -ge 24 ] && [ "$h" -le 80 ]; then
-				return 0
-			fi
-		done
-	return 1
+	# The geometry is read into a variable first: a check inside a pipeline runs in
+	# a subshell, so a return from there never reaches the caller - which is how a
+	# drawn panel was reported missing on a machine where the session was up.
+	g=$(panel_window | grep '"sakhr-shell"' |
+		grep -oE '[0-9]+x[0-9]+\+[0-9]+\+[0-9]+' | head -n 1)
+	[ -n "$g" ] || return 1
+	w=${g%%x*}
+	rest=${g#*x}
+	h=${rest%%+*}
+	[ "$w" -gt 600 ] && [ "$h" -ge 24 ] && [ "$h" -le 80 ]
 }
 
 # Everything a failed start leaves behind, in one block, so a failure is a
@@ -212,9 +212,14 @@ sleep 2
 say 'ANTAR_CI_SAKHR_VIDEO_START'
 sleep 1
 
-# 1. The start menu, opened from the Super key the session binds to it.
+# 1. The start menu, opened from the Super key the shell owns. The screen is
+# photographed before and after the real keypress: a menu that is open is a
+# different picture, and a picture is what a person can check.
+scrot -o /tmp/shot-before-menu.png >/dev/null 2>&1
 xdo key --clearmodifiers super
 sleep 1.2
+scrot -o /tmp/shot-menu.png >/dev/null 2>&1
+echo "menu_shot_bytes=$(stat -c %s /tmp/shot-menu.png 2>/dev/null || echo 0) before_bytes=$(stat -c %s /tmp/shot-before-menu.png 2>/dev/null || echo 0)"
 say 'ANTAR_CI_MENU_OPENED'
 
 # 2. Hover the first row, then open "كل التطبيقات".
@@ -337,7 +342,13 @@ WALK
 	session_pss
 	pss_of sakhr-shell
 	pss_of firefox
-	echo 'ANTAR_CI_SAKHR_END'
+	for shot in /tmp/shot-before-menu.png /tmp/shot-menu.png; do
+	[ -s "$shot" ] || continue
+	echo "=== SHOT_PNG_BEGIN ${shot##*/} ==="
+	base64 "$shot"
+	echo "=== SHOT_PNG_END ${shot##*/} ==="
+done
+echo 'ANTAR_CI_SAKHR_END'
 else
 	echo 'ANTAR_CI_SAKHR_END'
 fi
