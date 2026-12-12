@@ -318,8 +318,17 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		# The shipping image keeps the display manager.
 		if [ "${ANTAR_CI_SAKHR_SESSION:-0}" = "1" ]; then
 			DISPLAY_SVCS=antar-session
+			# The flag picks the path the image takes, and a wrong flag produced an
+			# image that looked plausible and had no session at all: the walk spent
+			# forty minutes to find out which path had been built. The build answers
+			# that here instead, in ten minutes, before anything is published.
+			[ -x "$LIVE_OVL/etc/init.d/antar-session" ] || die "sakhr_session=1 لكن خدمة antar-session غير موجودة في الطبقة"
+			[ -x "$LIVE_OVL/usr/local/bin/antar-sakhr-x11" ] || die "sakhr_session=1 لكن antar-sakhr-x11 غير موجود في الطبقة"
+			[ -s "$LIVE_OVL/usr/share/xsessions/sakhr-x11.desktop" ] || die "sakhr_session=1 لكن مدخل جلسة sakhr-x11 غير موجود"
 		else
 			DISPLAY_SVCS=antar-home-display
+			[ -x "$LIVE_OVL/etc/init.d/antar-home-display" ] || die "مسار مدير العرض: خدمة antar-home-display غير موجودة"
+			[ -s "$LIVE_OVL/etc/sddm.conf.d/10-antarhome-live.conf" ] || die "مسار مدير العرض: إعداد sddm غير موجود"
 		fi
 	else
 		BOOT_SVCS="hostname loopback devfs cgroups elogind mdev hwdrivers"

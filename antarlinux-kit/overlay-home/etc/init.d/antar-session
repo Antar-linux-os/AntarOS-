@@ -31,15 +31,37 @@ start() {
 	start-stop-daemon --start --background --make-pidfile \
 		--pidfile /run/antar-x.pid --exec /usr/libexec/Xorg \
 		-- "$DISPLAY_NUM" "vt$VT" -nolisten tcp -auth "$XAUTH"
-	sleep 2
 
-	# The desktop user is allowed on this display by name, so the session needs no
-	# cookie of its own and nothing has to be copied into the user's home.
-	if ! XAUTHORITY="$XAUTH" DISPLAY="$DISPLAY_NUM" xhost +si:localuser:antar >/dev/null 2>&1; then
-		ewarn "could not allow the desktop user on $DISPLAY_NUM"
+	# Wait for the server to answer before asking it anything. Two seconds was not
+	# always enough, and this service printed "could not allow the desktop user on
+	# :0" on every boot of the image while the machine it was copied from had come
+	# up fine: the grant was attempted before X could answer.
+	_i=0
+	while [ "$_i" -lt 30 ]; do
+		XAUTHORITY="$XAUTH" DISPLAY="$DISPLAY_NUM" xdpyinfo >/dev/null 2>&1 && break
+		sleep 1
+		_i=$((_i + 1))
+	done
+
+	# The desktop user gets its own copy of the cookie, in a file it owns. A
+	# name-based grant needs the running server to answer, and when it did not the
+	# user could not open the display at all: picom, openbox and the shell each died
+	# on "could not connect to display", and the session ended with no window and no
+	# reason written anywhere. A cookie file needs nothing from the server.
+	XAUTH_USER=/run/antar-xauth.antar
+	rm -f "$XAUTH_USER"
+	if cookie=$(xauth -f "$XAUTH" list 2>/dev/null | sed -n '1s/^[^ ]*[ ]*[^ ]*[ ]*//p') && [ -n "$cookie" ]; then
+		xauth -f "$XAUTH_USER" add "$DISPLAY_NUM" . "$cookie" >/dev/null 2>&1
+	fi
+	chown antar:antar "$XAUTH_USER" 2>/dev/null
+	chmod 0600 "$XAUTH_USER" 2>/dev/null
+	if su antar -c "XAUTHORITY=$XAUTH_USER DISPLAY=$DISPLAY_NUM xdpyinfo" >/dev/null 2>&1; then
+		: # the desktop user can open the display, which is what the session needs
+	else
+		ewarn "the desktop user cannot open $DISPLAY_NUM even with its own cookie"
 	fi
 
-	nohup su antar -c "DISPLAY=$DISPLAY_NUM XAUTHORITY=$XAUTH /usr/local/bin/antar-sakhr-x11" \
+	nohup su antar -c "DISPLAY=$DISPLAY_NUM XAUTHORITY=$XAUTH_USER /usr/local/bin/antar-sakhr-x11" \
 		>/var/log/antar-session.log 2>&1 &
 	eend 0
 }

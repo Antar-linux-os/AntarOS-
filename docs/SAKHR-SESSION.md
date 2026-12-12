@@ -79,6 +79,31 @@ from inside the guest (xdotool on the guest's own display). It records the
 guest's screen while it does it, and it writes a picture at every step of the
 walk, so a step that does nothing is visible as a picture that did not change.
 
+## The desktop user has to be able to open the display
+
+The session runs as `antar` on an X server that root started, so the first thing
+the service does after X is up is make sure that user can reach it. It used to do
+that with a name-based grant (`xhost +si:localuser:antar`) two seconds after
+starting X. On 12 December that printed `could not allow the desktop user on :0`
+on every boot of the image, because the server was not answering yet, and the
+session died with no window and no reason: picom, openbox and the shell each
+failed to connect, and the only trace was the first failed write to the runtime
+directory.
+
+The service now waits for the server to answer, then copies the cookie into a file
+`antar` owns and passes that file as the session's `XAUTHORITY`. Nothing needs the
+server to agree first, and the display is no more open than it was: one cookie, one
+owner, mode 0600.
+
+The display-manager path has the same constraint in a worse form. On an image
+where sddm starts the session, the X on `:0` belongs to sddm, `/run/user/104`
+belongs to sddm, and the desktop user cannot open the display at all: run as
+`antar`, `sakhr-shell --weak-mode` aborts with `qt.qpa.xcb: could not connect to
+display :0` and exits 134. Home does not ship that path, but anyone who installs a
+display manager on top of this image, or who builds it without
+`ANTAR_CI_SAKHR_SESSION=1`, gets a dead desktop whose only symptom is a client
+aborting. The build now refuses that mismatch instead of producing it.
+
 ## Which Sakhr tree the image is built from
 
 The build takes a `sakhr_ref` input and compiles the Sakhr repository at that
