@@ -244,14 +244,16 @@ sleep 0.8
 # 3. A program from the menu. The list of every program is filtered by typing
 # into the menu's own search box and the first match is started with Enter: a
 # picture is what says whether a window came of it, and a name typed into the box
-# does not depend on where a row happens to sit.
+# does not depend on where a row happens to sit. The box sits where the menu's
+# grown list leaves it, which is the position measured from the picture of it.
+echo "terminals=$(command -v konsole || echo none) settings=$(command -v sakhr-settings-app || echo none) store=$(command -v antar-store || echo none)"
 xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-before.txt
-xdo mousemove 1010 532 click 1
+xdo mousemove 1010 499 click 1
 sleep 0.6
 xdo type --delay 80 konsole
 sleep 1.5
 xdo key --clearmodifiers Return
-sleep 10
+sleep 18
 xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-after.txt
 newwin=$(grep -vxF -f /tmp/w-before.txt /tmp/w-after.txt | head -n 1)
 if [ -n "$newwin" ]; then
@@ -260,10 +262,10 @@ else
 	echo 'ANTAR_CI_APP_NOT_LAUNCHED'
 	xdo key --clearmodifiers Escape
 	sleep 1
-	# The clip still has to show a window, so the same program is started the
-	# way its desktop icon starts it. What the menu did is recorded above.
-	konsole >/dev/null 2>&1 &
-	sleep 10
+	# The clip still has to show a window, so one is opened the way its icon
+	# opens it. What the menu did is recorded above.
+	sakhr-settings-app >/dev/null 2>&1 &
+	sleep 12
 	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-after.txt
 	newwin=$(grep -vxF -f /tmp/w-before.txt /tmp/w-after.txt | head -n 1)
 fi
@@ -281,7 +283,7 @@ fi
 
 # 4b. The store, which is the third thing the clip has to show.
 ( command -v antar-store >/dev/null 2>&1 && antar-store ) >/dev/null 2>&1 &
-sleep 10
+sleep 16
 xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-store.txt
 storewin=$(grep -vxF -f /tmp/w-after.txt /tmp/w-store.txt | head -n 1)
 echo "store_window=${storewin:-none}"
