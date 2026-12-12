@@ -16,8 +16,10 @@ if [ -r /etc/profile.d/00-antar-lang.sh ]; then
 fi
 LANG=${LANG:-ar_EG.UTF-8}
 LANGUAGE=${LANGUAGE:-ar}
-LC_ALL=$LANG
-export LANG LANGUAGE LC_ALL
+# LC_ALL stays unset: it overrides every category, and naming a locale this libc does not
+# have would turn a working LANG into a C fallback.
+export LANG LANGUAGE
+export XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-LXQt}
 echo "antar-lxdm: LANG=$LANG LANGUAGE=$LANGUAGE" >&2
 # A variable that names a locale is not a locale. musl in Alpine 3.25 ships sixteen
 # definitions and Arabic is not one of them, so setlocale("ar_EG.UTF-8") fails and the C

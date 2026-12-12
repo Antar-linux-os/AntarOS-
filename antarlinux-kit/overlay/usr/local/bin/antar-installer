@@ -439,7 +439,9 @@ EOF
 	done
 	printf '%%wheel ALL=(ALL:ALL) ALL\n%s ALL=(ALL:ALL) ALL\n' "$USER_NAME" > "$TARGET/etc/sudoers.d/antar"
 	chmod 0440 "$TARGET/etc/sudoers.d/antar"
-	printf 'export LANG=%s.UTF-8\nexport LANGUAGE=%s\n' "$LANG_CODE" "$LANG_CODE" >"$TARGET/etc/profile.d/00-antar-lang.sh"
+	# The same file the kit ships, with the language the person chose: it is what the
+	# display manager sources, so it carries the desktop name as well as the language.
+	printf 'export LANG=%s.UTF-8\nexport LANGUAGE=%s\nexport XDG_CURRENT_DESKTOP=LXQt\n' "$LANG_CODE" "$LANG_CODE" >"$TARGET/etc/profile.d/00-antar-lang.sh"
 	if [ -f "$TARGET/etc/lxdm/lxdm.conf" ]; then
 		sed -i '/^autologin=/d;/^skip_password=/d' "$TARGET/etc/lxdm/lxdm.conf"
 		grep -q '^white=' "$TARGET/etc/lxdm/lxdm.conf" && sed -i "s/^white=.*/white=$USER_NAME/" "$TARGET/etc/lxdm/lxdm.conf" || true
