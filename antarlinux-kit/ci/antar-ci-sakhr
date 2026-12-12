@@ -1021,7 +1021,6 @@ echo "layout_lnmc_log=$(tail -n 2 /tmp/openbox-lnmc.log 2>/dev/null | tr '\n' '|
 xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-noicon-before.txt
 konsole >/tmp/konsole-noicon.log 2>&1 &
 sleep 12
-nowin=$(grep -vxF -f /tmp/w-noicon-before.txt /tmp/w-noicon-after.txt 2>/dev/null | head -n 1)
 xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-noicon-after.txt
 nowin=$(grep -vxF -f /tmp/w-noicon-before.txt /tmp/w-noicon-after.txt | head -n 1)
 echo "noicon_window=${nowin:-none}"
