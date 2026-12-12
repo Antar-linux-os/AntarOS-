@@ -14,6 +14,15 @@ clean while eleven files in the shipped kit were stale; the settings check never
 it; and the one-owner-per-key check could not see a capital letter in `XK_Left`, so the
 duplicate it was built to catch passed.
 
+**A check must not build the condition it then asserts. It has to read what the system
+has.** The shortcut probe set both keyboard layout toggles itself before checking that the
+toggles were active, so it passed in every world, including the one where the image set
+only one of them: the document promised Ctrl+Shift and the session never switched it on.
+The probe was not blind - it was measuring its own setup and reporting it as the machine's.
+Where a check needs a condition to exist, the condition has to come from the system under
+test (the session's own file, the image's own config), and the check has to print what it
+read, so a reader can tell the system's state from the harness's.
+
 A check that has never been seen to fail is a check you are trusting. A check whose
 absence cannot be told apart from a pass is worse than no check at all. So: break it on
 purpose, watch it fail with the sentence that names the thing it caught, put it back, and
