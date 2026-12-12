@@ -208,6 +208,12 @@ echo '=== firefox, warmed once before the three sessions ==='
 apk add --no-cache firefox >/dev/null 2>&1 || echo 'firefox install failed'
 warm_firefox
 
+# The compositing manager belongs to the Sakhr row and is the one thing the
+# fourth row leaves out. Without it installed the first row is the fourth row
+# twice, and picom's own share is never measured.
+apk add --no-cache picom >/dev/null 2>&1 || echo 'picom install failed'
+command -v picom >/dev/null 2>&1 || echo 'NO_PICOM'
+
 # ---------------------------------------------------------------- Sakhr
 echo '=== SESSION=sakhr ==='
 kill_desktops
