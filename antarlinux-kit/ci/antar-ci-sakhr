@@ -319,7 +319,15 @@ done
 sleep 3
 echo "store_window=${storewin:-none} store_window_after_s=$(( $(date +%s) - store_launch ))"
 if [ -n "$storewin" ]; then
-	say 'ANTAR_CI_STORE_OPENED'
+	# Which store is it: the store's own window, or the older list standing in for
+	# it. The class says so, and a fallback that opens the wrong one has to fail
+	# here rather than look like a pass.
+	storeclass=$(xprop -id "$storewin" WM_CLASS 2>/dev/null)
+	echo "store_class=$storeclass"
+	case "$storeclass" in
+	*sakhr-store*) say 'ANTAR_CI_STORE_OPENED' ;;
+	*) say 'ANTAR_CI_STORE_IS_THE_OLD_LIST' ;;
+	esac
 	sleep 3
 	xwininfo -id "$storewin" 2>/dev/null | sed -n '1,12p'
 	scrot -o /tmp/shot-store.png >/dev/null 2>&1

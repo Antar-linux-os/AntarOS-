@@ -1,10 +1,13 @@
 #!/bin/sh
-# The store, from the icon and from the menu. The store's own window (sakhr-store)
-# is the one to open; the older list in antar-store stays as the fallback for an
-# image that does not carry it yet. A launcher line cannot carry this choice
-# itself: the desktop entry spec quotes with double quotes, and a shell test needs
-# its own script.
-if command -v sakhr-store >/dev/null 2>&1; then
-	exec sakhr-store
+# The store, from the icon and from the menu.
+#
+# It execs the store's own window and nothing else. There used to be a fallback
+# to the older list script for an image without sakhr-store, and a fallback like
+# that is how a broken image keeps looking like a working one: the day the store
+# fails to install, the old store opens and nobody notices. If sakhr-store is
+# missing, the launcher says so and exits non-zero, and the boot walk fails.
+if ! command -v sakhr-store >/dev/null 2>&1; then
+	echo 'antar-store-launch: sakhr-store is not installed' >&2
+	exit 1
 fi
-exec /usr/local/bin/antar-store
+exec sakhr-store
