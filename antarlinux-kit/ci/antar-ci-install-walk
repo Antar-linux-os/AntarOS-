@@ -234,21 +234,33 @@ sleep 2
 # that, so it borrows them from lxqt-session first: an app started without the bus
 # fails in ways that look like the app's fault.
 SPID=$(pgrep -x lxqt-session | head -n 1)
+SENVF=/tmp/antar-walk-session.env
+: > "$SENVF"
 if [ -n "$SPID" ] && [ -r "/proc/$SPID/environ" ]; then
-	while IFS='=' read -r _k _v; do
-		case "$_k" in
-		DISPLAY|XAUTHORITY|DBUS_SESSION_BUS_ADDRESS|XDG_RUNTIME_DIR|XDG_SESSION_TYPE|XDG_CURRENT_DESKTOP|LANG|LC_ALL|LANGUAGE)
-			export "$_k=$_v" ;;
-		esac
-	done <<ENVEOF
-$(tr '\0' '\n' < "/proc/$SPID/environ")
-ENVEOF
-	echo "session environment taken from lxqt-session pid $SPID (DISPLAY=$DISPLAY DBUS=${DBUS_SESSION_BUS_ADDRESS:-none} XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-none} LANG=${LANG:-none})"
+	tr '\0' '\n' < "/proc/$SPID/environ" \
+		| grep -E '^(DISPLAY|XAUTHORITY|DBUS_SESSION_BUS_ADDRESS|XDG_RUNTIME_DIR|XDG_SESSION_TYPE|XDG_CURRENT_DESKTOP|LANG|LC_ALL|LANGUAGE)=' \
+		| sed "s/^\([A-Za-z_][A-Za-z0-9_]*\)=\(.*\)$/\1='\2'/" > "$SENVF"
 fi
-su antar -c "gtk-launch antar-installer" >/tmp/antar-walk-installer.log 2>&1 &
+# su builds its own environment, so the session's variables have to be handed to
+# it by name. The launch used to rely on this shell's exports, which su dropped,
+# and the installer then failed with the X server refusing an unauthenticated
+# client. That is a property of this harness, not of the desktop entry a user
+# clicks, and testing it that way proved nothing about the product.
+grep -q '^XAUTHORITY=' "$SENVF" || { [ -n "$AUTH" ] && printf "XAUTHORITY='%s'\n" "$AUTH" >> "$SENVF"; }
+grep -q '^DISPLAY=' "$SENVF" || echo "DISPLAY=':0'" >> "$SENVF"
+grep -q '^LANG=' "$SENVF" || echo "LANG='ar_EG.UTF-8'" >> "$SENVF"
+echo "session environment handed to the installer: $(tr '\n' ' ' < "$SENVF" | cut -c1-400)"
+su antar -c "set -a; . $SENVF; set +a; gtk-launch antar-installer" >/tmp/antar-walk-installer.log 2>&1 &
 sleep 2
-pgrep -f antar-installer >/dev/null 2>&1 || su antar -c "doas /usr/local/bin/antar-installer" >>/tmp/antar-walk-installer.log 2>&1 &
+pgrep -f antar-installer >/dev/null 2>&1 || su antar -c "set -a; . $SENVF; set +a; doas /usr/local/bin/antar-installer" >>/tmp/antar-walk-installer.log 2>&1 &
 echo "installer pid: $(pgrep -f antar-installer | tr '\n' ' ')"
+# Say what the installer actually got, while it is still alive to be asked: the
+# next failure of this kind should name the missing variable instead of leaving
+# it to be inferred from a Gtk warning.
+for _p in $(pgrep -f antar-installer 2>/dev/null); do
+	echo "--- installer pid $_p environment (filtered):"
+	tr '\0' '\n' < "/proc/$_p/environ" 2>/dev/null | grep -E '^(DISPLAY|XAUTHORITY|DBUS_SESSION_BUS_ADDRESS|XDG_RUNTIME_DIR|LANG|LC_ALL|LANGUAGE|USER)=' || true
+done
 
 # In order: language, keyboard, extra programs, account, disk, final
 # confirmation, progress, result. The disk step runs a package and disk preflight
