@@ -220,6 +220,29 @@ if [ "$MODE" = antar ]; then
 		exit 1
 	fi
 	echo 'every script this project ships is executable'
+	# Every package in the image that the repositories give a language catalogue
+	# must carry that catalogue. This reads the image's own package database, not
+	# the lists: a list says what somebody meant to install, the database says what
+	# a user gets, and tonight they disagreed by seventeen packages. A desktop that
+	# says it is Arabic and opens its installer, editor and archive manager with
+	# English chrome is not half translated, it is broken in the place a person
+	# looks first, so this fails the build rather than reporting a count.
+	_inst=$(mktemp); _avail=$(mktemp)
+	sed -n 's/^P://p' "$ROOTDIR/lib/apk/db/installed" 2>/dev/null | sort -u > "$_inst"
+	apk search -q '*-lang' 2>/dev/null | sed 's/-[0-9][0-9.]*-r[0-9]*$//' | sort -u > "$_avail"
+	_lang_missing=''; _lang_checked=0
+	while read -r _p; do
+		if ! grep -qx "$_p-lang" "$_avail"; then continue; fi
+		_lang_checked=$((_lang_checked + 1))
+		if grep -qx "$_p-lang" "$_inst"; then continue; fi
+		_lang_missing="$_lang_missing $_p"
+	done < "$_inst"
+	rm -f "$_inst" "$_avail"
+	echo "lang check: lang_missing=$(printf '%s\n' $_lang_missing | wc -w | tr -d ' ') of $_lang_checked packages that have a catalogue"
+	if [ -n "$_lang_missing" ]; then
+		echo "refusing to build: the repositories have a language catalogue for these installed packages and the image does not carry it:$_lang_missing" >&2
+		exit 1
+	fi
 	# No battery on the desktop this image targets: the power manager would only
 	# pop up a "no battery found" notice at every login. The package stays
 	# installed, its autostart entry is disabled.
