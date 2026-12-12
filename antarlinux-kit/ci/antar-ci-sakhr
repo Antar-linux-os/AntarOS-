@@ -369,6 +369,46 @@ scrot -o /tmp/shot-allapps-end.png >/dev/null 2>&1
 xdo click --repeat 24 4
 sleep 0.8
 
+# 2b. The panel's pinned buttons. Each reports where it is, what command it runs and which file its
+# mark came from, and nothing has ever clicked one: a dock that draws a box and starts nothing
+# would pass every frame, because every frame only shows the box. The first button with a command
+# is clicked at its reported centre and a window has to appear; the mark's own file is printed
+# beside it, so a button drawing nothing is visible in the same line.
+_pin=$(shell_state 2>/dev/null | tr ' ' '\n' | sed -n 's/^pinned-rects=//p' | head -n 1)
+_pc=$(shell_state 2>/dev/null | tr ' ' '\n' | sed -n 's/^pinned-cmd=//p' | head -n 1)
+_pi=$(shell_state 2>/dev/null | tr ' ' '\n' | sed -n 's/^pinned-icons=//p' | head -n 1)
+echo "pinned_rects=${_pin:-none} pinned_cmd=${_pc:-none} pinned_icons=${_pi:-none}"
+_i=0
+for _r in $(printf '%s' "${_pin:-}" | tr ';' ' '); do
+	_i=$((_i + 1))
+	_cmd=$(printf '%s' "${_pc:-}" | cut -d'|' -f"$_i")
+	_icon=$(printf '%s' "${_pi:-}" | cut -d'|' -f"$_i")
+	if [ -z "$_cmd" ] || [ "$_cmd" = "-" ]; then continue; fi
+	_x=$(printf '%s' "$_r" | cut -d, -f1)
+	_y=$(printf '%s' "$_r" | cut -d, -f2)
+	_w=$(printf '%s' "$_r" | cut -d, -f3)
+	_cx=$((_x + _w / 2)); _cy=$((_y + 12))
+	echo "pinned_click=$_i rect=$_r cmd=$_cmd icon=${_icon:-none} at=$_cx,$_cy"
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-pin-before.txt
+	xdo mousemove "$_cx" "$_cy"
+	sleep 0.6
+	xdo click 1
+	sleep 6
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-pin-after.txt
+	_new=$(grep -vxF -f /tmp/w-pin-before.txt /tmp/w-pin-after.txt | head -n 1)
+	if [ -n "$_new" ]; then
+		echo "pinned_opened=$_i window=$_new title=$(xprop -id "$_new" _NET_WM_NAME 2>/dev/null | head -n 1)"
+		say 'ANTAR_CI_PINNED_OPENED'
+		scrot -o /tmp/shot-pinned.png >/dev/null 2>&1
+		xdo windowclose "$_new" 2>/dev/null
+		sleep 2
+	else
+		echo "pinned_opened=$_i none: no window appeared within 6s"
+		say 'ANTAR_CI_PINNED_OPEN_FAILED'
+	fi
+	break
+done
+
 # 3. A program from the menu. The list of every program is filtered by typing
 # into the menu's own search box and the first match is started with Enter: a
 # picture is what says whether a window came of it, and a name typed into the box
