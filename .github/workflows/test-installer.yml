@@ -70,8 +70,8 @@ jobs:
           if [ ! -f "$OVMF_CODE" ]; then OVMF_CODE=/usr/share/OVMF/OVMF_CODE_4M.fd; fi
           test -f "$OVMF_CODE"
           run_vm uefi 512 -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE"
-          printf '%s\n' "QEMU: BIOS and OVMF UEFI at -m 512, BIOS -vga std at -m 768, 120s; VT switch via QEMU monitor" >artifacts/qemu-command-${ANTAR_ARCH}.txt
-          stat -c 'ISO bytes: %s' "$ISO" | tee artifacts/iso-size-${ANTAR_ARCH}.txt
+          printf '%s\n' "QEMU: BIOS and OVMF UEFI at -m 512, BIOS -vga std at -m 768, 120s; VT switch via QEMU monitor" >"artifacts/qemu-command-${ANTAR_ARCH}.txt"
+          stat -c 'ISO bytes: %s' "$ISO" | tee "artifacts/iso-size-${ANTAR_ARCH}.txt"
           ls -lh "$ISO" artifacts
       - name: Upload boot evidence only, no ISO
         uses: actions/upload-artifact@v7
