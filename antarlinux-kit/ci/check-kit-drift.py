@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Does the kit still say what the repository says?
 
-`antarlinux-kit.txt` is the kit as one file: 122 base64 blobs that unpack into the
-overlay directory and ci/. It is how the kit is distributed and what the README tells
-a person to run, so it is a real artefact and not a cache.
+`antarlinux-kit.txt` is the kit as one file: every file under this directory, the text
+ones as they are and the rest as base64 blobs. It is how the kit is distributed and
+what the README tells a person to run, so it is a real artefact and not a cache.
 
 On 12 December it disagreed with the repository in five files, and three of them were
 fixes made the same afternoon: the live sudoers was the wide policy in the kit and the
@@ -14,6 +14,12 @@ second wait between the click and the window.
 The overlay directory and ci/ are the only source. This script is the comparison: it
 exits non-zero when they have drifted, so the kit can be generated output that is
 checked rather than a second place work goes to be forgotten.
+
+The first version of this script compared only the base64 blobs, and the text entries
+went unchecked: on 12 December the kit still carried `SAKHR_REF=2292dc8` while the
+repository pinned 90001cc, so the file a person downloads would have built an image
+from the tree that predates the store - the exact failure the blobs were being checked
+for, in the half of the file nobody compared. Every entry is compared now.
 """
 import base64
 import os
@@ -22,27 +28,49 @@ import sys
 
 KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TXT = os.path.join(KIT, 'antarlinux-kit.txt')
-START = re.compile(r"^base64 -d > '([^']+)' <<'ANTAR_B64_[0-9]+'\s*$")
+BLOB = re.compile(r"^base64 -d > '([^']+)' <<'(ANTAR_B64_[0-9]+)'\s*$")
+TEXT = re.compile(r"^cat > '([^']+)' <<'(ANTAR_EOF_[0-9]+)'\s*$")
+LINK = re.compile(r"^ln -sf '([^']*)' '([^']+)'\s*$")
 
 
-def blobs():
+def entries():
+    """Every file the kit writes: (path, bytes or None, error or None, link target)."""
     lines = open(TXT, encoding='utf-8', errors='replace').read().split('\n')
     i = 0
     while i < len(lines):
-        m = START.match(lines[i])
-        if not m:
+        line = lines[i]
+        m = BLOB.match(line)
+        if m:
+            path, delim = m.group(1), m.group(2)
+            i += 1
+            data = []
+            while i < len(lines) and not lines[i].startswith(delim):
+                data.append(lines[i])
+                i += 1
+            try:
+                yield path, base64.b64decode(''.join(data)), None, None
+            except Exception as exc:                 # noqa: BLE001 - reported, not raised
+                yield path, None, str(exc), None
             i += 1
             continue
-        path = m.group(1)
-        i += 1
-        data = []
-        while i < len(lines) and not lines[i].startswith('ANTAR_B64_'):
-            data.append(lines[i])
+        m = TEXT.match(line)
+        if m:
+            path, delim = m.group(1), m.group(2)
             i += 1
-        try:
-            yield path, base64.b64decode(''.join(data)), None
-        except Exception as exc:                     # noqa: BLE001 - reported, not raised
-            yield path, None, str(exc)
+            data = []
+            while i < len(lines) and lines[i] != delim:
+                data.append(lines[i])
+                i += 1
+            # The file's own bytes sit between the header and the delimiter, so what
+            # is read back joined with newlines is the file, and the newline that
+            # ended its last line is the one the split took away.
+            body = '\n'.join(data) + '\n' if data else ''
+            yield path, body.encode('utf-8'), None, None
+            i += 1
+            continue
+        m = LINK.match(line)
+        if m:
+            yield m.group(2), None, None, m.group(1)
         i += 1
 
 
@@ -53,21 +81,33 @@ def main():
     total = same = 0
     differ = []
     missing = []
-    for path, decoded, err in blobs():
+    for path, decoded, err, link in entries():
         total += 1
         if err:
             differ.append((path, 'does not decode: %s' % err))
             continue
         full = os.path.join(KIT, path)
-        if not os.path.exists(full):
+        if not os.path.exists(full) and not os.path.islink(full):
             missing.append(path)
             continue
+        if link is not None:
+            if os.path.islink(full) and os.readlink(full) == link:
+                same += 1
+            else:
+                differ.append((path, 'is not a link to %s' % link))
+            continue
+        if os.path.islink(full):
+            differ.append((path, 'is a link in the repository and a file in the kit'))
+            continue
         with open(full, 'rb') as fh:
-            if fh.read() == decoded:
+            real = fh.read()
+            # The kit gives every text file a final newline; a file in the repository
+            # that lacks one is the same file, not drift.
+            if real == decoded or real + b'\n' == decoded:
                 same += 1
             else:
                 differ.append((path, 'differs from the repository'))
-    print('kit blobs=%d identical=%d differ=%d missing=%d' % (total, same, len(differ), len(missing)))
+    print('kit entries=%d identical=%d differ=%d missing=%d' % (total, same, len(differ), len(missing)))
     for path in missing:
         print('  MISSING %s' % path)
     for path, why in differ:
