@@ -715,7 +715,13 @@ echo "xkb_layouts=$(setxkbmap -query 2>/dev/null | awk '/^layout:/ {print $2}')"
 # something else, and the difference is a listing, not an argument.
 echo "theme_dir=$(ls -d /usr/share/themes/Sakhr/openbox-3 2>/dev/null || echo missing)"
 echo "theme_files=$(ls /usr/share/themes/Sakhr/openbox-3 2>/dev/null | tr '\n' ' ')"
-echo "theme_iconify=$(head -c 120 /usr/share/themes/Sakhr/openbox-3/iconify.xbm 2>/dev/null | tr '\n' ' ')"
+# The glyphs themselves, by hash, beside the theme's own per-button lines: the frame shows three
+# different marks, so an image is being loaded, and the question is which file feeds which slot.
+for _b in iconify max max_toggled close; do
+	echo "theme_glyph=$_b $(sha256sum /usr/share/themes/Sakhr/openbox-3/$_b.xbm 2>/dev/null | cut -c1-16) bytes=$(wc -c < /usr/share/themes/Sakhr/openbox-3/$_b.xbm 2>/dev/null || echo none)"
+done
+echo "theme_button_lines=$(grep -cE '^window\.active\.button' /usr/share/themes/Sakhr/openbox-3/themerc 2>/dev/null || echo none)"
+echo "theme_iconify_first=$(sed -n '4,6p' /usr/share/themes/Sakhr/openbox-3/iconify.xbm 2>/dev/null | tr '\n' ' ')"
 echo "theme_button_bg=$(grep -m1 'button.unpressed.bg.color' /usr/share/themes/Sakhr/openbox-3/themerc 2>/dev/null)"
 echo "openbox_config=$(ls -l /usr/share/sakhr/session/openbox-rc.xml 2>/dev/null || echo missing)"
 echo "openbox_title_layout=$(grep -m1 titleLayout /usr/share/sakhr/session/openbox-rc.xml 2>/dev/null | tr -d ' \t')"
