@@ -515,6 +515,12 @@ if command -v celluloid >/dev/null 2>&1; then
 		echo "player_renderer=$renderer player_window=${playerwin:-none} player_env=$(probe_env celluloid)"
 		if [ -n "$playerwin" ]; then
 			player_opened=$renderer
+			# The marker goes up while the window is on screen: the boot script takes its
+			# frame when the marker reaches the serial, and the last one was printed after
+			# the window had been closed, so the picture showed the desktop and the log
+			# said the player had opened. A photograph taken at the wrong moment is not
+			# evidence of anything.
+			say 'ANTAR_CI_PLAYER_OPENED'
 			xdo windowactivate "$playerwin"
 			sleep 2
 			scrot -o /tmp/shot-player.png >/dev/null 2>&1
@@ -531,8 +537,6 @@ if command -v celluloid >/dev/null 2>&1; then
 	echo "player_catalogue=$(ls /usr/share/locale/ar/LC_MESSAGES/celluloid.mo 2>/dev/null || echo none)"
 	if [ "$player_opened" = none ]; then
 		say 'ANTAR_CI_PLAYER_FAILED'
-	else
-		say 'ANTAR_CI_PLAYER_OPENED'
 	fi
 else
 	echo 'player_window=none player_installed=no'
