@@ -63,3 +63,39 @@ in that build, the release is not published.
       its files are uploaded by `.github/workflows/publish-assets.yml` from the build's
       own artifact. Uploading to an existing release from a runner is proven; creating
       one is not.
+
+## 7. A measurement has to prove it exists before its silence counts
+
+Four times in one morning the failure was not the thing being measured: it was the
+instrument. Each time the run reported nothing, and nothing was read as "fine" or as
+"the feature failed".
+
+The rule, and its other half:
+
+- **Any tool that measures must prove it is present before we read its silence as a
+  result.**
+- **A thing that runs without saying that it ran is not running**, because we cannot
+  tell it apart from a thing that fell over.
+
+The proof is one line, written before anything else:
+
+- [ ] The harness inside the image writes a first line to the serial: who it is and
+      its version. If that line is absent, the verdict is not "the test failed", it is
+      "no test ran", and its output means nothing.
+
+The four, in the same form, because they are one shape:
+
+- [ ] `qemu-system-i386` against an x86_64 ISO: the emulator runs, the guest never
+      boots, and neither writes a word about it. The emulator is chosen from
+      `ANTAR_ARCH`, and the guest's own first serial line is the proof it started.
+- [ ] A verdict read from a harness exit code we killed ourselves: `run_vm` ends with
+      `wait` on a process it killed, so it exits 143. The status is logged before it is
+      ignored; the marker in the guest is the claim.
+- [ ] An ISO built without `ANTAR_CI_PROBE=1`: no serial getty, no walk script, so no
+      marker can ever appear. The walk waited forty-five minutes for a file that was
+      not in the image. The CI build sets it, and a shipping build does not.
+- [ ] A diagnostic that needs a new image: changing what we can see inside the guest
+      costs a build, so the first thing the harness does is say it is there.
+
+In one line: **we read the absence of evidence as evidence of absence, and most of the
+time the evidence was missing, not the thing.**

@@ -6,6 +6,11 @@
 OUT=/dev/ttyS0
 exec >>"$OUT" 2>&1
 
+# Say we are here before doing anything: a harness that stays quiet cannot be told
+# apart from a harness that is not in the image, and an absent harness made this
+# walk wait forty-five minutes for a marker that could never appear.
+echo "ANTAR_CI_HARNESS walk present $(cat "${ANTAR_KIT:-.}/VERSION" 2>/dev/null || echo 'version unknown')"
+
 if [ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" != "AntarCIWalk" ]; then
 	exit 0
 fi
