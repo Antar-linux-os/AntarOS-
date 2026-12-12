@@ -196,6 +196,13 @@ jobs:
           git status --short
           find antarlinux-kit -maxdepth 2 -type f | sort | head -100
 
+      # The kit is the artefact the README tells a person to run: one file, unpacked with
+      # sh. Nothing compared it to the tree, and on 12 December it had drifted in eleven
+      # files, one of them a build.sh pinning a frozen Sakhr commit. The image here is
+      # built from the tree, so this step is what protects the file people download.
+      - name: التحقق من مطابقة المجموعة للشجرة
+        run: python3 antarlinux-kit/ci/check-kit-drift.py
+
       - name: تنزيل صورة ألباين 3.25
         run: docker pull alpine:3.25
 

@@ -45,6 +45,16 @@ jobs:
           sh antarlinux-kit.txt
           ls -l antarlinux-kit
 
+      # This workflow only has the bundle: it unpacks it and builds from what came out,
+      # so there is no tree to compare against and the drift check cannot run here. It
+      # runs in the source repository, before the bundle is published. What can be said
+      # here is that the bundle unpacks into something that looks like the kit.
+      - name: التحقق من محتوى المجموعة بعد فكّها
+        run: |
+          test -f antarlinux-kit/build.sh
+          test -f antarlinux-kit/ci/check-kit-drift.py
+          echo "the bundle unpacks; drift against the tree is checked in the source repository"
+
       - name: تنزيل صورة ألباين 3.25
         run: docker pull alpine:3.25
 
