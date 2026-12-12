@@ -217,7 +217,10 @@ command -v picom >/dev/null 2>&1 || echo 'NO_PICOM'
 # ---------------------------------------------------------------- Sakhr
 echo '=== SESSION=sakhr ==='
 kill_desktops
-start_session 'antar-sakhr-x11' sakhr
+# picom is started here rather than by the image's wrapper: the wrapper asks the
+# shell whether the machine is a weak one first, and this probe is measuring the
+# compositor, not the answer.
+start_session 'picom --backend xrender --no-fading-openclose >/tmp/picom-compare.log 2>&1 & sleep 2; SAKHR_COMPOSITOR=openbox sakhr-session' sakhr
 measure sakhr-idle
 with_browser sakhr-browser
 
