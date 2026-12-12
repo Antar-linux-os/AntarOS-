@@ -243,10 +243,15 @@ session_env() {
 	_pid=$(pgrep -x sakhr-shell 2>/dev/null | head -n 1)
 	[ -n "$_pid" ] || return 1
 	tr '\0' '\n' <"/proc/$_pid/environ" 2>/dev/null |
-		grep -E '^(XDG_RUNTIME_DIR|HOME|USER)=' | sed 's/^/export /'
+		grep -E '^(XDG_RUNTIME_DIR|HOME|USER|LANG|LC_ALL|LANGUAGE|XDG_CURRENT_DESKTOP|GSK_RENDERER)=' |
+		sed 's/^/export /'
 }
 eval "$(session_env)" 2>/dev/null
 echo "state_env_source=shell_pid=$(pgrep -x sakhr-shell 2>/dev/null | head -n 1) XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-unset}"
+# What the session's own process was started with. A renderer or a locale written into
+# /etc/xprofile only exists if something sourced that file, and this is the reading that
+# tells the two apart: an absent LANG here means the file's exports never arrived.
+echo "session_env lang=${LANG:-absent} lc_all=${LC_ALL:-absent} language=${LANGUAGE:-absent} gsk=${GSK_RENDERER:-absent} desktop=${XDG_CURRENT_DESKTOP:-absent}"
 
 shell_state() { sakhr-shell --state 2>>/tmp/antar-state-err.log; }
 # A marker is a claim about the screen, so it may not be a claim about one query.
@@ -476,6 +481,17 @@ else
 	echo 'vlc_window=none vlc_installed=no'
 fi
 
+# What a launched program really had, read from its own /proc entry. A launcher can pass
+# anything; only the process's environment says what arrived.
+probe_env() {   # $1 = process name
+	_p=$(pgrep -n -x "$1" 2>/dev/null)
+	if [ -z "$_p" ]; then
+		echo 'no-process'
+		return
+	fi
+	echo "pid=$_p $(tr '\0' '\n' <"/proc/$_p/environ" 2>/dev/null | grep -E '^(GSK_RENDERER|LANG)=' | tr '\n' ' ' | sed 's/ $//')"
+}
+
 # 4d. The candidate player, which is here to answer two questions: does it open at all
 # on this machine, and does its interface come up in Arabic because the system translates
 # it? On 12 December it did not open: it started, printed `MESA-EGL: DRI3 error` and never
@@ -485,7 +501,7 @@ fi
 # the evidence and the language facts are printed beside it.
 if command -v celluloid >/dev/null 2>&1; then
 	player_opened=none
-	for renderer in default cairo; do
+	for renderer in plain cairo; do
 		xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-player-before.txt
 		if [ "$renderer" = cairo ]; then
 			GSK_RENDERER=cairo celluloid >/tmp/celluloid.log 2>&1 &
@@ -496,7 +512,7 @@ if command -v celluloid >/dev/null 2>&1; then
 		sleep 18
 		xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-player-after.txt
 		playerwin=$(grep -vxF -f /tmp/w-player-before.txt /tmp/w-player-after.txt | head -n 1)
-		echo "player_renderer=$renderer player_window=${playerwin:-none}"
+		echo "player_renderer=$renderer player_window=${playerwin:-none} player_env=$(probe_env celluloid)"
 		if [ -n "$playerwin" ]; then
 			player_opened=$renderer
 			xdo windowactivate "$playerwin"
@@ -528,7 +544,7 @@ fi
 # application opens on this machine and the answer belongs in the session's environment,
 # where one setting reaches every GTK4 program instead of a wrapper at every call site.
 if command -v epiphany >/dev/null 2>&1; then
-	for renderer in default cairo; do
+	for renderer in plain cairo; do
 		xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-gtk-before.txt
 		if [ "$renderer" = cairo ]; then
 			GSK_RENDERER=cairo epiphany about:blank >/tmp/epiphany.log 2>&1 &
@@ -539,7 +555,7 @@ if command -v epiphany >/dev/null 2>&1; then
 		sleep 25
 		xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-gtk-after.txt
 		gtkwin=$(grep -vxF -f /tmp/w-gtk-before.txt /tmp/w-gtk-after.txt | head -n 1)
-		echo "gtk4_app=epiphany renderer=$renderer window=${gtkwin:-none}"
+		echo "gtk4_app=epiphany renderer=$renderer window=${gtkwin:-none} env=$(probe_env epiphany)"
 		if [ -n "$gtkwin" ]; then
 			xdo windowclose "$gtkwin" 2>/dev/null
 			sleep 2
