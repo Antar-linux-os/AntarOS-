@@ -100,7 +100,16 @@ while [ "$n" -lt 900 ]; do
 		REC=
 		echo "recording stopped"
 	fi
-	for tag in SESSION_UP MENU_OPENED ALL_APPS_OPENED APP_LAUNCHED WINDOW_OPENED STORE_OPENED QUICK_OPENED SLIDER_MOVED EFFECTS_TOGGLED WALK_END; do
+	# Every step gets a frame, including the ones that failed: the list used to hold
+	# only the success markers, so the steps that went wrong were exactly the steps
+	# with no picture, and a marker was the only evidence of them. A failure has to
+	# be lookable, or the walk reports a conclusion instead of a fact.
+	for tag in SESSION_UP MENU_OPENED MENU_NOT_OPENED ALL_APPS_OPENED ALL_APPS_EMPTY \
+		APP_LAUNCHED APP_NOT_LAUNCHED WINDOW_OPENED WINDOW_NOT_OPENED \
+		STORE_OPENED STORE_IS_THE_OLD_LIST STORE_TITLE_OK STORE_TITLE_MISSING \
+		STORE_GEOMETRY_OK STORE_GEOMETRY_WRONG STORE_LIST_OK STORE_LIST_BAD \
+		QUICK_OPENED QUICK_NOT_OPENED SLIDER_MOVED EFFECTS_TOGGLED \
+		SUDO_NARROW STORE_CAN_INSTALL VLC_OPENED NETWORK_MARK_OPENED WALK_END; do
 		case "$DUMPED" in *" $tag "*) continue ;; esac
 		# The guest prints SESSION_UP and WALK_END under ANTAR_CI_SAKHR_ and the
 		# rest under ANTAR_CI_ alone, so a frame was only ever kept for two of
