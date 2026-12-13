@@ -804,7 +804,18 @@ jobs:
 
       - name: أدوات الإقلاع والتسجيل
         run: |
-          sudo apt-get update
+          # packages.microsoft.com has answered 403 on some runners and taken the
+          # whole walk down before QEMU started: the image was joined and its
+          # sha256 verified, and the run then died on a repository that has
+          # nothing to do with it. Twice in five dispatches. The update is retried,
+          # and a third-party source that fails is dropped before the retry - a
+          # runner without the Microsoft feed can still install qemu.
+          for i in 1 2 3; do
+            if sudo apt-get update; then break; fi
+            echo "apt update failed (attempt $i); dropping third-party sources and retrying"
+            sudo rm -f /etc/apt/sources.list.d/microsoft* /etc/apt/sources.list.d/*microsoft* 2>/dev/null || true
+            sleep 5
+          done
           sudo apt-get install -y qemu-system-x86 socat xvfb ffmpeg imagemagick xdotool genisoimage
 
       - name: إقلاع الصورة وجولة صخر داخلها
