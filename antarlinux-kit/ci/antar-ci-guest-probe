@@ -149,6 +149,14 @@ sleep 20
 
 echo '=== ANTAR_CI_GUEST_PROBE_BEGIN ==='
 date
+# What the firmware and the kernel gave X to draw on, before X says anything:
+# whether this boot is BIOS or UEFI, which framebuffer devices exist, and which
+# driver registered them. Without this line a failed session can only be blamed
+# on X, when the machine may never have had a framebuffer at all.
+printf 'firmware: '; [ -d /sys/firmware/efi ] && echo UEFI || echo BIOS
+printf 'framebuffer: '; ls -1 /dev/fb* 2>/dev/null | tr '\n' ' '; echo
+printf '/proc/fb: '; cat /proc/fb 2>/dev/null | tr '\n' ' '; echo
+printf 'kernel cmdline: '; cat /proc/cmdline; echo
 echo "X verdict: $(grep 'ANTAR_X_VERDICT' "$FLOG" 2>/dev/null | tail -n 1)"
 echo "xorg auth: $AUTH"
 printf 'xorg.conf.d: '; ls -1 /etc/X11/xorg.conf.d/ 2>/dev/null | tr '\n' ' '; echo

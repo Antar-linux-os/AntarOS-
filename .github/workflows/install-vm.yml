@@ -105,6 +105,52 @@ jobs:
           echo 'the guest boots and writes to the serial port:'
           head -3 evidence/serial-probe.log
 
+      # The normal entry passes nomodeset, so the kernel registers no framebuffer of
+      # its own and X has nothing to draw on unless the firmware or a fallback driver
+      # provides one. That is a claim about the product, not about one guest, so it is
+      # measured twice from the same ISO: once on a BIOS boot and once under OVMF.
+      - name: what the normal entry has to draw on, BIOS and UEFI
+        working-directory: antarlinux-kit
+        run: |
+          set -u
+          export QEMU_BIN=qemu-system-x86_64
+          mkdir -p evidence
+          . ./ci/boot-install.sh
+          rc=0
+          run_vm probe 420 'ANTAR_CI_GUEST_PROBE_BEGIN' -cdrom "$ISO" -boot d || rc=$?
+          echo "BIOS probe exited with $rc"
+          echo '--- BIOS boot:'
+          grep -E '^(firmware|framebuffer|/proc/fb|kernel cmdline|X verdict|xorg.conf.d|xdpyinfo):?' evidence/serial-probe.log 2>/dev/null | head -n 12 || true
+
+          sudo apt-get install -y ovmf >/dev/null 2>&1 || true
+          OVMF_CODE=""
+          OVMF_VARS=""
+          for c in /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd /usr/share/OVMF/OVMF_CODE_2M.fd; do
+            [ -f "$c" ] || continue
+            v="${c/CODE/VARS}"
+            [ -f "$v" ] || continue
+            OVMF_CODE="$c"; OVMF_VARS="$v"; break
+          done
+          if [ -z "$OVMF_CODE" ]; then
+            echo '::error::no OVMF firmware on the runner, so the UEFI half of this question is unanswered'
+            exit 1
+          fi
+          echo "OVMF: $OVMF_CODE with $OVMF_VARS"
+          cp "$OVMF_VARS" /tmp/OVMF_VARS.fd
+          rc=0
+          run_vm uefi 600 'ANTAR_CI_GUEST_PROBE_BEGIN' \
+            -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
+            -drive if=pflash,format=raw,file=/tmp/OVMF_VARS.fd \
+            -cdrom "$ISO" -boot order=d || rc=$?
+          echo "UEFI probe exited with $rc"
+          echo '--- UEFI boot:'
+          grep -E '^(firmware|framebuffer|/proc/fb|kernel cmdline|X verdict|xorg.conf.d|xdpyinfo):?' evidence/serial-uefi.log 2>/dev/null | head -n 12 || true
+          if ! grep -q 'ANTAR_CI_GUEST_PROBE_BEGIN' evidence/serial-uefi.log 2>/dev/null; then
+            echo '::error::the UEFI boot never reached the guest probe, so it says nothing about the normal entry'
+            tail -20 evidence/qemu-uefi.stderr.log 2>/dev/null || true
+            exit 1
+          fi
+
       # The fail-open message tells a user whose display never came up to choose the
       # safe-graphics entry. Whether that entry works is not a matter of opinion, so
       # it is booted here, from the menu, before the message that names it is trusted.
