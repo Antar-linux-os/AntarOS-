@@ -339,15 +339,28 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		# session over (its helper exits before running the session command), and the
 		# shape that works is X started by root and the session started as the user.
 		# The shipping image keeps the display manager.
-		if [ "${ANTAR_CI_SAKHR_SESSION:-0}" = "1" ]; then
+		# Which program starts X on the LIVE image. This is a product decision, not a
+		# CI switch: the live medium boots straight into the desktop, because a person
+		# with a USB stick plugs it in and expects to see the desktop, and the live
+		# account has no password to type at a greeter. sddm's autologin is configured
+		# and does not work on this image - its helper takes the session and exits, so
+		# elogind logs a session for antar, removes it fourteen seconds later, and the
+		# greeter appears in its place - so the session service is what starts X.
+		# The INSTALLED system is different on purpose: the installer drops this service
+		# from the target and links lxdm, which shows the greeter. One path per image.
+		# ANTAR_CI_DISPLAY_MANAGER=1 builds the display-manager path instead, for the
+		# day someone wants to test that road without installing.
+		DISPLAY_PATH=session
+		[ "${ANTAR_CI_DISPLAY_MANAGER:-0}" = "1" ] && DISPLAY_PATH=manager
+		if [ "$DISPLAY_PATH" = "session" ]; then
 			DISPLAY_SVCS=antar-session
-			# The flag picks the path the image takes, and a wrong flag produced an
-			# image that looked plausible and had no session at all: the walk spent
-			# forty minutes to find out which path had been built. The build answers
-			# that here instead, in ten minutes, before anything is published.
-			[ -x "$LIVE_OVL/etc/init.d/antar-session" ] || die "sakhr_session=1 لكن خدمة antar-session غير موجودة في الطبقة"
-			[ -x "$LIVE_OVL/usr/local/bin/antar-sakhr-x11" ] || die "sakhr_session=1 لكن antar-sakhr-x11 غير موجود في الطبقة"
-			[ -s "$LIVE_OVL/usr/share/xsessions/sakhr-x11.desktop" ] || die "sakhr_session=1 لكن مدخل جلسة sakhr-x11 غير موجود"
+			# The path the image takes is answered here, in minutes, before anything is
+			# published: a wrong flag once produced an image that looked plausible and had
+			# no session at all, and the walk spent forty minutes finding out which path
+			# had been built.
+			[ -x "$LIVE_OVL/etc/init.d/antar-session" ] || die "مسار الجلسة: خدمة antar-session غير موجودة في الطبقة"
+			[ -x "$LIVE_OVL/usr/local/bin/antar-sakhr-x11" ] || die "مسار الجلسة: antar-sakhr-x11 غير موجود في الطبقة"
+			[ -s "$LIVE_OVL/usr/share/xsessions/sakhr-x11.desktop" ] || die "مسار الجلسة: مدخل جلسة sakhr-x11 غير موجود"
 		else
 			DISPLAY_SVCS=antar-home-display
 			[ -x "$LIVE_OVL/etc/init.d/antar-home-display" ] || die "مسار مدير العرض: خدمة antar-home-display غير موجودة"
@@ -390,11 +403,13 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	# CI-only serial getty is injected into ROOTDIR below before SquashFS; it
 	# must not be appended after the root image has already been packed.
 	cp -a "$LIVE_OVL/." "$ROOTDIR/"
-	if [ "${ANTAR_CI_SAKHR_SESSION:-0}" = "1" ]; then
+	if [ "$DISPLAY_PATH" = "session" ]; then
 		# sddm carries its own runlevel link from the package; the session service
-		# replaces it, so the link has to go or both would start an X server.
+		# replaces it, so the link has to go or both would start an X server. The
+		# live image showed exactly that failure on 13 December: sddm held vt7, the
+		# session's own X could not open it, and the machine came up to a black screen.
 		rm -f "$ROOTDIR/etc/runlevels/default/sddm"
-		say "جلسة صخر: خدمة antar-session بدل مدير العرض"
+		say "جلسة صخر: خدمة antar-session بدل مدير العرض (الصورة الحيّة)"
 	fi
 	# GTK reads an icon theme's cache file when one exists and does not rescan the
 	# directories, so an icon this edition adds after the cache was built stays
