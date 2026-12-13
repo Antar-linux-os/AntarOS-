@@ -125,7 +125,9 @@ jobs:
           echo "run_vm safe exited with $rc (143 means the harness killed the emulator itself)"
           grep -E 'ANTAR_CI_SAFE_(BEGIN|RESULT)|cmdline:|framebuffer:|Xorg:|driver:|fallback verdict:|panel:' evidence/serial-safe.log 2>/dev/null || true
           if ! grep -q 'ANTAR_CI_SAFE_RESULT ok' evidence/serial-safe.log 2>/dev/null; then
-            if [ ! -s evidence/serial-safe.log ]; then
+            if grep -q 'no /dev/vda attached' evidence/serial-safe.log 2>/dev/null; then
+              echo '::error::the guest booted the default entry, not the safe-graphics one: the loader had already started the kernel when the keys arrived, so nothing chose the second item'
+            elif [ ! -s evidence/serial-safe.log ]; then
               echo '::error::the safe-graphics boot printed nothing on the serial port: the guest never started, which is a different fault from a boot entry that started and failed'
             else
               echo '::error::the safe-graphics entry did not reach a display, so the recovery message would send the user somewhere that does not work'

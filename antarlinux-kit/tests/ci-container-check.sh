@@ -12,7 +12,10 @@ apk add --no-progress bash
 # starts the install walk, and the probe that runs it. Without it the ISO boots
 # and nothing in it can ever report what happened, which is how the walk "ran"
 # for 45 minutes without a single marker. A shipping build does not set it.
-ANTAR_ARCH=${ANTAR_ARCH:-x86_64} ANTAR_MODE=antar ANTAR_CI_PROBE=1 bash antarlinux-kit/build.sh
+# ANTAR_BOOT_TIMEOUT=300: the CI image holds its boot menu for thirty seconds so the
+# runner can choose the safe-graphics entry by pressing Down and Enter. A shipping
+# build keeps the profile's ten seconds.
+ANTAR_ARCH=${ANTAR_ARCH:-x86_64} ANTAR_MODE=antar ANTAR_CI_PROBE=1 ANTAR_BOOT_TIMEOUT=300 bash antarlinux-kit/build.sh
 echo '== locate generated ISO'
 ISO=$(ls antarlinux-kit/out/*.iso | head -1)
 test -n "$ISO"

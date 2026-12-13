@@ -36,7 +36,11 @@ profile_antar() {
 	kernel_cmdline="nomodeset console=tty0 console=ttyS0,115200 antar_squashfs_root=1"
 
 	# 10 ثوانٍ في قائمة الإقلاع، تكفي لاختيار المدخل الآمن
-	syslinux_timeout="100"
+	# ANTAR_BOOT_TIMEOUT exists for the CI machine: it boots the safe entry by
+	# pressing Down and Enter, and the loader has to still be counting down when
+	# those keys arrive. The shipping image keeps ten seconds; a CI image can ask
+	# for longer, and the walk then proves the entry rather than the timeout.
+	syslinux_timeout="${ANTAR_BOOT_TIMEOUT:-100}"
 	syslinux_prompt="0"
 
 	apkovl="genapkovl-antar.sh"
