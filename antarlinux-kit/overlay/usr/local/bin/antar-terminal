@@ -2,6 +2,13 @@
 # The terminal window's entry point: draw the welcome, then hand over to the
 # user's shell. The marker is exported after the drawing, so a login shell
 # started in this same window does not draw it a second time.
+# The window's name, set by the terminal itself before anything is drawn. Without
+# it the frame carries the emulator's own default, and qterminal's Arabic
+# translation of that default is «غلاف رقم 1», which is a machine's phrase, not a
+# person's: it names nothing a user would recognise. OSC 0 is the one title
+# mechanism every emulator on this image honours, so it is what carries the name
+# rather than a flag that each emulator spells differently.
+printf '\033]0;الطرفية\007'
 /usr/local/bin/antar-welcome
 export ANTAR_WELCOME_SHOWN=1
 exec "${SHELL:-/bin/sh}"
