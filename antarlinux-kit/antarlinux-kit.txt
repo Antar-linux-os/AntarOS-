@@ -8169,6 +8169,7 @@ while [ "$n" -lt 900 ]; do
 	# with no picture, and a marker was the only evidence of them. A failure has to
 	# be lookable, or the walk reports a conclusion instead of a fact.
 	for tag in SESSION_UP MENU_OPENED MENU_NOT_OPENED ALL_APPS_OPENED ALL_APPS_EMPTY \
+		PINNED_OPENED PINNED_OPEN_FAILED \
 		APP_LAUNCHED APP_NOT_LAUNCHED WINDOW_OPENED WINDOW_NOT_OPENED \
 		STORE_OPENED STORE_IS_THE_OLD_LIST STORE_TITLE_OK STORE_TITLE_MISSING \
 		STORE_GEOMETRY_OK STORE_GEOMETRY_WRONG STORE_LIST_OK STORE_LIST_BAD \
@@ -8208,10 +8209,16 @@ wait "$QPID" 2>/dev/null
 # What the run has to have produced. Each line is a thing a person would see.
 MISSING=
 for marker in ANTAR_CI_SAKHR_SESSION_UP ANTAR_CI_MENU_OPENED ANTAR_CI_ALL_APPS_OPENED \
+	ANTAR_CI_PINNED_OPENED \
 	ANTAR_CI_APP_LAUNCHED ANTAR_CI_WINDOW_OPENED ANTAR_CI_QUICK_OPENED \
 	ANTAR_CI_SLIDER_MOVED ANTAR_CI_EFFECTS_TOGGLED ANTAR_CI_SAKHR_WALK_END; do
 	grep -q "$marker" "$LOG" || MISSING="$MISSING $marker"
 done
+# The pinned tile is a thing a person clicks in the first minute. It used to be
+# reported as a failure inside the guest and the run still finished green, so the
+# only record was a line in a serial log: a step that says it failed has to fail
+# the run, or it is not a check.
+grep -q 'ANTAR_CI_PINNED_OPEN_FAILED' "$LOG" && MISSING="$MISSING pinned_tile_no_window"
 grep -q '^PSS_sakhr-shell_KB=' "$LOG" || MISSING="$MISSING PSS"
 {
 	echo "markers_dumped:$DUMPED"
