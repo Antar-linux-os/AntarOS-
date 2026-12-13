@@ -75,7 +75,12 @@ jobs:
             fi
           }
 
-          run_probe probe 'BIOS, shipped cmdline' "$ISO" -boot d
+          # A std VGA has no KMS driver in this kernel at all, so the BIOS half of the
+          # question needs a card that has one: virtio-gpu (CONFIG_DRM_VIRTIO_GPU) stands
+          # in for the Intel and AMD machines this distro will meet. The std-VGA pair is
+          # kept as the control, because it is what the walk has been booting all along.
+          run_probe probe 'BIOS, std VGA, shipped cmdline' "$ISO" -boot d
+          run_probe biosv 'BIOS, virtio-gpu, shipped cmdline' "$ISO" -boot d -vga virtio
 
           OVMF_CODE=""; OVMF_VARS=""
           for c in /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd /usr/share/OVMF/OVMF_CODE_2M.fd; do
@@ -92,10 +97,13 @@ jobs:
           cp "$OVMF_VARS" /tmp/OVMF_VARS.fd
           cp "$OVMF_VARS" /tmp/OVMF_VARS2.fd
           # shellcheck disable=SC2086
-          run_probe uefi 'UEFI, shipped cmdline' "$ISO" \
+          run_probe uefi 'UEFI, std VGA, shipped cmdline' "$ISO" \
             -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
             -drive if=pflash,format=raw,file=/tmp/OVMF_VARS.fd -boot order=d
 
+          # The same ISO with one word removed from both loader configs. `replay` copies
+          # the input ISO's boot setup onto the new one; `keep` left the BIOS El Torito
+          # entry behind, and the first attempt at this booted nothing at all.
           mkdir -p /tmp/isox
           xorriso -osirrox on -indev "$ISO" \
             -extract /boot/syslinux/syslinux.cfg /tmp/isox/syslinux.cfg \
@@ -103,7 +111,7 @@ jobs:
           sed -i 's/ nomodeset//g' /tmp/isox/syslinux.cfg /tmp/isox/grub.cfg 2>/dev/null || true
           echo "nomodeset occurrences left in the patched configs: $(grep -c nomodeset /tmp/isox/syslinux.cfg /tmp/isox/grub.cfg 2>/dev/null | tr '\n' ' ')"
           rm -f /tmp/iso-no-nomodeset.iso
-          xorriso -indev "$ISO" -outdev /tmp/iso-no-nomodeset.iso -boot_image any keep \
+          xorriso -indev "$ISO" -outdev /tmp/iso-no-nomodeset.iso -boot_image any replay \
             -map /tmp/isox/syslinux.cfg /boot/syslinux/syslinux.cfg \
             -map /tmp/isox/grub.cfg /boot/grub/grub.cfg -commit >/dev/null 2>&1 || true
           if [ ! -s /tmp/iso-no-nomodeset.iso ]; then
@@ -111,20 +119,18 @@ jobs:
             exit 1
           fi
           ls -l /tmp/iso-no-nomodeset.iso
-
-          run_probe biosnn 'BIOS, nomodeset removed' /tmp/iso-no-nomodeset.iso -boot d
-          run_probe uefinn 'UEFI, nomodeset removed' /tmp/iso-no-nomodeset.iso \
+          # Does the rebuilt ISO still boot on BIOS? Checked before the cell that matters
+          # depends on it, so a broken rebuild cannot be read as a product finding.
+          run_probe rebuiltctl 'BIOS, std VGA, rebuilt ISO with nomodeset' /tmp/iso-no-nomodeset.iso -boot d
+          run_probe biosvnn 'BIOS, virtio-gpu, nomodeset removed' /tmp/iso-no-nomodeset.iso -boot d -vga virtio
+          run_probe uefinn 'UEFI, std VGA, nomodeset removed' /tmp/iso-no-nomodeset.iso \
             -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
             -drive if=pflash,format=raw,file=/tmp/OVMF_VARS2.fd -boot order=d
 
-      - name: Keep the four serial logs
+      - name: Keep the serial logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: display-probe
-          path: |
-            antarlinux-kit/evidence/serial-probe.log
-            antarlinux-kit/evidence/serial-uefi.log
-            antarlinux-kit/evidence/serial-biosnn.log
-            antarlinux-kit/evidence/serial-uefinn.log
+          path: antarlinux-kit/evidence/serial-*.log
           if-no-files-found: warn
