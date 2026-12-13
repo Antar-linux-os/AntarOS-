@@ -102,6 +102,12 @@ for _p in usr/share/doc usr/share/man usr/include usr/share/locale usr/share/i18
 done
 say "locale_dirs: $(ls "$ROOT"/usr/share/locale 2>/dev/null | wc -l)   [ls $ROOT/usr/share/locale]"
 if [ -f "$installed_db" ]; then
-	say "dev_and_doc_packages:"
+	say "who_pulls_the_trim_candidates:"
+for _p in mesa-rusticl clang23-libs libclc flite tango-icon-theme adwaita-icon-theme sof-firmware; do
+	printf '  %-20s <-' "$_p"
+	apk --root "$ROOT" info -r "$_p" 2>/dev/null | tr '\n' ' '
+	echo
+done
+say "dev_and_doc_packages:"
 	awk -F: '/^P:/{p=substr($0,3)} /^I:/{i=substr($0,3); if (p ~ /-(dev|doc)$/) printf "%12d %s\n", i, p}' "$installed_db" | sort -rn | head -15
 fi

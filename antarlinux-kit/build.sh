@@ -509,7 +509,11 @@ ISO=$(find "$OUT" -maxdepth 1 -name '*.iso' -print -quit)
 [ -n "$ISO" ] || die "لم يتم إنشاء ملف ISO"
 IMAGE=$(find "$WORK" -maxdepth 1 -type d -name 'image-*' -print -quit)
 if [ -n "$IMAGE" ]; then
-	say "ISO components: apk repository=$(du -sb "$IMAGE/apks" | awk '{print $1}') bytes, boot=$(du -sb "$IMAGE/boot" | awk '{print $1}') bytes"
+	# The packages the installer reads off the disc are the other half of the ISO.
+	# They are not always under the image directory, and measuring the wrong path
+	# printed 117 KB for a repository of a gigabyte.
+	_apks=$(find "$WORK" -maxdepth 3 -type d -name apks -print 2>/dev/null | head -n 1)
+	say "ISO components: apk repository=$(du -sb "${_apks:-$IMAGE/apks}" | awk '{print $1}') bytes at ${_apks:-none}, boot=$(du -sb "$IMAGE/boot" | awk '{print $1}') bytes"
 	# Where the ISO's bytes actually go. An ISO close to the 2 GiB ceiling has to
 	# be explainable from the log, not guessed at.
 	say "largest ISO entries:"
