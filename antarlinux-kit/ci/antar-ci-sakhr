@@ -1184,28 +1184,45 @@ echo "trash_state_at_start=$(sakhr-trash --state 2>&1)"
 sleep 2
 scrot -o /tmp/shot-custom-fresh.png >/dev/null 2>&1
 
-# 9b. The file manager, opened from its tile, with one file in the home folder.
+# 9b. One file in the home folder, and the file manager from its tile. The image
+# does not carry the file manager yet - build.sh says so in as many words
+# ("libfm-qt6 not found: the file manager is not built") - so the tile opens
+# nothing and the delete below is done through the same GIO trash the file
+# manager's own delete calls. Both facts are printed, because a tile that opens
+# nothing is exactly the defect this walk exists to catch.
 printf 'test file\n' > "$HOME/antar-trash-test.txt"
+echo "filemanager_bin=$(ls -l /usr/bin/sakhr-filemanager 2>&1 | awk '{print $1, $NF}')"
 click_rect "$(tile_rect sakhr-filemanager)"
 sleep 7
 scrot -o /tmp/shot-custom-filemanager.png >/dev/null 2>&1
-echo "filemanager_window=$(win_of 'الملفات')"
-
-# 9c. Delete it: search for the name, select what is left, Delete. A name typed in
-# the search box is what a person does, and it does not depend on where in the grid
-# the icon happens to sit.
-xdo key --clearmodifiers ctrl+f
-sleep 1.2
-xdo type --delay 70 'antar-trash-test.txt'
-sleep 2
-xdo key --clearmodifiers Return
-sleep 2
-xdo key --clearmodifiers Escape
-sleep 0.6
-xdo key --clearmodifiers ctrl+a
-sleep 0.6
-xdo key --clearmodifiers Delete
-sleep 4
+filewin=$(win_of 'الملفات')
+echo "filemanager_window=${filewin:-none}"
+if [ -n "$filewin" ]; then
+	say 'ANTAR_CI_FILEMANAGER_OPENED'
+	# Search for the name, select what is left, Delete: the file manager's own
+	# trash action, which is GIO's trash job under the hood.
+	xdo key --clearmodifiers ctrl+f
+	sleep 1.2
+	xdo type --delay 70 'antar-trash-test.txt'
+	sleep 2
+	xdo key --clearmodifiers Return
+	sleep 2
+	xdo key --clearmodifiers Escape
+	sleep 0.6
+	xdo key --clearmodifiers ctrl+a
+	sleep 0.6
+	xdo key --clearmodifiers Delete
+	sleep 4
+else
+	say 'ANTAR_CI_FILEMANAGER_MISSING'
+	if command -v gio >/dev/null 2>&1; then
+		gio trash "$HOME/antar-trash-test.txt" 2>&1 | head -n 2
+		echo "trash_by=gio gio_version=$(gio --version 2>&1 | head -n 1)"
+	else
+		echo 'trash_by=none: gio is not in this image either'
+	fi
+	sleep 2
+fi
 scrot -o /tmp/shot-custom-deleted.png >/dev/null 2>&1
 echo "file_after_delete=$(ls -l "$HOME/antar-trash-test.txt" 2>&1)"
 echo "trash_after_delete=$(sakhr-trash --state 2>&1)"
@@ -1268,7 +1285,11 @@ scrot -o /tmp/shot-custom-settings.png >/dev/null 2>&1
 if [ -n "$setwin" ] && [ -n "$sx" ]; then
 	# The category list is at the window's right edge, 126 wide, its first row a
 	# pane padding below the title bar; rows are 34 tall.
-	xdo mousemove $((sx + sw - 63)) $((sy + 34 + 16 + 34 * 2 + 17)) click 1
+	# The category rows, measured on the frame: عام at 67 from the window's top and
+	# one row every 25, so الألوان is the third row at 117. The first attempt used
+	# 34-pixel rows and landed on الشاشة, which is why the colours page was never
+	# shown and every click after it hit the screen page's empty space.
+	xdo mousemove $((sx + sw - 63)) $((sy + 117)) click 1
 	sleep 2
 	scrot -o /tmp/shot-custom-colours.png >/dev/null 2>&1
 	say 'ANTAR_CI_COLOURS_PAGE'
@@ -1281,9 +1302,9 @@ fi
 # one padding in from there, and each row's offset down the page is the row's
 # place in the page's order. They are named once so a frame that shows a click
 # landing beside a control is one edit here, not a hunt through the walk.
-COLOURS_SWITCH_Y=160     # الوضع الداكن: its switch, under the row's two lines
-COLOURS_SWATCH_Y=254     # لون التمييز: the first swatch of the row
-COLOURS_THUMB_Y=350      # الخلفية: the first shipped picture
+COLOURS_SWITCH_Y=153     # الوضع الداكن: its switch, under the row's two lines
+COLOURS_SWATCH_Y=231     # لون التمييز: the first swatch of the row
+COLOURS_THUMB_Y=309      # الخلفية: the first shipped picture
 if [ -n "$sx" ] && [ -n "$sy" ]; then
 PANE_X=$((sx + sw - 126 - 16))
 
