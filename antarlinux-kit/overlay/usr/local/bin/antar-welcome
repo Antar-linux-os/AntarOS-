@@ -21,6 +21,15 @@ fi
 command -v fastfetch >/dev/null 2>&1 || exit 0
 LOGO=/usr/share/antarlinux/logo.png
 [ -r "$LOGO" ] || exit 0
+
+# The palm drawn in characters, from the design Yahia sent on 13 December. Two
+# sizes are hand-tuned, because the drawing has to be legible and a picture
+# shrunk to fit stops being one: 46 columns for a wide window, 38 for the default
+# one. Whichever leaves room for the info lines beside it is the one drawn, and
+# when neither fits the picture below is used instead.
+ASCII_DIR=/usr/share/antarlinux
+ASCII_LOGO=
+ascii_width() { awk '{ if (length > m) m = length } END { print m + 0 }' "$1"; }
 # The picture has to fit the window it is drawn in. A default sized window is
 # about 57 by 17 cells, which cannot hold a 40 by 20 picture beside the module
 # list, so the box and the module list are chosen from the terminal's own size.
@@ -47,6 +56,20 @@ if [ "$ROWS" -lt 26 ]; then
 fi
 [ "$LOGO_W" -gt 40 ] && LOGO_W=40
 STRUCT='title:os:kernel:cpu:gpu:memory:locale:colors'
+# 34 columns is the info block: the longest of the module lines below.
+if [ -n "$COLS" ] && [ -n "$ROWS" ]; then
+	for _art in "$ASCII_DIR/palm-46.txt" "$ASCII_DIR/palm-38.txt"; do
+		[ -r "$_art" ] || continue
+		_aw=$(ascii_width "$_art")
+		_ah=$(wc -l <"$_art" | tr -d ' ')
+		# Two rows are kept back for the prompt and for breathing room under the
+		# drawing; the info lines need their own columns beside it.
+		if [ "$COLS" -ge $((_aw + 3 + 34)) ] && [ "$ROWS" -ge $((_ah + 2)) ]; then
+			ASCII_LOGO=$_art
+			break
+		fi
+	done
+fi
 [ "$COLS" -lt 90 ] && STRUCT='title:os:memory'
 # LC_CTYPE is set for this one command: chafa picks its drawing characters from
 # the terminal's character set, and a locale the system cannot resolve leaves it
@@ -54,6 +77,12 @@ STRUCT='title:os:kernel:cpu:gpu:memory:locale:colors'
 # exists so the probe can draw both ways and count the block characters.
 SETENV='LC_CTYPE=C.UTF-8 COLORTERM=truecolor'
 [ -n "${ANTAR_WELCOME_NO_UTF8:-}" ] && SETENV='COLORTERM=truecolor'
+# The character drawing, when it fits: fastfetch prints the file as it is.
+if [ -n "$ASCII_LOGO" ] && [ -z "${ANTAR_WELCOME_PICTURE:-}" ]; then
+	# shellcheck disable=SC2086
+	timeout 12 env $SETENV fastfetch --logo-type file-raw --logo "$ASCII_LOGO" \
+		--logo-padding-right 3 --structure "$STRUCT" 2>/dev/null && exit 0
+fi
 # The picture is drawn by the chafa program into a file and fastfetch prints
 # that file as it is. fastfetch's own image path needs the terminal to report
 # its size in pixels, which this terminal does not, and it then drops back to

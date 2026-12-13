@@ -453,10 +453,26 @@ if ! pgrep -x lxqt-session >/dev/null 2>&1 && [ -n "$GREETER" ]; then
 	# the last attempt showed, an open session dropdown and an empty password box.
 	# Close anything open, click the box itself, type, and take a frame before the
 	# Return so a field that stayed empty is visible as such.
+	# The two places the greeter puts its controls, from the greeter window's own
+	# geometry rather than from a remembered pixel: on 13 December the clicks were
+	# at (995,692) and (995,642), which is a 1024x768 layout, and this screen is
+	# 1280x800 with the user row at (675,458) and the password box at (678,487).
+	# The click landed on the language row, the typing went nowhere, and the frame
+	# after it showed an empty password box that nobody could explain.
+	GX=$(xdo getwindowgeometry --shell "$GREETER" 2>/dev/null | sed -n 's/^X=//p' | head -n 1)
+	GY=$(xdo getwindowgeometry --shell "$GREETER" 2>/dev/null | sed -n 's/^Y=//p' | head -n 1)
+	GW=$(xdo getwindowgeometry --shell "$GREETER" 2>/dev/null | sed -n 's/^WIDTH=//p' | head -n 1)
+	GH=$(xdo getwindowgeometry --shell "$GREETER" 2>/dev/null | sed -n 's/^HEIGHT=//p' | head -n 1)
+	GX=${GX:-0}; GY=${GY:-0}; GW=${GW:-1280}; GH=${GH:-800}
+	# The user row sits at 57% of the height and the password box at 61%, both
+	# centred: measured on the 1280x800 frame of 13 December.
+	ROW_X=$((GX + GW / 2)); ROW_Y=$((GY + GH * 573 / 1000))
+	PASS_X=$((GX + GW / 2)); PASS_Y=$((GY + GH * 609 / 1000))
+	echo "greeter_geometry=${GW}x${GH}+${GX}+${GY} row=$ROW_X,$ROW_Y password=$PASS_X,$PASS_Y"
 	echo '--- attempt 1: Escape, click the password box, password, Return'
 	xdo key Escape 2>&1 | head -n 2
 	sleep 1
-	xdo mousemove 995 692 click 1 2>&1 | head -n 2
+	xdo mousemove "$PASS_X" "$PASS_Y" click 1 2>&1 | head -n 2
 	sleep 2
 	xdo type --delay 150 'antar' 2>&1 | head -n 2
 	sleep 2
@@ -466,9 +482,9 @@ if ! pgrep -x lxqt-session >/dev/null 2>&1 && [ -n "$GREETER" ]; then
 		echo 'GREETER_LOGIN=PASS via password box'
 	else
 		echo '--- attempt 2: click the user row, then the password box'
-		xdo mousemove 995 642 click 1 2>&1 | head -n 2
+		xdo mousemove "$ROW_X" "$ROW_Y" click 1 2>&1 | head -n 2
 		sleep 2
-		xdo mousemove 995 692 click 1 2>&1 | head -n 2
+		xdo mousemove "$PASS_X" "$PASS_Y" click 1 2>&1 | head -n 2
 		sleep 2
 		xdo type --delay 150 'antar' 2>&1 | head -n 2
 		sleep 1
