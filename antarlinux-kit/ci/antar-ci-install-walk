@@ -144,23 +144,47 @@ win_list() {
 }
 top_title() { win_list | tail -n 1 | cut -f2; }
 top_id() { win_list | tail -n 1 | cut -f1; }
-geom() { xdotool getwindowgeometry --shell "$(top_id)" 2>/dev/null | sed -n 's/^[XYWH]=//p' | tr '\n' ' '; }
+# xdotool --shell prints X=, Y=, WIDTH= and HEIGHT=, and the old pattern ^[XYWH]=
+# matched only the first two of those: the width and height came out empty, the
+# click was computed from x and y alone, and it landed in the middle of the dialog.
+geom() {
+	xdotool getwindowgeometry --shell "$(top_id)" 2>/dev/null |
+		sed -n 's/^X=//p; s/^Y=//p; s/^WIDTH=//p; s/^HEIGHT=//p' | tr '\n' ' '
+}
 # The final confirmation is a question dialog, and a bare Return answers it No:
 # zenity's default button on --question is the cancel side, and the installer
-# treats No as "stop, nothing erased". The affirmative button is clicked instead.
-# GTK spreads a two-button action area evenly, so the right-hand button sits at
-# about four fifths of the dialog's width and one button-height above its bottom
-# edge; the store dialog in the 1.0.2 frames measures 0.78 and 30 px, and the
-# geometry of the dialog this clicks on is written to the log with the click.
+# treats No as "stop, nothing erased". So the affirmative button is pressed
+# directly - and which side it is on depends on the reading direction. This
+# dialog is Arabic and right to left, so GTK puts the affirmative action at the
+# leading edge, which is the LEFT button, and cancel on the right. The old code
+# clicked four fifths of the width, which is cancel, from a geometry that was
+# empty to begin with. The position below is measured from the frame of the
+# 1.0.3 confirmation: the affirmative button's centre sits at 26% of the width
+# and about 50 px above the bottom edge.
+#
+# A click that does not close the dialog is not the end of it: the keyboard path
+# below is independent of geometry and of direction, and if that fails too the
+# caller reports what was still on screen instead of walking into a step that
+# cannot start.
 click_affirmative() {
-	# geom prints four numbers; they are read as four fields rather than split out
-	# of a command substitution, so a stray space cannot become a fifth argument.
+	_before=$(top_title)
 	read -r X0 Y0 W0 H0 <<EOF
 $(geom)
 EOF
-	CX=$((X0 + W0 * 78 / 100)); CY=$((Y0 + H0 - 30))
-	echo "confirm dialog x=$X0 y=$Y0 w=$W0 h=$H0 click=$CX,$CY"
-	xdotool mousemove "$CX" "$CY" click 1 2>/dev/null
+	if [ -n "${W0:-}" ] && [ -n "${H0:-}" ]; then
+		CX=$((X0 + W0 * 26 / 100)); CY=$((Y0 + H0 - 50))
+		echo "confirm dialog x=$X0 y=$Y0 w=$W0 h=$H0 click=$CX,$CY (affirmative is the left button: RTL)"
+		xdotool mousemove "$CX" "$CY" click 1 2>/dev/null
+		sleep 2
+		[ "$(top_title)" != "$_before" ] && return 0
+		echo "the click did not close it; trying the keyboard"
+	else
+		echo "confirm dialog geometry unreadable: x=${X0:-} y=${Y0:-} w=${W0:-} h=${H0:-}; trying the keyboard"
+	fi
+	xdotool key Tab 2>/dev/null
+	sleep 1
+	xdotool key Return 2>/dev/null
+	sleep 2
 }
 dump() {
 	echo "--- visible windows:"
