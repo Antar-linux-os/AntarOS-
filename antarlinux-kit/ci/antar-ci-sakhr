@@ -473,12 +473,16 @@ for _r in $(printf '%s' "${_pin:-}" | tr ';' ' '); do
 		# dies, its own log says why. Without this the two cases look identical: no
 		# window either way.
 		if [ -x "/usr/bin/$_pname" ]; then
-			rm -f /tmp/pin-direct.log
-			su "$U" -c "cd /home/$U && DISPLAY=:0 XAUTHORITY=$XA /usr/bin/$_pname >/tmp/pin-direct.log 2>&1 &" 2>/dev/null
-			sleep 6
-			_drun=$(pgrep -x "$_pname" 2>/dev/null | wc -l)
-			echo "pinned_direct program=/usr/bin/$_pname running=$_drun log=[$(tr '\n' ' ' < /tmp/pin-direct.log 2>/dev/null | cut -c1-300)]"
-			[ "$_drun" -gt 0 ] && pkill -x "$_pname" 2>/dev/null
+			# Run it in the foreground under a timeout, not in the background through
+			# su: a backgrounded child of `su -c` can be killed when su exits, which
+			# made the first version of this probe report "did not run, wrote
+			# nothing" for a program that may never have been given the chance.
+			# rc=124 means it was still alive when the timeout stopped it - that is
+			# the program running. Any other rc is the program's own exit, and its
+			# output is the reason.
+			_dout=$(su "$U" -c "cd /home/$U && DISPLAY=:0 XAUTHORITY=$XA timeout 8 /usr/bin/$_pname" 2>&1)
+			_drc=$?
+			echo "pinned_direct program=/usr/bin/$_pname rc=$_drc out=[$(printf '%s' "$_dout" | tr '\n' ' ' | cut -c1-300)]"
 		else
 			echo "pinned_direct program=/usr/bin/$_pname missing"
 		fi
