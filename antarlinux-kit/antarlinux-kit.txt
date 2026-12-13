@@ -8518,8 +8518,13 @@ frame() { # $1 = tag
 REC=
 RECORDED=
 DUMPED=' '
+# The walk grew: three chrome frames, the per-terminal survey and the catalogue
+# check pushed it past the fifteen minutes this loop used to allow, and the run at
+# 00:25 was cut after TERM_LXTERMINAL with its end marker never printed. The
+# budget is twenty-five minutes, inside the forty the QEMU process itself gets.
+WALK_WAIT=1500
 n=0
-while [ "$n" -lt 900 ]; do
+while [ "$n" -lt "$WALK_WAIT" ]; do
 	# The guest's serial getty starts its probe again once the first one ends,
 	# and a second VIDEO_START would start a second recording over the first one.
 	# The first END is the end of the walk.
@@ -8594,6 +8599,15 @@ while [ "$n" -lt 900 ]; do
 done
 
 [ -n "$REC" ] && { kill -INT "$REC" 2>/dev/null; wait "$REC" 2>/dev/null; }
+
+# Whether the walk ended by itself or was cut is written down where the verdict can
+# read it: a walk stopped by this budget has steps that never ran, and that must not
+# be indistinguishable from a walk that finished.
+if grep -q 'ANTAR_CI_SAKHR_END' "$LOG" 2>/dev/null; then
+	echo "walk_end=reported"
+else
+	echo "walk_end=cut (no ANTAR_CI_SAKHR_END after ${WALK_WAIT}s; the steps after the last frame above never ran)"
+fi | tee -a "$EVID/walk-end.txt"
 
 printf 'screendump %s/screen-sakhr-final.ppm\n' "$EVID" | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1 || true
 printf 'info status\n' | socat - UNIX-CONNECT:"$MON" >"$EVID/monitor-sakhr.log" 2>&1 || true
