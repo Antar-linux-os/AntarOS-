@@ -16,6 +16,14 @@
     <names><name>سطح المكتب</name></names>
   </desktops>
   <resize><drawContents>yes</drawContents></resize>
+  <!-- حجم الطرفية: نسبة من الشاشة لا رقم ثابت. الشاشة الكبيرة تعطي طرفية عالية
+       تكفي لرسم النخلة، والشاشة الصغيرة تبقى النافذة داخلها بدل أن تخرج أسفلها. -->
+  <applications>
+    <application class="qterminal">
+      <position><center>yes</center></position>
+      <size><width>62%</width><height>78%</height></size>
+    </application>
+  </applications>
   <keyboard>
     <keybind key="W">
       <action name="Execute"><command>lxqt-runner</command></action>

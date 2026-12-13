@@ -74,7 +74,14 @@ esac
 # What this run decided, so a frame that shows the wrong picture can be read
 # against the numbers it was drawn from instead of guessed at.
 WLOG=${ANTAR_WELCOME_LOG:-/tmp/antar-welcome-decision.txt}
-printf 'cols=%s rows=%s\n' "$COLS" "$ROWS" >"$WLOG" 2>/dev/null || true
+# The screen the window sits on is recorded beside the window itself: the window
+# is opened as a share of the screen, so a drawing that looks wrong can be read
+# against both numbers instead of guessed at.
+SCR=
+if command -v xdpyinfo >/dev/null 2>&1; then
+	SCR=$(xdpyinfo 2>/dev/null | awk '/dimensions:/{print $2; exit}')
+fi
+printf 'cols=%s rows=%s screen=%s\n' "$COLS" "$ROWS" "${SCR:-unknown}" >"$WLOG" 2>/dev/null || true
 
 SETENV='LC_CTYPE=C.UTF-8 COLORTERM=truecolor'
 
@@ -107,7 +114,7 @@ STRUCT_FULL='title:os:kernel:cpu:gpu:memory:locale:colors'
 # picture made for the wrong size looks like. Four rows are kept for the caption,
 # the closing line and the prompt.
 LOGO_H=$((ROWS - 4))
-[ "$LOGO_H" -gt 24 ] && LOGO_H=24
+[ "$LOGO_H" -gt 30 ] && LOGO_H=30
 [ "$LOGO_H" -lt 10 ] && LOGO_H=10
 LOGO_W=$((LOGO_H * 17 / 10))
 [ "$COLS" -lt $((LOGO_W + 30)) ] && LOGO_W=$((COLS - 30))
