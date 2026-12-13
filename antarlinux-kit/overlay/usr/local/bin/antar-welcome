@@ -59,9 +59,16 @@ SETENV='LC_CTYPE=C.UTF-8 COLORTERM=truecolor'
 # its size in pixels, which this terminal does not, and it then drops back to
 # its built-in letter logo. Explicit half-block symbols keep it working
 # whatever the locale says.
+#
+# The locale is handed to chafa as well, not only to fastfetch. Left to itself
+# chafa reads the session's charset, and a session with no locale set told it
+# the terminal was not UTF-8: the live image then drew his logo out of ordinary
+# letters (d, h, y, s) instead of blocks, which is what the first desktop frames
+# showed.
 if command -v chafa >/dev/null 2>&1; then
 	ANS=$(mktemp 2>/dev/null) || ANS=/tmp/antar-welcome-logo.$$
-	if timeout 8 chafa --format symbols --symbols vhalf+space -c full \
+	# shellcheck disable=SC2086
+	if timeout 8 env $SETENV chafa --format symbols --symbols vhalf+space -c full \
 		--size "${LOGO_W}x${LOGO_H}" "$LOGO" >"$ANS" 2>/dev/null && [ -s "$ANS" ]; then
 		# shellcheck disable=SC2086
 		timeout 12 env $SETENV fastfetch --logo-type file-raw --logo "$ANS" \

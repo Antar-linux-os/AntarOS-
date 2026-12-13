@@ -243,6 +243,23 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		# and the desktop is set to Yaru. It is not a separate package, so it is
 		# removed here rather than from a list.
 		rm -rf "$ROOTDIR/usr/share/icons/Yaru-dark"
+	# The OpenCL stack. mesa-rusticl, clang23-libs and libclc are 165 MB of a
+	# compiler kept only so Mesa can build OpenCL kernels at run time. Nothing on
+	# this image asks for OpenCL, and llvm itself stays because Mesa's drivers
+	# link against it. The removal is simulated first: if apk would take anything
+	# else with it, the three stay and the build prints why, rather than a trim
+	# that quietly breaks a program nobody looked at.
+	if [ -x "$ROOTDIR/sbin/apk" ]; then
+		_ocl_sim=$(chroot "$ROOTDIR" /sbin/apk del --simulate mesa-rusticl clang23-libs libclc 2>&1)
+		_ocl_plan=$(printf '%s\n' "$_ocl_sim" | grep -cE '^\([0-9]+/[0-9]+\)')
+		if [ "$_ocl_plan" = 3 ]; then
+			chroot "$ROOTDIR" /sbin/apk del mesa-rusticl clang23-libs libclc >/tmp/antar-ocl-del.log 2>&1 || die "OpenCL removal failed: $(tail -n 2 /tmp/antar-ocl-del.log | tr '\n' ' ')"
+			chroot "$ROOTDIR" /sbin/apk info -e mesa-rusticl >/dev/null 2>&1 && die "mesa-rusticl still installed after removal"
+			say "OpenCL stack removed: $(printf '%s\n' "$_ocl_sim" | grep -oE 'Purging [^ ]+' | awk '{print $2}' | tr '\n' ' ')"
+		else
+			say "OpenCL stack kept: the plan removes $_ocl_plan packages, not 3: $(printf '%s\n' "$_ocl_sim" | tr '\n' ' ' | cut -c1-300)"
+		fi
+	fi
 	chown -R 0:0 "$LIVE_OVL"
 	chmod 0755 "$LIVE_OVL/etc/init.d/antar-setup" "$LIVE_OVL/etc/init.d/antar-x-fallback" "$LIVE_OVL/usr/local/bin/antar-x-fallback-monitor" "$LIVE_OVL/usr/local/bin/antar-store" "$LIVE_OVL/usr/local/bin/antar-installer" "$LIVE_OVL/usr/local/bin/antar-installer-legacy" "$LIVE_OVL/usr/local/bin/antar-preflight" "$LIVE_OVL/usr/local/bin/antar-sound"
 	chmod 0755 "$KIT/overlay/etc/init.d/antar-x-fallback" "$KIT/overlay/usr/local/bin/antar-x-fallback-monitor"

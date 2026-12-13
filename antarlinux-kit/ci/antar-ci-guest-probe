@@ -411,12 +411,20 @@ fi
 # session, and Xwayland's display and cookie live inside that environment, not
 # in the fixed DISPLAY=:0 the X11 editions use. Read them from the shell
 # process itself, which is the one thing that is always right.
+# The session's own environment, taken from whichever desktop process is
+# actually running. Only plasmashell was consulted at first, so on the LXQt
+# image this returned nothing and every window opened without a session bus:
+# zenity then had no bus to talk to and the wallpaper chooser never appeared.
 session_env() {
-	_p=$(pgrep -x plasmashell 2>/dev/null | head -n 1)
-	[ -n "$_p" ] || return 1
-	tr '\0' '\n' <"/proc/$_p/environ" 2>/dev/null |
-		grep -E '^(DISPLAY|WAYLAND_DISPLAY|XDG_RUNTIME_DIR|XAUTHORITY|XDG_SESSION_TYPE|DBUS_SESSION_BUS_ADDRESS|QT_QPA_PLATFORM|LANG|LANGUAGE)=' |
-		tr '\n' ' '
+	for _pn in plasmashell lxqt-session lxqt-panel xfce4-session; do
+		_p=$(pgrep -x "$_pn" 2>/dev/null | head -n 1)
+		[ -n "$_p" ] || continue
+		tr '\0' '\n' <"/proc/$_p/environ" 2>/dev/null |
+			grep -E '^(DISPLAY|WAYLAND_DISPLAY|XDG_RUNTIME_DIR|XAUTHORITY|XDG_SESSION_TYPE|DBUS_SESSION_BUS_ADDRESS|QT_QPA_PLATFORM|LANG|LANGUAGE)=' |
+			tr '\n' ' '
+		return 0
+	done
+	return 1
 }
 if [ ! -x /etc/init.d/antar-home-display ] && \
 	! pgrep -x lxqt-session >/dev/null 2>&1 && ! pgrep -x xfce4-session >/dev/null 2>&1 && ! pgrep -x plasmashell >/dev/null 2>&1; then
@@ -1094,14 +1102,18 @@ wait_look_win() {
 	done
 	printf '%s' "$_w"
 }
-echo "LOOK_SESSION=$(pgrep -x plasmashell >/dev/null 2>&1 && echo plasmashell || (pgrep -x xfce4-session >/dev/null 2>&1 && echo xfce4-session || echo none))"
-echo "LOOK_PANEL=$(pgrep -x plasmashell >/dev/null 2>&1 && echo plasmashell || (pgrep -x xfce4-panel >/dev/null 2>&1 && echo xfce4-panel || echo none))"
+echo "LOOK_SESSION=$(pgrep -x plasmashell >/dev/null 2>&1 && echo plasmashell || (pgrep -x lxqt-session >/dev/null 2>&1 && echo lxqt-session || (pgrep -x xfce4-session >/dev/null 2>&1 && echo xfce4-session || echo none)))"
+echo "LOOK_PANEL=$(pgrep -x plasmashell >/dev/null 2>&1 && echo plasmashell || (pgrep -x lxqt-panel >/dev/null 2>&1 && echo lxqt-panel || (pgrep -x xfce4-panel >/dev/null 2>&1 && echo xfce4-panel || echo none)))"
 echo "LOOK_LANG=${LANG:-unset} LANGUAGE=${LANGUAGE:-unset}"
-SETBIN=$(command -v systemsettings 2>/dev/null || command -v xfce4-settings-manager 2>/dev/null || echo /usr/bin/xfce4-settings-manager)
-echo "LOOK_SETTINGS_BIN=$SETBIN"
-as_antar "$SETBIN"
-SW=$(wait_look_win 'Settings' 40)
+# The settings program this edition actually ships. A path printed as a fallback
+# for a program that is not installed only produces an empty frame and a line
+# that looks like a failed window, so the fallback is named as missing instead.
+SETBIN=$(command -v systemsettings 2>/dev/null || command -v lxqt-config 2>/dev/null || command -v xfce4-settings-manager 2>/dev/null)
+echo "LOOK_SETTINGS_BIN=${SETBIN:-missing}"
+[ -n "$SETBIN" ] && as_antar "$SETBIN"
+SW=$(wait_look_win 'Settings' 20)
 [ -n "$SW" ] || SW=$(wait_look_win 'الإعدادات' 10)
+[ -n "$SW" ] || SW=$(wait_look_win 'LXQt' 10)
 echo "LOOK_SETTINGS_WINDOW=${SW:-none}"
 if [ -n "$SW" ]; then
 	xdo windowactivate --sync "$SW" 2>/dev/null
@@ -1153,11 +1165,31 @@ fi
 # proof that the pictures reach a person as choices instead of as loose files in
 # a folder, so it is taken like the settings window: open it, say when it is up,
 # let the harness photograph it, close it.
+# Applications whose window has to be out of the way before a frame of the
+# desktop itself is worth taking. The panel and the desktop's own icon window
+# are left alone: closing either takes the icons out of the picture.
+close_app_windows() {
+	for _w in $(xdo search --onlyvisible --name . 2>/dev/null); do
+		_c=$(xprop -id "$_w" WM_CLASS 2>/dev/null)
+		case "$_c" in
+		*firefox*|*qterminal*|*mousepad*|*kate*|*zenity*|*chromium*)
+			xdo windowclose "$_w" 2>/dev/null ;;
+		esac
+	done
+	sleep 3
+}
 if [ -x /usr/local/bin/antar-choose-wallpaper ]; then
+	close_app_windows
+	echo "ZENITY_BIN=$(command -v zenity 2>/dev/null || echo missing) ZENITY_VERSION=$(zenity --version 2>&1 | head -n 1)"
 	as_antar /usr/local/bin/antar-choose-wallpaper
-	WW=$(wait_look_win 'الخلفية' 40)
-	[ -n "$WW" ] || WW=$(wait_look_win 'Wallpaper' 10)
+	WW=$(wait_look_win 'الخلفية' 30)
+	[ -n "$WW" ] || WW=$(wait_look_win 'Wallpaper' 5)
+	[ -n "$WW" ] || WW=$(xdo search --onlyvisible --class zenity 2>/dev/null | head -n 1)
 	echo "LOOK_WALLPAPER_WINDOW=${WW:-none}"
+	# What the chooser said on its way out, and which windows are actually on the
+	# screen. Without these two lines a missing window is a guess.
+	echo "LOOK_WALLPAPER_LOG=$(tail -n 4 /tmp/antar-look.log 2>/dev/null | tr '\n' ' ')"
+	echo "LOOK_WINDOWS=$(for _w in $(xdo search --onlyvisible --name . 2>/dev/null); do xdo getwindowname "$_w" 2>/dev/null; done | tr '\n' '|')"
 	if [ -n "$WW" ]; then
 		xdo windowactivate --sync "$WW" 2>/dev/null
 		echo "LOOK_WALLPAPER_GEOM=$(xdo getwindowgeometry --shell "$WW" 2>/dev/null | tr '\n' ' ')"
@@ -1169,18 +1201,23 @@ if [ -x /usr/local/bin/antar-choose-wallpaper ]; then
 	# The lightest wallpaper in the set, applied for real: the labels have to stay
 	# readable on it, and the only proof is a frame of the desktop with it behind
 	# the icons. The choice goes through the same command the chooser uses, so the
-	# frame shows what a person gets.
+	# frame shows what a person gets. The settings file is read back afterwards,
+	# because a wallpaper the desktop did not reload looks exactly like a command
+	# that never ran.
 	LIGHTW=/usr/share/backgrounds/antar/choices/antar-wall-03.jpg
 	if [ -f "$LIGHTW" ]; then
 		as_antar "pcmanfm-qt --set-wallpaper=$LIGHTW --wallpaper-mode=zoom"
 		sleep 8
 		echo "LIGHT_WALLPAPER=$LIGHTW"
+		echo "LIGHT_WALLPAPER_CONFIG=$(grep -h '^Wallpaper=' /home/antar/.config/pcmanfm-qt/lxqt/settings.conf 2>/dev/null)"
+		close_app_windows
 		echo 'ANTAR_CI_WALLPAPER_LIGHT_READY'
 		sleep 20
 		# Put the shipped default back so the rest of the run sees the image as a
 		# person first gets it.
 		as_antar "pcmanfm-qt --set-wallpaper=/usr/share/backgrounds/antar/00-arabic-green.jpg --wallpaper-mode=zoom"
 		sleep 4
+		echo "DEFAULT_WALLPAPER_CONFIG=$(grep -h '^Wallpaper=' /home/antar/.config/pcmanfm-qt/lxqt/settings.conf 2>/dev/null)"
 	fi
 fi
 echo "LOOK_LOG_TAIL=$(tail -n 3 /tmp/antar-look.log 2>/dev/null | tr '\n' ' ')"
