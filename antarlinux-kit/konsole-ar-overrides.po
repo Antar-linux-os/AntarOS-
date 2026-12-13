@@ -112,6 +112,12 @@ msgstr "تحميل تخطيط التبويبات..."
 msgid "Delete"
 msgstr "حذف"
 
+#: plugins/SSHManager/sshmanagerpluginwidget.cpp:108
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Delete"
+msgstr "حذف"
+
 #: session/SessionController.cpp:699
 #, kde-format
 msgid "Split View Left-Right"
@@ -142,6 +148,12 @@ msgstr "&ضبط التبويب أو إعادة تسميته..."
 msgctxt "@action:inmenu Do not select any tabs"
 msgid "&None"
 msgstr "&بلا شيء"
+
+#: ViewManager.cpp:125
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Split View"
+msgstr "عرض مقسّم"
 
 #: ViewManager.cpp:132
 #, kde-format
@@ -227,9 +239,21 @@ msgctxt "@action Shortcut entry"
 msgid "Toggle maximize current view"
 msgstr "تبديل تكبير العرض الحالي"
 
+#: ViewManager.cpp:320
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Toggle maximize current view"
+msgstr "تبديل تكبير العرض الحالي"
+
 #: ViewManager.cpp:328
 #, kde-format
 msgctxt "@action Shortcut entry"
+msgid "Toggle zoom-maximize current view"
+msgstr "تبديل التكبير الأقصى للعرض الحالي"
+
+#: ViewManager.cpp:329
+#, kde-format
+msgctxt "@action:inmenu"
 msgid "Toggle zoom-maximize current view"
 msgstr "تبديل التكبير الأقصى للعرض الحالي"
 
@@ -239,11 +263,24 @@ msgctxt "@action:inmenu"
 msgid "Equal size to all views"
 msgstr "حجم متساوٍ لكل العروض"
 
+#. i18n: ectx: property (text), widget (QRadioButton, noHistoryButton)
+#: widgets/HistorySizeWidget.ui:175
+#, kde-format
+msgctxt "Do not save any lines to the scrollback history"
+msgid "&None"
+msgstr "&بلا شيء"
+
 #: widgets/ViewContainer.cpp:133
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "&Detach Tab"
 msgstr "ف&صل التبويب"
+
+#: widgets/ViewContainer.cpp:139
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "&Configure or Rename Tab..."
+msgstr "&ضبط التبويب أو إعادة تسميته..."
 
 #: widgets/ViewContainer.cpp:144
 #, kde-format

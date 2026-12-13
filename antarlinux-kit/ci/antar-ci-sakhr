@@ -1656,35 +1656,58 @@ if [ -n "$_koqm" ]; then
 	# file clean, which is the difference between "fixed" and "not looked at".
 	_ko_txt=
 	_ko_tool=
+	# A gettext catalogue keeps its strings as raw UTF-8, and `strings` only
+	# extracts runs of printable ASCII - which is the English side of the file, not
+	# the Arabic. The first version of this check used strings on the .mo, found
+	# neither the old strings nor the new ones, and reported both "no machine
+	# strings" and "the fix is absent" from the same blind spot. grep reads the
+	# bytes as they are, so the .mo is read with grep and the .qm (UTF-16) with
+	# strings -e b.
+	_ko_mode=
 	case "$_koqm" in
 	*.mo)
-		# A gettext catalogue keeps its strings as UTF-8, so the plain reader is
-		# the right one: -e b would decode them as UTF-16 and find nothing.
+		if command -v grep >/dev/null 2>&1; then
+			_ko_mode=grep
+			_ko_tool=grep
+		fi
+		;;
+	*)
 		if command -v strings >/dev/null 2>&1; then
+			_ko_mode=strings
 			_ko_tool=strings
-			_ko_txt=$(strings "$_koqm" 2>/dev/null)
+			_ko_txt=$(strings -e b "$_koqm" 2>/dev/null)
+		elif command -v iconv >/dev/null 2>&1; then
+			_ko_mode=text
+			_ko_tool=iconv
+			_ko_txt=$(iconv -f UTF-16BE -t UTF-8 "$_koqm" 2>/dev/null)
 		fi
 		;;
 	esac
-	if [ -n "$_ko_tool" ]; then
-		:
-	elif command -v strings >/dev/null 2>&1; then
-		_ko_tool=strings
-		_ko_txt=$(strings -e b "$_koqm" 2>/dev/null)
-	elif command -v iconv >/dev/null 2>&1; then
-		_ko_tool=iconv
-		_ko_txt=$(iconv -f UTF-16BE -t UTF-8 "$_koqm" 2>/dev/null)
-	fi
 	if [ -z "$_ko_tool" ]; then
 		echo "konsole_ar_check=skipped: no strings and no iconv in the image, the compiled catalogue was not read"
 		say 'ANTAR_CI_KONSOLE_AR_UNCHECKED'
 	else
 		_ko_bad=
+		_ko_find() {   # $1 = the word, $2 = 1 to count rather than test
+			if [ "$_ko_mode" = grep ]; then
+				if [ "${2:-0}" = 1 ]; then
+					grep -oaF -- "$1" "$_koqm" 2>/dev/null | wc -l
+				else
+					grep -qaF -- "$1" "$_koqm" 2>/dev/null
+				fi
+			else
+				if [ "${2:-0}" = 1 ]; then
+					printf '%s\n' "$_ko_txt" | grep -cF -- "$1"
+				else
+					printf '%s\n' "$_ko_txt" | grep -qxF -- "$1"
+				fi
+			fi
+		}
 		for _w in 'لسان' 'افصل العرض' 'حرر' 'اعرض' 'احفظ' 'أغلق النافذة'; do
-			if printf '%s\n' "$_ko_txt" | grep -qx -- "$_w"; then _ko_bad="$_ko_bad [$_w]"; fi
+			if _ko_find "$_w"; then _ko_bad="$_ko_bad [$_w]"; fi
 		done
-		_ko_new=$(printf '%s\n' "$_ko_txt" | grep -c 'تبويب جديد')
-		_ko_split=$(printf '%s\n' "$_ko_txt" | grep -c 'عرض مقسّم')
+		_ko_new=$(_ko_find 'تبويب جديد' 1)
+		_ko_split=$(_ko_find 'عرض مقسّم' 1)
 		echo "konsole_ar_qm=$_koqm reader=$_ko_tool bad=[${_ko_bad# }] new_tab=$_ko_new split=$_ko_split"
 		if [ -n "$_ko_bad" ] || [ "$_ko_new" -eq 0 ]; then
 			say 'ANTAR_CI_KONSOLE_AR_BAD'
