@@ -71,6 +71,16 @@ jobs:
           path: antarlinux-kit/out/boot-tree.txt
           if-no-files-found: warn
 
+  # The display question, on its own: four probe boots and no installer. It runs
+  # beside the walk so its answer does not have to wait for the walk to finish.
+  probe:
+    name: the display, four ways
+    needs: build
+    if: ${{ always() && needs.build.result == 'success' }}
+    uses: ./.github/workflows/display-probe.yml
+    with:
+      iso_run_id: ${{ github.run_id }}
+
   vm:
     name: install to a disk, then boot from it
     needs: build
