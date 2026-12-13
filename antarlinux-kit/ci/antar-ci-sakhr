@@ -1590,6 +1590,52 @@ scrot -o /tmp/shot-kde-chrome-nopicom.png >/dev/null 2>&1
 echo "chrome_frames=three (before, again, without compositor)"
 say 'ANTAR_CI_KDE_DARK_CHROME'
 
+# The Arabic konsole actually loads, read out of the compiled catalogue in the
+# image: the build merges our toolbar and menu strings into konsole_ar.qm, and a
+# merge that matched nothing writes a perfectly valid file that looks exactly
+# like success. So the words a person reads are searched for in that file - the
+# ones that must be gone, and one that must be there - and the offending string
+# is printed by name. .qm stores its strings as UTF-16, which is what `strings
+# -e b` reads.
+_koqm=
+for _c in /usr/share/qt6/translations/konsole_ar.qm /usr/share/qt5/translations/konsole_ar.qm; do
+	[ -e "$_c" ] && { _koqm=$_c; break; }
+done
+if [ -n "$_koqm" ]; then
+	# Reading the file needs a tool that understands UTF-16; the image may carry
+	# neither. A check that cannot read the file must say so rather than report the
+	# file clean, which is the difference between "fixed" and "not looked at".
+	_ko_txt=
+	_ko_tool=
+	if command -v strings >/dev/null 2>&1; then
+		_ko_tool=strings
+		_ko_txt=$(strings -e b "$_koqm" 2>/dev/null)
+	elif command -v iconv >/dev/null 2>&1; then
+		_ko_tool=iconv
+		_ko_txt=$(iconv -f UTF-16BE -t UTF-8 "$_koqm" 2>/dev/null)
+	fi
+	if [ -z "$_ko_tool" ]; then
+		echo "konsole_ar_check=skipped: no strings and no iconv in the image, the compiled catalogue was not read"
+		say 'ANTAR_CI_KONSOLE_AR_UNCHECKED'
+	else
+		_ko_bad=
+		for _w in 'لسان' 'افصل العرض' 'حرر' 'اعرض' 'احفظ' 'أغلق النافذة'; do
+			if printf '%s\n' "$_ko_txt" | grep -qx -- "$_w"; then _ko_bad="$_ko_bad [$_w]"; fi
+		done
+		_ko_new=$(printf '%s\n' "$_ko_txt" | grep -c 'تبويب جديد')
+		_ko_split=$(printf '%s\n' "$_ko_txt" | grep -c 'عرض مقسّم')
+		echo "konsole_ar_qm=$_koqm reader=$_ko_tool bad=[${_ko_bad# }] new_tab=$_ko_new split=$_ko_split"
+		if [ -n "$_ko_bad" ] || [ "$_ko_new" -eq 0 ]; then
+			say 'ANTAR_CI_KONSOLE_AR_BAD'
+		else
+			say 'ANTAR_CI_KONSOLE_AR_OK'
+		fi
+	fi
+else
+	echo "konsole_ar_qm=missing: konsole is not in this image, or its catalogue is not Arabic"
+	say 'ANTAR_CI_KONSOLE_AR_UNCHECKED'
+fi
+
 # 12. Which terminal the edition should carry as its default. konsole measured
 # 183 MB of PSS on a 768 MB machine, which is the largest single thing in the
 # session; the question is whether a lighter one is usable. Each is opened on its

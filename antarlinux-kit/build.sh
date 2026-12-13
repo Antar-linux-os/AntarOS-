@@ -689,8 +689,76 @@ PYMERGE
 		*"Generated"*) ;;
 		*) die "lrelease لم يكتب ${_ko_qm#$ROOTDIR}: $_ko_counts" ;;
 		esac
+		# The compiled file, read back. A merge that matched nothing writes a valid
+		# catalogue and lrelease prints "Generated N translations" like any other, so
+		# every string of ours is looked for in the file konsole will actually load.
+		chroot "$ROOTDIR" lconvert -i "${_ko_qm#$ROOTDIR}" -o /tmp/antar-ko-check.po \
+			|| die "lconvert فشل في قراءة ${_ko_qm#$ROOTDIR} بعد الدمج"
+		python3 - "$ROOTDIR/tmp/antar-ko-check.po" "$_ko_po" <<'PYVERIFY' || die "عربية konsole: الإدخالات لم تصل إلى الملف المُصرَّف"
+import sys
+
+def read(path):
+    entries, cur = [], None
+    for raw in open(path, encoding='utf-8'):
+        line = raw.rstrip('\n')
+        if not line.strip():
+            if cur is not None:
+                entries.append(cur)
+                cur = None
+            continue
+        if cur is None:
+            cur = {'head': [], 'fields': []}
+        if line.startswith('#'):
+            cur['head'].append(line)
+            continue
+        if line.startswith('"'):
+            cur['fields'][-1][1].append(line)
+            continue
+        key, _, val = line.partition(' ')
+        cur['fields'].append([key, [val] if val else []])
+    if cur is not None:
+        entries.append(cur)
+    return entries
+
+def text(segs):
+    out = ''
+    for seg in segs:
+        seg = seg.strip()
+        if seg.startswith('"') and seg.endswith('"'):
+            seg = seg[1:-1]
+        out += seg.replace('\\"', '"').replace('\\n', '\n').replace('\\\\', '\\')
+    return out
+
+def table(path):
+    out = {}
+    for e in read(path):
+        ctx = mid = msgstr = None
+        for k, v in e['fields']:
+            if k == 'msgctxt':
+                ctx = text(v)
+            elif k == 'msgid':
+                mid = text(v)
+            elif k == 'msgstr':
+                msgstr = text(v)
+        if mid:
+            out[(ctx, mid)] = msgstr
+    return out
+
+compiled = table(sys.argv[1])
+wanted = table(sys.argv[2])
+bad = []
+for key, val in wanted.items():
+    if not key[1]:
+        continue
+    if compiled.get(key) != val:
+        bad.append((key[1], val, compiled.get(key)))
+for mid, want, got in bad:
+    print('NOT IN THE COMPILED FILE: %r wanted %r got %r' % (mid, want, got))
+print('checked=%d wrong=%d' % (len(wanted) - 1, len(bad)))
+sys.exit(1 if bad else 0)
+PYVERIFY
 		chroot "$ROOTDIR" apk del .antar-linguist >/dev/null 2>&1 || true
-		rm -f "$ROOTDIR/tmp/antar-ko-base.po" "$ROOTDIR/tmp/antar-ko-overrides.po" "$ROOTDIR/tmp/antar-ko-merged.po"
+		rm -f "$ROOTDIR/tmp/antar-ko-base.po" "$ROOTDIR/tmp/antar-ko-overrides.po" "$ROOTDIR/tmp/antar-ko-merged.po" "$ROOTDIR/tmp/antar-ko-check.po"
 		say "konsole Arabic merged into ${_ko_qm#$ROOTDIR}: $_ko_counts"
 	fi
 	say "locales kept: $_loc_kept, removed: $_loc_dropped"

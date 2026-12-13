@@ -190,7 +190,8 @@ while [ "$n" -lt 900 ]; do
 		DESKTOP_RESTORED DESKTOP_LEFT_SHOWING \
 		SUDO_NARROW STORE_CAN_INSTALL VLC_OPENED PLAYER_OPENED PLAYER_FAILED \
 		NETWORK_MARK_OPENED FILES_OPENED THEME_RED TRASH_WATCHED TRASH_EMPTY \
-		KDE_DARK_CHROME TERM_SURVEY TERM_KONSOLE TERM_QTERMINAL TERM_LXTERMINAL \
+		KDE_DARK_CHROME KONSOLE_AR_OK KONSOLE_AR_BAD KONSOLE_AR_UNCHECKED \
+		TERM_SURVEY TERM_KONSOLE TERM_QTERMINAL TERM_LXTERMINAL \
 		TERM_XTERM WALK_END; do
 		case "$DUMPED" in *" $tag "*) continue ;; esac
 		# The guest prints SESSION_UP and WALK_END under ANTAR_CI_SAKHR_ and the
@@ -232,6 +233,10 @@ done
 # only record was a line in a serial log: a step that says it failed has to fail
 # the run, or it is not a check.
 grep -q 'ANTAR_CI_PINNED_OPEN_FAILED' "$LOG" && MISSING="$MISSING pinned_tile_no_window"
+# The terminal's Arabic is a claim about the first application a person opens.
+# A run where the compiled catalogue was not read, or was read and still carries
+# the machine strings, has not proven it, so it fails like a missing step.
+grep -q 'ANTAR_CI_KONSOLE_AR_OK' "$LOG" || MISSING="$MISSING konsole_arabic"
 grep -q '^PSS_sakhr-shell_KB=' "$LOG" || MISSING="$MISSING PSS"
 {
 	echo "markers_dumped:$DUMPED"

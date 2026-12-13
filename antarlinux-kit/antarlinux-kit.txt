@@ -1216,8 +1216,76 @@ PYMERGE
 		*"Generated"*) ;;
 		*) die "lrelease لم يكتب ${_ko_qm#$ROOTDIR}: $_ko_counts" ;;
 		esac
+		# The compiled file, read back. A merge that matched nothing writes a valid
+		# catalogue and lrelease prints "Generated N translations" like any other, so
+		# every string of ours is looked for in the file konsole will actually load.
+		chroot "$ROOTDIR" lconvert -i "${_ko_qm#$ROOTDIR}" -o /tmp/antar-ko-check.po \
+			|| die "lconvert فشل في قراءة ${_ko_qm#$ROOTDIR} بعد الدمج"
+		python3 - "$ROOTDIR/tmp/antar-ko-check.po" "$_ko_po" <<'PYVERIFY' || die "عربية konsole: الإدخالات لم تصل إلى الملف المُصرَّف"
+import sys
+
+def read(path):
+    entries, cur = [], None
+    for raw in open(path, encoding='utf-8'):
+        line = raw.rstrip('\n')
+        if not line.strip():
+            if cur is not None:
+                entries.append(cur)
+                cur = None
+            continue
+        if cur is None:
+            cur = {'head': [], 'fields': []}
+        if line.startswith('#'):
+            cur['head'].append(line)
+            continue
+        if line.startswith('"'):
+            cur['fields'][-1][1].append(line)
+            continue
+        key, _, val = line.partition(' ')
+        cur['fields'].append([key, [val] if val else []])
+    if cur is not None:
+        entries.append(cur)
+    return entries
+
+def text(segs):
+    out = ''
+    for seg in segs:
+        seg = seg.strip()
+        if seg.startswith('"') and seg.endswith('"'):
+            seg = seg[1:-1]
+        out += seg.replace('\\"', '"').replace('\\n', '\n').replace('\\\\', '\\')
+    return out
+
+def table(path):
+    out = {}
+    for e in read(path):
+        ctx = mid = msgstr = None
+        for k, v in e['fields']:
+            if k == 'msgctxt':
+                ctx = text(v)
+            elif k == 'msgid':
+                mid = text(v)
+            elif k == 'msgstr':
+                msgstr = text(v)
+        if mid:
+            out[(ctx, mid)] = msgstr
+    return out
+
+compiled = table(sys.argv[1])
+wanted = table(sys.argv[2])
+bad = []
+for key, val in wanted.items():
+    if not key[1]:
+        continue
+    if compiled.get(key) != val:
+        bad.append((key[1], val, compiled.get(key)))
+for mid, want, got in bad:
+    print('NOT IN THE COMPILED FILE: %r wanted %r got %r' % (mid, want, got))
+print('checked=%d wrong=%d' % (len(wanted) - 1, len(bad)))
+sys.exit(1 if bad else 0)
+PYVERIFY
 		chroot "$ROOTDIR" apk del .antar-linguist >/dev/null 2>&1 || true
-		rm -f "$ROOTDIR/tmp/antar-ko-base.po" "$ROOTDIR/tmp/antar-ko-overrides.po" "$ROOTDIR/tmp/antar-ko-merged.po"
+		rm -f "$ROOTDIR/tmp/antar-ko-base.po" "$ROOTDIR/tmp/antar-ko-overrides.po" "$ROOTDIR/tmp/antar-ko-merged.po" "$ROOTDIR/tmp/antar-ko-check.po"
 		say "konsole Arabic merged into ${_ko_qm#$ROOTDIR}: $_ko_counts"
 	fi
 	say "locales kept: $_loc_kept, removed: $_loc_dropped"
@@ -6342,85 +6410,121 @@ bXAvc2hvdC1rZGUtY2hyb21lLWFnYWluLnBuZyA+L2Rldi9udWxsIDI+JjEKcGtpbGwgLXggcGlj
 b20gMj4vZGV2L251bGwKc2xlZXAgMwpzY3JvdCAtbyAvdG1wL3Nob3Qta2RlLWNocm9tZS1ub3Bp
 Y29tLnBuZyA+L2Rldi9udWxsIDI+JjEKZWNobyAiY2hyb21lX2ZyYW1lcz10aHJlZSAoYmVmb3Jl
 LCBhZ2Fpbiwgd2l0aG91dCBjb21wb3NpdG9yKSIKc2F5ICdBTlRBUl9DSV9LREVfREFSS19DSFJP
-TUUnCgojIDEyLiBXaGljaCB0ZXJtaW5hbCB0aGUgZWRpdGlvbiBzaG91bGQgY2FycnkgYXMgaXRz
-IGRlZmF1bHQuIGtvbnNvbGUgbWVhc3VyZWQKIyAxODMgTUIgb2YgUFNTIG9uIGEgNzY4IE1CIG1h
-Y2hpbmUsIHdoaWNoIGlzIHRoZSBsYXJnZXN0IHNpbmdsZSB0aGluZyBpbiB0aGUKIyBzZXNzaW9u
-OyB0aGUgcXVlc3Rpb24gaXMgd2hldGhlciBhIGxpZ2h0ZXIgb25lIGlzIHVzYWJsZS4gRWFjaCBp
-cyBvcGVuZWQgb24gaXRzCiMgb3duIC0gdGhlIG9uZSBiZWZvcmUgaXQgaXMgY2xvc2VkIGFuZCB0
-aGUgbWFjaGluZSBzZXR0bGVzIGZpcnN0LCBzbyBubyByZWFkaW5nCiMgY2FycmllcyB0aGUgcHJl
-dmlvdXMgd2luZG93IC0gZ2l2ZW4gdGhlIHNhbWUgdGhyZWUgdGhpbmdzIGEgcGVyc29uIHdvdWxk
-IG5vdGljZToKIyBhIGNvbG91ciB0aGF0IGhhcyB0byBjb21lIG91dCByZWQgYW5kIGdyZWVuLCBB
-cmFiaWMgdGhhdCBoYXMgdG8gYmUgc2hhcGVkIGFuZAojIGpvaW5lZCByYXRoZXIgdGhhbiBsZWZ0
-IGFzIHNlcGFyYXRlIGxldHRlcnMsIGFuZCB0aGUgd2VsY29tZSBwaWN0dXJlIHRoYXQgaGFzIHRv
-CiMgZHJhdyBhdCBhbGwuIFRoZSBtZWFzdXJlbWVudCBpcyBQU1Mgc3VtbWVkIG92ZXIgdGhlIHRl
-cm1pbmFsJ3Mgb3duIHByb2Nlc3NlcyBwbHVzCiMgTWVtQXZhaWxhYmxlIGZyb20gdGhlIGtlcm5l
-bCwgdGhlIHNhbWUgdHdvIHJlYWRpbmdzIGtvbnNvbGUgZ290Lgp0ZXJtX3Byb2JlKCkgeyAgICMg
-JDEgPSB0aGUgYmluYXJ5IGFuZCB0aGUgd2luZG93IGNsYXNzLCAkMiA9IGhvdyB0byBvcGVuIGl0
-CglfdD0kMQoJY29tbWFuZCAtdiAiJF90IiA+L2Rldi9udWxsIDI+JjEgfHwgeyBlY2hvICJ0ZXJt
-XyR7X3R9X2luc3RhbGxlZD1ubyI7IHJldHVybiAwOyB9Cglwa2lsbCAteCBrb25zb2xlIDI+L2Rl
-di9udWxsOyBwa2lsbCAteCAiJF90IiAyPi9kZXYvbnVsbAoJc2xlZXAgMwoJIyBUaGUgd2VsY29t
-ZSBwcm9ncmFtIGJ5IGl0cyBmdWxsIHBhdGg6IHF0ZXJtaW5hbCdzIG93biBzaCBkb2VzIG5vdCBj
-YXJyeSB0aGUKCSMgc2Vzc2lvbidzIFBBVEgsIHNvIGBhbnRhci13ZWxjb21lYCBjYW1lIGJhY2sg
-Im5vdCBmb3VuZCIgYW5kIHRoZSBwaWN0dXJlIHdhcwoJIyByZWNvcmRlZCBhcyBhIGZhaWx1cmUg
-b2YgdGhlIHRlcm1pbmFsIHdoZW4gaXQgd2FzIGEgZmFpbHVyZSBvZiB0aGUgY29tbWFuZC4KCV93
-ZWw9JChjb21tYW5kIC12IGFudGFyLXdlbGNvbWUgMj4vZGV2L251bGwgfHwgZWNobyAvdXNyL2xv
-Y2FsL2Jpbi9hbnRhci13ZWxjb21lKQoJIiRfdCIgLWUgc2ggLWMgImNsZWFyOyBwcmludGYgJ1ww
-MzNbMzFtUkVEXDAzM1swbSBcMDMzWzQybUdSRUVOXDAzM1swbVxuJzsgZWNobyAn2YXYsdit2KjY
-pyDYqNin2YTYudin2YTZhSc7ICRfd2VsIC0tYWx3YXlzOyBzbGVlcCA2MDAiID4vZGV2L251bGwg
-Mj4mMSAmCglzbGVlcCAxMAoJX3c9JCh4ZG8gc2VhcmNoIC0tb25seXZpc2libGUgLS1jbGFzcyAi
-JF90IiAyPi9kZXYvbnVsbCB8IGhlYWQgLW4gMSkKCVsgLW4gIiRfdyIgXSB8fCBfdz0kKHhkbyBz
-ZWFyY2ggLS1vbmx5dmlzaWJsZSAtLW5hbWUgIiRfdCIgMj4vZGV2L251bGwgfCBoZWFkIC1uIDEp
-CglfcHNzPTA7IF9uPTAKCWZvciBfcSBpbiAkKHBncmVwIC14ICIkX3QiIDI+L2Rldi9udWxsKTsg
-ZG8KCQlfdj0kKGF3ayAnL15Qc3M6L3twcmludCAkMn0nICIvcHJvYy8kX3Evc21hcHNfcm9sbHVw
-IiAyPi9kZXYvbnVsbCkKCQlfcHNzPSQoKF9wc3MgKyAke192Oi0wfSkpOyBfbj0kKChfbiArIDEp
-KQoJZG9uZQoJZWNobyAidGVybV8ke190fV9pbnN0YWxsZWQ9eWVzIHdpbmRvdz0ke193Oi1ub25l
-fSBwcm9jcz0kX24gcHNzX2tiPSRfcHNzIG1lbWF2YWlsYWJsZV9rYj0kKGF3ayAnL15NZW1BdmFp
-bGFibGU6L3twcmludCAkMn0nIC9wcm9jL21lbWluZm8pIgoJWyAtbiAiJF93IiBdICYmIHhkbyB3
-aW5kb3dzaXplICIkX3ciIDEwMDAgNjIwIDI+L2Rldi9udWxsCglzbGVlcCAzCglzY3JvdCAtbyAi
-L3RtcC9zaG90LXRlcm0tJF90LnBuZyIgPi9kZXYvbnVsbCAyPiYxCgkjIE9uZSBmcmFtZSBwZXIg
-dGVybWluYWwsIG5hbWVkIGZvciBpdDogYSBzaW5nbGUgZnJhbWUgYWZ0ZXIgdGhlIHdob2xlIHN1
-cnZleQoJIyBzaG93ZWQgdGhlIGRlc2t0b3AsIGJlY2F1c2UgdGhlIGxhc3QgcHJvYmUgaXMga2ls
-bGVkIGJlZm9yZSBpdCwgc28gdGhlIHN1cnZleQoJIyBoYWQgbm8gcGljdHVyZSBvZiBhbnkgdGVy
-bWluYWwgaW4gaXQuCglzYXkgIkFOVEFSX0NJX1RFUk1fJChwcmludGYgJyVzJyAiJF90IiB8IHRy
-ICdhLXonICdBLVonKSIKCSMgVGhlIGZyYW1lIGlzIHRha2VuIGJ5IHRoZSBob3N0LCB3aGljaCBz
-ZWVzIHRoZSBtYXJrZXIgb24gdGhlIHNlcmlhbCBsaW5lIGFuZAoJIyB0aGVuIGFza3MgUUVNVSBm
-b3IgYSBzY3JlZW5kdW1wOiB0aGUgdGVybWluYWwgaGFzIHRvIHN0aWxsIGJlIG9uIHNjcmVlbiB3
-aGVuCgkjIHRoYXQgaGFwcGVucy4gV2l0aG91dCB0aGlzIHBhdXNlIHRoZSBtYXJrZXIgZnJhbWUg
-c2hvd2VkIHRoZSBiYXJlIGRlc2t0b3AsCgkjIGJlY2F1c2UgdGhlIHByb2JlIGhhZCBhbHJlYWR5
-IGtpbGxlZCB0aGUgdGVybWluYWwgYnkgdGhlIHRpbWUgdGhlIGhvc3QgbG9va2VkLgoJc2xlZXAg
-OAoJcGtpbGwgLXggIiRfdCIgMj4vZGV2L251bGwKCXNsZWVwIDQKfQplY2hvICc9PT0gVEVSTUlO
-QUwgU1VSVkVZID09PScKdGVybV9wcm9iZSBrb25zb2xlCnRlcm1fcHJvYmUgcXRlcm1pbmFsCnRl
-cm1fcHJvYmUgbHh0ZXJtaW5hbAp0ZXJtX3Byb2JlIHh0ZXJtCnNheSAnQU5UQVJfQ0lfVEVSTV9T
-VVJWRVknCgpzYXkgJ0FOVEFSX0NJX1NBS0hSX1dBTEtfRU5EJwpzYXkgJ0FOVEFSX0NJX1NBS0hS
-X1ZJREVPX0VORCcKV0FMSwoKc2F5ICdBTlRBUl9DSV9TQUtIUl9XQUxLX0VORCcKc2F5ICdBTlRB
-Ul9DSV9TQUtIUl9WSURFT19FTkQnCldBTEsKCWNobW9kIDA3NTUgL3RtcC9zYWtoci13YWxrLnNo
-CgljaG93biAiJFUiIC90bXAvc2FraHItd2Fsay5zaAoJIyBUaGUgcm9vdCBzaWRlIHByaW50cyB3
-aGF0IG9ubHkgcm9vdCBjYW4gcmVhZCwgYmVmb3JlIHRoZSB3YWxrIGlzIGhhbmRlZCBvdmVyLgoJ
-IyBUaGUgZmlsZSB0aGUgcmVwb3NpdG9yeSBzaGlwcywgdGhlIGZpbGUgdGhlIGltYWdlIGhhcywg
-YW5kIHRoZSBwb2xpY3kgdGhhdCBhY3R1YWxseQoJIyByZXNvbHZlczogdGhyZWUgcmVhZGluZ3Ms
-IGJlY2F1c2UgYW4gZW1wdHkgc3Vkb2Vycy5kIGZpbGUgYmVzaWRlIGEgZ3JhbnQgZnJvbQoJIyAv
-ZXRjL3N1ZG9lcnMgbG9va3MgdGhlIHNhbWUgYXMgYSBuYXJyb3cgcG9saWN5IGZyb20gdGhlIG91
-dHNpZGUuCgllY2hvICctLS0gL2V0Yy9zdWRvZXJzLmQvYW50YXIgLS0tJwoJZWNobyAic3Vkb2Vy
-c19wYXRoPSQobHMgLWwgL2V0Yy9zdWRvZXJzLmQvYW50YXIgMj4mMSkiCgllY2hvICJzdWRvZXJz
-X2J5dGVzPSQod2MgLWMgPCAvZXRjL3N1ZG9lcnMuZC9hbnRhciAyPiYxKSIKCWNhdCAvZXRjL3N1
-ZG9lcnMuZC9hbnRhciAyPiYxCgllY2hvICctLS0gZW5kIC0tLScKCWVjaG8gJy0tLSAvZXRjL3N1
-ZG9lcnMgKE5PUEFTU1dEIGFuZCBpbmNsdWRlIGxpbmVzKSAtLS0nCglncmVwIC1uRSAnTk9QQVNT
-V0R8aW5jbHVkZWRpcicgL2V0Yy9zdWRvZXJzIDI+JjEKCWVjaG8gJy0tLSBlbmQgLS0tJwoJc3Ug
-IiRVIiAtYyAiRElTUExBWT06MCBYQVVUSE9SSVRZPSR7WEE6LS9ob21lLyRVLy5YYXV0aG9yaXR5
-fSBzaCAvdG1wL3Nha2hyLXdhbGsuc2giCgoJIyBUaGUgYnJvd3NlciBzYW1wbGU6IHRoZSB3aG9s
-ZSBzZXNzaW9uIHdpdGggYSBicm93c2VyIG9wZW4sIHdoaWNoIGlzIHRoZQoJIyBzZWNvbmQgbnVt
-YmVyIGFza2VkIGZvci4gRmlyZWZveCBpcyBzdGFydGVkIGhlcmUgcmF0aGVyIHRoYW4gY2xpY2tl
-ZCwKCSMgYmVjYXVzZSB0aGUgbnVtYmVyIGlzIHRoZSBwb2ludCwgbm90IHRoZSBjbGljay4KCXN1
-ICIkVSIgLWMgIkRJU1BMQVk9OjAgWEFVVEhPUklUWT0ke1hBOi0vaG9tZS8kVS8uWGF1dGhvcml0
-eX0gZmlyZWZveCBhYm91dDpibGFuayA+L2Rldi9udWxsIDI+JjEgJiIKCWk9MAoJd2hpbGUgWyAi
-JGkiIC1sdCA2MCBdOyBkbwoJCXBncmVwIC14IGZpcmVmb3ggPi9kZXYvbnVsbCAyPiYxICYmIGJy
-ZWFrCgkJc2xlZXAgMgoJCWk9JCgoaSArIDIpKQoJZG9uZQoJc2xlZXAgMjUKCWVjaG8gJz09PSBN
-RU1PUllfV0lUSF9CUk9XU0VSID09PScKCWZyZWUgLW0KCXNlc3Npb25fcHNzCglwc3Nfb2Ygc2Fr
-aHItc2hlbGwKCXBzc19vZiBmaXJlZm94Cglmb3Igc2hvdCBpbiAvdG1wL3Nob3QtKi5wbmc7IGRv
-CgkJWyAtcyAiJHNob3QiIF0gfHwgY29udGludWUKCQllY2hvICI9PT0gU0hPVF9QTkdfQkVHSU4g
-JHtzaG90IyMqL30gPT09IgoJCWJhc2U2NCAiJHNob3QiCgkJZWNobyAiPT09IFNIT1RfUE5HX0VO
-RCAke3Nob3QjIyovfSA9PT0iCglkb25lCmVjaG8gJ0FOVEFSX0NJX1NBS0hSX0VORCcKZWxzZQoJ
-ZWNobyAnQU5UQVJfQ0lfU0FLSFJfRU5EJwpmaQo=
+TUUnCgojIFRoZSBBcmFiaWMga29uc29sZSBhY3R1YWxseSBsb2FkcywgcmVhZCBvdXQgb2YgdGhl
+IGNvbXBpbGVkIGNhdGFsb2d1ZSBpbiB0aGUKIyBpbWFnZTogdGhlIGJ1aWxkIG1lcmdlcyBvdXIg
+dG9vbGJhciBhbmQgbWVudSBzdHJpbmdzIGludG8ga29uc29sZV9hci5xbSwgYW5kIGEKIyBtZXJn
+ZSB0aGF0IG1hdGNoZWQgbm90aGluZyB3cml0ZXMgYSBwZXJmZWN0bHkgdmFsaWQgZmlsZSB0aGF0
+IGxvb2tzIGV4YWN0bHkKIyBsaWtlIHN1Y2Nlc3MuIFNvIHRoZSB3b3JkcyBhIHBlcnNvbiByZWFk
+cyBhcmUgc2VhcmNoZWQgZm9yIGluIHRoYXQgZmlsZSAtIHRoZQojIG9uZXMgdGhhdCBtdXN0IGJl
+IGdvbmUsIGFuZCBvbmUgdGhhdCBtdXN0IGJlIHRoZXJlIC0gYW5kIHRoZSBvZmZlbmRpbmcgc3Ry
+aW5nCiMgaXMgcHJpbnRlZCBieSBuYW1lLiAucW0gc3RvcmVzIGl0cyBzdHJpbmdzIGFzIFVURi0x
+Niwgd2hpY2ggaXMgd2hhdCBgc3RyaW5ncwojIC1lIGJgIHJlYWRzLgpfa29xbT0KZm9yIF9jIGlu
+IC91c3Ivc2hhcmUvcXQ2L3RyYW5zbGF0aW9ucy9rb25zb2xlX2FyLnFtIC91c3Ivc2hhcmUvcXQ1
+L3RyYW5zbGF0aW9ucy9rb25zb2xlX2FyLnFtOyBkbwoJWyAtZSAiJF9jIiBdICYmIHsgX2tvcW09
+JF9jOyBicmVhazsgfQpkb25lCmlmIFsgLW4gIiRfa29xbSIgXTsgdGhlbgoJIyBSZWFkaW5nIHRo
+ZSBmaWxlIG5lZWRzIGEgdG9vbCB0aGF0IHVuZGVyc3RhbmRzIFVURi0xNjsgdGhlIGltYWdlIG1h
+eSBjYXJyeQoJIyBuZWl0aGVyLiBBIGNoZWNrIHRoYXQgY2Fubm90IHJlYWQgdGhlIGZpbGUgbXVz
+dCBzYXkgc28gcmF0aGVyIHRoYW4gcmVwb3J0IHRoZQoJIyBmaWxlIGNsZWFuLCB3aGljaCBpcyB0
+aGUgZGlmZmVyZW5jZSBiZXR3ZWVuICJmaXhlZCIgYW5kICJub3QgbG9va2VkIGF0Ii4KCV9rb190
+eHQ9Cglfa29fdG9vbD0KCWlmIGNvbW1hbmQgLXYgc3RyaW5ncyA+L2Rldi9udWxsIDI+JjE7IHRo
+ZW4KCQlfa29fdG9vbD1zdHJpbmdzCgkJX2tvX3R4dD0kKHN0cmluZ3MgLWUgYiAiJF9rb3FtIiAy
+Pi9kZXYvbnVsbCkKCWVsaWYgY29tbWFuZCAtdiBpY29udiA+L2Rldi9udWxsIDI+JjE7IHRoZW4K
+CQlfa29fdG9vbD1pY29udgoJCV9rb190eHQ9JChpY29udiAtZiBVVEYtMTZCRSAtdCBVVEYtOCAi
+JF9rb3FtIiAyPi9kZXYvbnVsbCkKCWZpCglpZiBbIC16ICIkX2tvX3Rvb2wiIF07IHRoZW4KCQll
+Y2hvICJrb25zb2xlX2FyX2NoZWNrPXNraXBwZWQ6IG5vIHN0cmluZ3MgYW5kIG5vIGljb252IGlu
+IHRoZSBpbWFnZSwgdGhlIGNvbXBpbGVkIGNhdGFsb2d1ZSB3YXMgbm90IHJlYWQiCgkJc2F5ICdB
+TlRBUl9DSV9LT05TT0xFX0FSX1VOQ0hFQ0tFRCcKCWVsc2UKCQlfa29fYmFkPQoJCWZvciBfdyBp
+biAn2YTYs9in2YYnICfYp9mB2LXZhCDYp9mE2LnYsdi2JyAn2K3YsdixJyAn2KfYudix2LYnICfY
+p9it2YHYuCcgJ9ij2LrZhNmCINin2YTZhtin2YHYsNipJzsgZG8KCQkJaWYgcHJpbnRmICclc1xu
+JyAiJF9rb190eHQiIHwgZ3JlcCAtcXggLS0gIiRfdyI7IHRoZW4gX2tvX2JhZD0iJF9rb19iYWQg
+WyRfd10iOyBmaQoJCWRvbmUKCQlfa29fbmV3PSQocHJpbnRmICclc1xuJyAiJF9rb190eHQiIHwg
+Z3JlcCAtYyAn2KrYqNmI2YrYqCDYrNiv2YrYrycpCgkJX2tvX3NwbGl0PSQocHJpbnRmICclc1xu
+JyAiJF9rb190eHQiIHwgZ3JlcCAtYyAn2LnYsdi2INmF2YLYs9mR2YUnKQoJCWVjaG8gImtvbnNv
+bGVfYXJfcW09JF9rb3FtIHJlYWRlcj0kX2tvX3Rvb2wgYmFkPVske19rb19iYWQjIH1dIG5ld190
+YWI9JF9rb19uZXcgc3BsaXQ9JF9rb19zcGxpdCIKCQlpZiBbIC1uICIkX2tvX2JhZCIgXSB8fCBb
+ICIkX2tvX25ldyIgLWVxIDAgXTsgdGhlbgoJCQlzYXkgJ0FOVEFSX0NJX0tPTlNPTEVfQVJfQkFE
+JwoJCWVsc2UKCQkJc2F5ICdBTlRBUl9DSV9LT05TT0xFX0FSX09LJwoJCWZpCglmaQplbHNlCgll
+Y2hvICJrb25zb2xlX2FyX3FtPW1pc3Npbmc6IGtvbnNvbGUgaXMgbm90IGluIHRoaXMgaW1hZ2Us
+IG9yIGl0cyBjYXRhbG9ndWUgaXMgbm90IEFyYWJpYyIKCXNheSAnQU5UQVJfQ0lfS09OU09MRV9B
+Ul9VTkNIRUNLRUQnCmZpCgojIDEyLiBXaGljaCB0ZXJtaW5hbCB0aGUgZWRpdGlvbiBzaG91bGQg
+Y2FycnkgYXMgaXRzIGRlZmF1bHQuIGtvbnNvbGUgbWVhc3VyZWQKIyAxODMgTUIgb2YgUFNTIG9u
+IGEgNzY4IE1CIG1hY2hpbmUsIHdoaWNoIGlzIHRoZSBsYXJnZXN0IHNpbmdsZSB0aGluZyBpbiB0
+aGUKIyBzZXNzaW9uOyB0aGUgcXVlc3Rpb24gaXMgd2hldGhlciBhIGxpZ2h0ZXIgb25lIGlzIHVz
+YWJsZS4gRWFjaCBpcyBvcGVuZWQgb24gaXRzCiMgb3duIC0gdGhlIG9uZSBiZWZvcmUgaXQgaXMg
+Y2xvc2VkIGFuZCB0aGUgbWFjaGluZSBzZXR0bGVzIGZpcnN0LCBzbyBubyByZWFkaW5nCiMgY2Fy
+cmllcyB0aGUgcHJldmlvdXMgd2luZG93IC0gZ2l2ZW4gdGhlIHNhbWUgdGhyZWUgdGhpbmdzIGEg
+cGVyc29uIHdvdWxkIG5vdGljZToKIyBhIGNvbG91ciB0aGF0IGhhcyB0byBjb21lIG91dCByZWQg
+YW5kIGdyZWVuLCBBcmFiaWMgdGhhdCBoYXMgdG8gYmUgc2hhcGVkIGFuZAojIGpvaW5lZCByYXRo
+ZXIgdGhhbiBsZWZ0IGFzIHNlcGFyYXRlIGxldHRlcnMsIGFuZCB0aGUgd2VsY29tZSBwaWN0dXJl
+IHRoYXQgaGFzIHRvCiMgZHJhdyBhdCBhbGwuIFRoZSBtZWFzdXJlbWVudCBpcyBQU1Mgc3VtbWVk
+IG92ZXIgdGhlIHRlcm1pbmFsJ3Mgb3duIHByb2Nlc3NlcyBwbHVzCiMgTWVtQXZhaWxhYmxlIGZy
+b20gdGhlIGtlcm5lbCwgdGhlIHNhbWUgdHdvIHJlYWRpbmdzIGtvbnNvbGUgZ290Lgp0ZXJtX3By
+b2JlKCkgeyAgICMgJDEgPSB0aGUgYmluYXJ5IGFuZCB0aGUgd2luZG93IGNsYXNzLCAkMiA9IGhv
+dyB0byBvcGVuIGl0CglfdD0kMQoJY29tbWFuZCAtdiAiJF90IiA+L2Rldi9udWxsIDI+JjEgfHwg
+eyBlY2hvICJ0ZXJtXyR7X3R9X2luc3RhbGxlZD1ubyI7IHJldHVybiAwOyB9Cglwa2lsbCAteCBr
+b25zb2xlIDI+L2Rldi9udWxsOyBwa2lsbCAteCAiJF90IiAyPi9kZXYvbnVsbAoJc2xlZXAgMwoJ
+IyBUaGUgd2VsY29tZSBwcm9ncmFtIGJ5IGl0cyBmdWxsIHBhdGg6IHF0ZXJtaW5hbCdzIG93biBz
+aCBkb2VzIG5vdCBjYXJyeSB0aGUKCSMgc2Vzc2lvbidzIFBBVEgsIHNvIGBhbnRhci13ZWxjb21l
+YCBjYW1lIGJhY2sgIm5vdCBmb3VuZCIgYW5kIHRoZSBwaWN0dXJlIHdhcwoJIyByZWNvcmRlZCBh
+cyBhIGZhaWx1cmUgb2YgdGhlIHRlcm1pbmFsIHdoZW4gaXQgd2FzIGEgZmFpbHVyZSBvZiB0aGUg
+Y29tbWFuZC4KCV93ZWw9JChjb21tYW5kIC12IGFudGFyLXdlbGNvbWUgMj4vZGV2L251bGwgfHwg
+ZWNobyAvdXNyL2xvY2FsL2Jpbi9hbnRhci13ZWxjb21lKQoJIiRfdCIgLWUgc2ggLWMgImNsZWFy
+OyBwcmludGYgJ1wwMzNbMzFtUkVEXDAzM1swbSBcMDMzWzQybUdSRUVOXDAzM1swbVxuJzsgZWNo
+byAn2YXYsdit2KjYpyDYqNin2YTYudin2YTZhSc7ICRfd2VsIC0tYWx3YXlzOyBzbGVlcCA2MDAi
+ID4vZGV2L251bGwgMj4mMSAmCglzbGVlcCAxMAoJX3c9JCh4ZG8gc2VhcmNoIC0tb25seXZpc2li
+bGUgLS1jbGFzcyAiJF90IiAyPi9kZXYvbnVsbCB8IGhlYWQgLW4gMSkKCVsgLW4gIiRfdyIgXSB8
+fCBfdz0kKHhkbyBzZWFyY2ggLS1vbmx5dmlzaWJsZSAtLW5hbWUgIiRfdCIgMj4vZGV2L251bGwg
+fCBoZWFkIC1uIDEpCglfcHNzPTA7IF9uPTAKCWZvciBfcSBpbiAkKHBncmVwIC14ICIkX3QiIDI+
+L2Rldi9udWxsKTsgZG8KCQlfdj0kKGF3ayAnL15Qc3M6L3twcmludCAkMn0nICIvcHJvYy8kX3Ev
+c21hcHNfcm9sbHVwIiAyPi9kZXYvbnVsbCkKCQlfcHNzPSQoKF9wc3MgKyAke192Oi0wfSkpOyBf
+bj0kKChfbiArIDEpKQoJZG9uZQoJZWNobyAidGVybV8ke190fV9pbnN0YWxsZWQ9eWVzIHdpbmRv
+dz0ke193Oi1ub25lfSBwcm9jcz0kX24gcHNzX2tiPSRfcHNzIG1lbWF2YWlsYWJsZV9rYj0kKGF3
+ayAnL15NZW1BdmFpbGFibGU6L3twcmludCAkMn0nIC9wcm9jL21lbWluZm8pIgoJWyAtbiAiJF93
+IiBdICYmIHhkbyB3aW5kb3dzaXplICIkX3ciIDEwMDAgNjIwIDI+L2Rldi9udWxsCglzbGVlcCAz
+CglzY3JvdCAtbyAiL3RtcC9zaG90LXRlcm0tJF90LnBuZyIgPi9kZXYvbnVsbCAyPiYxCgkjIE9u
+ZSBmcmFtZSBwZXIgdGVybWluYWwsIG5hbWVkIGZvciBpdDogYSBzaW5nbGUgZnJhbWUgYWZ0ZXIg
+dGhlIHdob2xlIHN1cnZleQoJIyBzaG93ZWQgdGhlIGRlc2t0b3AsIGJlY2F1c2UgdGhlIGxhc3Qg
+cHJvYmUgaXMga2lsbGVkIGJlZm9yZSBpdCwgc28gdGhlIHN1cnZleQoJIyBoYWQgbm8gcGljdHVy
+ZSBvZiBhbnkgdGVybWluYWwgaW4gaXQuCglzYXkgIkFOVEFSX0NJX1RFUk1fJChwcmludGYgJyVz
+JyAiJF90IiB8IHRyICdhLXonICdBLVonKSIKCSMgVGhlIGZyYW1lIGlzIHRha2VuIGJ5IHRoZSBo
+b3N0LCB3aGljaCBzZWVzIHRoZSBtYXJrZXIgb24gdGhlIHNlcmlhbCBsaW5lIGFuZAoJIyB0aGVu
+IGFza3MgUUVNVSBmb3IgYSBzY3JlZW5kdW1wOiB0aGUgdGVybWluYWwgaGFzIHRvIHN0aWxsIGJl
+IG9uIHNjcmVlbiB3aGVuCgkjIHRoYXQgaGFwcGVucy4gV2l0aG91dCB0aGlzIHBhdXNlIHRoZSBt
+YXJrZXIgZnJhbWUgc2hvd2VkIHRoZSBiYXJlIGRlc2t0b3AsCgkjIGJlY2F1c2UgdGhlIHByb2Jl
+IGhhZCBhbHJlYWR5IGtpbGxlZCB0aGUgdGVybWluYWwgYnkgdGhlIHRpbWUgdGhlIGhvc3QgbG9v
+a2VkLgoJc2xlZXAgOAoJcGtpbGwgLXggIiRfdCIgMj4vZGV2L251bGwKCXNsZWVwIDQKfQplY2hv
+ICc9PT0gVEVSTUlOQUwgU1VSVkVZID09PScKdGVybV9wcm9iZSBrb25zb2xlCnRlcm1fcHJvYmUg
+cXRlcm1pbmFsCnRlcm1fcHJvYmUgbHh0ZXJtaW5hbAp0ZXJtX3Byb2JlIHh0ZXJtCnNheSAnQU5U
+QVJfQ0lfVEVSTV9TVVJWRVknCgpzYXkgJ0FOVEFSX0NJX1NBS0hSX1dBTEtfRU5EJwpzYXkgJ0FO
+VEFSX0NJX1NBS0hSX1ZJREVPX0VORCcKV0FMSwoKc2F5ICdBTlRBUl9DSV9TQUtIUl9XQUxLX0VO
+RCcKc2F5ICdBTlRBUl9DSV9TQUtIUl9WSURFT19FTkQnCldBTEsKCWNobW9kIDA3NTUgL3RtcC9z
+YWtoci13YWxrLnNoCgljaG93biAiJFUiIC90bXAvc2FraHItd2Fsay5zaAoJIyBUaGUgcm9vdCBz
+aWRlIHByaW50cyB3aGF0IG9ubHkgcm9vdCBjYW4gcmVhZCwgYmVmb3JlIHRoZSB3YWxrIGlzIGhh
+bmRlZCBvdmVyLgoJIyBUaGUgZmlsZSB0aGUgcmVwb3NpdG9yeSBzaGlwcywgdGhlIGZpbGUgdGhl
+IGltYWdlIGhhcywgYW5kIHRoZSBwb2xpY3kgdGhhdCBhY3R1YWxseQoJIyByZXNvbHZlczogdGhy
+ZWUgcmVhZGluZ3MsIGJlY2F1c2UgYW4gZW1wdHkgc3Vkb2Vycy5kIGZpbGUgYmVzaWRlIGEgZ3Jh
+bnQgZnJvbQoJIyAvZXRjL3N1ZG9lcnMgbG9va3MgdGhlIHNhbWUgYXMgYSBuYXJyb3cgcG9saWN5
+IGZyb20gdGhlIG91dHNpZGUuCgllY2hvICctLS0gL2V0Yy9zdWRvZXJzLmQvYW50YXIgLS0tJwoJ
+ZWNobyAic3Vkb2Vyc19wYXRoPSQobHMgLWwgL2V0Yy9zdWRvZXJzLmQvYW50YXIgMj4mMSkiCgll
+Y2hvICJzdWRvZXJzX2J5dGVzPSQod2MgLWMgPCAvZXRjL3N1ZG9lcnMuZC9hbnRhciAyPiYxKSIK
+CWNhdCAvZXRjL3N1ZG9lcnMuZC9hbnRhciAyPiYxCgllY2hvICctLS0gZW5kIC0tLScKCWVjaG8g
+Jy0tLSAvZXRjL3N1ZG9lcnMgKE5PUEFTU1dEIGFuZCBpbmNsdWRlIGxpbmVzKSAtLS0nCglncmVw
+IC1uRSAnTk9QQVNTV0R8aW5jbHVkZWRpcicgL2V0Yy9zdWRvZXJzIDI+JjEKCWVjaG8gJy0tLSBl
+bmQgLS0tJwoJc3UgIiRVIiAtYyAiRElTUExBWT06MCBYQVVUSE9SSVRZPSR7WEE6LS9ob21lLyRV
+Ly5YYXV0aG9yaXR5fSBzaCAvdG1wL3Nha2hyLXdhbGsuc2giCgoJIyBUaGUgYnJvd3NlciBzYW1w
+bGU6IHRoZSB3aG9sZSBzZXNzaW9uIHdpdGggYSBicm93c2VyIG9wZW4sIHdoaWNoIGlzIHRoZQoJ
+IyBzZWNvbmQgbnVtYmVyIGFza2VkIGZvci4gRmlyZWZveCBpcyBzdGFydGVkIGhlcmUgcmF0aGVy
+IHRoYW4gY2xpY2tlZCwKCSMgYmVjYXVzZSB0aGUgbnVtYmVyIGlzIHRoZSBwb2ludCwgbm90IHRo
+ZSBjbGljay4KCXN1ICIkVSIgLWMgIkRJU1BMQVk9OjAgWEFVVEhPUklUWT0ke1hBOi0vaG9tZS8k
+VS8uWGF1dGhvcml0eX0gZmlyZWZveCBhYm91dDpibGFuayA+L2Rldi9udWxsIDI+JjEgJiIKCWk9
+MAoJd2hpbGUgWyAiJGkiIC1sdCA2MCBdOyBkbwoJCXBncmVwIC14IGZpcmVmb3ggPi9kZXYvbnVs
+bCAyPiYxICYmIGJyZWFrCgkJc2xlZXAgMgoJCWk9JCgoaSArIDIpKQoJZG9uZQoJc2xlZXAgMjUK
+CWVjaG8gJz09PSBNRU1PUllfV0lUSF9CUk9XU0VSID09PScKCWZyZWUgLW0KCXNlc3Npb25fcHNz
+Cglwc3Nfb2Ygc2FraHItc2hlbGwKCXBzc19vZiBmaXJlZm94Cglmb3Igc2hvdCBpbiAvdG1wL3No
+b3QtKi5wbmc7IGRvCgkJWyAtcyAiJHNob3QiIF0gfHwgY29udGludWUKCQllY2hvICI9PT0gU0hP
+VF9QTkdfQkVHSU4gJHtzaG90IyMqL30gPT09IgoJCWJhc2U2NCAiJHNob3QiCgkJZWNobyAiPT09
+IFNIT1RfUE5HX0VORCAke3Nob3QjIyovfSA9PT0iCglkb25lCmVjaG8gJ0FOVEFSX0NJX1NBS0hS
+X0VORCcKZWxzZQoJZWNobyAnQU5UQVJfQ0lfU0FLSFJfRU5EJwpmaQo=
 ANTAR_B64_26
 
 mkdir -p 'ci'
@@ -8426,7 +8530,8 @@ while [ "$n" -lt 900 ]; do
 		DESKTOP_RESTORED DESKTOP_LEFT_SHOWING \
 		SUDO_NARROW STORE_CAN_INSTALL VLC_OPENED PLAYER_OPENED PLAYER_FAILED \
 		NETWORK_MARK_OPENED FILES_OPENED THEME_RED TRASH_WATCHED TRASH_EMPTY \
-		KDE_DARK_CHROME TERM_SURVEY TERM_KONSOLE TERM_QTERMINAL TERM_LXTERMINAL \
+		KDE_DARK_CHROME KONSOLE_AR_OK KONSOLE_AR_BAD KONSOLE_AR_UNCHECKED \
+		TERM_SURVEY TERM_KONSOLE TERM_QTERMINAL TERM_LXTERMINAL \
 		TERM_XTERM WALK_END; do
 		case "$DUMPED" in *" $tag "*) continue ;; esac
 		# The guest prints SESSION_UP and WALK_END under ANTAR_CI_SAKHR_ and the
@@ -8468,6 +8573,10 @@ done
 # only record was a line in a serial log: a step that says it failed has to fail
 # the run, or it is not a check.
 grep -q 'ANTAR_CI_PINNED_OPEN_FAILED' "$LOG" && MISSING="$MISSING pinned_tile_no_window"
+# The terminal's Arabic is a claim about the first application a person opens.
+# A run where the compiled catalogue was not read, or was read and still carries
+# the machine strings, has not proven it, so it fails like a missing step.
+grep -q 'ANTAR_CI_KONSOLE_AR_OK' "$LOG" || MISSING="$MISSING konsole_arabic"
 grep -q '^PSS_sakhr-shell_KB=' "$LOG" || MISSING="$MISSING PSS"
 {
 	echo "markers_dumped:$DUMPED"
