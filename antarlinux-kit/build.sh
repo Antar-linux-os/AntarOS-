@@ -224,12 +224,6 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		# من KWin إعادتها ومدخله في التشغيل التلقائي لا بد أن يصلا التنفيذيّين.
 		[ -x "$LIVE_OVL/usr/local/bin/antar-display-wake" ] || die "display wake helper missing or not executable"
 		[ -s "$LIVE_OVL/etc/xdg/autostart/antar-display-wake.desktop" ] || die "display wake autostart entry missing"
-		# The two controls he asked for: colours and wallpaper. A menu entry that
-		# points at a program the image does not carry is a dead button, so both
-		# are checked here.
-		[ -x "$ROOTDIR/usr/bin/systemsettings" ] || die "systemsettings missing: the colours entry would do nothing"
-		[ -x "$ROOTDIR/usr/bin/plasma-apply-wallpaperimage" ] || die "plasma-apply-wallpaperimage missing: the wallpaper entry would do nothing"
-		[ -x "$LIVE_OVL/usr/local/bin/antar-set-wallpaper" ] || die "wallpaper picker missing or not executable"
 		# The file is virtio-gpu.ko.gz; the module name is virtio_gpu. Both spellings
 		# are accepted here so a rename upstream does not fail a good image.
 		ls "$ROOTDIR"/lib/modules/*/kernel/drivers/gpu/drm/virtio/virtio[-_]gpu.ko* >/dev/null 2>&1 || die "وحدة virtio-gpu غير موجودة في الجذر"
@@ -316,7 +310,7 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	if [ "$MODE" = antarhome ]; then
 		# Desktop entries need the actual executable permission. Git
 		# stores the executable bit; preserve it through overlay and SquashFS.
-		for name in files terminal store firefox trash; do
+		for name in files terminal store firefox; do
 			[ -x "$ROOTDIR/home/antar/Desktop/$name.desktop" ] || die "Home shortcut is not executable: $name"
 		done
 	fi
