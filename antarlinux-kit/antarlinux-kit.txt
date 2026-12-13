@@ -5864,8 +5864,17 @@ run_vm() {
 			# Return on the chosen name, and typing before that goes nowhere. The 21:00 run typed
 			# five letters and a Return into a list and the greeter was still on screen in the
 			# frame - which looked like a broken login and was a keystroke in the wrong place.
-			printf 'sendkey ret\n' | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1
-			sleep 2
+			# lxdm's greeter lists the users and asks for the password only after one is chosen.
+			# A Return expands the row's "more" panel instead of selecting, which is why two runs
+			# typed five letters into a list and the frame afterwards still showed the greeter.
+			# The click is at the user row in the frame taken just above, through QMP, because
+			# that is the same pointer a person uses.
+			if [ -n "${QMP:-}" ] && [ -S "$QMP" ]; then
+				python3 antarlinux-kit/ci/qmp-click.py "$QMP" "evidence/screen-$MODE-greeter.ppm" 675 458 1 >>"evidence/monitor-$MODE.log" 2>&1 || true
+				sleep 3
+				printf 'screendump evidence/screen-%s-greeter-selected.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+			fi
+			sleep 1
 			for k in a n t a r; do
 				printf 'sendkey %s\n' "$k" | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1
 				sleep 1
