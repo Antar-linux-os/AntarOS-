@@ -1,0 +1,69 @@
+# Arabic for the strings the Breeze SDDM theme asks for. The theme calls
+# i18nd("plasma-desktop-sddm-theme", ...) with the contexts below, and Alpine
+# ships that catalogue with a literal, hard-to-recognise Arabic in it: "أسبِت"
+# for Hibernate, "علِّق" for Sleep, "كلمة السرّ" for Password. A Windows user
+# knows the words below, so ours replace them. The msgids and msgctxt values are
+# copied from the theme's own QML as packaged (sddm-breeze 6.8.4), not invented.
+msgctxt "@info:placeholder in textfield"
+msgid "Password"
+msgstr "كلمة المرور"
+
+msgctxt "@info:placeholder in textfield"
+msgid "Username"
+msgstr "اسم المستخدم"
+
+msgctxt "@action:button"
+msgid "Log In"
+msgstr "تسجيل الدخول"
+
+msgctxt "@action:button Accessible name"
+msgid "Log in"
+msgstr "تسجيل الدخول"
+
+msgctxt "@action:button"
+msgid "Restart"
+msgstr "إعادة التشغيل"
+
+msgctxt "@action:button"
+msgid "Shut Down"
+msgstr "إيقاف التشغيل"
+
+msgctxt "@action:button Suspend to RAM"
+msgid "Sleep"
+msgstr "سكون"
+
+msgctxt "Suspend to disk"
+msgid "Hibernate"
+msgstr "إسبات"
+
+msgctxt "@action:button For switching to a username and password prompt"
+msgid "Other…"
+msgstr "مستخدم آخر…"
+
+msgctxt "@action:button"
+msgid "List Users"
+msgstr "عرض المستخدمين"
+
+msgctxt "@action:button opens sessions menu %1 is current"
+msgid "Desktop Session: %1"
+msgstr "جلسة سطح المكتب: %1"
+
+msgctxt "@action:button opens layout chooser %1 is current"
+msgid "Keyboard Layout: %1"
+msgstr "تخطيط لوحة المفاتيح: %1"
+
+msgctxt "@info:status"
+msgid "Caps Lock is on"
+msgstr "مفتاح الأحرف الكبيرة مُفعَّل"
+
+msgctxt "@info:status"
+msgid "Login Failed"
+msgstr "فشل تسجيل الدخول"
+
+msgctxt "@info:usagetip"
+msgid "Type in Username and Password"
+msgstr "اكتب اسم المستخدم وكلمة المرور"
+
+msgctxt "Button to show/hide virtual keyboard"
+msgid "Virtual Keyboard"
+msgstr "لوحة المفاتيح على الشاشة"

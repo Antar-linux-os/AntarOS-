@@ -465,6 +465,21 @@ configure_target() {
 				cp -a "/$p" "$TARGET/$(dirname "$p")/"
 			fi
 		done < "$MANIFEST"
+		# Files the build changed after their packages were made, copied over the
+		# packaged copies that setup-disk installed. Without this an edited
+		# catalogue lives only in the live image and never reaches the target.
+		OVERRIDES=/usr/share/antarlinux/live-overrides.txt
+		if [ -s "$OVERRIDES" ]; then
+			while IFS= read -r p; do
+				case "$p" in usr/*) ;; *) say "ERROR: invalid live override path: $p"; return 1 ;; esac
+				case "/$p/" in */../*|*/./*|*//*) say "ERROR: invalid live override path: $p"; return 1 ;; esac
+				[ -f "/$p" ] || { say "ERROR: live override missing from the image: $p"; return 1; }
+				mkdir -p "$TARGET/${p%/*}"
+				cp -a "/$p" "$TARGET/$p" || return 1
+				cmp -s "/$p" "$TARGET/$p" || { say "ERROR: live override did not copy cleanly: $p"; return 1; }
+				say "OVERRIDE: $p"
+			done < "$OVERRIDES"
+		fi
 	else
 		# Fallback for an image built before the manifest existed.
 		for p in etc/hostname etc/hosts etc/motd etc/lxdm etc/sudoers.d etc/doas.conf \
@@ -520,11 +535,17 @@ EOF
 	done
 	printf '%%wheel ALL=(ALL:ALL) ALL\n%s ALL=(ALL:ALL) ALL\n' "$USER_NAME" > "$TARGET/etc/sudoers.d/antar"
 	chmod 0440 "$TARGET/etc/sudoers.d/antar"
-	# Arabic words, Western digits. Plain "ar" carries the latn numbering system
-	# in CLDR, so the clock and the date read "الأحد، 13 ديسمبر 2026" and never
-	# ٢٠:٥٧; a country variant such as ar_EG would switch the digits back to
-	# Arabic-Indic. This one value drives the session and the greeter alike.
-	printf 'export LANG=%s.UTF-8\nexport LANGUAGE=%s\n' "$LANG_CODE" "$LANG_CODE" >"$TARGET/etc/profile.d/00-antar-lang.sh"
+	# Arabic words, Western digits. ar_EG, which the session wrapper used to force,
+	# prints the clock as ١٢:١٨; ar_MA is Arabic with the latn numbering system, so
+	# the words stay Arabic and the numerals stay 0-9. The choice is written where
+	# the session wrapper and the greeter both read it, so the language picked at
+	# install time is the language the machine uses.
+	case "$LANG_CODE" in
+		ar|ar_*|ar-*) ANTAR_LOCALE=ar_MA ;;
+		*) ANTAR_LOCALE=$LANG_CODE ;;
+	esac
+	printf 'ANTAR_LANG_CODE=%s\nANTAR_LOCALE=%s\n' "$LANG_CODE" "$ANTAR_LOCALE" >"$TARGET/etc/antar-lang.conf"
+	printf 'export LANG=%s.UTF-8\nexport LANGUAGE=%s\n' "$ANTAR_LOCALE" "$LANG_CODE" >"$TARGET/etc/profile.d/00-antar-lang.sh"
 	if [ -f "$TARGET/etc/lxdm/lxdm.conf" ]; then
 		sed -i '/^autologin=/d;/^skip_password=/d' "$TARGET/etc/lxdm/lxdm.conf"
 		grep -q '^white=' "$TARGET/etc/lxdm/lxdm.conf" && sed -i "s/^white=.*/white=$USER_NAME/" "$TARGET/etc/lxdm/lxdm.conf" || true
@@ -555,7 +576,7 @@ EOF
 		# Without this the first screen a user sees is English whatever the
 		# system language is, because nothing else sets the greeter's LANG.
 		{
-			printf '[General]\nDisplayServer=x11\nGreeterEnvironment=LANG=%s.UTF-8\n\n' "$LANG_CODE"
+			printf '[General]\nDisplayServer=x11\nGreeterEnvironment=LANG=%s.UTF-8\n\n' "$ANTAR_LOCALE"
 			cat <<'SDDM'
 [Theme]
 Current=breeze

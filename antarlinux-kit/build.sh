@@ -236,38 +236,52 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		[ -s "$ROOTDIR/usr/share/wayland-sessions/sakhr.desktop" ] || die "مدخل جلسة صخر على Wayland غير موجود"
 		[ -s "$ROOTDIR/usr/share/themes/Sakhr/openbox-3/themerc" ] || die "ثيم صخر غير مثبّت"
 		# The Breeze SDDM theme asks for its words through KDE's i18nd in the
-		# plasma_lookandfeel domain. Alpine ships that catalogue with only the
-		# splash text in it, in every language, so "Password", "Restart" and the
-		# rest are English in any locale. Merge our Arabic into the packaged
-		# catalogue, then prove the words are in the compiled result: a catalogue
-		# that exists but says nothing is the same trap as a commit stamp.
-		_lf_mo="$ROOTDIR/usr/share/locale/ar/LC_MESSAGES/plasma_lookandfeel_org.kde.lookandfeel.mo"
-		[ -s "$_lf_mo" ] || die "كتالوج ترجمة واجهة SDDM غير موجود: plasma-workspace-lang"
+		# plasma-desktop-sddm-theme domain, and Alpine's Arabic for that domain
+		# uses words a Windows user does not know ("أسبِت" for Hibernate,
+		# "علِّق" for Sleep, "كلمة السرّ" for Password). Merge our wording into the
+		# packaged catalogue, prove the words are in the compiled result, and list
+		# the file as a live override so the installer copies it over the copy the
+		# packages put on the target: setup-disk installs from the disc's APKs, so
+		# a change made only in the live root never reaches the installed system.
+		: > "$WORK/live-overrides"
+		_lf_mo="$ROOTDIR/usr/share/locale/ar/LC_MESSAGES/plasma-desktop-sddm-theme.mo"
+		[ -s "$_lf_mo" ] || die "كتالوج ترجمة واجهة SDDM غير موجود: plasma-desktop-lang"
 		apk add --no-progress gettext python3 >>"$WORK/theme-lang.log" 2>&1 || die "فشل تثبيت أدوات الترجمة"
-		msgunfmt "$_lf_mo" -o "$WORK/lookandfeel-ar.po" || die "فشل قراءة كتالوج ترجمة SDDM"
-		cat "$KIT/data/lookandfeel-ar.po" >> "$WORK/lookandfeel-ar.po"
-		msgfmt -o "$WORK/lookandfeel-ar.mo" "$WORK/lookandfeel-ar.po" || die "فشل تجميع ترجمة واجهة SDDM"
-		python3 - "$WORK/lookandfeel-ar.mo" <<'PYEOF' || die "ترجمة واجهة SDDM العربية ناقصة"
+		msgunfmt "$_lf_mo" -o "$WORK/sddm-theme-ar.po" || die "فشل قراءة كتالوج ترجمة SDDM"
+		cat "$KIT/data/sddm-theme-ar.po" >> "$WORK/sddm-theme-ar.po"
+		msgfmt -o "$WORK/sddm-theme-ar.mo" "$WORK/sddm-theme-ar.po" || die "فشل تجميع ترجمة واجهة SDDM"
+		python3 - "$WORK/sddm-theme-ar.mo" <<'PYEOF' || die "ترجمة واجهة SDDM العربية ناقصة"
 import gettext, sys
 cat = gettext.GNUTranslations(open(sys.argv[1], 'rb'))._catalog
-wanted = [("", "Password"), ("", "Username"), ("", "Log In"), ("", "Restart"),
-          ("", "Shut Down"), ("", "Caps Lock is on"), ("", "Login Failed"),
-          ("", "List Users"), ("", "Type in Username and Password"),
-          ("", "Desktop Session: %1"),
-          ("Suspend to RAM", "Sleep"),
-          ("For switching to a username and password prompt", "Other…"),
+wanted = [("@info:placeholder in textfield", "Password"),
+          ("@info:placeholder in textfield", "Username"),
+          ("@action:button", "Log In"),
+          ("@action:button Accessible name", "Log in"),
+          ("@action:button", "Restart"),
+          ("@action:button", "Shut Down"),
+          ("@action:button Suspend to RAM", "Sleep"),
+          ("Suspend to disk", "Hibernate"),
+          ("@action:button For switching to a username and password prompt", "Other…"),
+          ("@action:button", "List Users"),
+          ("@action:button opens sessions menu %1 is current", "Desktop Session: %1"),
+          ("@action:button opens layout chooser %1 is current", "Keyboard Layout: %1"),
+          ("@info:status", "Caps Lock is on"),
+          ("@info:status", "Login Failed"),
+          ("@info:usagetip", "Type in Username and Password"),
           ("Button to show/hide virtual keyboard", "Virtual Keyboard")]
 missing = []
 for ctx, msgid in wanted:
-    value = cat.get(ctx + "\x04" + msgid if ctx else msgid, "")
+    value = cat.get(ctx + "\x04" + msgid, "")
     if not any('\u0600' <= ch <= '\u06ff' for ch in value):
-        missing.append((ctx + ": " if ctx else "") + msgid)
+        missing.append(ctx + ": " + msgid)
 print("sddm greeter arabic:", len(wanted) - len(missing), "of", len(wanted), "strings")
 for item in missing:
     print("still English:", item)
 sys.exit(1 if missing else 0)
 PYEOF
-		install -m 0644 "$WORK/lookandfeel-ar.mo" "$_lf_mo"
+		install -m 0644 "$WORK/sddm-theme-ar.mo" "$_lf_mo"
+		printf '%s\n' "${_lf_mo#"$ROOTDIR"/}" >> "$WORK/live-overrides"
+		say "ترجمة واجهة SDDM العربية مدمجة: $_lf_mo"
 		say "ترجمة واجهة SDDM العربية مدمجة: $_lf_mo"
 	fi
 	# fastfetch draws image logos by dlopening libchafa.so, while Alpine's
@@ -446,6 +460,11 @@ PYEOF
 	) > "$ROOTDIR/usr/share/antarlinux/live-manifest.txt"
 	if [ "$MODE" = antarhome ]; then
 		install -m 0644 "$WORK/sakhr-installed-files" "$ROOTDIR/usr/share/antarlinux/sakhr-install-manifest.txt"
+		# Files this build changed after their packages were made. setup-disk
+		# installs from the disc's APKs, so these have to be copied over the
+		# packaged copies on the target; the installer reads this list.
+		[ -s "$WORK/live-overrides" ] || die "قائمة تجاوزات الصورة فارغة: لا شيء سيصل إلى النظام المثبَّت"
+		install -m 0644 "$WORK/live-overrides" "$ROOTDIR/usr/share/antarlinux/live-overrides.txt"
 		cat "$WORK/sakhr-installed-files" >> "$ROOTDIR/usr/share/antarlinux/live-manifest.txt"
 	fi
 	# No battery on the desktop this image targets: the power manager would only

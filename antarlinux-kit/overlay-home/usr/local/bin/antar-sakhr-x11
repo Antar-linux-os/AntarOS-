@@ -32,10 +32,16 @@ fi
 # their own catalogues, and this image carries them: vlc's Arabic catalogue is inside
 # the vlc package and Qt's are in qt6-qttranslations. Without the variables nothing
 # looks for either.
-export LANG=ar_EG.UTF-8
-export LANGUAGE=ar
-export LC_MESSAGES=ar_EG.UTF-8
-export LC_CTYPE=ar_EG.UTF-8
+# The language the installer chose, not one baked in here: a user who picks
+# English must get an English session. The live image has no such file and keeps
+# the Arabic live session it ships with.
+ANTAR_LOCALE=ar_EG
+ANTAR_LANG_CODE=ar
+[ -r /etc/antar-lang.conf ] && . /etc/antar-lang.conf
+export LANG=$ANTAR_LOCALE.UTF-8
+export LANGUAGE=$ANTAR_LANG_CODE
+export LC_MESSAGES=$ANTAR_LOCALE.UTF-8
+export LC_CTYPE=$ANTAR_LOCALE.UTF-8
 echo "antar-sakhr-x11: LANG=$LANG LANGUAGE=$LANGUAGE" >&2
 [ -d /usr/share/locale/ar ] || echo "antar-sakhr-x11: no /usr/share/locale/ar on this image" >&2
 
