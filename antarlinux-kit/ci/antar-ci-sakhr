@@ -1506,6 +1506,13 @@ fi
 # the shell is printed so the konsole whose parent is the shell can be picked out.
 click_rect "$(tile_rect sakhr-terminal)"
 sleep 14
+# Raised by its own id before the frame: the tile opens the terminal, but the frame
+# caught only its taskbar button twice - the window existed and was not on top.
+_sh_term=$(pgrep -x konsole | head -n 1)
+[ -n "$_sh_term" ] && _sh_win=$(xdo search --onlyvisible --pid "$_sh_term" 2>/dev/null | head -n 1)
+[ -n "${_sh_win:-}" ] && xdo windowactivate "$_sh_win" 2>/dev/null
+sleep 2
+echo "shell_terminal_pid=${_sh_term:-none} window=${_sh_win:-none} geometry=$(geom_of "${_sh_win:-0}")"
 echo "shell_pid=$(pgrep -x sakhr-shell | head -n 1)"
 echo "kdeglobals_scheme=$(sed -n 's/^ColorScheme=//p' "$HOME/.config/kdeglobals" 2>/dev/null)"
 echo "kde_platformtheme_plugins=$(ls /usr/lib/qt6/plugins/platformthemes 2>&1 | tr '\n' ' ')"
