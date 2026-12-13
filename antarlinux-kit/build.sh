@@ -296,6 +296,11 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		# are accepted here so a rename upstream does not fail a good image.
 		ls "$ROOTDIR"/lib/modules/*/kernel/drivers/gpu/drm/virtio/virtio[-_]gpu.ko* >/dev/null 2>&1 || die "وحدة virtio-gpu غير موجودة في الجذر"
 	fi
+	# سجل التراخيص: يُولَّد من assets/BACKGROUNDS.manifest ويوضع داخل الصورة،
+	# حتى تكون التراخيص مرئية للمستخدم لا في المستودع فقط.
+	"$KIT/ci/gen-credits.sh" "$WORK/credits.html" >/dev/null
+	install -Dm644 "$WORK/credits.html" "$LIVE_OVL/usr/share/doc/antarlinux/credits.html"
+
 	chown -R 0:0 "$LIVE_OVL"
 	chmod 0755 "$LIVE_OVL/etc/init.d/antar-setup" "$LIVE_OVL/etc/init.d/antar-x-fallback" "$LIVE_OVL/usr/local/bin/antar-x-fallback-monitor" "$LIVE_OVL/usr/local/bin/antar-store" "$LIVE_OVL/usr/local/bin/antar-installer" "$LIVE_OVL/usr/local/bin/antar-installer-legacy" "$LIVE_OVL/usr/local/bin/antar-preflight" "$LIVE_OVL/usr/local/bin/antar-sound"
 	chmod 0755 "$KIT/overlay/etc/init.d/antar-x-fallback" "$KIT/overlay/usr/local/bin/antar-x-fallback-monitor"

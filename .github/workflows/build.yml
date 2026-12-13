@@ -196,6 +196,14 @@ jobs:
           git status --short
           find antarlinux-kit -maxdepth 2 -type f | sort | head -100
 
+      - name: فحص تراخيص الخلفيات (تحذير فقط)
+        run: |
+          # الملف نفسه هو مصدر صفحة الحقوق.
+          # --warn: التراخيص الناقصة تُطبع في كل بناء ولا توقف البناء،
+          # حتى يُحسم مصير الصور التي لا ترخيص لها. اجعلها إلزامية بعد ذلك.
+          antarlinux-kit/ci/check-backgrounds.sh --warn
+          antarlinux-kit/ci/gen-credits.sh "$RUNNER_TEMP/credits.html"
+
       - name: تنزيل صورة ألباين 3.25
         run: docker pull alpine:3.25
 

@@ -1,0 +1,26 @@
+# BACKGROUNDS.manifest - what every picture in the image is and where it came from.
+#
+# The build runs ci/check-backgrounds.sh, which fails when a file in
+# overlay*/usr/share/backgrounds/antar has no line here, when its sha256 or size
+# does not match, or when its licence is not one we may distribute.
+#
+# Columns, tab separated:
+#   file <TAB> sha256 <TAB> bytes <TAB> licence <TAB> source <TAB> added_by <TAB> added_at <TAB> note
+#
+# The first column is a filename when every copy in every overlay is identical,
+# and a path (overlay-pro/...) when one copy differs from its twin.
+#
+# licence must be one of: CC0-1.0, PUBLIC-DOMAIN, OWN-WORK, MIT, OFL-1.1,
+# APACHE-2.0, GPL-2.0-or-later, GPL-3.0-only, LGPL-2.1-or-later, BSD-2-Clause,
+# BSD-3-Clause. STOCK and UNKNOWN are recorded honestly and do not pass the gate.
+#
+# ci/gen-credits.sh builds the credits page from this same file.
+
+00-arabic-green.jpg	d08499421c82c16dbcfd099811cc36f49aa0c514de518f9f3475b0dc5c164ae5	202884	STOCK	https://img.freepik.com/free-photo/painting-canvas-arabic-calligraphy-wallpaper-turquoise-wall-with-old-overlapping-wallpaper_430468-679.jpg	antar	2026-12-09	Freepik/Magnific stock photo; their terms forbid redistribution
+04-glyphs.jpg	4898e1e400c13c95a54421e0754b5d5682bc95c6666e42b651417d6b8c530a48	71401	UNKNOWN	-	Instinct Agent	2026-12-08	no origin recorded
+05-desert-camels.jpg	cdaf77399f0d264e0e531f085e1e21fdda5c1bc568501a5c6c4f352dc71f9862	160964	UNKNOWN	-	Instinct Agent	2026-12-08	no origin recorded
+06-desert-stars.jpg	8a461e01d2431a9405672a9a2829f0665dcc8ae7c39748c1b1f6044f6f5647be	373957	UNKNOWN	-	Instinct Agent	2026-12-08	no origin recorded
+07-calligraphy-teal.jpg	4330d31427a5a793d4a12d640049703266b0e991dd09fc1c9b16cc65df0db65c	338777	STOCK	https://img.freepik.com/free-photo/painting-canvas-arabic-calligraphy-wallpaper-turquoise-wall-with-old-overlapping-wallpaper_430468-679.jpg	Instinct Agent	2026-12-08	same picture as 00-, second copy
+08-calligraphy-gold.jpg	ae81637625f25692cb9dad92f73f779061f9d8a3f82d0eb77c78d52ac3ede5aa	120562	UNKNOWN	-	Instinct Agent	2026-12-08	no origin recorded
+default.png	dcc0b67b9992e248efbd7c16a723a31a2f01b14707524c63f04cfda90fac795d	629405	UNKNOWN	-	Instinct Agent	2026-12-08	mascot ours, background unproven
+overlay-pro/usr/share/backgrounds/antar/default.png	ba18b4c3753a63307f38bf41faecf9b0044e90a9111e3cf69ba3a6c730ee7679	6509	UNKNOWN	-	Instinct Agent	2026-12-08	differs from the light edition default.png; background unproven
