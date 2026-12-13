@@ -228,6 +228,17 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		# are accepted here so a rename upstream does not fail a good image.
 		ls "$ROOTDIR"/lib/modules/*/kernel/drivers/gpu/drm/virtio/virtio[-_]gpu.ko* >/dev/null 2>&1 || die "وحدة virtio-gpu غير موجودة في الجذر"
 	fi
+	# The wallpaper chooser and the pictures it offers. A menu entry that opens a
+	# chooser with an empty list is worse than no entry, so both are checked.
+	if [ "$MODE" = antar ]; then
+		[ -x "$LIVE_OVL/usr/local/bin/antar-choose-wallpaper" ] || die "wallpaper chooser missing or not executable"
+		_walls=0
+		for _w in "$LIVE_OVL"/usr/share/backgrounds/antar/choices/*.jpg; do
+			[ -s "$_w" ] && _walls=$((_walls + 1))
+		done
+		[ "$_walls" -ge 1 ] || die "no optional wallpapers reached the root"
+		say "optional wallpapers in the image: $_walls"
+	fi
 	chown -R 0:0 "$LIVE_OVL"
 	chmod 0755 "$LIVE_OVL/etc/init.d/antar-setup" "$LIVE_OVL/etc/init.d/antar-x-fallback" "$LIVE_OVL/usr/local/bin/antar-x-fallback-monitor" "$LIVE_OVL/usr/local/bin/antar-store" "$LIVE_OVL/usr/local/bin/antar-installer" "$LIVE_OVL/usr/local/bin/antar-installer-legacy" "$LIVE_OVL/usr/local/bin/antar-preflight" "$LIVE_OVL/usr/local/bin/antar-sound"
 	chmod 0755 "$KIT/overlay/etc/init.d/antar-x-fallback" "$KIT/overlay/usr/local/bin/antar-x-fallback-monitor"

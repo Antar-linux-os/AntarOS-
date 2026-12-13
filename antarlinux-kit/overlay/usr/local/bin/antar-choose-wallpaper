@@ -1,0 +1,42 @@
+#!/bin/sh
+# The wallpapers that ship with the image, offered as a list instead of asking
+# a beginner to browse the filesystem. Picking one hands the file to pcmanfm-qt,
+# which writes the choice into the user's own settings, so it survives a
+# restart. The last row opens pcmanfm-qt's own dialog for a picture from
+# anywhere else on the machine.
+#
+# A picture is removed from the list by deleting its file: the list is read from
+# the directory every time, so nothing else has to change.
+set -u
+dir=/usr/share/backgrounds/antar/choices
+
+label() {
+	case "${1##*/}" in
+	antar-wall-01.jpg) printf '%s' 'ليل هادئ' ;;
+	antar-wall-02.jpg) printf '%s' 'فيروزي بخط عربي' ;;
+	antar-wall-03.jpg) printf '%s' 'فاتحة' ;;
+	antar-wall-04.jpg) printf '%s' 'أزرق مخضر' ;;
+	antar-wall-05.jpg) printf '%s' 'خط عربي داكن' ;;
+	antar-wall-06.jpg) printf '%s' 'رمادي بخط عربي' ;;
+	*) printf '%s' "${1##*/}" ;;
+	esac
+}
+
+set --
+for f in "$dir"/*.jpg "$dir"/*.png; do
+	[ -e "$f" ] || continue
+	set -- "$@" "$(label "$f")" "$f"
+done
+[ "$#" -gt 0 ] || exit 0
+set -- "$@" 'من ملف آخر…' 'CUSTOM'
+
+pick=$(zenity --list --title 'الخلفية' --text 'اختر خلفية لسطح المكتب:' \
+	--column 'الخلفية' --column 'الملف' --hide-column=2 --print-column=2 \
+	--height 380 --width 420 "$@") || exit 0
+[ -n "${pick:-}" ] || exit 0
+
+if [ "$pick" = 'CUSTOM' ]; then
+	exec pcmanfm-qt --desktop-pref
+fi
+[ -f "$pick" ] || exit 0
+pcmanfm-qt --set-wallpaper="$pick" --wallpaper-mode=zoom
