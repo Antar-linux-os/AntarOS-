@@ -563,6 +563,136 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		*) rm -f "$_q" ;;
 		esac
 	done
+	# konsole's Arabic catalogue is machine-translated where a person looks first:
+	# its toolbar calls a tab «لسان» (a tongue), and every menu item is an
+	# imperative - «حرر» for Edit, «اعرض» for View, «احفظ» for Save - so the menus
+	# read as commands rather than as names. A terminal is the first application a
+	# person opens, and an Arabic distribution that shows that is not promising
+	# Arabic quality.
+	#
+	# Konsole loads exactly one catalogue per module and language, so a second file
+	# laid beside konsole_ar.qm would never be read: the entries are merged into
+	# konsole's own catalogue and it is compiled back over the original. lconvert
+	# and lrelease are the only tools that can read and write a compiled catalogue,
+	# and the image does not carry them, so they are installed into the build
+	# chroot under a virtual package name and removed with it.
+	#
+	# This fails the build rather than shipping the image quietly: a catalogue that
+	# was not merged looks exactly like one that was, and the difference is what a
+	# person reads in the first minute.
+	_ko_po=$KIT/konsole-ar-overrides.po
+	if [ -f "$_ko_po" ]; then
+		_ko_qm=
+		for _q in "$ROOTDIR"/usr/share/qt6/translations/konsole_ar.qm \
+			"$ROOTDIR"/usr/share/qt5/translations/konsole_ar.qm; do
+			if [ -e "$_q" ]; then _ko_qm=$_q; break; fi
+		done
+		[ -n "$_ko_qm" ] || die "konsole_ar.qm ليس في الصورة: لا يمكن إصلاح عربية الطرفية"
+		_ko_ok=no
+		for _p in qt6-linguist qt6-l10n-tools; do
+			if chroot "$ROOTDIR" apk add --no-cache --virtual .antar-linguist "$_p" >/dev/null 2>&1; then
+				_ko_ok=$_p
+				break
+			fi
+		done
+		if [ "$_ko_ok" = no ]; then
+			die "أدوات Qt للترجمة غير متوفرة: lconvert وlrelease مطلوبان لدمج عربية konsole"
+		fi
+		cp "$_ko_po" "$ROOTDIR/tmp/antar-ko-overrides.po"
+		chroot "$ROOTDIR" lconvert -i "${_ko_qm#$ROOTDIR}" -o /tmp/antar-ko-base.po \
+			|| die "lconvert فشل في قراءة ${_ko_qm#$ROOTDIR}"
+		python3 - "$ROOTDIR/tmp/antar-ko-base.po" "$ROOTDIR/tmp/antar-ko-overrides.po" \
+			"$ROOTDIR/tmp/antar-ko-merged.po" <<'PYMERGE' || die "دمج عربية konsole فشل"
+import sys
+
+def read(path):
+    entries, cur = [], None
+    for raw in open(path, encoding='utf-8'):
+        line = raw.rstrip('\n')
+        if not line.strip():
+            if cur is not None:
+                entries.append(cur)
+                cur = None
+            continue
+        if cur is None:
+            cur = {'head': [], 'fields': []}
+        if line.startswith('#'):
+            cur['head'].append(line)
+            continue
+        if line.startswith('"'):
+            cur['fields'][-1][1].append(line)
+            continue
+        key, _, val = line.partition(' ')
+        cur['fields'].append([key, [val] if val else []])
+    if cur is not None:
+        entries.append(cur)
+    return entries
+
+def text(segs):
+    out = ''
+    for seg in segs:
+        seg = seg.strip()
+        if seg.startswith('"') and seg.endswith('"'):
+            seg = seg[1:-1]
+        out += seg.replace('\\"', '"').replace('\\n', '\n').replace('\\\\', '\\')
+    return out
+
+def key(entry):
+    ctx = mid = None
+    for k, v in entry['fields']:
+        if k == 'msgctxt':
+            ctx = text(v)
+        elif k == 'msgid':
+            mid = text(v)
+    return (ctx, mid)
+
+base = read(sys.argv[1])
+over = read(sys.argv[2])
+index = {}
+for i, e in enumerate(base):
+    k = key(e)
+    if k[1] is not None:
+        index[k] = i
+replaced = added = 0
+for e in over:
+    k = key(e)
+    # The header carries the catalogue's own metadata, which lconvert wrote from
+    # the compiled file: leave it alone and only replace real strings.
+    if not k[1]:
+        continue
+    src = None
+    for kk, vv in e['fields']:
+        if kk == 'msgstr':
+            src = vv
+    if not src:
+        continue
+    if k in index:
+        tgt = base[index[k]]
+        for f in tgt['fields']:
+            if f[0] == 'msgstr':
+                f[1] = src
+        replaced += 1
+    else:
+        base.append(e)
+        added += 1
+with open(sys.argv[3], 'w', encoding='utf-8') as out:
+    for e in base:
+        if e['head']:
+            out.write('\n'.join(e['head']) + '\n')
+        for k, v in e['fields']:
+            out.write(k + (' ' + '\n'.join(v) if v else '') + '\n')
+        out.write('\n')
+print('replaced=%d added=%d' % (replaced, added))
+PYMERGE
+		_ko_counts=$(chroot "$ROOTDIR" lrelease /tmp/antar-ko-merged.po -qm "${_ko_qm#$ROOTDIR}" 2>&1 | tr '\n' ' ')
+		case "$_ko_counts" in
+		*"Generated"*) ;;
+		*) die "lrelease لم يكتب ${_ko_qm#$ROOTDIR}: $_ko_counts" ;;
+		esac
+		chroot "$ROOTDIR" apk del .antar-linguist >/dev/null 2>&1 || true
+		rm -f "$ROOTDIR/tmp/antar-ko-base.po" "$ROOTDIR/tmp/antar-ko-overrides.po" "$ROOTDIR/tmp/antar-ko-merged.po"
+		say "konsole Arabic merged into ${_ko_qm#$ROOTDIR}: $_ko_counts"
+	fi
 	say "locales kept: $_loc_kept, removed: $_loc_dropped"
 	say "Live root source tree size: $(du -sh "$ROOTDIR" | awk '{print $1}')"
 	mksquashfs "$ROOTDIR" "$ROOTFS" -noappend -comp xz -b 1M

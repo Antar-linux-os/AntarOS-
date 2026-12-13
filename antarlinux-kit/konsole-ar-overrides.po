@@ -1,0 +1,252 @@
+# Arabic overrides for konsole's own catalogue.
+#
+# Konsole's Arabic is machine-translated where a person looks first: "tab" comes
+# out as «لسان» (a tongue), and every menu item is an imperative - «حرر» for
+# Edit, «اعرض» for View, «احفظ» for Save - so the menus read as commands rather
+# than as names. These entries replace konsole's own strings for the toolbar and
+# the main menus only; the rest of the application keeps its translation.
+#
+# This file is not installed as a catalogue of its own: konsole loads exactly one
+# catalogue per module and language, so the build merges these entries into
+# konsole_ar.qm and compiles it back over the original.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: antar-konsole-overrides\n"
+"Report-Msgid-Bugs-To: \n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);\n"
+
+#. i18n: ectx: property (text), widget (QPushButton, btnEdit)
+#. i18n: ectx: Menu (edit)
+#: ../desktop/konsoleui.rc:16 plugins/QuickCommands/quickcommandswidget.cpp:296
+#: plugins/SSHManager/sshwidget.ui:300
+#, kde-format
+msgid "Edit"
+msgstr "تحرير"
+
+#. i18n: ectx: Menu (view)
+#: ../desktop/konsoleui.rc:19
+#, kde-format
+msgid "View"
+msgstr "عرض"
+
+#. i18n: ectx: Menu (view-split)
+#: ../desktop/konsoleui.rc:20 ../desktop/partui.rc:12
+#: ../desktop/sessionui.rc:64
+#, kde-format
+msgid "Split View"
+msgstr "عرض مقسّم"
+
+#. i18n: ectx: Menu (settings)
+#: ../desktop/konsoleui.rc:41
+#, kde-format
+msgid "Settings"
+msgstr "إعدادات"
+
+#. i18n: ectx: Menu (plugins)
+#: ../desktop/konsoleui.rc:54
+#, kde-format
+msgid "Plugins"
+msgstr "ملحقات"
+
+#. i18n: ectx: Menu (history)
+#: ../desktop/partui.rc:20
+#, kde-format
+msgid "S&crollback"
+msgstr "سجل ال&تمرير"
+
+#: filterHotSpots/ColorFilterHotSpot.cpp:85
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Copy Color"
+msgstr "نسخ اللون"
+
+#: MainWindow.cpp:433
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "&New Tab"
+msgstr "&تبويب جديد"
+
+#: MainWindow.cpp:443
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "&Clone Tab"
+msgstr "است&نساخ التبويب"
+
+#: MainWindow.cpp:450
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "New &Window"
+msgstr "&نافذة جديدة"
+
+#: MainWindow.cpp:457
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Close Window"
+msgstr "إغلاق النافذة"
+
+#: MainWindow.cpp:503
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Manage Profiles..."
+msgstr "إدارة التشكيلات..."
+
+#: MainWindow.cpp:515
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Save Tab Layout..."
+msgstr "حفظ تخطيط التبويبات..."
+
+#: MainWindow.cpp:524
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Load Tab Layout..."
+msgstr "تحميل تخطيط التبويبات..."
+
+#: plugins/QuickCommands/quickcommandswidget.cpp:304
+#, kde-format
+msgid "Delete"
+msgstr "حذف"
+
+#: session/SessionController.cpp:699
+#, kde-format
+msgid "Split View Left-Right"
+msgstr "عرض مقسّم يمين-يسار"
+
+#: session/SessionController.cpp:704
+#, kde-format
+msgid "Split View Top-Bottom"
+msgstr "عرض مقسّم أعلى-أسفل"
+
+#: session/SessionController.cpp:708
+#, kde-format
+msgid "Copy except prompts"
+msgstr "نسخ عدا المطالبات"
+
+#: session/SessionController.cpp:714
+#, kde-format
+msgid "Copy user input"
+msgstr "نسخ إدخال المستخدم"
+
+#: session/SessionController.cpp:870
+#, kde-format
+msgid "&Configure or Rename Tab..."
+msgstr "&ضبط التبويب أو إعادة تسميته..."
+
+#: session/SessionController.cpp:889
+#, kde-format
+msgctxt "@action:inmenu Do not select any tabs"
+msgid "&None"
+msgstr "&بلا شيء"
+
+#: ViewManager.cpp:132
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Split View Left/Right"
+msgstr "عرض مقسّم يمين/يسار"
+
+#: ViewManager.cpp:140
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Split View Top/Bottom"
+msgstr "عرض مقسّم أعلى/أسفل"
+
+#: ViewManager.cpp:148
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Split View Automatically"
+msgstr "عرض مقسّم تلقائيًّا"
+
+#: ViewManager.cpp:158
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Split View Left/Right from next tab"
+msgstr "عرض مقسّم يمين/يسار من التبويب التالي"
+
+#: ViewManager.cpp:166
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Split View Top/Bottom from next tab"
+msgstr "عرض مقسّم أعلى/أسفل من التبويب التالي"
+
+#: ViewManager.cpp:174
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Split View Automatically from next tab"
+msgstr "عرض مقسّم تلقائيًّا من التبويب التالي"
+
+#: ViewManager.cpp:184
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Load a new tab with layout 2x2 terminals"
+msgstr "فتح تبويب جديد بتخطيط 2×2 طرفيات"
+
+#: ViewManager.cpp:193
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Load a new tab with layout 2x1 terminals"
+msgstr "فتح تبويب جديد بتخطيط 2×1 طرفيات"
+
+#: ViewManager.cpp:202
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Load a new tab with layout 1x2 terminals"
+msgstr "فتح تبويب جديد بتخطيط 1×2 طرفيات"
+
+#: ViewManager.cpp:210
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Expand View"
+msgstr "توسيع العرض"
+
+#: ViewManager.cpp:218
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Shrink View"
+msgstr "تصغير العرض"
+
+#: ViewManager.cpp:228
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Detach Current &View"
+msgstr "فصل ال&عرض الحالي"
+
+#: ViewManager.cpp:240
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Detach Current &Tab"
+msgstr "ف&صل التبويب الحالي"
+
+#: ViewManager.cpp:319
+#, kde-format
+msgctxt "@action Shortcut entry"
+msgid "Toggle maximize current view"
+msgstr "تبديل تكبير العرض الحالي"
+
+#: ViewManager.cpp:328
+#, kde-format
+msgctxt "@action Shortcut entry"
+msgid "Toggle zoom-maximize current view"
+msgstr "تبديل التكبير الأقصى للعرض الحالي"
+
+#: ViewManager.cpp:370
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Equal size to all views"
+msgstr "حجم متساوٍ لكل العروض"
+
+#: widgets/ViewContainer.cpp:133
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "&Detach Tab"
+msgstr "ف&صل التبويب"
+
+#: widgets/ViewContainer.cpp:144
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Close Tab"
+msgstr "إغلاق التبويب"
