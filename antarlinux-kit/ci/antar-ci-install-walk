@@ -68,13 +68,6 @@ over_budget() { [ "$(date +%s)" -ge "$DEADLINE" ]; }
 if grep -q 'antar_safe=1' /proc/cmdline 2>/dev/null; then
 	echo '=== ANTAR_CI_SAFE_BEGIN ==='
 	echo "cmdline: $(cat /proc/cmdline)"
-	t=0
-	while [ "$t" -lt 240 ]; do
-		pgrep -x lxqt-panel >/dev/null 2>&1 && break
-		sleep 3
-		t=$((t + 3))
-	done
-	sleep 8
 	_pid=$(pgrep -x Xorg 2>/dev/null | head -n 1)
 	_auth=$(tr '\0' ' ' < "/proc/$_pid/cmdline" 2>/dev/null | sed -n 's/.*-auth[[:space:]]\{1,\}\([^[:space:]]*\).*/\1/p')
 	export DISPLAY=:0
@@ -83,11 +76,27 @@ if grep -q 'antar_safe=1' /proc/cmdline 2>/dev/null; then
 	echo "Xorg: $(pgrep -a Xorg 2>/dev/null | tr '\n' ' ')"
 	echo "driver: $(grep -hE 'Loading .*(vesa|fbdev|modesetting)|Using (VESA|fbdev)' /var/log/Xorg.0.log 2>/dev/null | tail -n 2 | tr '\n' ' ')"
 	echo "fallback verdict: $(grep -h 'ANTAR_X_VERDICT' /var/log/antar-video-fallback.log 2>/dev/null | tail -n 1)"
-	echo "panel: $(xdotool search --class lxqt-panel 2>/dev/null | head -n 1)"
-	if xdotool search --class lxqt-panel >/dev/null 2>&1; then
+	# Wait for the panel's WINDOW, not for its process. The process exists for several
+	# seconds before it maps anything, and looking once, eight seconds after the
+	# process appeared, reported "failed" for a desktop whose panel was plainly drawn
+	# on the screen. The window is the thing a person sees.
+	t=0
+	_panel=
+	while [ "$t" -lt 240 ]; do
+		_panel=$(xdotool search --class lxqt-panel 2>/dev/null | head -n 1)
+		[ -n "$_panel" ] && break
+		sleep 3
+		t=$((t + 3))
+	done
+	echo "panel: $_panel"
+	if [ -n "$_panel" ]; then
 		echo ANTAR_CI_SAFE_FRAME
 		echo 'ANTAR_CI_SAFE_RESULT ok'
 	else
+		# A failure that does not say what the screen held costs another run to
+		# diagnose: print the windows that were there.
+		echo "windows: $(xdotool search --onlyvisible --name '.' 2>/dev/null | while read -r w; do printf '%s=%s ' "$w" "$(xdotool getwindowname "$w" 2>/dev/null)"; done)"
+		xwininfo -root -tree 2>&1 | head -n 20
 		echo 'ANTAR_CI_SAFE_RESULT failed'
 	fi
 	exit 0

@@ -28,7 +28,31 @@ antarpro_pkg_list() {
     done | tr '\n' ' '
 }
 
+# The same defect the light image had, in the same place: MENU LABEL lines with no UI
+# module, so no menu was drawn on any BIOS machine and Pro's safe entry could not be
+# chosen either. Alpine's build_syslinux copies a fixed list of syslinux modules and
+# menu.c32 is not on it, so the module is copied here and the build fails if the
+# package stops shipping it.
+build_syslinux() {
+    local _fn
+    mkdir -p "$DESTDIR"/boot/syslinux
+    apk fetch --root "$APKROOT" --stdout syslinux | tar -C "$DESTDIR" -xz usr/share/syslinux
+    for _fn in isohdpfx.bin isolinux.bin ldlinux.c32 libutil.c32 libcom32.c32 mboot.c32 menu.c32; do
+        mv "$DESTDIR"/usr/share/syslinux/$_fn "$DESTDIR"/boot/syslinux/$_fn ||
+            die "syslinux module $_fn is missing from the syslinux package"
+    done
+    rm -rf "$DESTDIR"/usr
+}
+
+section_syslinux() {
+    [ "$ARCH" = x86 ] || [ "$ARCH" = x86_64 ] || return 0
+    [ "$output_format" = "iso" ] || return 0
+    build_section syslinux "$(apk fetch --root "$APKROOT" --simulate syslinux | sort | checksum) menu.c32"
+}
+
 syslinux_gen_config() {
+    echo "UI menu.c32"
+    echo "MENU TITLE AntarLinuxOS Pro"
     echo "TIMEOUT ${syslinux_timeout:-100}"
     echo "PROMPT ${syslinux_prompt:-0}"
     echo "DEFAULT antarpro"

@@ -58,19 +58,16 @@ run_vm() {
 	# is only up for its ten second timeout. Photograph it, choose the second entry,
 	# and let the guest say whether a display came up.
 	if [ "$MODE" = safe ]; then
-		# Type the label at the loader instead of pressing Down in a menu. The menu is
-		# drawn by menu.c32 and this image has never shown one on the CI machine: the
-		# frames at four seconds are already the kernel printing, so Down and Enter
-		# arrived at a running kernel and the default entry booted every time. A prompt
-		# accepts the label whether or not the menu draws, and the label is the thing
-		# the recovery message names, so it is the right thing to type.
+		# Choose the second entry the way the recovery message tells a person to: Down
+		# once, then Enter, from the drawn menu. The ISO now carries menu.c32, which is
+		# what draws it; if the menu ever stops drawing, these keys reach a loader with
+		# no menu, the default entry boots, and the guest says "no /dev/vda attached",
+		# which names the fault. Typing the label hid that fault instead of proving it.
 		sleep 2
 		printf 'screendump evidence/screen-safe-00-boot-menu.ppm\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
-		for k in a n t a r s a f e; do
-			printf 'sendkey %s\n' "$k" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
-			sleep 1
-		done
-		printf 'screendump evidence/screen-safe-01-typed.ppm\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+		printf 'sendkey down\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+		sleep 1
+		printf 'screendump evidence/screen-safe-01-down.ppm\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
 		printf 'sendkey ret\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
 		sleep 2
 		printf 'screendump evidence/screen-safe-02-chosen.ppm\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1

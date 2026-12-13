@@ -63,10 +63,40 @@ antar_pkg_list() {
 	done | tr '\n' ' '
 }
 
+# --- الوحدة التي ترسم القائمة ---------------------------------------------------
+# سكربت ألباين ينسخ قائمةً ثابتة من وحدات syslinux ولا ينسخ menu.c32، وهي الوحدة
+# التي ترسم قائمة الإقلاع. كانت النتيجة صورةً بلا قائمة على أي جهاز BIOS: شاشة
+# سوداء عشر ثوانٍ ثم المدخل العادي، ورسالة الاستعادة على tty1 تدعو المستخدم إلى
+# اختيار المدخل الآمن من قائمة لا وجود لها. ننسخ الوحدة مع تبعياتها، ونفشل البناء
+# إن غابت، بدل أن نسلّم صورةً قائمتها غير موجودة بصمت.
+build_syslinux() {
+	local _fn
+	mkdir -p "$DESTDIR"/boot/syslinux
+	apk fetch --root "$APKROOT" --stdout syslinux | tar -C "$DESTDIR" -xz usr/share/syslinux
+	for _fn in isohdpfx.bin isolinux.bin ldlinux.c32 libutil.c32 libcom32.c32 mboot.c32 menu.c32; do
+		mv "$DESTDIR"/usr/share/syslinux/$_fn "$DESTDIR"/boot/syslinux/$_fn ||
+			die "syslinux module $_fn is missing from the syslinux package"
+	done
+	rm -rf "$DESTDIR"/usr
+}
+
+# بصمة القسم في mkimage هي قائمة الحزم وحدها: قسم syslinux مبنيٌّ بقائمة ملفات
+# أقدم كان سيُستعاد كما هو ويعيد صورةً بلا menu.c32. اسم الوحدة يدخل البصمة.
+section_syslinux() {
+	[ "$ARCH" = x86 ] || [ "$ARCH" = x86_64 ] || return 0
+	[ "$output_format" = "iso" ] || return 0
+	build_section syslinux "$(apk fetch --root "$APKROOT" --simulate syslinux | sort | checksum) menu.c32"
+}
+
 # قائمة إقلاع من مدخلين: عادي، وآمن (VESA) لو فشل درايفر SiS.
 # نصوص قائمة الإقلاع بالإنجليزية لأن خط إقلاع syslinux لا يرسم العربية.
 syslinux_gen_config() {
 	_ver=$(cat "${ANTAR_KIT:-.}/VERSION" 2>/dev/null || echo 1.0.2)
+	# UI menu.c32 draws the menu the two MENU LABEL lines below describe. Without it
+	# those lines are inert text, nothing is drawn, and there is no way to choose the
+	# safe entry on a BIOS machine by arrow or by typing.
+	echo "UI menu.c32"
+	echo "MENU TITLE AntarLinuxOS $_ver"
 	echo "TIMEOUT ${syslinux_timeout:-100}"
 	echo "PROMPT ${syslinux_prompt:-0}"
 	echo "DEFAULT antar"
