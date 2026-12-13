@@ -56,6 +56,8 @@ lxdm-openrc
 openbox
 sddm
 sddm-openrc
+sddm-lang
+sddm-breeze
 eudev
 udev-init-scripts-openrc
 xwayland

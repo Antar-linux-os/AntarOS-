@@ -4,5 +4,6 @@ Name=Sakhr
 Name[ar]=صخر
 Comment=The Sakhr desktop shell on X11
 Comment[ar]=واجهة صخر على X11
-Exec=antar-sakhr-x11
+Exec=/usr/local/bin/antar-sakhr-x11
+TryExec=/usr/local/bin/antar-sakhr-x11
 DesktopNames=Sakhr;
