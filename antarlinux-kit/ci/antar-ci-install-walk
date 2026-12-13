@@ -279,9 +279,13 @@ if [ -z "$PANEL" ] && [ -z "$(win_list)" ]; then
 	echo "--- display manager: $(pgrep -a lxdm | tr '\n' ' ')"
 	echo "--- /var/run/lxdm: $(ls -l /var/run/lxdm/ 2>&1 | tr '\n' ' ')"
 	if [ -s "$FLOG" ]; then
+		# The whole fallback log, not its last twenty lines: the line that says which
+		# driver the monitor tried last was being cut off by the Xorg tail that
+		# followed it, so a failed session said "failed" without saying where.
 		echo "--- $FLOG:"
-		tail -n 20 "$FLOG"
+		cat "$FLOG"
 	fi
+	echo "--- xorg config in force: $(ls /etc/X11/xorg.conf.d/ 2>&1 | tr '\n' ' ')"
 	for _xl in /var/log/Xorg.0.log /var/log/lxdm.log; do
 		if [ -s "$_xl" ]; then
 			echo "--- $_xl:"

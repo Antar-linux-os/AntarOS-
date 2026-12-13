@@ -103,6 +103,11 @@ for driver in vesa fbdev; do
 		log "ANTAR_X_VERDICT healthy driver=$driver (persistent Xorg PID and xdpyinfo :0 succeeded)"
 		exit 0
 	fi
+	# Say why, not just that: "failed health check" covers three different faults -
+	# no X server started at all, a server that started and died, and a server that
+	# is up but will not answer for :0 - and the log has to name the one that
+	# happened or the next run cannot tell them apart either.
+	log "$driver: Xorg pids $(pgrep -x Xorg 2>/dev/null | tr '\n' ' '), config $(ls "$XORG_D" 2>/dev/null | tr '\n' ' '), socket $([ -S /tmp/.X11-unix/X0 ] && echo present || echo missing)"
 	report_xlog "$driver fallback failed health check"
 done
 
