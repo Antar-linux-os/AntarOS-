@@ -46,6 +46,7 @@ if command -v yad >/dev/null 2>&1; then
 	log "using yad"
 	pick=$(yad --list --title='الخلفية' --text='اختر خلفية لسطح المكتب:' \
 		--column='الخلفية' --column='الملف' --hide-column=2 --print-column=2 \
+		--button='إلغاء:1' --button='اختيار:0' \
 		--height=380 --width=420 "$@")
 	rc=$?
 	log "yad rc=$rc pick=$pick"
@@ -55,6 +56,7 @@ if [ -z "$pick" ] && command -v zenity >/dev/null 2>&1; then
 	log "using zenity"
 	pick=$(GSK_RENDERER=cairo zenity --list --title 'الخلفية' --text 'اختر خلفية لسطح المكتب:' \
 		--column 'الخلفية' --column 'الملف' --hide-column=2 --print-column=2 \
+		--ok-label 'اختيار' --cancel-label 'إلغاء' \
 		--height 380 --width 420 "$@")
 	rc=$?
 	log "zenity rc=$rc pick=$pick"

@@ -5,21 +5,43 @@
 # command and the running window keeps its icons where they are. On this image
 # that command does not come back: pcmanfm-qt finds no instance to talk to,
 # starts a desktop of its own and stays in the foreground, which is why the
-# chooser appeared to do nothing and the probe hung on it. So the command is
-# given a clock, and when it does not answer, the setting is written where the
-# desktop reads it and the desktop is started again. Either way the picture a
-# person picked is the picture they get.
+# chooser appeared to do nothing and a probe hung on it.
+#
+# When the command does not answer, the desktop is stopped first and only then
+# is the setting written: a desktop that is still running writes its own copy of
+# the settings file on the way out and puts the old picture back, which is
+# exactly what the first version of this helper did. After the write the desktop
+# is started again, and the file is read back to make sure the new desktop did
+# not overwrite it in turn.
 set -u
 [ "$#" -ge 1 ] || exit 2
 wp=$1
 [ -f "$wp" ] || exit 2
-if timeout 6 pcmanfm-qt --set-wallpaper="$wp" --wallpaper-mode=zoom >/dev/null 2>&1; then
-	exit 0
-fi
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}/pcmanfm-qt/lxqt/settings.conf"
+
+if timeout 5 pcmanfm-qt --set-wallpaper="$wp" --wallpaper-mode=zoom >/dev/null 2>&1; then
+	if grep -qx "Wallpaper=$wp" "$cfg" 2>/dev/null; then
+		exit 0
+	fi
+fi
+
+pkill -x pcmanfm-qt 2>/dev/null
+_i=0
+while pgrep -x pcmanfm-qt >/dev/null 2>&1 && [ "$_i" -lt 20 ]; do
+	sleep 0.2
+	_i=$((_i + 1))
+done
+pgrep -x pcmanfm-qt >/dev/null 2>&1 && pkill -9 -x pcmanfm-qt 2>/dev/null
+sleep 0.3
+
 [ -f "$cfg" ] || exit 1
 sed -i "s|^Wallpaper=.*|Wallpaper=$wp|" "$cfg" || exit 1
-pkill -x pcmanfm-qt 2>/dev/null
-sleep 1
+grep -qx "Wallpaper=$wp" "$cfg" || exit 1
+
 nohup pcmanfm-qt --desktop >/dev/null 2>&1 &
-exit 0
+sleep 3
+# A desktop that started with the old value would have written it back by now.
+if grep -qx "Wallpaper=$wp" "$cfg" 2>/dev/null; then
+	exit 0
+fi
+exit 1

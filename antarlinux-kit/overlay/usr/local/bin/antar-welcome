@@ -24,8 +24,9 @@ command -v fastfetch >/dev/null 2>&1 || exit 0
 # drawing and the screen.
 PALM=/usr/share/antarlinux/logo-ascii.txt
 PALM_WIDE=/usr/share/antarlinux/logo-ascii-wide.txt
+PALM_FLAT=/usr/share/antarlinux/logo-ascii-flat.txt
 PALM_MID=/usr/share/antarlinux/logo-ascii-mid.txt
-[ -r "$PALM" ] || [ -r "$PALM_WIDE" ] || [ -r "$PALM_MID" ] || exit 0
+[ -r "$PALM" ] || [ -r "$PALM_WIDE" ] || [ -r "$PALM_FLAT" ] || [ -r "$PALM_MID" ] || exit 0
 
 # The window is still being sized when the shell starts: the terminal creates it,
 # starts this script, and applies its own size a moment later, so the first
@@ -49,7 +50,10 @@ if [ -z "$COLS" ] || [ -z "$ROWS" ]; then
 			_prev=$_cur
 		fi
 		SZ=$_cur
-		[ "$_stable" -ge 5 ] && break
+		# Three seconds before a settled size is believed, because the window was
+		# still being resized that late in every frame taken so far; four at the
+		# outside.
+		[ "$_i" -ge 15 ] && [ "$_stable" -ge 5 ] && break
 		_i=$((_i + 1))
 	done
 	if [ -n "$SZ" ]; then
@@ -95,15 +99,17 @@ STRUCT_FULL='title:os:kernel:cpu:gpu:memory:locale:colors'
 # the 45 by 24 one is what a window of about twenty-five rows gets. Below that
 # the smaller drawing is used even if it is tight: he chose the palm for this
 # window, and a penguin here would read as the old picture coming back.
-if [ "$COLS" -ge 78 ] && [ "$ROWS" -ge 29 ]; then
+if [ "$COLS" -ge 78 ] && [ "$ROWS" -ge 30 ]; then
 	draw_palm "$PALM" "$STRUCT_FULL" 45x26 45 26 && exit 0
 fi
-if [ "$COLS" -ge 78 ] && [ "$ROWS" -ge 26 ]; then
+if [ "$COLS" -ge 78 ] && [ "$ROWS" -ge 27 ]; then
 	draw_palm "$PALM_WIDE" "$STRUCT_FULL" 45x24 45 24 && exit 0
 fi
+if [ "$COLS" -ge 78 ] && [ "$ROWS" -ge 24 ]; then
+	draw_palm "$PALM_FLAT" 'title:os:kernel:memory' 45x22 45 22 && exit 0
+fi
 draw_palm "$PALM_MID" 'title:os:memory' 34x19 34 19 && exit 0
-draw_palm "$PALM_WIDE" 'title:os:memory' 45x24 45 24 && exit 0
-draw_palm "$PALM" 'title:os:memory' 45x26 45 26 && exit 0
+draw_palm "$PALM_FLAT" 'title:os:memory' 45x22 45 22 && exit 0
 # Every drawing failed to print. Nothing is drawn rather than something else.
 printf 'art=none\n' >>"$WLOG" 2>/dev/null || true
 exit 0

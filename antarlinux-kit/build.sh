@@ -241,15 +241,13 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		# The picture the terminal shows. A missing or truncated file would put
 		# the penguin fallback in front of a person without saying so.
 		[ -s "$LIVE_OVL/usr/share/antarlinux/logo-ascii.txt" ] || die "terminal logo art missing"
-		_logo_lines=$(wc -l <"$LIVE_OVL/usr/share/antarlinux/logo-ascii.txt")
-		[ "$_logo_lines" = 26 ] || die "terminal logo art has $_logo_lines lines, expected 26"
-		[ -s "$LIVE_OVL/usr/share/antarlinux/logo-ascii-wide.txt" ] || die "terminal logo art (wide) missing"
-		_wide_lines=$(wc -l <"$LIVE_OVL/usr/share/antarlinux/logo-ascii-wide.txt")
-		[ "$_wide_lines" = 24 ] || die "terminal logo art (wide) has $_wide_lines lines, expected 24"
+		for _art in logo-ascii.txt:27 logo-ascii-wide.txt:25 logo-ascii-flat.txt:23 logo-ascii-mid.txt:20; do
+			_f=${_art%%:*}; _want=${_art##*:}
+			[ -s "$LIVE_OVL/usr/share/antarlinux/$_f" ] || die "terminal logo art $_f missing"
+			_got=$(wc -l <"$LIVE_OVL/usr/share/antarlinux/$_f")
+			[ "$_got" = "$_want" ] || die "terminal logo art $_f has $_got lines, expected $_want"
+		done
 		[ -x "$LIVE_OVL/usr/local/bin/antar-set-wallpaper" ] || die "wallpaper helper missing or not executable"
-		[ -s "$LIVE_OVL/usr/share/antarlinux/logo-ascii-mid.txt" ] || die "terminal logo art (mid) missing"
-		_mid_lines=$(wc -l <"$LIVE_OVL/usr/share/antarlinux/logo-ascii-mid.txt")
-		[ "$_mid_lines" = 19 ] || die "terminal logo art (mid) has $_mid_lines lines, expected 19"
 	fi
 		# Yaru-dark is a second complete icon theme inside the Yaru package, 3 MB,
 		# and the desktop is set to Yaru. It is not a separate package, so it is

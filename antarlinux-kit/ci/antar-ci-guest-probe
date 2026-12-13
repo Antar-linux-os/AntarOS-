@@ -1257,6 +1257,7 @@ if [ -x /usr/local/bin/antar-choose-wallpaper ]; then
 		echo "SETWALLPAPER_EXIT=$? SETWALLPAPER_LOG=$(tail -n 3 /tmp/antar-look-sync.log 2>/dev/null | tr '\n' ' ')"
 		sleep 8
 		echo "LIGHT_WALLPAPER=$LIGHTW"
+		sleep 6
 		echo "LIGHT_WALLPAPER_CONFIG=$(grep -h '^Wallpaper=' /home/antar/.config/pcmanfm-qt/lxqt/settings.conf 2>/dev/null)"
 		echo "LIGHT_WALLPAPER_LOG=$(tail -n 3 /tmp/antar-look.log 2>/dev/null | tr '\n' ' ')"
 		close_app_windows
