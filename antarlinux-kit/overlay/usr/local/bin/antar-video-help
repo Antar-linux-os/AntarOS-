@@ -1,0 +1,39 @@
+#!/bin/sh
+# Printed on the console when the display never started.
+#
+# There is no login here on purpose. The person reading this is not looking for a
+# shell; they are looking for what happened and what to do next, and a passwordless
+# prompt on a live medium would be a wider door than the message is worth. If the
+# message turns out not to be enough, that is a separate decision.
+#
+# The entry it names is built from the same number the boot menu reads: build.sh
+# writes /etc/antar-version from the kit's VERSION file, and mkimg.antar.sh builds
+# both menu labels from that same file, so the two cannot drift apart. A hardcoded
+# version here would be a lie on a black screen, which is the worst place for one.
+VER=$(cat /etc/antar-version 2>/dev/null)
+[ -n "$VER" ] || VER='1.0.x'
+
+message() {
+	printf '\n\n\n'
+	printf '        لم تبدأ الشاشة الرسومية على هذا الجهاز.\n\n'
+	printf '        لم يتغيّر شيء على القرص، ولم يُحذف أي ملف.\n\n'
+	printf '        أعد تشغيل الجهاز، واختر من قائمة الإقلاع هذا السطر:\n\n'
+	printf '            AntarLinuxOS %s (safe graphics - VESA)\n\n' "$VER"
+	printf '        إن لم تظهر الشاشة بعد ذلك، فالجهاز يحتاج تعريفاً آخر\n'
+	printf '        لكرت الشاشة، ولم يُصب بأي ضرر.\n\n'
+}
+
+# --print writes the same words to stdout, so a build can compare the entry this
+# message names with the entries the boot menu actually carries. A message that
+# sends someone to a line that is not there is worse than no message at all.
+if [ "${1:-}" = '--print' ]; then
+	message
+	exit 0
+fi
+
+# Once is not enough: a VT switch or a late kernel message can scroll it away, and
+# this message is the only thing on that screen. Rewriting it costs nothing.
+while :; do
+	message > /dev/tty1 2>/dev/null
+	sleep 20
+done

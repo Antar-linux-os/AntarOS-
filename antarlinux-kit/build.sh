@@ -179,7 +179,18 @@ if [ "$MODE" = antar ]; then
 	# sudo refuses a file that is not 0440, and sudoers.d/antar is a file this
 	# project creates rather than one a package installed, so there is no recorded
 	# mode to take it from. It is the one entry that has to be named.
-	chmod 0440 "$LIVE_OVL/etc/sudoers.d/antar" 2>/dev/null || true
+	chmod 0440 "$LIVE_OVL/etc/sudoers.d/antar" 2>/dev/null || true	# tty1 is where the recovery message goes when the display never starts, so its
+	# login prompt is removed from the live image: a getty respawning over the
+	# message would replace the one thing on screen with a prompt nobody can log in
+	# to. The other consoles stay as the package left them, and the installed system
+	# keeps its own inittab because the installer does not copy this one.
+	if [ -f "$ROOTDIR/etc/inittab" ] && grep -q '^tty1::' "$ROOTDIR/etc/inittab"; then
+		sed -i 's|^\(tty1::.*\)$|# \1|' "$ROOTDIR/etc/inittab"
+		echo "inittab: tty1 login prompt removed, the recovery message owns that console"
+	else
+		echo 'inittab: no tty1 getty line found to remove; the recovery message may be overwritten' >&2
+	fi
+
 	# Everything else that shadows a packaged file takes the mode, owner and group
 	# the package database records, derived rather than listed. git knows 644 and
 	# 755 only, so 0640 and 0440 cannot be expressed in the tree at all: doas.conf

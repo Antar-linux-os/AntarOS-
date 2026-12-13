@@ -230,6 +230,10 @@ run_install() {
 			[ -n "$p" ] || continue
 			case "$p" in
 			home|home/*|etc/fstab|etc/mtab|etc/resolv.conf) continue ;;
+			# The recovery message belongs to the live medium: it exists because a
+			# machine with no display and no way in needs to be told what to do, and
+			# an installed system has its own console and its own administrator.
+			usr/local/bin/antar-video-help) continue ;;
 			esac
 			[ -e "/$p" ] || continue
 			if [ -d "/$p" ]; then

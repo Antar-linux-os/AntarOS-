@@ -107,4 +107,10 @@ for driver in vesa fbdev; do
 done
 
 log 'ANTAR_X_VERDICT failed drivers=initial,vesa,fbdev'
+# There is nothing left to try, and the machine is now a black screen. Say so where
+# the user can read it, and name the entry that is the way back in. The verdict line
+# above stays in the log so a photograph of the screen and a log line describe the
+# same event.
+chvt 1 2>/dev/null || true
+/usr/local/bin/antar-video-help &
 exit 0

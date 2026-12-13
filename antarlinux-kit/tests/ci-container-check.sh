@@ -41,6 +41,23 @@ printf '%s\n' "$(cat /tmp/live-world)" >/tmp/rootfs/etc/apk/world
 # gets split: one package name with a space in it would become two packages.
 { cat /tmp/live-world; echo alpine-conf; } | xargs -r apk --root /tmp/rootfs --initdb --arch "${ANTAR_ARCH:-x86_64}" --keys-dir /tmp/rootfs/etc/apk/keys --repository /tmp/iso/apks add --no-progress
 cp -a antarlinux-kit/overlay/. /tmp/rootfs/
+# The recovery message tells a user whose display never started to choose one named
+# line from the boot menu. Compare that line with the line the ISO actually carries,
+# character for character: a message that sends someone to an entry that is not
+# there is worse than no message. build.sh writes /etc/antar-version from the kit's
+# VERSION, and the menu is built from the same file, so the file is written here the
+# same way rather than guessed.
+echo '== the recovery message names an entry the boot menu carries'
+printf '%s\n' "$(cat antarlinux-kit/VERSION)" > /tmp/rootfs/etc/antar-version
+MENU_SAFE=$(grep -rh 'MENU LABEL AntarLinuxOS .* (safe graphics - VESA)' /tmp/iso/boot/ 2>/dev/null | sed 's/^[[:space:]]*MENU LABEL //' | head -n 1)
+test -n "$MENU_SAFE"
+MSG_SAFE=$(chroot /tmp/rootfs /usr/local/bin/antar-video-help --print | sed -n 's/^[[:space:]]*\(AntarLinuxOS .* (safe graphics - VESA)\)$/\1/p' | head -n 1)
+test -n "$MSG_SAFE"
+if [ "$MENU_SAFE" != "$MSG_SAFE" ]; then
+	echo "the message names [$MSG_SAFE] but the boot menu carries [$MENU_SAFE]"
+	exit 1
+fi
+echo "both name: $MENU_SAFE"
 mkdir -p /tmp/rootfs/usr/share/antarlinux/packages
 cp antarlinux-kit/packages/*.list /tmp/rootfs/usr/share/antarlinux/packages/
 # For deterministic local package transaction/store query checks, use the exact signed
