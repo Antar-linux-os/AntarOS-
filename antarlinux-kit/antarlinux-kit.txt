@@ -1126,7 +1126,21 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 			_ko_kind=qm
 			_ko_file=$_ko_qm
 		else
-			die "لا كتالوج عربي لـ konsole في الصورة: لا konsole.mo ولا konsole_ar.qm"
+			# Neither of the two places guessed above had it, so the tree is asked
+			# where the catalogue is rather than the build assuming a layout: this
+			# step failed twice on a path that was assumed and never read.
+			_ko_file=$(find "$ROOTDIR/usr/share" -maxdepth 6 \
+				\( -name 'konsole_ar.mo' -o -name 'konsole.mo' -o -name 'konsole_ar.qm' \) \
+				2>/dev/null | head -n 1)
+			if [ -n "$_ko_file" ]; then
+				case "$_ko_file" in
+				*.mo) _ko_kind=mo ;;
+				*) _ko_kind=qm ;;
+				esac
+			else
+				say "konsole catalogues found: $(find "$ROOTDIR/usr/share" -maxdepth 6 -name 'konsole*' 2>/dev/null | head -n 10 | tr '\n' ' ')"
+				die "لا كتالوج عربي لـ konsole في الصورة: بحث في usr/share عن konsole.mo وkonsole_ar.qm بلا نتيجة"
+			fi
 		fi
 		_ko_tools=no
 		if [ "$_ko_kind" = mo ]; then
