@@ -125,7 +125,11 @@ jobs:
           # cannot pass. A 6G disk against an 8 GB floor did exactly that, six times,
           # while every layer above reported "the installer stopped".
           MIN_BYTES=$(grep -o 'ge [0-9]\{6,\}' overlay/usr/local/bin/antar-preflight | head -n 1 | awk '{print $2}')
-          HAVE_BYTES=$(qemu-img info --output=json /tmp/disk.qcow2 | sed -n 's/.*"virtual-size": *\([0-9]*\).*/\1/p')
+          # jq, not sed: qemu-img reports the file's actual size and the disk's
+          # virtual size in the same JSON, and a greedy line match took both numbers
+          # at once, so the comparison failed with "integer expected" and the guard
+          # let the walk start anyway. Ask for the field by name.
+          HAVE_BYTES=$(qemu-img info --output=json /tmp/disk.qcow2 | jq -r '."virtual-size"')
           echo "test disk ${HAVE_BYTES:-unknown} bytes, installer minimum ${MIN_BYTES:-unknown} bytes"
           if [ -z "${MIN_BYTES:-}" ] || [ -z "${HAVE_BYTES:-}" ]; then
             echo '::error::could not read the disk size or the installer minimum, so the walk was not started'
