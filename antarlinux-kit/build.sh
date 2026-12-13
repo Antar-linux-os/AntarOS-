@@ -239,6 +239,10 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		[ "$_walls" -ge 1 ] || die "no optional wallpapers reached the root"
 		say "optional wallpapers in the image: $_walls"
 	fi
+		# Yaru-dark is a second complete icon theme inside the Yaru package, 3 MB,
+		# and the desktop is set to Yaru. It is not a separate package, so it is
+		# removed here rather than from a list.
+		rm -rf "$ROOTDIR/usr/share/icons/Yaru-dark"
 	chown -R 0:0 "$LIVE_OVL"
 	chmod 0755 "$LIVE_OVL/etc/init.d/antar-setup" "$LIVE_OVL/etc/init.d/antar-x-fallback" "$LIVE_OVL/usr/local/bin/antar-x-fallback-monitor" "$LIVE_OVL/usr/local/bin/antar-store" "$LIVE_OVL/usr/local/bin/antar-installer" "$LIVE_OVL/usr/local/bin/antar-installer-legacy" "$LIVE_OVL/usr/local/bin/antar-preflight" "$LIVE_OVL/usr/local/bin/antar-sound"
 	chmod 0755 "$KIT/overlay/etc/init.d/antar-x-fallback" "$KIT/overlay/usr/local/bin/antar-x-fallback-monitor"
