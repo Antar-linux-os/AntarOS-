@@ -1625,8 +1625,14 @@ say 'ANTAR_CI_KDE_DARK_CHROME'
 # ones that must be gone, and one that must be there - and the offending string
 # is printed by name. .qm stores its strings as UTF-16, which is what `strings
 # -e b` reads.
+# Which file konsole reads: it is a KDE application, so KI18n takes its strings
+# from the gettext catalogue, not from a Qt .qm. The first version of this check
+# looked only for konsole_ar.qm, found nothing on an image that had just been
+# given a merged konsole.mo, and reported UNCHECKED - the same assumed path that
+# failed the build twice.
 _koqm=
-for _c in /usr/share/qt6/translations/konsole_ar.qm /usr/share/qt5/translations/konsole_ar.qm; do
+for _c in /usr/share/locale/ar/LC_MESSAGES/konsole.mo \
+	/usr/share/qt6/translations/konsole_ar.qm /usr/share/qt5/translations/konsole_ar.qm; do
 	[ -e "$_c" ] && { _koqm=$_c; break; }
 done
 if [ -n "$_koqm" ]; then
@@ -1635,7 +1641,19 @@ if [ -n "$_koqm" ]; then
 	# file clean, which is the difference between "fixed" and "not looked at".
 	_ko_txt=
 	_ko_tool=
-	if command -v strings >/dev/null 2>&1; then
+	case "$_koqm" in
+	*.mo)
+		# A gettext catalogue keeps its strings as UTF-8, so the plain reader is
+		# the right one: -e b would decode them as UTF-16 and find nothing.
+		if command -v strings >/dev/null 2>&1; then
+			_ko_tool=strings
+			_ko_txt=$(strings "$_koqm" 2>/dev/null)
+		fi
+		;;
+	esac
+	if [ -n "$_ko_tool" ]; then
+		:
+	elif command -v strings >/dev/null 2>&1; then
 		_ko_tool=strings
 		_ko_txt=$(strings -e b "$_koqm" 2>/dev/null)
 	elif command -v iconv >/dev/null 2>&1; then
