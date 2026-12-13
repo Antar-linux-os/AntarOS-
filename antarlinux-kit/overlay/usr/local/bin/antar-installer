@@ -372,25 +372,6 @@ configure_target() {
 	# showed sddm's greeter with no default session, which starts LXQt or Plasma for anyone who
 	# signs in. A system with two display managers has whichever one is faster, not whichever one
 	# was chosen.
-	# The live medium's display services do not belong on an installed system, and one of them was
-	# starting sddm behind lxdm's back: antar-home-display exists because sddm cannot hand a
-	# session over on the live image, it was copied into the target with the rest of the live
-	# root, and its runlevel link came with it. Removing sddm's own link was not enough - the
-	# installed system booted sddm from this service instead, with no default session, and the
-	# greeter it drew was read as a broken desktop.
-	for _svc in sddm antar-home-display antar-session antar-x-fallback; do
-		_removed=
-		for _lvl in "$TARGET"/etc/runlevels/*; do
-			[ -e "$_lvl/$_svc" ] || continue
-			rm -f "$_lvl/$_svc"
-			_removed=yes
-		done
-		[ -n "$_removed" ] && say "== $_svc removed from the installed runlevels"
-	done
-	if [ -e "$TARGET/etc/init.d/lxdm" ]; then
-		mkdir -p "$TARGET/etc/runlevels/default"
-		ln -sf /etc/init.d/lxdm "$TARGET/etc/runlevels/default/lxdm"
-	fi
 	# The installed system must carry the same customisation the live session
 	# runs with. The list comes from the image itself: build.sh writes it from
 	# the overlay, so a file added to the live system cannot be forgotten here.
@@ -521,14 +502,22 @@ EOF
 		# Autologin is for the disposable live account only.
 		rm -f "$TARGET/etc/sddm.conf.d/10-antarhome-live.conf"
 		mkdir -p "$TARGET/etc/runlevels/sysinit"
+		# The installed system gets a real display manager, not the live medium's display service.
+		# antar-home-display exists because sddm cannot hand a session over on the live image; it
+		# starts sddm with no default session, so an installed system that ran it showed a greeter
+		# offering LXQt, openbox and Plasma and whoever signed in got one of those rather than the
+		# Sakhr desktop. This branch used to remove lxdm's link and add antar-home-display, which
+		# is how that happened. lxdm is linked instead, and its session line is the Sakhr session.
 		rm -f "$TARGET/etc/runlevels/boot/mdev" "$TARGET/etc/runlevels/boot/hwdrivers" \
 			"$TARGET/etc/runlevels/sysinit/mdev" "$TARGET/etc/runlevels/sysinit/hwdrivers" \
-			"$TARGET/etc/runlevels/boot/elogind" "$TARGET/etc/runlevels/default/lxdm" \
-			"$TARGET/etc/runlevels/default/antar-x-fallback" "$TARGET/etc/runlevels/default/dhcpcd"
+			"$TARGET/etc/runlevels/boot/elogind" \
+			"$TARGET/etc/runlevels/default/antar-x-fallback" "$TARGET/etc/runlevels/default/dhcpcd" \
+			"$TARGET/etc/runlevels/default/antar-home-display" "$TARGET/etc/runlevels/default/antar-session" \
+			"$TARGET/etc/runlevels/default/sddm"
 		for s in hostname loopback devfs cgroups udev udev-trigger udev-settle modules; do
 			ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/boot/$s"
 		done
-		link_svc default antar-setup networkmanager dnsmasq dbus polkit antar-home-display
+		link_svc default antar-setup networkmanager dnsmasq dbus polkit lxdm
 	else
 		for s in hostname loopback cgroups elogind; do ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/boot/$s"; done
 		link_svc default antar-setup antar-x-fallback dhcpcd dnsmasq dbus polkit lxdm
