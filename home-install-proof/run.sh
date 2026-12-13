@@ -27,10 +27,20 @@ qboot() (
             plain) grep -q 'login:' "$out" 2>/dev/null && break ;;
             installed)
                 if [[ -S "$sock" ]]; then
+                    # The menu question is open for a few seconds before it is
+                    # answered; a frame taken then shows what the key did.
+                    if [[ -z "${shot[MENU_TRY]:-}" ]] && grep -q '^HOME_MENU_STATE ' "$out" 2>/dev/null; then
+                        shot[MENU_TRY]=1
+                        printf 'screendump evidence/installed-menu_try.ppm\n' |
+                            timeout 5 socat - "UNIX-CONNECT:$sock" >>"evidence/monitor-$mode.log" 2>&1 || true
+                    fi
                     for tag in GREETER DESKTOP_READY MENU_READY STORE_READY; do
                         [[ -z "${shot[$tag]:-}" ]] || continue
                         grep -q "^HOME_$tag=PASS " "$out" 2>/dev/null || continue
                         [[ "$tag" == GREETER ]] || grep -q '^ANTAR_CI_SAKHR_SESSION_UP .*greeter=gone' "$out" || continue
+                        # The greeter window exists before it has painted; a frame
+                        # taken on the marker alone comes back black.
+                        [[ "$tag" != GREETER ]] || sleep 4
                         capture="evidence/installed-${tag,,}.ppm"
                         if printf 'screendump %s\n' "$capture" | timeout 5 socat - "UNIX-CONNECT:$sock" >>"evidence/monitor-$mode.log" 2>&1 && [[ -s "$capture" ]]; then
                             shot[$tag]=1

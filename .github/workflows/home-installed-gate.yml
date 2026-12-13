@@ -1,7 +1,7 @@
 name: Home installed system evidence gate (no publication)
 on:
-  push:
-    branches: [work/home-installed-gate]
+  # Dispatch only: every run names the Home ref it builds, so a run can never
+  # be mistaken for a different tree than the one it recorded.
   workflow_dispatch:
     inputs:
       home_ref:

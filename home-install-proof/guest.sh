@@ -195,6 +195,8 @@ os.execvpe(sys.argv[2], sys.argv[2:], env)
 			if printf '%s\n' "$state" | grep -Eq '(^|[[:space:]])menu=1([[:space:]]|$)'; then break; fi
 			n=$((n+1)); sleep 1
 		done
+		echo "HOME_MENU_STATE after_super menu_open_after_${n}s=${state:-unreadable}"
+		sleep 4
 		if [ "$n" -lt 12 ] && greeter_gone; then
 			echo 'HOME_MENU_READY=PASS shell state menu=1; greeter gone'; sleep 14
 		elif [ -n "$state" ] && greeter_gone; then

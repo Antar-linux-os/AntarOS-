@@ -43,6 +43,13 @@ def main():
         if 'login:' in plain else ('UNMEASURED', 'no login prompt captured from original disk')
     )
     rows['installed_greeter'] = marker(serial, 'HOME_GREETER')
+    greeter_frame = frame('installed-greeter.ppm')
+    if rows['installed_greeter'][0] == 'PASS' and greeter_frame[0] != 'PASS':
+        rows['installed_greeter'] = (
+            'UNMEASURED',
+            rows['installed_greeter'][1] + '; but ' + greeter_frame[1])
+    elif rows['installed_greeter'][0] == 'PASS':
+        rows['installed_greeter'] = ('PASS', rows['installed_greeter'][1] + '; ' + greeter_frame[1])
     rows['installed_signin'] = marker(serial, 'HOME_SIGNIN')
     rows['installed_network'] = marker(serial, 'NET_INSTALLED')
     up = re.search(r'^ANTAR_CI_SAKHR_SESSION_UP (.+greeter=gone)$', serial, re.M)
