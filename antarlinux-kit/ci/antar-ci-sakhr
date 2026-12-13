@@ -1526,6 +1526,15 @@ if [ -n "$_sh_term" ]; then
 		echo "window $_w name=[$(xdo getwindowname "$_w" 2>/dev/null)] geom=[$(xdo getwindowgeometry --shell "$_w" 2>/dev/null | tr '\n' ' ')] state=[$(xwininfo -id "$_w" 2>/dev/null | sed -n 's/^  Map State: //p')]"
 	done
 	[ -z "$_all" ] && echo "shell_terminal_unmapped pid=$_sh_term (the process is running and owns no window at all)"
+	# Whether the window is above or below the desktop is a question about the
+	# stacking order, and the frame answers it only by implication. The client list
+	# is in bottom-to-top order, so the last id is the topmost window; the desktop
+	# window is named too, so its place in that order can be read.
+	_stack=$(xprop -root _NET_CLIENT_LIST_STACKING 2>/dev/null | sed 's/.*# //')
+	echo "stacking_bottom_to_top=[$_stack]"
+	_desk=$(xdo search --onlyvisible --class sakhr-shell 2>/dev/null | head -n 1)
+	echo "desktop_window=${_desk:-none} name=[$(xdo getwindowname "${_desk:-0}" 2>/dev/null)]"
+	[ -n "$_desk" ] && echo "desktop_wm_state=[$(xprop -id "$_desk" _NET_WM_STATE 2>/dev/null | sed 's/^[^=]*= //')] managed=[$(xprop -id "$_desk" WM_STATE 2>/dev/null | sed -n 's/^WM_STATE: *//p')]"
 fi
 [ -n "${_sh_win:-}" ] && xdo windowactivate "$_sh_win" 2>/dev/null
 sleep 2
