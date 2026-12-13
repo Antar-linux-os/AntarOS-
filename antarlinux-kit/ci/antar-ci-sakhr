@@ -1516,9 +1516,17 @@ _sh_term=
 for _k in $(pgrep -x konsole 2>/dev/null); do
 	[ "$(awk '{print $4}' "/proc/$_k/stat" 2>/dev/null)" = 1 ] && { _sh_term=$_k; break; }
 done
-[ -n "$_sh_term" ] && _sh_win=$(xdo search --onlyvisible --pid "$_sh_term" 2>/dev/null | head -n 1)
-[ -n "$_sh_term" ] && [ -z "${_sh_win:-}" ] && echo "shell_terminal_unmapped pid=$_sh_term (no visible window for it: it is in the taskbar but not on screen)"
-[ -n "$_sh_term" ] && echo "shell_terminal_map_state=$(xdo getwindowgeometry --shell "$_sh_term" 2>/dev/null | tr '\n' ' ')"
+# Every window that process owns, visible or not, with its geometry and its map
+# state: "no visible window" and "a window somewhere else" are different answers,
+# and the previous check could not tell them apart.
+if [ -n "$_sh_term" ]; then
+	_all=$(xdo search --pid "$_sh_term" 2>/dev/null | tr '\n' ' ')
+	echo "shell_terminal_windows=[${_all}]"
+	for _w in $_all; do
+		echo "window $_w name=[$(xdo getwindowname "$_w" 2>/dev/null)] geom=[$(xdo getwindowgeometry --shell "$_w" 2>/dev/null | tr '\n' ' ')] state=[$(xwininfo -id "$_w" 2>/dev/null | sed -n 's/^  Map State: //p')]"
+	done
+	[ -z "$_all" ] && echo "shell_terminal_unmapped pid=$_sh_term (the process is running and owns no window at all)"
+fi
 [ -n "${_sh_win:-}" ] && xdo windowactivate "$_sh_win" 2>/dev/null
 sleep 2
 echo "shell_terminal_pid=${_sh_term:-none} window=${_sh_win:-none} geometry=$(geom_of "${_sh_win:-0}")"
