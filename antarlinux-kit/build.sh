@@ -240,7 +240,6 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		say "optional wallpapers in the image: $_walls"
 		# The picture the terminal shows. A missing or truncated file would put
 		# the penguin fallback in front of a person without saying so.
-		[ -s "$LIVE_OVL/usr/share/antarlinux/logo-ascii.txt" ] || die "terminal logo art missing"
 		for _art in logo-ascii-wide.txt:25 logo-ascii-mid.txt:21; do
 			_f=${_art%%:*}; _want=${_art##*:}
 			[ -s "$LIVE_OVL/usr/share/antarlinux/$_f" ] || die "terminal logo art $_f missing"
