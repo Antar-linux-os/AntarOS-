@@ -414,17 +414,30 @@ for _r in $(printf '%s' "${_pin:-}" | tr ';' ' '); do
 	xdo mousemove "$_cx" "$_cy"
 	sleep 0.6
 	xdo click 1
-	sleep 6
-	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-pin-after.txt
-	_new=$(grep -vxF -f /tmp/w-pin-before.txt /tmp/w-pin-after.txt | head -n 1)
+	# A fixed 6 s wait reported "no window" for a program that was still loading its
+	# libraries on a cold cache: the tile did open the file manager, the check looked
+	# too early, and the walk carried a failure the user would never have seen. Poll
+	# instead, and print how long it took and whether the program itself is running,
+	# so "slow" and "never started" are different answers.
+	_waited=0; _new=
+	while [ "$_waited" -lt 45 ]; do
+		sleep 1
+		_waited=$((_waited + 1))
+		xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-pin-after.txt
+		_new=$(grep -vxF -f /tmp/w-pin-before.txt /tmp/w-pin-after.txt | head -n 1)
+		[ -n "$_new" ] && break
+	done
+	_pname=$(basename "$_cmd")
+	_prun=$(pgrep -x "$_pname" 2>/dev/null | wc -l)
+	echo "pinned_proc=$_pname running=$_prun waited=${_waited}s"
 	if [ -n "$_new" ]; then
-		echo "pinned_opened=$_i window=$_new title=$(xprop -id "$_new" _NET_WM_NAME 2>/dev/null | head -n 1)"
+		echo "pinned_opened=$_i window=$_new waited=${_waited}s title=$(xprop -id "$_new" _NET_WM_NAME 2>/dev/null | head -n 1)"
 		say 'ANTAR_CI_PINNED_OPENED'
 		scrot -o /tmp/shot-pinned.png >/dev/null 2>&1
 		xdo windowclose "$_new" 2>/dev/null
 		sleep 2
 	else
-		echo "pinned_opened=$_i none: no window appeared within 6s"
+		echo "pinned_opened=$_i none: no window appeared within ${_waited}s proc_running=$_prun"
 		say 'ANTAR_CI_PINNED_OPEN_FAILED'
 	fi
 	break
