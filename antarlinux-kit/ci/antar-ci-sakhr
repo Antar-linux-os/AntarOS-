@@ -1498,10 +1498,15 @@ fi
 # left a light strip inside a dark window. The proof is the scheme the settings
 # file names, the platform theme the child was actually given, the plugin that
 # reads it, and the frame of the window it drew.
-# Every konsole, not the first one: the walk opens a terminal of its own before
-# the dark switch, and reading the environment of that one says nothing about what
-# the shell hands a program it starts after the switch. One line each, with the
-# program it is running, so the line that matters can be picked out.
+# A terminal the shell starts, now that the mode is dark. The konsoles the walk
+# opens itself are children of the walk script and carry its environment, so their
+# environment says nothing about what the shell hands a program - which is why the
+# first attempt at this check read an empty platform theme on every konsole and
+# proved nothing. The tile is clicked here for exactly that reason, and the pid of
+# the shell is printed so the konsole whose parent is the shell can be picked out.
+click_rect "$(tile_rect sakhr-terminal)"
+sleep 14
+echo "shell_pid=$(pgrep -x sakhr-shell | head -n 1)"
 echo "kdeglobals_scheme=$(sed -n 's/^ColorScheme=//p' "$HOME/.config/kdeglobals" 2>/dev/null)"
 echo "kde_platformtheme_plugins=$(ls /usr/lib/qt6/plugins/platformthemes 2>&1 | tr '\n' ' ')"
 for _kp in $(pgrep -x konsole 2>/dev/null); do
@@ -1538,6 +1543,10 @@ term_probe() {   # $1 = the binary and the window class, $2 = how to open it
 	[ -n "$_w" ] && xdo windowsize "$_w" 1000 620 2>/dev/null
 	sleep 3
 	scrot -o "/tmp/shot-term-$_t.png" >/dev/null 2>&1
+	# One frame per terminal, named for it: a single frame after the whole survey
+	# showed the desktop, because the last probe is killed before it, so the survey
+	# had no picture of any terminal in it.
+	say "ANTAR_CI_TERM_$(printf '%s' "$_t" | tr 'a-z' 'A-Z')"
 	pkill -x "$_t" 2>/dev/null
 	sleep 4
 }
