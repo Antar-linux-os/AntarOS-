@@ -1423,6 +1423,20 @@ else
 	say 'ANTAR_CI_TERMINAL_FAILED'
 fi
 
+# 11. The chrome of an application that is not ours, in the dark set. konsole is
+# KDE's, and a KDE application paints its own toolbar and menu bar from a palette
+# it reads itself; the frame of the window is openbox's and went dark first, which
+# left a light strip inside a dark window. The proof is the scheme the settings
+# file names, the platform theme the child was actually given, the plugin that
+# reads it, and the frame of the window it drew.
+_kp=$(pgrep -x konsole | head -n 1)
+echo "kdeglobals_scheme=$(sed -n 's/^ColorScheme=//p' "$HOME/.config/kdeglobals" 2>/dev/null)"
+echo "kde_platformtheme_plugins=$(ls /usr/lib/qt6/plugins/platformthemes 2>&1 | tr '\n' ' ')"
+echo "konsole_pid=${_kp:-none} konsole_platformtheme=$(tr '\0' '\n' < "/proc/${_kp:-0}/environ" 2>/dev/null | sed -n 's/^QT_QPA_PLATFORMTHEME=//p')"
+echo "konsole_shell_platformtheme=$(tr '\0' '\n' < "/proc/$(pgrep -x sakhr-shell | head -n 1)/environ" 2>/dev/null | sed -n 's/^QT_QPA_PLATFORMTHEME=//p')"
+scrot -o /tmp/shot-kde-dark-chrome.png >/dev/null 2>&1
+say 'ANTAR_CI_KDE_DARK_CHROME'
+
 say 'ANTAR_CI_SAKHR_WALK_END'
 say 'ANTAR_CI_SAKHR_VIDEO_END'
 WALK
