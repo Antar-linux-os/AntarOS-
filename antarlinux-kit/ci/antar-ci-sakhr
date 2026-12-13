@@ -1509,11 +1509,17 @@ sleep 14
 echo "shell_pid=$(pgrep -x sakhr-shell | head -n 1)"
 echo "kdeglobals_scheme=$(sed -n 's/^ColorScheme=//p' "$HOME/.config/kdeglobals" 2>/dev/null)"
 echo "kde_platformtheme_plugins=$(ls /usr/lib/qt6/plugins/platformthemes 2>&1 | tr '\n' ' ')"
-for _kp in $(pgrep -x konsole 2>/dev/null); do
-	_pp=$(awk '{print $4}' "/proc/$_kp/stat" 2>/dev/null)
-	echo "konsole_pid=$_kp platformtheme=$(tr '\0' '\n' < "/proc/$_kp/environ" 2>/dev/null | sed -n 's/^QT_QPA_PLATFORMTHEME=//p') ppid=$_pp parent=$(tr '\0' ' ' < "/proc/$_pp/cmdline" 2>/dev/null | cut -c1-60)"
+# Every terminal process, not only konsole: the shell's picker takes the first
+# emulator it finds, and on an image that carries qterminal that is what the tile
+# opens. Reading only konsole said "no shell-launched terminal" twice when the
+# shell had started one all along under a different name.
+for _tn in konsole qterminal xterm lxterminal foot; do
+	for _kp in $(pgrep -x "$_tn" 2>/dev/null); do
+		_pp=$(awk '{print $4}' "/proc/$_kp/stat" 2>/dev/null)
+		echo "term_proc=$_tn pid=$_kp platformtheme=$(tr '\0' '\n' < "/proc/$_kp/environ" 2>/dev/null | sed -n 's/^QT_QPA_PLATFORMTHEME=//p') ppid=$_pp parent=$(tr '\0' ' ' < "/proc/$_pp/cmdline" 2>/dev/null | cut -c1-60)"
+	done
 done
-echo "konsole_count=$(pgrep -x konsole 2>/dev/null | wc -l)"
+echo "konsole_count=$(pgrep -x konsole 2>/dev/null | wc -l) qterminal_count=$(pgrep -x qterminal 2>/dev/null | wc -l)"
 scrot -o /tmp/shot-kde-dark-chrome.png >/dev/null 2>&1
 say 'ANTAR_CI_KDE_DARK_CHROME'
 
