@@ -77,7 +77,7 @@ build_syslinux() {
 		mv "$DESTDIR"/usr/share/syslinux/$_fn "$DESTDIR"/boot/syslinux/$_fn ||
 			die "syslinux module $_fn is missing from the syslinux package"
 	done
-	rm -rf "$DESTDIR"/usr
+	rm -rf "${DESTDIR:?}"/usr
 }
 
 # بصمة القسم في mkimage هي قائمة الحزم وحدها: قسم syslinux مبنيٌّ بقائمة ملفات
