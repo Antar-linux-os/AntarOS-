@@ -86,12 +86,20 @@ draw_palm() {
 	timeout 12 env $SETENV fastfetch --logo-type file-raw --logo "$1" \
 		--logo-padding-right 3 --structure "$2" 2>/dev/null
 }
+# Three sizes of the same drawing. The tallest needs 26 rows and is drawn only
+# when the window has room for it and two lines under it: the first frame with
+# the palm in it showed the ring's top cut away, because the shell's own banner
+# and prompt scrolled the picture up by a line in a window one row too short.
 PALM=/usr/share/antarlinux/logo-ascii.txt
+PALM_WIDE=/usr/share/antarlinux/logo-ascii-wide.txt
 PALM_MID=/usr/share/antarlinux/logo-ascii-mid.txt
-if [ "$COLS" -ge 78 ] && [ "$ROWS" -ge 28 ]; then
+if [ "$COLS" -ge 78 ] && [ "$ROWS" -ge 29 ]; then
 	draw_palm "$PALM" 'title:os:kernel:cpu:gpu:memory:locale:colors' && exit 0
 fi
-if [ "$COLS" -ge 66 ] && [ "$ROWS" -ge 21 ]; then
+if [ "$COLS" -ge 78 ] && [ "$ROWS" -ge 26 ]; then
+	draw_palm "$PALM_WIDE" 'title:os:kernel:cpu:gpu:memory:locale:colors' && exit 0
+fi
+if [ "$COLS" -ge 66 ] && [ "$ROWS" -ge 22 ]; then
 	draw_palm "$PALM_MID" 'title:os:kernel:memory' && exit 0
 fi
 # The picture is drawn by the chafa program into a file and fastfetch prints

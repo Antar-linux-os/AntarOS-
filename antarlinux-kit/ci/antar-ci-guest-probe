@@ -1129,6 +1129,9 @@ echo "LOOK_SESSION=$(pgrep -x plasmashell >/dev/null 2>&1 && echo plasmashell ||
 echo "LOOK_PANEL=$(pgrep -x plasmashell >/dev/null 2>&1 && echo plasmashell || (pgrep -x lxqt-panel >/dev/null 2>&1 && echo lxqt-panel || (pgrep -x xfce4-panel >/dev/null 2>&1 && echo xfce4-panel || echo none)))"
 echo "LOOK_LANG=${LANG:-unset} LANGUAGE=${LANGUAGE:-unset}"
 echo "LOOK_DBUS=${DBUS_SESSION_BUS_ADDRESS:-unset}"
+# Which configuration openbox actually loaded, and with which theme. A window
+# manager that never read the file explains a size rule that does nothing.
+echo "OB_THEME=$(xprop -root _OB_THEME 2>/dev/null) OB_CONFIG=$(xprop -root _OB_CONFIG_FILE 2>/dev/null)"
 # The terminal's own size, because the welcome picture it can hold depends on it
 # and a frame alone cannot tell a small window from a picture that failed to draw.
 _TT=$(xdo search --onlyvisible --class qterminal 2>/dev/null | head -n 1)
@@ -1225,6 +1228,12 @@ if [ -x /usr/local/bin/antar-choose-wallpaper ]; then
 	echo "LOOK_WALLPAPER_LOG=$(tail -n 4 /tmp/antar-look.log 2>/dev/null | tr '\n' ' ')"
 	echo "LOOK_WINDOWS=$(for _w in $(xdo search --onlyvisible --name . 2>/dev/null); do xdo getwindowname "$_w" 2>/dev/null; done | tr '\n' '|')"
 	echo "LOOK_WINDOW_CLASSES=$(for _w in $(xdo search --onlyvisible --name . 2>/dev/null); do xprop -id "$_w" WM_CLASS 2>/dev/null | sed 's/^WM_CLASS(STRING) = //'; done | tr '\n' '|')"
+	# The dialog is looked for twice, four seconds apart: a window that appears
+	# and is then replaced, or one that is still being built when the first look
+	# happens, otherwise reads as a dialog that never opened.
+	sleep 4
+	echo "LOOK_WALLPAPER_RECHECK=$(xdo search --onlyvisible --class yad 2>/dev/null | head -n 1)$(xdo search --onlyvisible --class zenity 2>/dev/null | head -n 1)"
+	echo "CHOOSER_LOG=$(tail -n 5 /tmp/antar-look.log 2>/dev/null | tr '\n' ' ')"
 	if [ -n "$WW" ]; then
 		xdo windowactivate --sync "$WW" 2>/dev/null
 		echo "LOOK_WALLPAPER_GEOM=$(xdo getwindowgeometry --shell "$WW" 2>/dev/null | tr '\n' ' ')"
@@ -1241,7 +1250,10 @@ if [ -x /usr/local/bin/antar-choose-wallpaper ]; then
 	# that never ran.
 	LIGHTW=/usr/share/backgrounds/antar/choices/antar-wall-03.jpg
 	if [ -f "$LIGHTW" ]; then
-		as_antar_sync "pcmanfm-qt --set-wallpaper=$LIGHTW --wallpaper-mode=zoom"
+		# pcmanfm-qt with no running instance to talk to does not return: it starts
+		# a desktop of its own and stays in the foreground, which hung the probe
+		# and lost every frame after this line. It gets a clock on it.
+		as_antar_sync "timeout 10 pcmanfm-qt --set-wallpaper=$LIGHTW --wallpaper-mode=zoom"
 		echo "SETWALLPAPER_EXIT=$? SETWALLPAPER_LOG=$(tail -n 3 /tmp/antar-look-sync.log 2>/dev/null | tr '\n' ' ')"
 		sleep 8
 		echo "LIGHT_WALLPAPER=$LIGHTW"
