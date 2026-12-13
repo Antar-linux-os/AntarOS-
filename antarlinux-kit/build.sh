@@ -241,7 +241,7 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		# The picture the terminal shows. A missing or truncated file would put
 		# the penguin fallback in front of a person without saying so.
 		[ -s "$LIVE_OVL/usr/share/antarlinux/logo-ascii.txt" ] || die "terminal logo art missing"
-		for _art in logo-ascii.txt:37 logo-ascii-wide.txt:33 logo-ascii-flat.txt:28 logo-ascii-mid.txt:23; do
+		for _art in logo-ascii-wide.txt:25 logo-ascii-mid.txt:21; do
 			_f=${_art%%:*}; _want=${_art##*:}
 			[ -s "$LIVE_OVL/usr/share/antarlinux/$_f" ] || die "terminal logo art $_f missing"
 			_got=$(wc -l <"$LIVE_OVL/usr/share/antarlinux/$_f")

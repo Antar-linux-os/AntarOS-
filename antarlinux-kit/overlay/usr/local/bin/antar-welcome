@@ -19,14 +19,18 @@ if [ "$ALWAYS" = 0 ]; then
 	esac
 fi
 command -v fastfetch >/dev/null 2>&1 || exit 0
-# The palm is the picture this edition shows in its terminal. It is drawn as text
-# and printed as it is, so there is no font, locale or graphics stack between the
-# drawing and the screen.
-PALM=/usr/share/antarlinux/logo-ascii.txt
-PALM_WIDE=/usr/share/antarlinux/logo-ascii-wide.txt
-PALM_FLAT=/usr/share/antarlinux/logo-ascii-flat.txt
-PALM_MID=/usr/share/antarlinux/logo-ascii-mid.txt
-[ -r "$PALM" ] || [ -r "$PALM_WIDE" ] || [ -r "$PALM_FLAT" ] || [ -r "$PALM_MID" ] || exit 0
+# The picture this edition shows in its terminal is the palm.
+#
+# The way every distribution does this is not to draw the mark in characters: it
+# ships the mark as a picture and the fetch tool turns it into coloured
+# half-blocks at run time. That is what the penguin was, and it is the first path
+# here. The second path is for a terminal that cannot show colour: a drawing of
+# the palm in which the solid barrier is the picture and the palm itself is the
+# hole in it, which reads at a terminal's size where thin line art does not.
+PALM_PNG=/usr/share/antarlinux/palm-emblem.png
+PALM_TALL=/usr/share/antarlinux/logo-ascii-wide.txt
+PALM_TEXT=/usr/share/antarlinux/logo-ascii-mid.txt
+[ -r "$PALM_TALL" ] || [ -r "$PALM_TEXT" ] || [ -r "$PALM_PNG" ] || exit 0
 
 # The window is still being sized when the shell starts: the terminal creates it,
 # starts this script, and applies its own size a moment later, so the first
@@ -95,30 +99,55 @@ draw_palm() {
 }
 
 STRUCT_FULL='title:os:kernel:cpu:gpu:memory:locale:colors'
-# The drawing is the palm alone: at terminal size the ring and the margin around
-# it take the width the palm needs, and a palm with a ring inside forty-five
-# columns collapses into a mesh. Cropped to the palm, the same art reads as a
-# palm at a fifth of the width. Four heights of it, drawn from his art at each
-# size, and the one that fits the window is used.
-if [ "$COLS" -ge 62 ] && [ "$ROWS" -ge 46 ]; then
-	draw_palm "$PALM" "$STRUCT_FULL" 32x36 32 36 && exit 0
+# Which window sizes have been seen: every frame so far ended in a window of
+# about ninety columns by twenty-four rows, while the size read before the window
+# settles reports more. So the drawings are chosen for a short window by default
+# and the taller one only when the window is clearly much taller than that.
+if [ "$ROWS" -ge 40 ] && [ "$COLS" -ge 60 ]; then
+	LOGO_H=24
+else
+	LOGO_H=20
 fi
-if [ "$COLS" -ge 58 ] && [ "$ROWS" -ge 40 ]; then
-	draw_palm "$PALM_WIDE" "$STRUCT_FULL" 28x32 28 32 && exit 0
+LOGO_W=$((LOGO_H * 17 / 10))
+[ "$COLS" -lt $((LOGO_W + 30)) ] && LOGO_W=$((COLS - 30))
+[ "$LOGO_W" -lt 12 ] && LOGO_W=12
+
+# First path: his emblem as a picture, drawn as coloured half-blocks, the way the
+# penguin was drawn and the way the distributions do it. Only where the terminal
+# says it can show colour and the picture is in the image.
+COLOUR=0
+case "${COLORTERM:-}" in *truecolor*|*24bit*) COLOUR=1 ;; esac
+case "${TERM:-}" in *256color*|*direct*) COLOUR=1 ;; esac
+if [ "$COLOUR" = 1 ] && [ -r "$PALM_PNG" ] && command -v chafa >/dev/null 2>&1; then
+	ANS=$(mktemp 2>/dev/null) || ANS=/tmp/antar-welcome-palm.$$
+	if timeout 8 env LC_CTYPE=C.UTF-8 COLORTERM=truecolor chafa --format symbols \
+		--symbols vhalf+space -c full --size "${LOGO_W}x${LOGO_H}" "$PALM_PNG" >"$ANS" 2>/dev/null \
+		&& [ -s "$ANS" ] && grep -q '[█▀▄]' "$ANS"; then
+		if timeout 12 env LC_CTYPE=C.UTF-8 COLORTERM=truecolor fastfetch --logo-type file-raw \
+			--logo "$ANS" --logo-padding-right 3 --structure "$STRUCT_FULL" 2>/dev/null; then
+			rm -f "$ANS"
+			tag "logo=palm-picture ${LOGO_W}x${LOGO_H} window=${COLS}x${ROWS}"
+			printf 'art=picture %sx%s\n' "$LOGO_W" "$LOGO_H" >>"$WLOG" 2>/dev/null || true
+			exit 0
+		fi
+	fi
+	rm -f "$ANS"
 fi
-if [ "$COLS" -ge 54 ] && [ "$ROWS" -ge 34 ]; then
-	draw_palm "$PALM_FLAT" "$STRUCT_FULL" 24x27 24 27 && exit 0
+
+draw_palm() {
+	[ -r "$1" ] || return 1
+	# shellcheck disable=SC2086
+	timeout 12 env LC_CTYPE=C.UTF-8 COLORTERM=truecolor fastfetch --logo-type file-raw \
+		--logo "$1" --logo-padding-right 3 --structure "$2" 2>/dev/null || return 1
+	tag "logo=palm-text $3 window=${COLS}x${ROWS}"
+	printf 'art=text-%s\n' "$3" >>"$WLOG" 2>/dev/null || true
+	return 0
+}
+
+# Second path: the text drawing, for a terminal without colour.
+if [ "$ROWS" -ge 27 ] && [ "$COLS" -ge 60 ]; then
+	draw_palm "$PALM_TALL" "$STRUCT_FULL" 40x24 && exit 0
 fi
-if [ "$COLS" -ge 50 ] && [ "$ROWS" -ge 26 ]; then
-	draw_palm "$PALM_MID" 'title:os:kernel:memory' 19x22 19 22 && exit 0
-fi
-# Every frame taken so far has ended in a window of about twenty-four rows, and
-# every size read while the window was still settling was larger than that: the
-# terminal reports the size it was given and then applies its own. So the big
-# drawings are used only when the window is clearly much taller than that, and
-# the small one is the default rather than the exception. Nothing fits, so the
-# smallest palm is drawn anyway: a small window is not a reason to show him the
-# penguin he replaced.
-draw_palm "$PALM_MID" 'title:os:memory' 19x22 19 22 && exit 0
+draw_palm "$PALM_TEXT" 'title:os:kernel:memory' 34x20 && exit 0
 printf 'art=none\n' >>"$WLOG" 2>/dev/null || true
 exit 0
