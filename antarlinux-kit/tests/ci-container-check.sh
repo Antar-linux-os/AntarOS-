@@ -15,7 +15,9 @@ apk add --no-progress bash
 # ANTAR_BOOT_TIMEOUT=300: the CI image holds its boot menu for thirty seconds so the
 # runner can choose the safe-graphics entry by pressing Down and Enter. A shipping
 # build keeps the profile's ten seconds.
-ANTAR_ARCH=${ANTAR_ARCH:-x86_64} ANTAR_MODE=antar ANTAR_CI_PROBE=1 ANTAR_BOOT_TIMEOUT=300 bash antarlinux-kit/build.sh
+# ANTAR_BOOT_PROMPT=1 as well: the loader then accepts a typed label name, which is how
+# the runner chooses the safe-graphics entry when the drawn menu does not appear.
+ANTAR_ARCH=${ANTAR_ARCH:-x86_64} ANTAR_MODE=antar ANTAR_CI_PROBE=1 ANTAR_BOOT_TIMEOUT=300 ANTAR_BOOT_PROMPT=1 bash antarlinux-kit/build.sh
 echo '== locate generated ISO'
 ISO=$(ls antarlinux-kit/out/*.iso | head -1)
 test -n "$ISO"

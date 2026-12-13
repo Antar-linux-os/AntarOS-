@@ -41,7 +41,10 @@ profile_antar() {
 	# those keys arrive. The shipping image keeps ten seconds; a CI image can ask
 	# for longer, and the walk then proves the entry rather than the timeout.
 	syslinux_timeout="${ANTAR_BOOT_TIMEOUT:-100}"
-	syslinux_prompt="0"
+	# ANTAR_BOOT_PROMPT exists for the same machine: if the menu fails to draw for any
+	# reason, a prompt still accepts a label name, and the safe entry can be chosen by
+	# typing it. The shipping image hides the prompt as before.
+	syslinux_prompt="${ANTAR_BOOT_PROMPT:-0}"
 
 	apkovl="genapkovl-antar.sh"
 	hostname="antar"
