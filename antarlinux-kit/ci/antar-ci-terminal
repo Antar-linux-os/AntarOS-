@@ -17,12 +17,13 @@ if [ "${XDG_SESSION_TYPE:-}" = wayland ] && [ -n "${WAYLAND_DISPLAY:-}" ]; then
 	printf '%s\n' "$WAYLAND_DISPLAY" > "$XDG_RUNTIME_DIR/antar-ci-terminal-ready"
 	exec sleep 900
 fi
-SZ=$(stty size 2>/dev/null)
-if [ -n "$SZ" ]; then
-	ANTAR_WELCOME_ROWS=${SZ% *}
-	ANTAR_WELCOME_COLS=${SZ#* }
-	export ANTAR_WELCOME_ROWS ANTAR_WELCOME_COLS
-fi
+# The size is not read here and handed to the welcome. A window is still being
+# sized when its shell starts, so a single read at this point is the size of a
+# window that is about to change: this read said ninety-nine by thirty-two for a
+# window that settled at ninety by twenty-four, and the picture drawn for the
+# larger one put its own closing line off the bottom of the frame. The welcome
+# watches the size itself until it holds still, which is what a person's terminal
+# gets, so this runs exactly what a person runs.
 /usr/local/bin/antar-welcome --always | tee /tmp/antar-ci-terminal.out
 _de=$(pgrep -x xfce4-session >/dev/null 2>&1 && echo XFCE || echo LXQt)
 echo "AntarLinuxOS $VER - Alpine Linux 3.25 - $_de" | tee -a /tmp/antar-ci-terminal.out
