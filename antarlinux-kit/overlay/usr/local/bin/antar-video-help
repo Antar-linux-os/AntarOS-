@@ -17,7 +17,14 @@ message() {
 	printf '\n\n\n'
 	printf '        لم تبدأ الشاشة الرسومية على هذا الجهاز.\n\n'
 	printf '        لم يتغيّر شيء على القرص، ولم يُحذف أي ملف.\n\n'
-	printf '        أعد تشغيل الجهاز، واختر من قائمة الإقلاع هذا السطر:\n\n'
+	# The act and the moment, not the concept: the person reading this has used a
+	# machine where you press nothing and it starts, and "the boot menu" is a term
+	# from somewhere they have never been. Down once, then Enter, in the first
+	# seconds. The runner's own safe-graphics step sends exactly those two keys, so
+	# the sentence can be checked against the harness rather than written from memory.
+	printf '        أعد تشغيل الجهاز.\n\n'
+	printf '        خلال أول ثوانٍ من الإقلاع، اضغط السهم لأسفل مرة واحدة ثم Enter،\n'
+	printf '        واختر السطر الذي يبدأ بـ:\n\n'
 	printf '            AntarLinuxOS %s (safe graphics - VESA)\n\n' "$VER"
 	printf '        إن لم تظهر الشاشة بعد ذلك، فالجهاز يحتاج تعريفاً آخر\n'
 	printf '        لكرت الشاشة، ولم يُصب بأي ضرر.\n\n'
