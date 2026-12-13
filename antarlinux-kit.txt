@@ -1932,8 +1932,11 @@ profile_antar() {
 	#
 	# كان هنا سابقاً بحجة ترك ضبط الشاشة لدرايفر X (xf86-video-sis) بدل درايفر
 	# النواة. الحجة لا تصحّ في هذه النواة: Alpine's linux-lts x86_64 config has no
-	# CONFIG_FB_SIS and no CONFIG_DRM_SIS, because sisfb was removed from mainline,
-	# so there is no kernel driver for a SiS card to hold back. What nomodeset did
+	# CONFIG_FB_SIS and no CONFIG_DRM_SIS, so no sisfb module is built and there is
+	# no kernel driver for a SiS card to hold back. The driver's documentation and
+	# its uapi header still ship (linux-doc, linux-headers), which is why the kernel
+	# docs name the SiS 330 series while the image carries no such module: the source
+	# is still in the tree, Alpine simply does not enable it. What nomodeset did
 	# do was stop i915, amdgpu, nouveau, virtio-gpu and qxl from driving the display
 	# on every machine that is not SiS, and stop simpledrm from picking up the
 	# firmware framebuffer. X then autodetected fbdev, needed a /dev/fb0 that
