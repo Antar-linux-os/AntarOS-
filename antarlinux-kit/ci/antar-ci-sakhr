@@ -413,7 +413,24 @@ for _r in $(printf '%s' "${_pin:-}" | tr ';' ' '); do
 	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-pin-before.txt
 	xdo mousemove "$_cx" "$_cy"
 	sleep 0.6
+	# Where the shell's own warnings go, named rather than assumed: the pinned
+	# handler logs "pinned ... did not start" when the launcher refuses, and that
+	# line is the difference between a click the panel never saw and a launch that
+	# failed. The shell's stderr is read from its own file descriptor.
+	_shell_pid=$(pgrep -x sakhr-shell 2>/dev/null | head -n 1)
+	_shell_err=$(readlink "/proc/${_shell_pid:-0}/fd/2" 2>/dev/null || echo unknown)
+	echo "shell_pid=${_shell_pid:-none} shell_stderr=$_shell_err"
+	_shell_err_len=$(wc -c < "$_shell_err" 2>/dev/null || echo 0)
 	xdo click 1
+	# A notice the shell shows on a failed launch is a window of its own and lasts a
+	# few seconds; the 45 s poll below would miss it, so it is looked for first.
+	_notice=
+	for _i in 1 2 3 4 5 6; do
+		sleep 1
+		_notice=$(xdo search --onlyvisible --name '' 2>/dev/null | grep -vxF -f /tmp/w-pin-before.txt | head -n 1)
+		[ -n "$_notice" ] && break
+	done
+	echo "pinned_notice_window=${_notice:-none}"
 	# A fixed 6 s wait reported "no window" for a program that was still loading its
 	# libraries on a cold cache: the tile did open the file manager, the check looked
 	# too early, and the walk carried a failure the user would never have seen. Poll
@@ -430,7 +447,18 @@ for _r in $(printf '%s' "${_pin:-}" | tr ';' ' '); do
 	_pname=$(basename "$_cmd")
 	_prun=$(pgrep -x "$_pname" 2>/dev/null | wc -l)
 	echo "pinned_proc=$_pname running=$_prun waited=${_waited}s"
-	if [ -n "$_new" ]; then
+	if [ -r "$_shell_err" ]; then
+		_shell_new=$(tail -c +$((_shell_err_len + 1)) "$_shell_err" 2>/dev/null | tail -n 6 | tr '\n' ' ')
+		echo "shell_stderr_since_click=[${_shell_new}]"
+	else
+		echo "shell_stderr_since_click=unreadable($_shell_err)"
+	fi
+	# The shell's own failure notice is a window too: counting it as the program
+	# opening would turn "the launch was refused" into "the tile works".
+	if [ -n "$_new" ] && [ "$_new" = "$_notice" ]; then
+		echo "pinned_opened=$_i none: the only new window is the shell's notice [$(xdo getwindowname "$_new" 2>/dev/null)]"
+		say 'ANTAR_CI_PINNED_OPEN_FAILED'
+	elif [ -n "$_new" ]; then
 		echo "pinned_opened=$_i window=$_new waited=${_waited}s title=$(xprop -id "$_new" _NET_WM_NAME 2>/dev/null | head -n 1)"
 		say 'ANTAR_CI_PINNED_OPENED'
 		scrot -o /tmp/shot-pinned.png >/dev/null 2>&1
