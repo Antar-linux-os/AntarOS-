@@ -1532,7 +1532,10 @@ if [ -n "$_sh_term" ]; then
 	# window is named too, so its place in that order can be read.
 	_stack=$(xprop -root _NET_CLIENT_LIST_STACKING 2>/dev/null | sed 's/.*# //')
 	echo "stacking_bottom_to_top=[$_stack]"
-	_desk=$(xdo search --onlyvisible --class sakhr-shell 2>/dev/null | head -n 1)
+	# The bottom of the client list is the desktop, not whatever answers to the
+	# shell's class first: the panel carries the same class, and the first match was
+	# the panel, which is why the previous run reported an unmanaged "desktop".
+	_desk=$(printf '%s' "$_stack" | sed 's/.*\[//; s/\]//' | awk -F', *' '{print $1}')
 	echo "desktop_window=${_desk:-none} name=[$(xdo getwindowname "${_desk:-0}" 2>/dev/null)]"
 	[ -n "$_desk" ] && echo "desktop_wm_state=[$(xprop -id "$_desk" _NET_WM_STATE 2>/dev/null | sed 's/^[^=]*= //')] managed=[$(xprop -id "$_desk" WM_STATE 2>/dev/null | sed -n 's/^WM_STATE: *//p')]"
 	# The taskbar button said «نافذة», a generic word, for a window whose name the
@@ -1561,6 +1564,17 @@ for _tn in konsole qterminal xterm lxterminal foot; do
 done
 echo "konsole_count=$(pgrep -x konsole 2>/dev/null | wc -l) qterminal_count=$(pgrep -x qterminal 2>/dev/null | wc -l)"
 scrot -o /tmp/shot-kde-dark-chrome.png >/dev/null 2>&1
+# The window is in the client list above the desktop and still not in the frame, so
+# the next question is the compositor: picom draws the screen, and a window it has
+# not picked up is simply not in the picture. Two frames with the compositor gone
+# answer it - if the terminal appears without picom, the defect is the compositor's,
+# not the stacking's.
+echo "picom_running=$(pgrep -x picom | wc -l)"
+scrot -o /tmp/shot-kde-chrome-again.png >/dev/null 2>&1
+pkill -x picom 2>/dev/null
+sleep 3
+scrot -o /tmp/shot-kde-chrome-nopicom.png >/dev/null 2>&1
+echo "chrome_frames=three (before, again, without compositor)"
 say 'ANTAR_CI_KDE_DARK_CHROME'
 
 # 12. Which terminal the edition should carry as its default. konsole measured
