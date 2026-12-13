@@ -1304,6 +1304,38 @@ echo '--- ~/.config/sakhr/settings.conf ---'
 grep -E '^(appearance|desktop)/' "$HOME/.config/sakhr/settings.conf" 2>&1
 echo '--- end ---'
 
+# 10. The palm in the terminal, in the two sizes it was drawn for, beside the
+# picture it replaced. Yahia chose the palm on 13 December; the frame is the
+# proof, and the third frame is what the same window showed before.
+echo "welcome_ascii_46=$(ls -l /usr/share/antarlinux/palm-46.txt 2>&1 | awk '{print $5, $NF}')"
+echo "welcome_ascii_38=$(ls -l /usr/share/antarlinux/palm-38.txt 2>&1 | awk '{print $5, $NF}')"
+click_rect "$(tile_rect sakhr-terminal)"
+sleep 10
+termwin=$(win_of 'الطرفية')
+echo "terminal_window=${termwin:-none} terminal_geometry=$(geom_of "${termwin:-0}")"
+scrot -o /tmp/shot-palm-default.png >/dev/null 2>&1
+if [ -n "$termwin" ]; then
+	say 'ANTAR_CI_TERMINAL_OPENED'
+	# The wide window: the 46-column drawing needs about 83 columns and 26 rows.
+	xdo windowsize "$termwin" 1000 620 2>/dev/null
+	xdo windowactivate "$termwin" 2>/dev/null
+	sleep 3
+	xdo type --delay 40 'clear; antar-welcome --always'
+	xdo key --clearmodifiers Return
+	sleep 8
+	scrot -o /tmp/shot-palm-wide.png >/dev/null 2>&1
+	say 'ANTAR_CI_PALM_WIDE'
+	# The picture this replaced, in the same window, for the comparison.
+	xdo type --delay 40 'clear; ANTAR_WELCOME_PICTURE=1 antar-welcome --always'
+	xdo key --clearmodifiers Return
+	sleep 10
+	scrot -o /tmp/shot-palm-picture.png >/dev/null 2>&1
+	say 'ANTAR_CI_PALM_PICTURE'
+	echo "welcome_cols_rows=$(xdo getwindowgeometry --shell "$termwin" 2>/dev/null | tr '\n' ' ')"
+else
+	say 'ANTAR_CI_TERMINAL_FAILED'
+fi
+
 say 'ANTAR_CI_SAKHR_WALK_END'
 say 'ANTAR_CI_SAKHR_VIDEO_END'
 WALK

@@ -26,9 +26,9 @@ LOGO=/usr/share/antarlinux/logo.png
 # sizes are hand-tuned, because the drawing has to be legible and a picture
 # shrunk to fit stops being one: 46 columns for a wide window, 38 for the default
 # one. Whichever leaves room for the info lines beside it is the one drawn, and
-# when neither fits the picture below is used instead. It is drawn only when
-# ANTAR_WELCOME_PALM=1: the choice between the palm and the penguin is Yahia's
-# and is not made yet.
+# when neither fits the picture below is used instead. It is the default: Yahia
+# chose the palm over the penguin on 13 December, and ANTAR_WELCOME_PICTURE=1 is
+# the way back to the picture if that ever needs undoing.
 ASCII_DIR=/usr/share/antarlinux
 ASCII_LOGO=
 ascii_width() { awk '{ if (length > m) m = length } END { print m + 0 }' "$1"; }
@@ -79,11 +79,10 @@ fi
 # exists so the probe can draw both ways and count the block characters.
 SETENV='LC_CTYPE=C.UTF-8 COLORTERM=truecolor'
 [ -n "${ANTAR_WELCOME_NO_UTF8:-}" ] && SETENV='COLORTERM=truecolor'
-# The character drawing, when it fits and when it has been switched on: fastfetch
-# prints the file as it is. The switch is off until the person whose desktop this
-# is has chosen between the palm and the penguin, so the work is ready and
-# nothing on screen has changed.
-if [ -n "$ASCII_LOGO" ] && [ "${ANTAR_WELCOME_PALM:-0}" = "1" ]; then
+# The character drawing, when the window has room for it: fastfetch prints the
+# file as it is. ANTAR_WELCOME_PICTURE=1 draws the old picture instead, which is
+# how a machine can be put back without a rebuild.
+if [ -n "$ASCII_LOGO" ] && [ -z "${ANTAR_WELCOME_PICTURE:-}" ]; then
 	# shellcheck disable=SC2086
 	timeout 12 env $SETENV fastfetch --logo-type file-raw --logo "$ASCII_LOGO" \
 		--logo-padding-right 3 --structure "$STRUCT" 2>/dev/null && exit 0
