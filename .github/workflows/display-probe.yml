@@ -1,0 +1,130 @@
+name: what the display gets
+
+# One question, answered in about twelve minutes instead of forty-five: when this ISO
+# boots the normal entry, what does the machine actually have to draw on? The same ISO
+# is probed four times - BIOS and UEFI, each with the shipped command line and with
+# nomodeset removed from both loader configs inside a copy of the ISO - and each boot
+# prints the firmware, the framebuffer devices, the DRM devices and their driver, the
+# kernel command line, X's loaded driver and xdpyinfo. Nothing here installs or walks.
+
+on:
+  workflow_call:
+    inputs:
+      iso_run_id:
+        required: false
+        default: ''
+        type: string
+  workflow_dispatch:
+    inputs:
+      iso_run_id:
+        description: "Run id whose antar-iso artifact to probe. Empty means this run."
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  probe:
+    name: the normal entry's display, four ways
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack the kit
+        run: |
+          sh antarlinux-kit.txt
+          test -f antarlinux-kit/ci/boot-install.sh
+
+      - name: Take the ISO from the run that built it
+        uses: actions/download-artifact@v4
+        with:
+          name: antar-iso
+          path: antarlinux-kit/out
+          run-id: ${{ github.event.inputs.iso_run_id != '' && github.event.inputs.iso_run_id || github.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install QEMU, OVMF and xorriso
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 qemu-utils socat ovmf xorriso
+
+      - name: probe
+        working-directory: antarlinux-kit
+        run: |
+          set -u
+          export QEMU_BIN=qemu-system-x86_64
+          mkdir -p evidence
+          ISO=$(ls out/*.iso | head -n 1)
+          ls -l "$ISO"
+          . ./ci/boot-install.sh
+
+          run_probe() { # run_probe <mode> <label> <iso> [qemu args...]
+            _mode=$1; _label=$2; _iso=$3; shift 3
+            rc=0
+            run_vm "$_mode" 480 'ANTAR_CI_GUEST_PROBE_BEGIN' "$@" -cdrom "$_iso" || rc=$?
+            echo "=== $_label (run_vm exited $rc) ==="
+            grep -E '^(firmware|framebuffer|/proc/fb|drm|drm driver|kernel cmdline|X verdict|xorg driver|xdpyinfo)' \
+              "evidence/serial-$_mode.log" 2>/dev/null | head -n 12 || true
+            if ! grep -q 'ANTAR_CI_GUEST_PROBE_BEGIN' "evidence/serial-$_mode.log" 2>/dev/null; then
+              echo "::warning::$_label never reached the guest probe, so it says nothing"
+              tail -5 "evidence/qemu-$_mode.stderr.log" 2>/dev/null || true
+            fi
+          }
+
+          run_probe probe 'BIOS, shipped cmdline' "$ISO" -boot d
+
+          OVMF_CODE=""; OVMF_VARS=""
+          for c in /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd /usr/share/OVMF/OVMF_CODE_2M.fd; do
+            [ -f "$c" ] || continue
+            v="${c/CODE/VARS}"
+            [ -f "$v" ] || continue
+            OVMF_CODE="$c"; OVMF_VARS="$v"; break
+          done
+          if [ -z "$OVMF_CODE" ]; then
+            echo '::error::no OVMF firmware on the runner'
+            exit 1
+          fi
+          echo "OVMF: $OVMF_CODE with $OVMF_VARS"
+          cp "$OVMF_VARS" /tmp/OVMF_VARS.fd
+          cp "$OVMF_VARS" /tmp/OVMF_VARS2.fd
+          # shellcheck disable=SC2086
+          run_probe uefi 'UEFI, shipped cmdline' "$ISO" \
+            -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
+            -drive if=pflash,format=raw,file=/tmp/OVMF_VARS.fd -boot order=d
+
+          mkdir -p /tmp/isox
+          xorriso -osirrox on -indev "$ISO" \
+            -extract /boot/syslinux/syslinux.cfg /tmp/isox/syslinux.cfg \
+            -extract /boot/grub/grub.cfg /tmp/isox/grub.cfg >/dev/null 2>&1 || true
+          sed -i 's/ nomodeset//g' /tmp/isox/syslinux.cfg /tmp/isox/grub.cfg 2>/dev/null || true
+          echo "nomodeset occurrences left in the patched configs: $(grep -c nomodeset /tmp/isox/syslinux.cfg /tmp/isox/grub.cfg 2>/dev/null | tr '\n' ' ')"
+          rm -f /tmp/iso-no-nomodeset.iso
+          xorriso -indev "$ISO" -outdev /tmp/iso-no-nomodeset.iso -boot_image any keep \
+            -map /tmp/isox/syslinux.cfg /boot/syslinux/syslinux.cfg \
+            -map /tmp/isox/grub.cfg /boot/grub/grub.cfg -commit >/dev/null 2>&1 || true
+          if [ ! -s /tmp/iso-no-nomodeset.iso ]; then
+            echo '::error::could not build the no-nomodeset ISO'
+            exit 1
+          fi
+          ls -l /tmp/iso-no-nomodeset.iso
+
+          run_probe biosnn 'BIOS, nomodeset removed' /tmp/iso-no-nomodeset.iso -boot d
+          run_probe uefinn 'UEFI, nomodeset removed' /tmp/iso-no-nomodeset.iso \
+            -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
+            -drive if=pflash,format=raw,file=/tmp/OVMF_VARS2.fd -boot order=d
+
+      - name: Keep the four serial logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: display-probe
+          path: |
+            antarlinux-kit/evidence/serial-probe.log
+            antarlinux-kit/evidence/serial-uefi.log
+            antarlinux-kit/evidence/serial-biosnn.log
+            antarlinux-kit/evidence/serial-uefinn.log
+          if-no-files-found: warn
