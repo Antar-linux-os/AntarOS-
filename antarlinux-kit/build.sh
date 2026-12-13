@@ -346,8 +346,10 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		# and does not work on this image - its helper takes the session and exits, so
 		# elogind logs a session for antar, removes it fourteen seconds later, and the
 		# greeter appears in its place - so the session service is what starts X.
-		# The INSTALLED system is different on purpose: the installer drops this service
-		# from the target and links lxdm, which shows the greeter. One path per image.
+		# The INSTALLED system is different on purpose: it shows a display manager's
+		# greeter, and which one is the installer's business, not this build's - the
+		# installer drops this service from the target. One path per image: this one is
+		# the live medium's, and it has no greeter at all.
 		# ANTAR_CI_DISPLAY_MANAGER=1 builds the display-manager path instead, for the
 		# day someone wants to test that road without installing.
 		DISPLAY_PATH=session
