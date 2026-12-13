@@ -310,7 +310,7 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	if [ "$MODE" = antarhome ]; then
 		# Desktop entries need the actual executable permission. Git
 		# stores the executable bit; preserve it through overlay and SquashFS.
-		for name in files terminal store firefox; do
+		for name in files terminal store firefox trash; do
 			[ -x "$ROOTDIR/home/antar/Desktop/$name.desktop" ] || die "Home shortcut is not executable: $name"
 		done
 	fi

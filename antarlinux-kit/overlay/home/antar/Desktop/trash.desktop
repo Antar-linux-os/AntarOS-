@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=سلة المهملات
+Name[en]=Trash
+Comment=كل ما تحذفه يبقى هنا حتى تفرغه
+Comment[en]=Everything you delete stays here until you empty it
+Exec=pcmanfm-qt trash:///
+Icon=user-trash
+Terminal=false
+Categories=System;FileManager;
+StartupNotify=true
