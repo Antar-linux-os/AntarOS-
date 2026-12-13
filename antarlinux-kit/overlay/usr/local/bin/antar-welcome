@@ -95,21 +95,25 @@ draw_palm() {
 }
 
 STRUCT_FULL='title:os:kernel:cpu:gpu:memory:locale:colors'
-# The tallest drawing needs two rows under it for the shell's banner and prompt;
-# the 45 by 24 one is what a window of about twenty-five rows gets. Below that
-# the smaller drawing is used even if it is tight: he chose the palm for this
-# window, and a penguin here would read as the old picture coming back.
-if [ "$COLS" -ge 78 ] && [ "$ROWS" -ge 30 ]; then
-	draw_palm "$PALM" "$STRUCT_FULL" 45x26 45 26 && exit 0
+# The drawing is the palm alone: at terminal size the ring and the margin around
+# it take the width the palm needs, and a palm with a ring inside forty-five
+# columns collapses into a mesh. Cropped to the palm, the same art reads as a
+# palm at a fifth of the width. Four heights of it, drawn from his art at each
+# size, and the one that fits the window is used.
+if [ "$COLS" -ge 62 ] && [ "$ROWS" -ge 39 ]; then
+	draw_palm "$PALM" "$STRUCT_FULL" 32x36 32 36 && exit 0
 fi
-if [ "$COLS" -ge 78 ] && [ "$ROWS" -ge 27 ]; then
-	draw_palm "$PALM_WIDE" "$STRUCT_FULL" 45x24 45 24 && exit 0
+if [ "$COLS" -ge 58 ] && [ "$ROWS" -ge 35 ]; then
+	draw_palm "$PALM_WIDE" "$STRUCT_FULL" 28x32 28 32 && exit 0
 fi
-if [ "$COLS" -ge 78 ] && [ "$ROWS" -ge 24 ]; then
-	draw_palm "$PALM_FLAT" 'title:os:kernel:memory' 45x22 45 22 && exit 0
+if [ "$COLS" -ge 54 ] && [ "$ROWS" -ge 30 ]; then
+	draw_palm "$PALM_FLAT" "$STRUCT_FULL" 24x27 24 27 && exit 0
 fi
-draw_palm "$PALM_MID" 'title:os:memory' 34x19 34 19 && exit 0
-draw_palm "$PALM_FLAT" 'title:os:memory' 45x22 45 22 && exit 0
-# Every drawing failed to print. Nothing is drawn rather than something else.
+if [ "$COLS" -ge 50 ] && [ "$ROWS" -ge 25 ]; then
+	draw_palm "$PALM_MID" 'title:os:kernel:memory' 19x22 19 22 && exit 0
+fi
+# Nothing fits, so the smallest palm is drawn anyway: a window this small is not
+# a reason to show him the penguin he replaced.
+draw_palm "$PALM_MID" 'title:os:memory' 19x22 19 22 && exit 0
 printf 'art=none\n' >>"$WLOG" 2>/dev/null || true
 exit 0
