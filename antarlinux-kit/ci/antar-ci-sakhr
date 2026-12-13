@@ -428,10 +428,17 @@ done
 # grown list leaves it, which is the position measured from the picture of it.
 echo "terminals=$(command -v konsole || echo none) settings=$(command -v sakhr-settings-app || echo none) store=$(command -v antar-store || echo none)"
 xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-before.txt
-xdo mousemove 1010 499 click 1
-sleep 0.6
+# The menu focuses its own search box when it opens (StartMenu::focusSearch), so
+# the program is reached the way a person reaches it: the key that opens the menu,
+# the name, Return. The click at 1010,499 that used to be here was a point typed
+# from a frame, and when the list had grown past it the typing went nowhere and the
+# run said no program had started.
+xdo key --clearmodifiers Escape
+sleep 1
+xdo key --clearmodifiers super
+sleep 1.8
 xdo type --delay 80 konsole
-sleep 1.5
+sleep 1.8
 xdo key --clearmodifiers Return
 sleep 18
 xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-after.txt
@@ -1204,12 +1211,15 @@ if [ -n "$filewin" ]; then
 	# activated first: a window that opens without focus sends Ctrl+F to the
 	# desktop, and the frame after it shows an empty search box that looks like a
 	# search box that does not work.
+	# The window is activated and its own search box is clicked, at the place the
+	# frame shows it: 145 across and 55 down from the window's top-left corner.
+	# Ctrl+F alone focused nothing, and the frame after it showed an empty box.
 	xdo windowactivate "$filewin" 2>/dev/null
-	sleep 1
-	xdo mousemove $(( $(geom_of "$filewin" | awk '{print $1}') + 40 )) \
-		$(( $(geom_of "$filewin" | awk '{print $2}') + 120 )) click 1 2>/dev/null
-	sleep 1
-	xdo key --clearmodifiers ctrl+f
+	sleep 1.2
+	_fg=$(geom_of "$filewin")
+	_fx=$(printf '%s' "$_fg" | awk '{print $1}')
+	_fy=$(printf '%s' "$_fg" | awk '{print $2}')
+	xdo mousemove $((_fx + 145)) $((_fy + 55)) click 1 2>/dev/null
 	sleep 1.2
 	xdo type --delay 70 'antar-trash-test.txt'
 	sleep 2
