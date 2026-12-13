@@ -21,9 +21,13 @@ boot_vm() {
 	DELIVER_ARGS=
 	if [ "${CI_DELIVER:-0}" = 1 ] && [ -f "${CI_MEDIA:-$PWD/antarlinux-kit/ci}/antar-ci-guest-probe" ]; then
 		MARKER="-smbios type=1,product=AntarCI,serial=ci-deliver:/dev/sda"
-		# Read-write: QEMU refuses a read-only vvfat node behind a writable IDE device.
-		# The guest mounts it read-only, so nothing writes to the checkout.
-		DELIVER_ARGS="-drive file=fat:${CI_MEDIA:-$PWD/antarlinux-kit/ci},format=raw,if=ide"
+		# Read-write, spelled out: QEMU's vvfat driver opens the directory read-only
+		# unless the "rw:" prefix is given, and a read-only node behind a writable IDE
+		# device is refused outright - "Block node is read-only" - so the machine never
+		# starts. That is what happened on 13 December: the capture step reported a
+		# captured desktop while QEMU had never run. The guest mounts the disk read-only,
+		# so nothing writes to the checkout either way.
+		DELIVER_ARGS="-drive file=fat:rw:${CI_MEDIA:-$PWD/antarlinux-kit/ci},format=raw,if=ide"
 	fi
 	# The guest probe walks the desktop: it opens the start menu, the browser, the
 	# settings, an Arabic window and then the store, holding each state long enough
