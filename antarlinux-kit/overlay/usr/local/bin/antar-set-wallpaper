@@ -1,0 +1,25 @@
+#!/bin/sh
+# Set the desktop wallpaper.
+#
+# The desktop is pcmanfm-qt. Asked nicely, it takes the picture through its own
+# command and the running window keeps its icons where they are. On this image
+# that command does not come back: pcmanfm-qt finds no instance to talk to,
+# starts a desktop of its own and stays in the foreground, which is why the
+# chooser appeared to do nothing and the probe hung on it. So the command is
+# given a clock, and when it does not answer, the setting is written where the
+# desktop reads it and the desktop is started again. Either way the picture a
+# person picked is the picture they get.
+set -u
+[ "$#" -ge 1 ] || exit 2
+wp=$1
+[ -f "$wp" ] || exit 2
+if timeout 6 pcmanfm-qt --set-wallpaper="$wp" --wallpaper-mode=zoom >/dev/null 2>&1; then
+	exit 0
+fi
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}/pcmanfm-qt/lxqt/settings.conf"
+[ -f "$cfg" ] || exit 1
+sed -i "s|^Wallpaper=.*|Wallpaper=$wp|" "$cfg" || exit 1
+pkill -x pcmanfm-qt 2>/dev/null
+sleep 1
+nohup pcmanfm-qt --desktop >/dev/null 2>&1 &
+exit 0

@@ -27,29 +27,27 @@ LOGO=/usr/share/antarlinux/logo.png
 COLS=${ANTAR_WELCOME_COLS:-${COLUMNS:-}}
 ROWS=${ANTAR_WELCOME_ROWS:-${LINES:-}}
 if [ -z "$COLS" ] || [ -z "$ROWS" ]; then
-	SZ=$(stty size 2>/dev/null)
-	if [ -n "$SZ" ]; then
-		ROWS=${SZ% *}
-		COLS=${SZ#* }
-	fi
-	# The window is still being placed when the shell starts: the window manager
-	# sizes it a moment later, and the shell's first command can run before that
-	# happens. Reading the size once drew the small picture in a window that had
-	# already grown. Wait for the size to stop changing, for at most two seconds,
-	# and draw once.
-	sleep 0.6
-	_SZ2=$(stty size 2>/dev/null)
-	[ -n "$_SZ2" ] && SZ=$_SZ2
-	_i=0
-	while [ "$_i" -lt 8 ]; do
+	# The window is still being sized when the shell starts: qterminal creates it,
+	# starts this script, and applies its own size a moment later, so the first
+	# reading is the size of a window that is about to change. Every frame taken
+	# so far showed a picture drawn for the old size. Wait until the size has held
+	# still for a second, for at most eight, and draw once with the final size.
+	SZ=; _prev=; _stable=0; _i=0
+	while [ "$_i" -lt 40 ]; do
 		sleep 0.2
-		_SZ2=$(stty size 2>/dev/null)
-		[ -n "$_SZ2" ] || break
-		[ "$_SZ2" = "$SZ" ] && break
-		SZ=$_SZ2
+		_cur=$(stty size 2>/dev/null)
+		[ -n "$_cur" ] || break
+		if [ "$_cur" = "$_prev" ]; then
+			_stable=$((_stable + 1))
+		else
+			_stable=0
+			_prev=$_cur
+		fi
+		SZ=$_cur
+		[ "$_stable" -ge 5 ] && break
 		_i=$((_i + 1))
 	done
-	if [ -n "${SZ:-}" ]; then
+	if [ -n "$SZ" ]; then
 		ROWS=${SZ% *}
 		COLS=${SZ#* }
 	fi
@@ -69,6 +67,10 @@ fi
 [ "$LOGO_W" -gt 40 ] && LOGO_W=40
 STRUCT='title:os:kernel:cpu:gpu:memory:locale:colors'
 [ "$COLS" -lt 90 ] && STRUCT='title:os:memory'
+# What this run decided, so a frame that shows the wrong picture can be read
+# against the numbers it was drawn from instead of guessed at.
+WLOG=${ANTAR_WELCOME_LOG:-/tmp/antar-welcome-decision.txt}
+{ echo "cols=$COLS rows=$ROWS"; } >"$WLOG" 2>/dev/null || true
 # LC_CTYPE is set for this one command: chafa picks its drawing characters from
 # the terminal's character set, and a locale the system cannot resolve leaves it
 # drawing the picture out of ordinary letters instead of blocks. The switch
@@ -94,14 +96,18 @@ PALM=/usr/share/antarlinux/logo-ascii.txt
 PALM_WIDE=/usr/share/antarlinux/logo-ascii-wide.txt
 PALM_MID=/usr/share/antarlinux/logo-ascii-mid.txt
 if [ "$COLS" -ge 78 ] && [ "$ROWS" -ge 29 ]; then
+	echo "art=big" >>"$WLOG" 2>/dev/null
 	draw_palm "$PALM" 'title:os:kernel:cpu:gpu:memory:locale:colors' && exit 0
 fi
 if [ "$COLS" -ge 78 ] && [ "$ROWS" -ge 26 ]; then
+	echo "art=wide" >>"$WLOG" 2>/dev/null
 	draw_palm "$PALM_WIDE" 'title:os:kernel:cpu:gpu:memory:locale:colors' && exit 0
 fi
 if [ "$COLS" -ge 66 ] && [ "$ROWS" -ge 22 ]; then
+	echo "art=mid" >>"$WLOG" 2>/dev/null
 	draw_palm "$PALM_MID" 'title:os:kernel:memory' && exit 0
 fi
+echo "art=penguin" >>"$WLOG" 2>/dev/null
 # The picture is drawn by the chafa program into a file and fastfetch prints
 # that file as it is. fastfetch's own image path needs the terminal to report
 # its size in pixels, which this terminal does not, and it then drops back to

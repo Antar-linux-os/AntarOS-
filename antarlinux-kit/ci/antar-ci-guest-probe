@@ -1253,7 +1253,7 @@ if [ -x /usr/local/bin/antar-choose-wallpaper ]; then
 		# pcmanfm-qt with no running instance to talk to does not return: it starts
 		# a desktop of its own and stays in the foreground, which hung the probe
 		# and lost every frame after this line. It gets a clock on it.
-		as_antar_sync "timeout 10 pcmanfm-qt --set-wallpaper=$LIGHTW --wallpaper-mode=zoom"
+		as_antar_sync "timeout 20 /usr/local/bin/antar-set-wallpaper $LIGHTW"
 		echo "SETWALLPAPER_EXIT=$? SETWALLPAPER_LOG=$(tail -n 3 /tmp/antar-look-sync.log 2>/dev/null | tr '\n' ' ')"
 		sleep 8
 		echo "LIGHT_WALLPAPER=$LIGHTW"
@@ -1269,6 +1269,12 @@ if [ -x /usr/local/bin/antar-choose-wallpaper ]; then
 		echo "DEFAULT_WALLPAPER_CONFIG=$(grep -h '^Wallpaper=' /home/antar/.config/pcmanfm-qt/lxqt/settings.conf 2>/dev/null)"
 	fi
 fi
+echo "CHOOSER_LOG_FILE=$(tr '\n' ' ' </tmp/antar-chooser.log 2>/dev/null)"
+echo "WELCOME_DECISION=$(tr '\n' ' ' </tmp/antar-welcome-decision.txt 2>/dev/null)"
+_PM=$(pgrep -x pcmanfm-qt 2>/dev/null | head -n 1)
+echo "PCMANFM_PID=${_PM:-none} PCMANFM_ENV=$(tr '\0' '\n' <"/proc/$_PM/environ" 2>/dev/null | grep -E '^(DISPLAY|DBUS_SESSION_BUS_ADDRESS|XDG_RUNTIME_DIR)=' | tr '\n' ' ')"
+as_antar_sync 'timeout 12 yad --list --title=اختبار --text=اختبار --column=أ --column=ب a b'
+echo "YAD_LIST_EXIT=$? YAD_LIST_LOG=$(tail -n 4 /tmp/antar-look-sync.log 2>/dev/null | tr '\n' ' ')"
 echo "LOOK_LOG_TAIL=$(tail -n 3 /tmp/antar-look.log 2>/dev/null | tr '\n' ' ')"
 echo '=== STORE_NETWORK ==='
 	# The menu entry launches the store by its absolute path, and a person

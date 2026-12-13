@@ -243,6 +243,10 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		[ -s "$LIVE_OVL/usr/share/antarlinux/logo-ascii.txt" ] || die "terminal logo art missing"
 		_logo_lines=$(wc -l <"$LIVE_OVL/usr/share/antarlinux/logo-ascii.txt")
 		[ "$_logo_lines" = 26 ] || die "terminal logo art has $_logo_lines lines, expected 26"
+		[ -s "$LIVE_OVL/usr/share/antarlinux/logo-ascii-wide.txt" ] || die "terminal logo art (wide) missing"
+		_wide_lines=$(wc -l <"$LIVE_OVL/usr/share/antarlinux/logo-ascii-wide.txt")
+		[ "$_wide_lines" = 24 ] || die "terminal logo art (wide) has $_wide_lines lines, expected 24"
+		[ -x "$LIVE_OVL/usr/local/bin/antar-set-wallpaper" ] || die "wallpaper helper missing or not executable"
 		[ -s "$LIVE_OVL/usr/share/antarlinux/logo-ascii-mid.txt" ] || die "terminal logo art (mid) missing"
 		_mid_lines=$(wc -l <"$LIVE_OVL/usr/share/antarlinux/logo-ascii-mid.txt")
 		[ "$_mid_lines" = 19 ] || die "terminal logo art (mid) has $_mid_lines lines, expected 19"

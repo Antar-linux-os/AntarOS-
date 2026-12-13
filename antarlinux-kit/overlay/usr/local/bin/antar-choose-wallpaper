@@ -30,24 +30,48 @@ done
 [ "$#" -gt 0 ] || exit 0
 set -- "$@" 'من ملف آخر…' 'CUSTOM'
 
+# Every step is written down. A menu entry that opens nothing looks the same
+# from the outside whether the dialog refused to start, started and exited, or
+# never ran at all, and that file is the difference.
+CLOG=${ANTAR_CHOOSER_LOG:-/tmp/antar-chooser.log}
+: >"$CLOG" 2>/dev/null || true
+log() { printf '%s\n' "$*" >>"$CLOG" 2>/dev/null || true; }
+log "rows=$(( $# / 2 )) dir=$dir"
+pick=
 # Two dialogs can draw this list. yad is the one that works on this image: it is
 # built on GTK 3, the same toolkit as the editor that opens on the desktop.
 # zenity here is the GTK 4 build, which asks the X server for a DRI3 device,
-# warns that it has none, and puts no window on the screen at all; it stays as a
-# fallback for an image that has no yad.
+# warns that it has none, and puts no window on the screen at all.
 if command -v yad >/dev/null 2>&1; then
+	log "using yad"
 	pick=$(yad --list --title='الخلفية' --text='اختر خلفية لسطح المكتب:' \
 		--column='الخلفية' --column='الملف' --hide-column=2 --print-column=2 \
-		--separator='' --height=380 --width=420 "$@") || exit 0
-else
+		--height=380 --width=420 "$@")
+	rc=$?
+	log "yad rc=$rc pick=$pick"
+	[ "$rc" -ne 0 ] && exit 0
+fi
+if [ -z "$pick" ] && command -v zenity >/dev/null 2>&1; then
+	log "using zenity"
 	pick=$(GSK_RENDERER=cairo zenity --list --title 'الخلفية' --text 'اختر خلفية لسطح المكتب:' \
 		--column 'الخلفية' --column 'الملف' --hide-column=2 --print-column=2 \
-		--height 380 --width 420 "$@") || exit 0
+		--height 380 --width 420 "$@")
+	rc=$?
+	log "zenity rc=$rc pick=$pick"
+	[ "$rc" -ne 0 ] && exit 0
 fi
-[ -n "${pick:-}" ] || exit 0
-
+# yad ends its answer with the separator it was given, and a dialog that closed
+# without an answer leaves it empty.
+pick=$(printf '%s' "$pick" | tr -d '\n' | sed 's/|$//')
+if [ -z "$pick" ]; then
+	# Neither dialog produced an answer. The desktop's own settings dialog can
+	# always set a wallpaper, so the entry still does something a person can use.
+	log "no answer from a dialog, opening the desktop settings"
+	exec timeout 900 pcmanfm-qt --desktop-pref
+fi
+log "picked=$pick"
 if [ "$pick" = 'CUSTOM' ]; then
 	exec pcmanfm-qt --desktop-pref
 fi
 [ -f "$pick" ] || exit 0
-pcmanfm-qt --set-wallpaper="$pick" --wallpaper-mode=zoom
+exec /usr/local/bin/antar-set-wallpaper "$pick"
