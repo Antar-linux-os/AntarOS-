@@ -209,31 +209,45 @@ jobs:
 
       # mkinitfs is the step that turns an install into a bootable system, and the
       # container check cannot exercise it. So the disk itself is read.
-      - name: the installed disk carries an initramfs, so mkinitfs ran
+      - name: the installed disk carries an initramfs
         run: |
           set -eu
           sudo modprobe nbd max_part=8
           sudo qemu-nbd --connect=/dev/nbd0 /tmp/disk.qcow2
           trap 'sudo qemu-nbd --disconnect /dev/nbd0 || true' EXIT
           sleep 3
-          sudo partprobe /dev/nbd0 || true
+          # partprobe's complaint was being thrown away, and with it the reason no
+          # partition nodes appeared: the step then reported "no initramfs" about a disk
+          # that had just booted to a session. Every command here says what it did.
+          echo '--- rereading the partition table'
+          sudo partprobe /dev/nbd0 || echo "partprobe said $?"
+          sudo udevadm settle || true
+          sleep 2
+          echo '--- what the kernel sees'
+          lsblk -o NAME,SIZE,FSTYPE,LABEL,MOUNTPOINT || true
           ls -l /dev/nbd0* || true
           found=''
-          for part in /dev/nbd0p*; do
+          # The whole device as well as its partitions: a disk with no partition table
+          # is still a disk, and /boot may be its own partition or a directory on root.
+          for part in /dev/nbd0 /dev/nbd0p*; do
             [ -b "$part" ] || continue
             mkdir -p /tmp/mnt
             if sudo mount -o ro "$part" /tmp/mnt 2>/dev/null; then
-              for f in /tmp/mnt/boot/initramfs-*; do
+              echo "--- mounted $part"
+              ls -l /tmp/mnt/boot 2>/dev/null | head -n 10 || true
+              for f in /tmp/mnt/boot/initramfs-* /tmp/mnt/initramfs-*; do
                 [ -e "$f" ] || continue
                 found="$f"
                 break
               done
               sudo umount /tmp/mnt
+            else
+              echo "--- $part would not mount read-only"
             fi
             [ -n "$found" ] && break
           done
           if [ -z "$found" ]; then
-            echo '::error::the installed disk has no initramfs: the mkinitfs trigger did not run'
+            echo '::error::no initramfs found on any partition of the installed disk, and the partitions above are what the host could see'
             exit 1
           fi
           echo "the installed disk carries $found, so the mkinitfs trigger ran"
