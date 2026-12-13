@@ -456,17 +456,32 @@ for _r in $(printf '%s' "${_pin:-}" | tr ';' ' '); do
 	# The shell's own failure notice is a window too: counting it as the program
 	# opening would turn "the launch was refused" into "the tile works".
 	if [ -n "$_new" ] && [ "$_new" = "$_notice" ]; then
-		echo "pinned_opened=$_i none: the only new window is the shell's notice [$(xdo getwindowname "$_new" 2>/dev/null)]"
+		echo "pinned_opened=$_i waited=${_waited}s notice=yes title=[$(xdo getwindowname "$_new" 2>/dev/null)]"
 		say 'ANTAR_CI_PINNED_OPEN_FAILED'
 	elif [ -n "$_new" ]; then
-		echo "pinned_opened=$_i window=$_new waited=${_waited}s title=$(xprop -id "$_new" _NET_WM_NAME 2>/dev/null | head -n 1)"
+		echo "pinned_opened=$_i waited=${_waited}s window=$_new title=$(xprop -id "$_new" _NET_WM_NAME 2>/dev/null | head -n 1)"
 		say 'ANTAR_CI_PINNED_OPENED'
 		scrot -o /tmp/shot-pinned.png >/dev/null 2>&1
 		xdo windowclose "$_new" 2>/dev/null
 		sleep 2
 	else
-		echo "pinned_opened=$_i none: no window appeared within ${_waited}s proc_running=$_prun"
+		echo "pinned_opened=$_i waited=${_waited}s none: no window appeared, proc_running=$_prun"
 		say 'ANTAR_CI_PINNED_OPEN_FAILED'
+		# The same program, started the way the shell starts it - as the user, with
+		# the session's display and home - from here. If it runs when started by
+		# hand, the program is fine and the launcher's path is what is broken; if it
+		# dies, its own log says why. Without this the two cases look identical: no
+		# window either way.
+		if [ -x "/usr/bin/$_pname" ]; then
+			rm -f /tmp/pin-direct.log
+			su "$U" -c "cd /home/$U && DISPLAY=:0 XAUTHORITY=$XA /usr/bin/$_pname >/tmp/pin-direct.log 2>&1 &" 2>/dev/null
+			sleep 6
+			_drun=$(pgrep -x "$_pname" 2>/dev/null | wc -l)
+			echo "pinned_direct program=/usr/bin/$_pname running=$_drun log=[$(tr '\n' ' ' < /tmp/pin-direct.log 2>/dev/null | cut -c1-300)]"
+			[ "$_drun" -gt 0 ] && pkill -x "$_pname" 2>/dev/null
+		else
+			echo "pinned_direct program=/usr/bin/$_pname missing"
+		fi
 	fi
 	break
 done
