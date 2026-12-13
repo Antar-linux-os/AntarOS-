@@ -116,7 +116,12 @@ jobs:
           mkdir -p evidence
           . ./ci/boot-install.sh
           rc=0
-          run_vm safe 900 'ANTAR_CI_SAFE_RESULT' || rc=$?
+          # The ISO has to be attached and the firmware told to boot it: the first
+          # version of this step passed no qemu arguments at all, so SeaBIOS tried
+          # the empty disk, the floppy and a CD it did not have, printed "No
+          # bootable device" on the screen, and the serial stayed empty for the
+          # whole fifteen minutes.
+          run_vm safe 900 'ANTAR_CI_SAFE_RESULT' -cdrom "$ISO" -boot d || rc=$?
           echo "run_vm safe exited with $rc (143 means the harness killed the emulator itself)"
           grep -E 'ANTAR_CI_SAFE_(BEGIN|RESULT)|cmdline:|framebuffer:|Xorg:|driver:|fallback verdict:|panel:' evidence/serial-safe.log 2>/dev/null || true
           if ! grep -q 'ANTAR_CI_SAFE_RESULT ok' evidence/serial-safe.log 2>/dev/null; then
