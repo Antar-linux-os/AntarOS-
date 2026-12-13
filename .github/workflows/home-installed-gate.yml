@@ -1,0 +1,49 @@
+name: Home installed system evidence gate (no publication)
+on:
+  push:
+    branches: [work/home-installed-gate]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  home-installed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out the observer
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read the current Home source
+        uses: actions/checkout@v4
+        with:
+          ref: refs/heads/work/sakhr-home
+          path: home-input
+          persist-credentials: false
+      - name: Build the exact Home tree with its pinned Sakhr source
+        run: |
+          set -eu
+          mkdir -p evidence
+          printf 'home_source=%s\nobserver=%s\n' "$(git -C home-input rev-parse HEAD)" "$GITHUB_SHA" | tee evidence/source-revisions.txt
+          test -z "$(git -C home-input status --porcelain)"
+          docker run --privileged --rm -v "$PWD/home-input/antarlinux-kit:/kit" -w /kit \
+            -e ANTAR_ARCH=x86_64 -e ANTAR_MODE=antarhome -e ANTAR_CI_PROBE=1 \
+            -e ANTAR_CI_INSTALL_MODE=setup-disk \
+            alpine:3.25 sh -c 'apk add --no-progress bash && exec bash /kit/build.sh'
+      - name: Prepare VM and disk tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 qemu-utils socat libguestfs-tools linux-image-generic
+      - name: Install, then measure sign-in and the installed X11 desktop
+        run: |
+          set -eu
+          iso=$(find home-input/antarlinux-kit/out -maxdepth 1 -type f -name '*.iso' -print -quit)
+          test -s "$iso"
+          bash home-install-proof/run.sh "$iso"
+      - name: Store logs and frames even if a test is unmeasured
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: home-installed-proof
+          path: evidence/
+          if-no-files-found: warn
