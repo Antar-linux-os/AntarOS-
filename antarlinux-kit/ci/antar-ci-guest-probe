@@ -570,6 +570,36 @@ echo "LOGO_COLOUR_BYTES=$(stat -c %s /tmp/w-colour.out 2>/dev/null || echo missi
 echo "LOGO_COLOUR_DECISION=$(tr '\n' ' ' </tmp/w-colour.log 2>/dev/null)"
 echo "LOGO_PNG_PRESENT=$([ -r /usr/share/antarlinux/palm-emblem.png ] && echo yes || echo no)"
 echo 'LOGO_PATHS_END'
+echo '=== LOGO_TALL ==='
+# The tall drawing, proven from pixels and not only from a decision line: the
+# same picture path in a window tall enough for the forty by twenty-four size.
+# The window is opened by hand and resized after it appears, because a terminal
+# created at a size and one resized to it are the same thing to this code, and
+# the resize is the only way to be sure of the size it ends up with.
+if command -v qterminal >/dev/null 2>&1 && command -v xdotool >/dev/null 2>&1; then
+	_before=$(xdo search --onlyvisible --class qterminal 2>/dev/null | sort | tr '\n' ' ')
+	su antar -c "DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} qterminal -e /bin/sh -c 'sleep 6; ANTAR_WELCOME_LOG=/tmp/w-tall.log /usr/local/bin/antar-welcome --always; exec /bin/sh'" >/dev/null 2>&1 &
+	sleep 4
+	_new=
+	for _w in $(xdo search --onlyvisible --class qterminal 2>/dev/null); do
+		case " $_before " in *" $_w "*) ;; *) _new=$_w ;; esac
+	done
+	if [ -n "$_new" ]; then
+		xdo windowsize "$_new" 940 800
+		xdo windowmove "$_new" 30 30
+		xdo windowactivate "$_new"
+		sleep 14
+		echo "LOGO_TALL_WINDOW=$_new $(xdo getwindowgeometry --shell "$_new" 2>/dev/null | tr '\n' ' ')"
+		echo "LOGO_TALL_DECISION=$(tr '\n' ' ' </tmp/w-tall.log 2>/dev/null)"
+		echo "LOGO_TALL_BYTES=$(stat -c %s /tmp/w-tall.log 2>/dev/null || echo missing)"
+		echo "ANTAR_CI_LOGO_TALL_$(date +%s)"
+	else
+		echo 'LOGO_TALL_WINDOW=none'
+	fi
+else
+	echo 'LOGO_TALL_WINDOW=no-qterminal'
+fi
+echo 'LOGO_TALL_END'
 
 echo '=== COLOR_SCHEME_DIRS ==='
 ls -d /usr/share/qtermwidget*/color-schemes 2>/dev/null
