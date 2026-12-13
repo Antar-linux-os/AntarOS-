@@ -196,7 +196,22 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 			|| die "فشل إعداد بناء صخر"
 		cmake --build "$WORK/sakhr-build" --parallel "$(nproc)" || die "فشل بناء صخر"
 		DESTDIR="$ROOTDIR" cmake --install "$WORK/sakhr-build" || die "فشل تثبيت صخر في الجذر"
-		printf '%s\n' "$SAKHR_COMMIT" > "$ROOTDIR/etc/antar-sakhr-commit"
+		# setup-disk rebuilds from APKs. Retain exactly the paths CMake installed
+		# so the Home installer can carry them into its offline target.
+		cmake_manifest="$WORK/sakhr-build/install_manifest.txt"
+		[ -s "$cmake_manifest" ] || die "CMake did not produce a Sakhr install manifest"
+		: > "$WORK/sakhr-installed-files"
+		while IFS= read -r path || [ -n "$path" ]; do
+			case "$path" in
+				"$ROOTDIR"/usr/*) path=${path#"$ROOTDIR"/} ;;
+				/usr/*) path=${path#/} ;;
+				*) die "Unexpected CMake Sakhr install path: $path" ;;
+			esac
+			case "/$path/" in */../*|*/./*|*//*) die "Invalid CMake Sakhr install path: $path" ;; esac
+			[ -f "$ROOTDIR/$path" ] || die "CMake Sakhr payload missing from live root: $path"
+			printf '%s\n' "$path" >> "$WORK/sakhr-installed-files"
+		done < "$cmake_manifest"
+		[ -s "$WORK/sakhr-installed-files" ] || die "CMake Sakhr install manifest yielded no files"
 		[ -x "$ROOTDIR/usr/bin/sakhr-shell" ] || die "sakhr-shell لم يُثبَّت"
 		[ -x "$ROOTDIR/usr/bin/sakhr-session" ] || die "sakhr-session لم يُثبَّت"
 		# The launcher in the image execs sakhr-store and fails loudly when it is
@@ -204,6 +219,7 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		# build that says the tree has no store at all. The second is the one we want.
 		[ -x "$ROOTDIR/usr/bin/sakhr-store" ] || die "sakhr-store لم يُثبَّت: الصورة ستفتح متجرًا لا وجود له"
 		[ -x "$ROOTDIR/usr/bin/sakhr-settings" ] || die "sakhr-settings لم يُثبَّت"
+		printf '%s\n' "$SAKHR_COMMIT" > "$ROOTDIR/etc/antar-sakhr-commit"
 		# The file manager is built only when libfm-qt6 is on the build machine, and
 		# this image does not carry it yet (SAKHR_FILEMANAGER=AUTO, OFF without it).
 		# A guard here would fail every build for a component Home does not ship, so
@@ -394,6 +410,10 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		find . -mindepth 1 \( -type f -o -type l -o -type d \) -print |
 		sed 's|^\./||' | grep -v '^home/' | sort
 	) > "$ROOTDIR/usr/share/antarlinux/live-manifest.txt"
+	if [ "$MODE" = antarhome ]; then
+		install -m 0644 "$WORK/sakhr-installed-files" "$ROOTDIR/usr/share/antarlinux/sakhr-install-manifest.txt"
+		cat "$WORK/sakhr-installed-files" >> "$ROOTDIR/usr/share/antarlinux/live-manifest.txt"
+	fi
 	# No battery on the desktop this image targets: the power manager would only
 	# pop up a "no battery found" notice at every login. The package stays
 	# installed, its autostart entry is disabled.

@@ -82,4 +82,60 @@ chroot /tmp/rootfs apk --root /mnt/test-root --initdb --arch "${ANTAR_ARCH:-x86_
 chroot /tmp/rootfs apk --root /mnt/test-root info -e htop
 umount /tmp/rootfs/mnt/test-root
 echo 'PASS: htop installed and verified in loopback target from signed disc repository.'
-echo "Four requested CI checks passed for ${ANTAR_ARCH:-x86_64} using the local signed disc package index. Official-network repo query, live VM boot, and peak RAM measurement were not exercised."
+echo '== 5. installed Sakhr payload: the stamp is earned, not assumed'
+INS=/repo/antarlinux-kit/overlay/usr/local/bin/antar-installer
+VT=/tmp/sakhr-verify
+rm -rf "$VT"
+mkdir -p "$VT/live/usr/bin" "$VT/live/usr/local/bin" "$VT/live/usr/share/xsessions" \
+	"$VT/live/usr/share/antarlinux" "$VT/live/etc"
+for f in usr/bin/sakhr-shell usr/bin/sakhr-session usr/bin/sakhr-store usr/local/bin/antar-sakhr-x11; do
+	printf 'payload %s\n' "$f" >"$VT/live/$f"
+	chmod 0755 "$VT/live/$f"
+done
+printf '[Desktop Entry]\nExec=/usr/local/bin/antar-sakhr-x11\n' >"$VT/live/usr/share/xsessions/sakhr-x11.desktop"
+printf '0123456789abcdef0123456789abcdef01234567\n' >"$VT/live/etc/antar-sakhr-commit"
+printf '%s\n' usr/bin/sakhr-shell usr/bin/sakhr-session usr/bin/sakhr-store \
+	usr/local/bin/antar-sakhr-x11 usr/share/xsessions/sakhr-x11.desktop \
+	>"$VT/live/usr/share/antarlinux/sakhr-install-manifest.txt"
+mk_target() {
+	rm -rf "$1"
+	mkdir -p "$1/etc/init.d"
+	cp -a "$VT/live/." "$1/"
+	printf '#!/bin/sh\n' >"$1/etc/init.d/antar-home-display"
+	chmod +x "$1/etc/init.d/antar-home-display"
+}
+verify_target() {
+	set +e
+	sh "$INS" --verify-sakhr-target "$1" "$VT/live" >"$VT/out.txt" 2>&1
+	RC=$?
+	set -e
+	cat "$VT/out.txt"
+}
+mk_target "$VT/good"
+verify_target "$VT/good"
+test "$RC" -eq 0
+grep -F 'VERIFIED SAKHR PAYLOAD: 5 files match the live image; revision 0123456789abcdef0123456789abcdef01234567' "$VT/out.txt"
+test "$(cat "$VT/good/etc/antar-sakhr-commit")" = 0123456789abcdef0123456789abcdef01234567
+echo 'PASS: a complete matching payload earns the commit stamp.'
+mk_target "$VT/noshell"
+rm -f "$VT/noshell/usr/bin/sakhr-shell"
+verify_target "$VT/noshell"
+test "$RC" -ne 0
+grep -F 'exists but /usr/bin/sakhr-shell is missing or not executable' "$VT/out.txt"
+test ! -e "$VT/noshell/etc/antar-sakhr-commit"
+echo 'PASS: a session entry whose binary is absent fails the install and leaves no stamp.'
+mk_target "$VT/tampered"
+printf 'extra\n' >>"$VT/tampered/usr/bin/sakhr-store"
+verify_target "$VT/tampered"
+test "$RC" -ne 0
+grep -F 'does not match the live image: usr/bin/sakhr-store' "$VT/out.txt"
+test ! -e "$VT/tampered/etc/antar-sakhr-commit"
+echo 'PASS: a target file that differs from the live image fails the install and leaves no stamp.'
+mk_target "$VT/nolist"
+rm -f "$VT/live/usr/share/antarlinux/sakhr-install-manifest.txt"
+verify_target "$VT/nolist"
+test "$RC" -ne 0
+grep -F 'carries no Sakhr install list' "$VT/out.txt"
+test ! -e "$VT/nolist/etc/antar-sakhr-commit"
+echo 'PASS: no live install list fails the install rather than copying a guess.'
+echo "All requested CI checks passed for ${ANTAR_ARCH:-x86_64} using the local signed disc package index. Official-network repo query, live VM boot, and peak RAM measurement were not exercised."
