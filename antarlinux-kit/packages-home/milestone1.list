@@ -262,3 +262,12 @@ tzdata
 # The lock: X11, PAM, no compositor, and small enough for the machine this
 # edition is for.
 slock
+
+# Measurement only, on the work/term-measure branch and not for delivery: the survey
+# needs the three other terminals in the image to measure them the same way. This
+# branch is not merged; the answer is the numbers and one line on which is usable,
+# and main decides.
+qterminal
+qterminal-lang
+lxterminal
+xterm
