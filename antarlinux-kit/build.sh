@@ -259,8 +259,11 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		# headers already took them out once; the check starts from whether any
 		# of them is installed at all instead of assuming it.
 		_ocl_have=$(chroot "$ROOTDIR" /sbin/apk info -e mesa-rusticl clang23-libs libclc 2>/dev/null | wc -l)
-		_ocl_sim=$(chroot "$ROOTDIR" /sbin/apk del --simulate mesa-rusticl clang23-libs libclc 2>&1)
-		_ocl_plan=$(printf '%s\n' "$_ocl_sim" | grep -cE '^\([0-9]+/[0-9]+\)')
+		# Both commands report a non-zero status for an answer that is not an
+		# error (a package that is absent, a count of zero), and this script runs
+		# under set -e, so each one is told that its answer is acceptable.
+		_ocl_sim=$(chroot "$ROOTDIR" /sbin/apk del --simulate mesa-rusticl clang23-libs libclc 2>&1 || true)
+		_ocl_plan=$(printf '%s\n' "$_ocl_sim" | grep -cE '^\([0-9]+/[0-9]+\)' || true)
 		if [ "$_ocl_have" = 0 ]; then
 			say "OpenCL stack: none of mesa-rusticl, clang23-libs and libclc is installed"
 		elif [ "$_ocl_plan" = 3 ]; then
