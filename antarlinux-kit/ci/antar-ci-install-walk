@@ -228,6 +228,23 @@ dump
 # the xauth value says which: empty means no X server ran at all.
 PANEL=$(xdotool search --class lxqt-panel 2>/dev/null | head -n 1)
 if [ -z "$PANEL" ] && [ -z "$(win_list)" ]; then
+	# Say why the session is not there before giving up. "It did not start" is a
+	# symptom, and the causes live in three places nothing was reading: whether an X
+	# server is running at all, what the fallback monitor decided, and what Xorg
+	# itself said. A walk that ends without those has to be re-run to learn anything.
+	echo "--- no X server: Xorg pids: $(pgrep -x Xorg | tr '\n' ' ')"
+	echo "--- display manager: $(pgrep -a lxdm | tr '\n' ' ')"
+	echo "--- /var/run/lxdm: $(ls -l /var/run/lxdm/ 2>&1 | tr '\n' ' ')"
+	if [ -s "$FLOG" ]; then
+		echo "--- $FLOG:"
+		tail -n 20 "$FLOG"
+	fi
+	for _xl in /var/log/Xorg.0.log /var/log/lxdm.log; do
+		if [ -s "$_xl" ]; then
+			echo "--- $_xl:"
+			tail -n 25 "$_xl"
+		fi
+	done
 	abort "no panel and no windows on the display (xauth=${AUTH:-empty}); the live session did not start"
 fi
 
