@@ -30,13 +30,20 @@ done
 [ "$#" -gt 0 ] || exit 0
 set -- "$@" 'من ملف آخر…' 'CUSTOM'
 
-# The renderer is named for this one command. zenity here is the GTK4 build, and
-# on the live image GTK4 tries the accelerated renderer first, warns that the X
-# server has no DRI3 device, and never puts a window on the screen. The cairo
-# renderer draws the same dialog without asking the driver for anything.
-pick=$(GSK_RENDERER=cairo zenity --list --title 'الخلفية' --text 'اختر خلفية لسطح المكتب:' \
-	--column 'الخلفية' --column 'الملف' --hide-column=2 --print-column=2 \
-	--height 380 --width 420 "$@") || exit 0
+# Two dialogs can draw this list. yad is the one that works on this image: it is
+# built on GTK 3, the same toolkit as the editor that opens on the desktop.
+# zenity here is the GTK 4 build, which asks the X server for a DRI3 device,
+# warns that it has none, and puts no window on the screen at all; it stays as a
+# fallback for an image that has no yad.
+if command -v yad >/dev/null 2>&1; then
+	pick=$(yad --list --title='الخلفية' --text='اختر خلفية لسطح المكتب:' \
+		--column='الخلفية' --column='الملف' --hide-column=2 --print-column=2 \
+		--separator='' --height=380 --width=420 "$@") || exit 0
+else
+	pick=$(GSK_RENDERER=cairo zenity --list --title 'الخلفية' --text 'اختر خلفية لسطح المكتب:' \
+		--column 'الخلفية' --column 'الملف' --hide-column=2 --print-column=2 \
+		--height 380 --width 420 "$@") || exit 0
+fi
 [ -n "${pick:-}" ] || exit 0
 
 if [ "$pick" = 'CUSTOM' ]; then

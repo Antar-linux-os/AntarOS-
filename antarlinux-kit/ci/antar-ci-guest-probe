@@ -1092,11 +1092,34 @@ as_antar() {
 		sh -c "DISPLAY=:0 $1" >/tmp/antar-look.log 2>&1 &
 	fi
 }
+as_antar_sync() {
+	ENVV=$(session_env 2>/dev/null)
+	if [ -n "$ENVV" ]; then
+		su antar -c "$ENVV $1" >/tmp/antar-look-sync.log 2>&1
+	elif [ "$(id -u)" = 0 ]; then
+		su antar -c "DISPLAY=:0 XAUTHORITY=/home/antar/.Xauthority $1" >/tmp/antar-look-sync.log 2>&1
+	else
+		sh -c "DISPLAY=:0 $1" >/tmp/antar-look-sync.log 2>&1
+	fi
+}
 look_win() { xdo search --onlyvisible --name "$1" 2>/dev/null | head -n 1; }
 wait_look_win() {
 	_w=; _i=0
 	while [ "$_i" -lt "$2" ]; do
 		_w=$(look_win "$1")
+		[ -n "$_w" ] && break
+		sleep 2; _i=$((_i + 2))
+	done
+	printf '%s' "$_w"
+}
+# The panel's own window answers to a title containing the desktop's name, so a
+# title search for "LXQt" found the panel and the settings frame photographed a
+# forty pixel strip. The class is the window's own, and it does not match the
+# panel.
+wait_look_class() {
+	_w=; _i=0
+	while [ "$_i" -lt "$2" ]; do
+		_w=$(xdo search --onlyvisible --class "$1" 2>/dev/null | head -n 1)
 		[ -n "$_w" ] && break
 		sleep 2; _i=$((_i + 2))
 	done
@@ -1116,9 +1139,9 @@ echo "TERM_WINDOW=${_TT:-none} TERM_GEOM=$(xdo getwindowgeometry --shell "$_TT" 
 SETBIN=$(command -v systemsettings 2>/dev/null || command -v lxqt-config 2>/dev/null || command -v xfce4-settings-manager 2>/dev/null)
 echo "LOOK_SETTINGS_BIN=${SETBIN:-missing}"
 [ -n "$SETBIN" ] && as_antar "$SETBIN"
-SW=$(wait_look_win 'Settings' 20)
-[ -n "$SW" ] || SW=$(wait_look_win 'الإعدادات' 10)
-[ -n "$SW" ] || SW=$(wait_look_win 'LXQt' 10)
+SW=$(wait_look_class 'lxqt-config' 30)
+[ -n "$SW" ] || SW=$(wait_look_win 'Settings' 6)
+[ -n "$SW" ] || SW=$(wait_look_win 'الإعدادات' 6)
 echo "LOOK_SETTINGS_WINDOW=${SW:-none}"
 if [ -n "$SW" ]; then
 	xdo windowactivate --sync "$SW" 2>/dev/null
@@ -1186,6 +1209,12 @@ close_app_windows() {
 if [ -x /usr/local/bin/antar-choose-wallpaper ]; then
 	close_app_windows
 	echo "ZENITY_BIN=$(command -v zenity 2>/dev/null || echo missing) ZENITY_VERSION=$(zenity --version 2>&1 | head -n 1)"
+	echo "YAD_BIN=$(command -v yad 2>/dev/null || echo missing) YAD_VERSION=$(yad --version 2>&1 | head -n 1)"
+	# Why the GTK4 dialog never appears: the exit status and its own words, taken
+	# from a run that is allowed to finish.
+	as_antar_sync 'timeout 20 zenity --info --title=اختبار --text=اختبار'
+	echo "ZENITY_INFO_EXIT=$?"
+	echo "ZENITY_INFO_LOG=$(tail -n 5 /tmp/antar-look-sync.log 2>/dev/null | tr '\n' ' ')"
 	as_antar /usr/local/bin/antar-choose-wallpaper
 	WW=$(wait_look_win 'الخلفية' 30)
 	[ -n "$WW" ] || WW=$(wait_look_win 'Wallpaper' 5)
@@ -1212,7 +1241,8 @@ if [ -x /usr/local/bin/antar-choose-wallpaper ]; then
 	# that never ran.
 	LIGHTW=/usr/share/backgrounds/antar/choices/antar-wall-03.jpg
 	if [ -f "$LIGHTW" ]; then
-		as_antar "pcmanfm-qt --set-wallpaper=$LIGHTW --wallpaper-mode=zoom"
+		as_antar_sync "pcmanfm-qt --set-wallpaper=$LIGHTW --wallpaper-mode=zoom"
+		echo "SETWALLPAPER_EXIT=$? SETWALLPAPER_LOG=$(tail -n 3 /tmp/antar-look-sync.log 2>/dev/null | tr '\n' ' ')"
 		sleep 8
 		echo "LIGHT_WALLPAPER=$LIGHTW"
 		echo "LIGHT_WALLPAPER_CONFIG=$(grep -h '^Wallpaper=' /home/antar/.config/pcmanfm-qt/lxqt/settings.conf 2>/dev/null)"

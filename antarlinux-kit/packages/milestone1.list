@@ -78,6 +78,10 @@ qterminal
 obconf-qt
 openbox
 qt6-qtbase
+# The wallpaper chooser's dialog. It is GTK 3, the toolkit the editor on this
+# desktop already uses; the zenity in this release is GTK 4 and opens no window
+# on the live image's X server.
+yad
 qt6-qtsvg
 qt6-qttranslations
 

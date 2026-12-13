@@ -32,6 +32,27 @@ if [ -z "$COLS" ] || [ -z "$ROWS" ]; then
 		ROWS=${SZ% *}
 		COLS=${SZ#* }
 	fi
+	# The window is still being placed when the shell starts: the window manager
+	# sizes it a moment later, and the shell's first command can run before that
+	# happens. Reading the size once drew the small picture in a window that had
+	# already grown. Wait for the size to stop changing, for at most two seconds,
+	# and draw once.
+	sleep 0.6
+	_SZ2=$(stty size 2>/dev/null)
+	[ -n "$_SZ2" ] && SZ=$_SZ2
+	_i=0
+	while [ "$_i" -lt 8 ]; do
+		sleep 0.2
+		_SZ2=$(stty size 2>/dev/null)
+		[ -n "$_SZ2" ] || break
+		[ "$_SZ2" = "$SZ" ] && break
+		SZ=$_SZ2
+		_i=$((_i + 1))
+	done
+	if [ -n "${SZ:-}" ]; then
+		ROWS=${SZ% *}
+		COLS=${SZ#* }
+	fi
 fi
 ROWS=${ROWS:-24}
 COLS=${COLS:-80}
