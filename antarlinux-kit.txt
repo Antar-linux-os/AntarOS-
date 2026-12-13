@@ -3495,8 +3495,18 @@ run_vm() {
 		printf 'screendump evidence/screen-safe-01-chosen.ppm\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
 	fi
 	END=$(( $(date +%s) + LIMIT - 45 ))
+	# A guest that has printed nothing on the serial port has not started, and
+	# waiting the full limit to discover that costs a build every time it happens:
+	# the safe-graphics step once held a runner for fifteen minutes to report a blank
+	# serial and a screen that said "No bootable device". First output is a different
+	# question from the marker, so it gets its own deadline.
+	FIRST_DEADLINE=$(( $(date +%s) + ${FIRST_OUTPUT:-120} ))
 	while [ "$(date +%s)" -lt "$END" ]; do
 		if [ -n "$WAIT" ] && grep -q "$WAIT" "$SER" 2>/dev/null; then
+			break
+		fi
+		if [ ! -s "$SER" ] && [ "$(date +%s)" -ge "$FIRST_DEADLINE" ]; then
+			echo "run_vm $MODE: the guest printed nothing on the serial port in ${FIRST_OUTPUT:-120}s, so it never started; waiting for '$WAIT' would only spend the runner's budget" >&2
 			break
 		fi
 		if [ -n "${EARLY:-}" ] && [ ! -e "/tmp/early-$MODE" ] && grep -q "$EARLY" "$SER" 2>/dev/null; then
