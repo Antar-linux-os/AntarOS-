@@ -60,6 +60,17 @@ jobs:
           path: antarlinux-kit/out/*.iso
           if-no-files-found: error
 
+      # Kilobytes, not gigabytes: the boot tree listing and the loader config verbatim,
+      # so the question "would a person see a menu" can be answered from the artefact
+      # that decides it instead of from a two gigabyte download.
+      - name: Keep the boot tree and the loader config
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: boot-tree
+          path: antarlinux-kit/out/boot-tree.txt
+          if-no-files-found: warn
+
   vm:
     name: install to a disk, then boot from it
     needs: build

@@ -24,6 +24,27 @@ test -n "$ISO"
 mkdir -p /tmp/iso /tmp/initrd-root /tmp/rootfs
 echo '== mount ISO'
 mount -o loop,ro "$ISO" /tmp/iso
+# What the loader will actually read, verbatim, as a few kilobytes of text instead of a
+# two gigabyte ISO: the boot tree with sizes, every config file it carries, and whether
+# the modules a drawn menu needs are present. A menu that does not draw cannot be
+# diagnosed from a screenshot of the kernel it fell through to.
+echo '== the boot tree and the loader config, for the record'
+{
+	echo "ISO: $ISO"
+	echo "--- files under boot/, with sizes:"
+	ls -lR /tmp/iso/boot 2>/dev/null
+	for cfg in /tmp/iso/boot/syslinux/syslinux.cfg /tmp/iso/boot/syslinux/isolinux.cfg /tmp/iso/boot/grub/grub.cfg; do
+		[ -f "$cfg" ] || continue
+		echo "--- $cfg, verbatim:"
+		cat "$cfg"
+	done
+	echo "--- the modules a drawn menu needs:"
+	for m in menu.c32 vesamenu.c32 ldlinux.c32 libcom32.c32 libutil.c32; do
+		f=$(find /tmp/iso/boot -name "$m" 2>/dev/null | head -n 1)
+		if [ -n "$f" ]; then echo "$m: $(stat -c %s "$f") bytes at $f"; else echo "$m: ABSENT"; fi
+	done
+} > /repo/antarlinux-kit/out/boot-tree.txt 2>&1
+cat /repo/antarlinux-kit/out/boot-tree.txt
 echo '== find on-disc APKINDEX'
 REPO=$(find /tmp/iso -name APKINDEX.tar.gz | sed 's#/APKINDEX.tar.gz$##' | grep "/apks/${ANTAR_ARCH:-x86_64}$" | head -1)
 echo "REPO=$REPO"
