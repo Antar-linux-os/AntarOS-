@@ -1148,6 +1148,25 @@ if [ -n "$AW" ]; then
 	xdo windowclose "$AW" 2>/dev/null
 	sleep 3
 fi
+
+# The wallpaper chooser with the shipped list in it. A frame of this is the only
+# proof that the pictures reach a person as choices instead of as loose files in
+# a folder, so it is taken like the settings window: open it, say when it is up,
+# let the harness photograph it, close it.
+if [ -x /usr/local/bin/antar-choose-wallpaper ]; then
+	as_antar /usr/local/bin/antar-choose-wallpaper
+	WW=$(wait_look_win 'الخلفية' 40)
+	[ -n "$WW" ] || WW=$(wait_look_win 'Wallpaper' 10)
+	echo "LOOK_WALLPAPER_WINDOW=${WW:-none}"
+	if [ -n "$WW" ]; then
+		xdo windowactivate --sync "$WW" 2>/dev/null
+		echo "LOOK_WALLPAPER_GEOM=$(xdo getwindowgeometry --shell "$WW" 2>/dev/null | tr '\n' ' ')"
+		echo 'ANTAR_CI_WALLPAPER_READY'
+		sleep 20
+		xdo windowclose "$WW" 2>/dev/null
+		sleep 3
+	fi
+fi
 echo "LOOK_LOG_TAIL=$(tail -n 3 /tmp/antar-look.log 2>/dev/null | tr '\n' ' ')"
 echo '=== STORE_NETWORK ==='
 	# The menu entry launches the store by its absolute path, and a person
