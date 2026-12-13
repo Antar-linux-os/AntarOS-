@@ -1531,7 +1531,11 @@ term_probe() {   # $1 = the binary and the window class, $2 = how to open it
 	command -v "$_t" >/dev/null 2>&1 || { echo "term_${_t}_installed=no"; return 0; }
 	pkill -x konsole 2>/dev/null; pkill -x "$_t" 2>/dev/null
 	sleep 3
-	"$_t" -e sh -c 'clear; printf "\033[31mRED\033[0m \033[42mGREEN\033[0m\n"; echo "مرحبا بالعالم"; antar-welcome --always; sleep 600' >/dev/null 2>&1 &
+	# The welcome program by its full path: qterminal's own sh does not carry the
+	# session's PATH, so `antar-welcome` came back "not found" and the picture was
+	# recorded as a failure of the terminal when it was a failure of the command.
+	_wel=$(command -v antar-welcome 2>/dev/null || echo /usr/local/bin/antar-welcome)
+	"$_t" -e sh -c "clear; printf '\033[31mRED\033[0m \033[42mGREEN\033[0m\n'; echo 'مرحبا بالعالم'; $_wel --always; sleep 600" >/dev/null 2>&1 &
 	sleep 10
 	_w=$(xdo search --onlyvisible --class "$_t" 2>/dev/null | head -n 1)
 	[ -n "$_w" ] || _w=$(xdo search --onlyvisible --name "$_t" 2>/dev/null | head -n 1)
