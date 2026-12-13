@@ -160,6 +160,8 @@ printf 'drm: '; ls -1 /sys/class/drm/ 2>/dev/null | tr '\n' ' '; echo
 printf 'drm driver: '; for d in /sys/class/drm/card*/device/driver; do [ -e "$d" ] && basename "$(readlink -f "$d")"; done | tr '\n' ' '; echo
 printf 'kernel cmdline: '; cat /proc/cmdline; echo
 echo "X verdict: $(grep 'ANTAR_X_VERDICT' "$FLOG" 2>/dev/null | tail -n 1)"
+echo '--- the video fallback log, whole:'
+cat "$FLOG" 2>/dev/null | tail -n 60
 printf 'xorg driver: '; grep -hoE 'Loading /usr/lib/xorg/modules/drivers/[a-z0-9_]+_drv\.so' /var/log/Xorg.0.log 2>/dev/null | tail -n 2 | sed 's#.*/##' | tr '\n' ' '; echo
 echo "xorg auth: $AUTH"
 printf 'xorg.conf.d: '; ls -1 /etc/X11/xorg.conf.d/ 2>/dev/null | tr '\n' ' '; echo
