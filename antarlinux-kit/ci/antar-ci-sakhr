@@ -338,7 +338,19 @@ assert_state 'menu=1' MENU_OPENED MENU_NOT_OPENED
 # when the row moved the click landed on nothing and the run said the list had not opened. The
 # fallback stays, and it says when it was used, so a run that falls back is not read as a run
 # that measured the drawn row.
-_apps=$(shell_state 2>/dev/null | tr ' ' '\n' | sed -n 's/^all-apps=//p' | head -n 1)
+# The row's geometry is reported only once the menu has laid it out, and asking
+# the instant the menu opens gets an empty answer: on 13 December that fell back
+# to the old point, the click landed on nothing, and the run said the app list was
+# empty when the list had never been asked to open. So the question is asked again
+# until the row answers or three seconds pass.
+_apps=
+_tries=0
+while [ -z "$_apps" ] && [ "$_tries" -lt 6 ]; do
+	_apps=$(shell_state 2>/dev/null | tr ' ' '\n' | sed -n 's/^all-apps=//p' | head -n 1)
+	[ -n "$_apps" ] && break
+	sleep 0.5
+	_tries=$((_tries + 1))
+done
 if [ -n "$_apps" ]; then
 	_ax=$(printf '%s' "$_apps" | cut -d, -f1); _ay=$(printf '%s' "$_apps" | cut -d, -f2)
 	_aw=$(printf '%s' "$_apps" | cut -d, -f3); _ah=$(printf '%s' "$_apps" | cut -d, -f4)
@@ -1164,10 +1176,11 @@ echo "wallpapers_installed=$(ls /usr/share/sakhr/wallpapers 2>/dev/null | tr '\n
 echo "trash_bin=$(ls -l /usr/bin/sakhr-trash 2>&1 | awk '{print $1, $NF}')"
 echo "trash_state_at_start=$(sakhr-trash --state 2>&1)"
 
-# 9a. A fresh desktop, nothing open.
-for _w in $(xdo search --onlyvisible --name '' 2>/dev/null); do
-	xdo windowclose "$_w" 2>/dev/null
-done
+# 9a. A fresh desktop, nothing open. The windows this walk opened are closed by
+# the steps that opened them; nothing here closes "every visible window", because
+# that list includes the shell's own panel and desktop: the first version of this
+# step closed them, and every click after it landed on a bare X root with no
+# icons, no panel and nothing to open.
 sleep 2
 scrot -o /tmp/shot-custom-fresh.png >/dev/null 2>&1
 
@@ -1271,6 +1284,7 @@ fi
 COLOURS_SWITCH_Y=160     # الوضع الداكن: its switch, under the row's two lines
 COLOURS_SWATCH_Y=254     # لون التمييز: the first swatch of the row
 COLOURS_THUMB_Y=350      # الخلفية: the first shipped picture
+if [ -n "$sx" ] && [ -n "$sy" ]; then
 PANE_X=$((sx + sw - 126 - 16))
 
 xdo mousemove $((PANE_X - 12)) $((sy + COLOURS_SWITCH_Y)) click 1
@@ -1292,6 +1306,9 @@ scrot -o /tmp/shot-custom-wallpaper-picked.png >/dev/null 2>&1
 echo "appearance_after_wallpaper=$(sakhr-shell --appearance-dump 2>&1)"
 
 xdo windowclose "$setwin" 2>/dev/null
+else
+	echo 'settings window not found: no click on the colours page was made'
+fi
 sleep 3
 scrot -o /tmp/shot-custom-desktop.png >/dev/null 2>&1
 
@@ -1311,7 +1328,10 @@ echo "welcome_ascii_46=$(ls -l /usr/share/antarlinux/palm-46.txt 2>&1 | awk '{pr
 echo "welcome_ascii_38=$(ls -l /usr/share/antarlinux/palm-38.txt 2>&1 | awk '{print $5, $NF}')"
 click_rect "$(tile_rect sakhr-terminal)"
 sleep 10
-termwin=$(win_of 'الطرفية')
+# qterminal names its window after the running command, not «الطرفية», so the
+# window is found by its class; the name search stays as a fallback.
+termwin=$(xdo search --onlyvisible --class qterminal 2>/dev/null | head -n 1)
+[ -n "$termwin" ] || termwin=$(win_of 'الطرفية')
 echo "terminal_window=${termwin:-none} terminal_geometry=$(geom_of "${termwin:-0}")"
 scrot -o /tmp/shot-palm-default.png >/dev/null 2>&1
 if [ -n "$termwin" ]; then
