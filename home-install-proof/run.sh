@@ -4,7 +4,8 @@ iso=$(realpath "$1")
 proof=$(realpath "$(dirname "$0")")
 mkdir -p evidence
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+cleanup() { if mountpoint -q "$work/media"; then sudo umount "$work/media" || return; fi; rm -rf "$work"; }
+trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 cd "$(dirname "$proof")"
@@ -53,6 +54,13 @@ qboot() (
     return 0
 )
 
+# Read the build's source pin from the actual SquashFS, independently of how
+# much of that payload setup-disk copied. Live and installed pins are separate.
+mkdir -p "$work/media"
+sudo mount -o loop,ro "$iso" "$work/media"
+unsquashfs -cat "$work/media/antar-rootfs.squashfs" etc/antar-sakhr-commit | tee evidence/live-sakhr-sha.txt
+sudo umount "$work/media"
+
 qemu-img create -f qcow2 "$work/target.qcow2" 10G
 install_rc=0
 qboot install 3300 -smbios type=1,product=AntarCI -nic none -boot d -cdrom "$iso" \
@@ -69,6 +77,8 @@ else
     exit 1
 fi
 
+qboot plain 180 -nic none -snapshot -boot c -drive "file=$work/target.qcow2,if=virtio,format=qcow2"
+
 # The original disk is the installed product. The only change to the overlay is
 # a replacement of the existing DMI-gated CI observer, not a product file.
 qemu-img create -f qcow2 -F qcow2 -b "$work/target.qcow2" "$work/observed.qcow2"
@@ -83,12 +93,38 @@ if [[ -z "$root" ]]; then
     python3 "$proof/report.py"
     exit 1
 fi
-sudo --preserve-env=LIBGUESTFS_BACKEND guestfish --ro -a "$work/observed.qcow2" -m "$root" cat /etc/antar-sakhr-commit | tee evidence/installed-sakhr-sha.txt
+# Read the untouched backing disk, before the observer boots. One appliance
+# session for all checks; a missing file stays false rather than being inferred.
+sudo --preserve-env=LIBGUESTFS_BACKEND guestfish --ro -a "$work/target.qcow2" -m "$root" <<'AUDIT' | tee evidence/installed-target-files.txt
+echo checking original installed target disk
+echo is-file /etc/antar-sakhr-commit
+is-file /etc/antar-sakhr-commit
+echo is-file /usr/bin/sakhr-shell
+is-file /usr/bin/sakhr-shell
+echo is-file /usr/bin/sakhr-session
+is-file /usr/bin/sakhr-session
+echo is-file /usr/bin/sakhr-store
+is-file /usr/bin/sakhr-store
+echo is-file /usr/local/bin/antar-sakhr-x11
+is-file /usr/local/bin/antar-sakhr-x11
+echo is-file /usr/share/xsessions/sakhr-x11.desktop
+is-file /usr/share/xsessions/sakhr-x11.desktop
+echo is-file /usr/share/sakhr/session/openbox-rc.xml
+is-file /usr/share/sakhr/session/openbox-rc.xml
+echo is-file /usr/share/sakhr/wallpaper.jpg
+is-file /usr/share/sakhr/wallpaper.jpg
+echo is-file /usr/share/backgrounds/antar/00-arabic-green.jpg
+is-file /usr/share/backgrounds/antar/00-arabic-green.jpg
+echo is-file /usr/share/backgrounds/antar/default.png
+is-file /usr/share/backgrounds/antar/default.png
+AUDIT
+if ! sudo --preserve-env=LIBGUESTFS_BACKEND guestfish --ro -a "$work/target.qcow2" -m "$root" cat /etc/antar-sakhr-commit | tee evidence/installed-sakhr-sha.txt; then
+    echo 'installed_sakhr_sha=UNMEASURED no recorded Sakhr commit on the installed disk' | tee -a evidence/host-verdicts.txt
+fi
 sudo --preserve-env=LIBGUESTFS_BACKEND guestfish -a "$work/observed.qcow2" -m "$root" <<GUEST
 upload $proof/guest.sh /usr/local/bin/antar-ci-guest-probe
 chmod 0755 /usr/local/bin/antar-ci-guest-probe
 GUEST
 qboot installed 720 -smbios type=1,product=AntarCI -nic user,model=e1000 -boot c \
     -drive "file=$work/observed.qcow2,if=virtio,format=qcow2"
-qboot plain 180 -nic none -snapshot -boot c -drive "file=$work/target.qcow2,if=virtio,format=qcow2"
 python3 "$proof/report.py"

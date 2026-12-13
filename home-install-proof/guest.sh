@@ -2,7 +2,7 @@
 # Validation observer, installed only on the disposable CI disk overlay.
 [ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" = AntarCI ] || exit 1
 exec >>/dev/ttyS0 2>&1
-# Installed Home/X11 only. One driver of the real LXDM greeter; no startx or
+# Installed Home/X11 only. One driver of the installed greeter; no startx or
 # fallback desktop. The host takes frames only on the evidence markers below.
 home_x11_install_proof() {
 	export DISPLAY=:0
@@ -14,7 +14,7 @@ home_x11_install_proof() {
 		root_h=$(printf '%s\n' "$root_geometry" | awk '/^  Height:/ {print $2}')
 		[ "${root_w:-0}" -gt 0 ] && [ "${root_h:-0}" -gt 0 ] || return 2
 		greeter=; best=0
-		for wid in $(hx xdotool search --onlyvisible --class '^lxdm-greeter-gtk$'); do
+		for wid in $(hx xdotool search --onlyvisible --class "$class_pattern"); do
 			geometry=$(LC_ALL=C hx xwininfo -id "$wid") || continue
 			w=$(printf '%s\n' "$geometry" | awk '/^  Width:/ {print $2}')
 			h=$(printf '%s\n' "$geometry" | awk '/^  Height:/ {print $2}')
@@ -30,6 +30,8 @@ home_x11_install_proof() {
 	greeter_gone() {
 		tree=$(LC_ALL=C hx xwininfo -root -tree) || return 1
 		# A 10px helper does not count as a greeter, but the full window does.
+		if printf '%s\n' "$tree" | grep -Eiq '"(lxdm-greeter-gtk|sddm-greeter(-qt6)?)".*[[:space:]][0-9]{3,}x[0-9]{3,}[+-]'; then return 1; fi
+		if pgrep -f '[/](sddm-greeter|sddm-greeter-qt6)([[:space:]]|$)' >/dev/null; then return 1; fi
 		if printf '%s\n' "$tree" | grep -Fi '"lxdm-greeter-gtk"' | grep -Eq '[[:space:]][0-9]{3,}x[0-9]{3,}[+-]'; then
 			return 1
 		fi
@@ -56,35 +58,62 @@ os.execvpe(sys.argv[2], sys.argv[2:], env)
 
 	deadline=$(( $(date +%s) + 90 ))
 	while :; do
-		export XAUTHORITY=/var/run/lxdm/lxdm-:0.auth
-		pick_greeter && break
 		if pgrep -f '[/](sddm-greeter|sddm-greeter-qt6)([[:space:]]|$)' >/dev/null; then
-			echo 'HOME_GREETER=UNMEASURED SDDM greeter running; this observer exercises LXDM/X11 only'
-			return
+			manager=SDDM
+			class_pattern='^sddm-greeter(-qt6)?$'
+			xpid=$(pgrep -x Xorg | head -n 1)
+			if [ -n "$xpid" ]; then
+				XAUTHORITY=$(tr '\0' '\n' <"/proc/$xpid/cmdline" | awk 'got {print;exit} $0=="-auth" {got=1}')
+				export XAUTHORITY
+			fi
+		else
+			manager=LXDM
+			class_pattern='^lxdm-greeter-gtk$'
+			export XAUTHORITY=/var/run/lxdm/lxdm-:0.auth
 		fi
+		pick_greeter && break
 		if [ "$(date +%s)" -ge "$deadline" ]; then
-			echo 'HOME_GREETER=UNMEASURED no visible LXDM client at least half the screen in both dimensions'
+			echo "HOME_GREETER=UNMEASURED manager_probe=$manager; no visible X11 greeter client at least half the screen in both dimensions"
 			return
 		fi
 		sleep 2
 	done
-	echo "HOME_GREETER=PASS class=lxdm-greeter-gtk window=$greeter geometry=${gw}x${gh}+${gx}+${gy} screen=${root_w}x${root_h}"
-	sleep 4
-	# The 1280x800 evidence has the user row at 675,458 and focused password
-	# field at 675,487 after selection. Both points are relative to the client.
-	if ! hx xdotool windowactivate --sync "$greeter"; then
-		hx xdotool windowfocus --sync "$greeter" || { echo 'HOME_SIGNIN=UNMEASURED greeter focus failed'; return; }
+	class=$(hx xprop -id "$greeter" WM_CLASS | tr '\n' ' ')
+	echo "HOME_GREETER=PASS manager=$manager window=$greeter geometry=${gw}x${gh}+${gx}+${gy} screen=${root_w}x${root_h} $class"
+	sleep 7
+	if ! hx xdotool windowfocus --sync "$greeter"; then
+		echo 'HOME_SIGNIN=UNMEASURED greeter focus failed'; return
 	fi
-	if ! hx xdotool mousemove "$((gx+gw*675/1280))" "$((gy+gh*458/800))" click 1; then
-		echo 'HOME_SIGNIN=UNMEASURED user selection input failed'; return
+	if [ "$manager" = LXDM ]; then
+		# Known LXDM user/password locations from the 1280x800 capture.
+		if ! hx xdotool mousemove "$((gx+gw*675/1280))" "$((gy+gh*458/800))" click 1; then
+			echo 'HOME_SIGNIN=UNMEASURED user selection input failed'; return
+		fi
+		sleep 4
+		if ! hx xdotool mousemove "$((gx+gw*675/1280))" "$((gy+gh*487/800))" click 1; then
+			echo 'HOME_SIGNIN=UNMEASURED password field input failed'; return
+		fi
+	else
+		cfg=/etc/sddm.conf.d/90-antarhome-installed.conf
+		# The baseline may offer multiple sessions. Until we know which one
+		# the actual theme will submit, record the greeter rather than guess.
+		if ! grep -qx 'Current=breeze' "$cfg" ||
+		   ! grep -qx 'SessionDir=/usr/local/share/antar-sddm/x11' "$cfg"; then
+			echo 'HOME_SIGNIN=UNMEASURED observed SDDM, but no curated Breeze session list; not typing into an unknown form'
+			return
+		fi
+		ndir=/usr/local/share/antar-sddm
+		set -- "$ndir/x11/"*.desktop
+		if [ "$#" -ne 1 ] || [ "$1" != "$ndir/x11/sakhr-x11.desktop" ] || [ ! -s "$1" ] ||
+		   find "$ndir/wayland" -name '*.desktop' -print | grep -q .; then
+			echo 'HOME_SIGNIN=UNMEASURED SDDM session list is not exactly Sakhr X11'; return
+		fi
+		echo 'HOME_SESSION_CHOICE=sakhr-x11.desktop the sole SDDM entry'
 	fi
-	sleep 4
-	if ! hx xdotool mousemove "$((gx+gw*675/1280))" "$((gy+gh*487/800))" click 1 ||
-	   ! hx xdotool type --clearmodifiers --delay 150 antar ||
-	   ! hx xdotool key --clearmodifiers Return; then
+	if ! hx xdotool type --clearmodifiers --delay 150 antar || ! hx xdotool key --clearmodifiers Return; then
 		echo 'HOME_SIGNIN=UNMEASURED password input did not complete'; return
 	fi
-	echo 'HOME_SIGNIN_SUBMITTED=yes LXDM test account'
+	echo 'HOME_SIGNIN_SUBMITTED=yes display manager test account'
 	deadline=$(( $(date +%s) + 120 ))
 	while [ "$(date +%s)" -lt "$deadline" ]; do
 		sp=$(pgrep -u "$user_id" -x sakhr-shell | head -n 1)
@@ -102,12 +131,12 @@ os.execvpe(sys.argv[2], sys.argv[2:], env)
 		sp=; sleep 2
 	done
 	if [ -z "$sp" ]; then
-		echo 'HOME_SIGNIN=FAIL password input submitted but no responsive Sakhr session without LXDM greeter within 120s'
-		tail -n 15 /var/log/antar-session.log /var/log/lxdm.log /tmp/antar-installed-shell-state.log 2>/dev/null
+		echo 'HOME_SIGNIN=FAIL password input submitted but no responsive Sakhr session without a greeter within 120s'
+		tail -n 15 /var/log/antar-session.log /var/log/lxdm.log /home/antar/.local/share/sddm/xorg-session.log /tmp/antar-installed-shell-state.log 2>/dev/null
 		return
 	fi
 	echo "ANTAR_CI_SAKHR_SESSION_UP shell_pid=$sp openbox_pid=$wm display=$session_display greeter=gone"
-	echo 'HOME_SIGNIN=PASS Sakhr answered its state query and the LXDM greeter is gone'
+	echo 'HOME_SIGNIN=PASS Sakhr answered its state query and the greeter is gone'
 	echo "installed_lang=$(tr '\0' '\n' <"/proc/$sp/environ" | grep -E '^(LANG|LANGUAGE|XDG_CURRENT_DESKTOP|GSK_RENDERER)=' | tr '\n' ' ')"
 	echo 'HOME_DESKTOP_READY=PASS shell responsive, greeter gone'
 	sleep 14
@@ -155,8 +184,7 @@ os.execvpe(sys.argv[2], sys.argv[2:], env)
 	fi
 }
 
-if [ -x /etc/init.d/antar-home-display ] && ! grep -q squashfs /proc/mounts &&
-   grep -q '^session=.*antar-sakhr-x11' /etc/lxdm/lxdm.conf; then
+if [ -x /etc/init.d/antar-home-display ] && ! grep -q squashfs /proc/mounts; then
 	echo '=== ANTAR_CI_GUEST_PROBE_BEGIN ==='
 	echo 'installed_session_kind=sakhr-x11'
 	if grep -qw 'console=tty0' /proc/cmdline; then echo 'boot_console_tty0: yes'; fi
@@ -165,6 +193,6 @@ if [ -x /etc/init.d/antar-home-display ] && ! grep -q squashfs /proc/mounts &&
 	exec sleep 3600
 fi
 
-echo 'HOME_PROBE=UNMEASURED installed image does not select the Sakhr X11 LXDM session'
+echo 'HOME_PROBE=UNMEASURED no installed Home display service'
 echo '=== ANTAR_CI_GUEST_PROBE_END ==='
 exec sleep 3600
