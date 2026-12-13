@@ -1135,6 +1135,175 @@ else
 	echo 'theme_red_colour=copy failed'
 fi
 
+
+# 9. سلة المهملات، والألوان والخلفية: what Yahia asked for on 13 December, done in
+# the order a person would do it and photographed at each step. The tiles are read
+# from the running shell's own state (the same road the ALL_APPS row took), so no
+# click here is a pixel typed from memory.
+tile_rect() { # $1 = the tile's command, prints x,y,w,h or nothing
+	shell_state 2>/dev/null | tr ' ' '\n' | sed -n "s/^tile-$1=//p" | head -n 1
+}
+click_rect() { # $1 = x,y,w,h
+	_rx=$(printf '%s' "$1" | cut -d, -f1)
+	_ry=$(printf '%s' "$1" | cut -d, -f2)
+	_rw=$(printf '%s' "$1" | cut -d, -f3)
+	_rh=$(printf '%s' "$1" | cut -d, -f4)
+	[ -n "$_rx" ] && [ -n "$_ry" ] || return 1
+	xdo mousemove $((_rx + _rw / 2)) $((_ry + _rh / 2)) click 1
+}
+win_of() { # $1 = a window-name fragment
+	xdo search --onlyvisible --name "$1" 2>/dev/null | head -n 1
+}
+geom_of() { # $1 = window id, prints "X Y W H"
+	xdo getwindowgeometry --shell "$1" 2>/dev/null |
+		awk -F= '/^X=/{x=$2} /^Y=/{y=$2} /^WIDTH=/{w=$2} /^HEIGHT=/{h=$2} END{print x, y, w, h}'
+}
+
+echo "tile_trash=$(tile_rect sakhr-trash) tile_files=$(tile_rect sakhr-filemanager) tile_settings=$(tile_rect sakhr-settings)"
+echo "wallpapers_installed=$(ls /usr/share/sakhr/wallpapers 2>/dev/null | tr '\n' ' ')"
+echo "trash_bin=$(ls -l /usr/bin/sakhr-trash 2>&1 | awk '{print $1, $NF}')"
+echo "trash_state_at_start=$(sakhr-trash --state 2>&1)"
+
+# 9a. A fresh desktop, nothing open.
+for _w in $(xdo search --onlyvisible --name '' 2>/dev/null); do
+	xdo windowclose "$_w" 2>/dev/null
+done
+sleep 2
+scrot -o /tmp/shot-custom-fresh.png >/dev/null 2>&1
+
+# 9b. The file manager, opened from its tile, with one file in the home folder.
+printf 'test file\n' > "$HOME/antar-trash-test.txt"
+click_rect "$(tile_rect sakhr-filemanager)"
+sleep 7
+scrot -o /tmp/shot-custom-filemanager.png >/dev/null 2>&1
+echo "filemanager_window=$(win_of 'الملفات')"
+
+# 9c. Delete it: search for the name, select what is left, Delete. A name typed in
+# the search box is what a person does, and it does not depend on where in the grid
+# the icon happens to sit.
+xdo key --clearmodifiers ctrl+f
+sleep 1.2
+xdo type --delay 70 'antar-trash-test.txt'
+sleep 2
+xdo key --clearmodifiers Return
+sleep 2
+xdo key --clearmodifiers Escape
+sleep 0.6
+xdo key --clearmodifiers ctrl+a
+sleep 0.6
+xdo key --clearmodifiers Delete
+sleep 4
+scrot -o /tmp/shot-custom-deleted.png >/dev/null 2>&1
+echo "file_after_delete=$(ls -l "$HOME/antar-trash-test.txt" 2>&1)"
+echo "trash_after_delete=$(sakhr-trash --state 2>&1)"
+
+# 9d. The trash, opened from its own desktop tile.
+click_rect "$(tile_rect sakhr-trash)"
+sleep 5
+trashwin=$(win_of 'سلة المهملات')
+echo "trash_window=${trashwin:-none} trash_geometry=$(geom_of "${trashwin:-0}")"
+scrot -o /tmp/shot-custom-trash.png >/dev/null 2>&1
+if [ -n "$trashwin" ]; then
+	say 'ANTAR_CI_TRASH_WINDOW_OPENED'
+else
+	say 'ANTAR_CI_TRASH_WINDOW_FAILED'
+fi
+
+# 9e. Put it back: Return restores the selected item, which is the first row.
+xdo windowactivate "$trashwin" 2>/dev/null
+sleep 1
+xdo key --clearmodifiers Return
+sleep 3
+scrot -o /tmp/shot-custom-restored.png >/dev/null 2>&1
+echo "file_after_restore=$(ls -l "$HOME/antar-trash-test.txt" 2>&1)"
+echo "trash_after_restore=$(sakhr-trash --state 2>&1)"
+
+# 9f. Delete it again from the file manager, then empty the trash.
+filewin=$(win_of 'الملفات')
+xdo windowactivate "$filewin" 2>/dev/null
+sleep 1.5
+xdo key --clearmodifiers ctrl+a
+sleep 0.6
+xdo key --clearmodifiers Delete
+sleep 3
+echo "trash_before_empty=$(sakhr-trash --state 2>&1)"
+xdo windowactivate "$trashwin" 2>/dev/null
+sleep 1.5
+xdo key --clearmodifiers ctrl+Delete
+sleep 2
+scrot -o /tmp/shot-custom-empty-ask.png >/dev/null 2>&1
+xdo key --clearmodifiers Return
+sleep 2
+scrot -o /tmp/shot-custom-empty.png >/dev/null 2>&1
+echo "trash_after_empty=$(sakhr-trash --state 2>&1)"
+xdo windowclose "$trashwin" 2>/dev/null
+xdo windowclose "$filewin" 2>/dev/null
+sleep 2
+
+# 9g. الألوان: the dark set, an accent, and a picture of his own behind the
+# desktop. The category rows are counted from the top of the list, so the click is
+# the row's own place in it rather than a pixel: عام، المظهر، الألوان.
+click_rect "$(tile_rect sakhr-settings)"
+sleep 8
+setwin=$(win_of 'الإعدادات')
+echo "settings_window=${setwin:-none} settings_geometry=$(geom_of "${setwin:-0}")"
+read -r sx sy sw sh <<EOF
+$(geom_of "${setwin:-0}")
+EOF
+echo "settings_origin=$sx,$sy ${sw}x${sh}"
+scrot -o /tmp/shot-custom-settings.png >/dev/null 2>&1
+if [ -n "$setwin" ] && [ -n "$sx" ]; then
+	# The category list is at the window's right edge, 126 wide, its first row a
+	# pane padding below the title bar; rows are 34 tall.
+	xdo mousemove $((sx + sw - 63)) $((sy + 34 + 16 + 34 * 2 + 17)) click 1
+	sleep 2
+	scrot -o /tmp/shot-custom-colours.png >/dev/null 2>&1
+	say 'ANTAR_CI_COLOURS_PAGE'
+else
+	say 'ANTAR_CI_COLOURS_PAGE_FAILED'
+fi
+
+# The page's own controls, placed from the window's geometry rather than a typed
+# pixel: the pane is the width left of the 126px category list, its content edge is
+# one padding in from there, and each row's offset down the page is the row's
+# place in the page's order. They are named once so a frame that shows a click
+# landing beside a control is one edit here, not a hunt through the walk.
+COLOURS_SWITCH_Y=160     # الوضع الداكن: its switch, under the row's two lines
+COLOURS_SWATCH_Y=254     # لون التمييز: the first swatch of the row
+COLOURS_THUMB_Y=350      # الخلفية: the first shipped picture
+PANE_X=$((sx + sw - 126 - 16))
+
+xdo mousemove $((PANE_X - 12)) $((sy + COLOURS_SWITCH_Y)) click 1
+sleep 3
+scrot -o /tmp/shot-custom-dark.png >/dev/null 2>&1
+echo "appearance_after_dark=$(sakhr-shell --appearance-dump 2>&1)"
+
+# The second swatch: the green, one swatch left of the blue.
+xdo mousemove $((PANE_X - 12 - 30)) $((sy + COLOURS_SWATCH_Y)) click 1
+sleep 3
+scrot -o /tmp/shot-custom-accent.png >/dev/null 2>&1
+echo "appearance_after_accent=$(sakhr-shell --appearance-dump 2>&1)"
+
+# A picture of his own, from the six the edition ships. The row is built from the
+# directory, so the click is on whichever picture sits first.
+xdo mousemove $((PANE_X - 12)) $((sy + COLOURS_THUMB_Y)) click 1
+sleep 3
+scrot -o /tmp/shot-custom-wallpaper-picked.png >/dev/null 2>&1
+echo "appearance_after_wallpaper=$(sakhr-shell --appearance-dump 2>&1)"
+
+xdo windowclose "$setwin" 2>/dev/null
+sleep 3
+scrot -o /tmp/shot-custom-desktop.png >/dev/null 2>&1
+
+# What a new process reads, and the file it reads it from. The walk cannot reboot
+# itself, so this is the evidence that the choice is stored rather than only drawn:
+# a fresh sakhr-shell prints what it would draw, and the file beside it is the one
+# the next login reads.
+echo "appearance_fresh_process=$(sakhr-shell --appearance-dump 2>&1)"
+echo '--- ~/.config/sakhr/settings.conf ---'
+grep -E '^(appearance|desktop)/' "$HOME/.config/sakhr/settings.conf" 2>&1
+echo '--- end ---'
+
 say 'ANTAR_CI_SAKHR_WALK_END'
 say 'ANTAR_CI_SAKHR_VIDEO_END'
 WALK
