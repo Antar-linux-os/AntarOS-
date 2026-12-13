@@ -1510,7 +1510,8 @@ echo "shell_pid=$(pgrep -x sakhr-shell | head -n 1)"
 echo "kdeglobals_scheme=$(sed -n 's/^ColorScheme=//p' "$HOME/.config/kdeglobals" 2>/dev/null)"
 echo "kde_platformtheme_plugins=$(ls /usr/lib/qt6/plugins/platformthemes 2>&1 | tr '\n' ' ')"
 for _kp in $(pgrep -x konsole 2>/dev/null); do
-	echo "konsole_pid=$_kp platformtheme=$(tr '\0' '\n' < "/proc/$_kp/environ" 2>/dev/null | sed -n 's/^QT_QPA_PLATFORMTHEME=//p') ppid=$(awk '{print $4}' "/proc/$_kp/stat" 2>/dev/null)"
+	_pp=$(awk '{print $4}' "/proc/$_kp/stat" 2>/dev/null)
+	echo "konsole_pid=$_kp platformtheme=$(tr '\0' '\n' < "/proc/$_kp/environ" 2>/dev/null | sed -n 's/^QT_QPA_PLATFORMTHEME=//p') ppid=$_pp parent=$(tr '\0' ' ' < "/proc/$_pp/cmdline" 2>/dev/null | cut -c1-60)"
 done
 echo "konsole_count=$(pgrep -x konsole 2>/dev/null | wc -l)"
 scrot -o /tmp/shot-kde-dark-chrome.png >/dev/null 2>&1
@@ -1547,6 +1548,11 @@ term_probe() {   # $1 = the binary and the window class, $2 = how to open it
 	# showed the desktop, because the last probe is killed before it, so the survey
 	# had no picture of any terminal in it.
 	say "ANTAR_CI_TERM_$(printf '%s' "$_t" | tr 'a-z' 'A-Z')"
+	# The frame is taken by the host, which sees the marker on the serial line and
+	# then asks QEMU for a screendump: the terminal has to still be on screen when
+	# that happens. Without this pause the marker frame showed the bare desktop,
+	# because the probe had already killed the terminal by the time the host looked.
+	sleep 8
 	pkill -x "$_t" 2>/dev/null
 	sleep 4
 }
