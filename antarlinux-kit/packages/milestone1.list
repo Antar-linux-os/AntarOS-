@@ -53,6 +53,11 @@ elogind-openrc
 lxdm
 lxdm-lang
 lxdm-openrc
+# polkitd: the image ships lxqt-policykit (the prompt) but never the daemon
+# behind it, and the build refuses a root without the polkit service. The
+# elogind build is the one that matches this image: there is no systemd.
+polkit-elogind
+polkit-openrc
 
 # --- سطح المكتب LXQt (أصغر من XFCE بحوالي 38 ميجا) ---
 lxqt-session
