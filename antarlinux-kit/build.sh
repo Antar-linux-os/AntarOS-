@@ -238,6 +238,11 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		done
 		[ "$_walls" -ge 1 ] || die "no optional wallpapers reached the root"
 		say "optional wallpapers in the image: $_walls"
+		# The picture the terminal shows. A missing or truncated file would put
+		# the penguin fallback in front of a person without saying so.
+		[ -s "$LIVE_OVL/usr/share/antarlinux/logo-ascii.txt" ] || die "terminal logo art missing"
+		_logo_lines=$(wc -l <"$LIVE_OVL/usr/share/antarlinux/logo-ascii.txt")
+		[ "$_logo_lines" = 26 ] || die "terminal logo art has $_logo_lines lines, expected 26"
 	fi
 		# Yaru-dark is a second complete icon theme inside the Yaru package, 3 MB,
 		# and the desktop is set to Yaru. It is not a separate package, so it is

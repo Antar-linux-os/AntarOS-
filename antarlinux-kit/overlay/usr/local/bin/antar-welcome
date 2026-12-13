@@ -54,6 +54,20 @@ STRUCT='title:os:kernel:cpu:gpu:memory:locale:colors'
 # exists so the probe can draw both ways and count the block characters.
 SETENV='LC_CTYPE=C.UTF-8 COLORTERM=truecolor'
 [ -n "${ANTAR_WELCOME_NO_UTF8:-}" ] && SETENV='COLORTERM=truecolor'
+# The picture this edition shows: the palm in its ring, drawn as text. It has no
+# font, locale or graphics dependency of its own, so what a person sees is what
+# was drawn. It is 45 columns by 26 rows, which is why the terminal window is
+# opened large enough for it; a window too small to hold it beside the module
+# list falls through to the penguin picture below.
+PALM=/usr/share/antarlinux/logo-ascii.txt
+PALM_W=45
+PALM_H=26
+if [ -r "$PALM" ] && [ "$COLS" -ge $((PALM_W + 30)) ] && [ "$ROWS" -ge $((PALM_H + 2)) ]; then
+	STRUCT='title:os:kernel:cpu:gpu:memory:locale:colors'
+	# shellcheck disable=SC2086
+	timeout 12 env $SETENV fastfetch --logo-type file-raw --logo "$PALM" \
+		--logo-padding-right 3 --structure "$STRUCT" 2>/dev/null && exit 0
+fi
 # The picture is drawn by the chafa program into a file and fastfetch prints
 # that file as it is. fastfetch's own image path needs the terminal to report
 # its size in pixels, which this terminal does not, and it then drops back to

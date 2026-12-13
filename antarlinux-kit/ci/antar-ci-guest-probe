@@ -1464,6 +1464,14 @@ echo '=== STORE_NETWORK ==='
 	as_user 'ANTAR_WELCOME_NO_UTF8=1 /usr/local/bin/antar-welcome --always >/tmp/w-plain.out 2>&1'
 	echo "WELCOME_BLOCKCHARS_UTF8=$(python3 -c 'import sys;d=open("/tmp/w-draw.out","rb").read().decode("utf-8","replace");print(sum(1 for c in d if 0x2580<=ord(c)<=0x259f))' 2>/dev/null || echo unknown)"
 	echo "WELCOME_BLOCKCHARS_PLAIN=$(python3 -c 'import sys;d=open("/tmp/w-plain.out","rb").read().decode("utf-8","replace");print(sum(1 for c in d if 0x2580<=ord(c)<=0x259f))' 2>/dev/null || echo unknown)"
+	# The palm path, at a window size that holds it. The frame is the proof; this
+	# line says whether the art file reached the image and whether fastfetch drew
+	# it, so a fallback penguin cannot pass as the palm.
+	echo "WELCOME_ART_LINES=$(wc -l < /usr/share/antarlinux/logo-ascii.txt 2>/dev/null || echo missing)"
+	as_user 'ANTAR_WELCOME_COLS=120 ANTAR_WELCOME_ROWS=36 /usr/local/bin/antar-welcome --always >/tmp/w-palm.out 2>&1'
+	echo "WELCOME_PALM_BYTES=$(stat -c %s /tmp/w-palm.out 2>/dev/null || echo missing)"
+	echo "WELCOME_PALM_BLOCKS=$(grep -o '[█▀▄]' /tmp/w-palm.out 2>/dev/null | wc -l)"
+	echo "WELCOME_PALM_TOP=$(sed -n '1p' /tmp/w-palm.out 2>/dev/null | cut -c1-60)"
 	echo "WELCOME_TERMINAL_WRAPPER=$(ls -l /usr/local/bin/antar-terminal 2>&1 | awk '{print $1, $NF}')"
 	echo "WELCOME_LAUNCHER_EXEC=$(grep -h '^Exec=' /home/antar/Desktop/terminal.desktop 2>/dev/null)"
 fi
