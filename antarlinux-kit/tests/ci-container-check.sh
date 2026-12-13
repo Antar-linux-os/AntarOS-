@@ -38,6 +38,12 @@ echo '== the boot tree and the loader config, for the record'
 		echo "--- $cfg, verbatim:"
 		cat "$cfg"
 	done
+	echo "--- the kernel's own display options, from the image:"
+	for cfg in /tmp/iso/boot/config-*; do
+		[ -f "$cfg" ] || continue
+		echo "### $cfg"
+		grep -E '^CONFIG_(FB|FB_EFI|FB_VESA|FB_SIS|DRM_SIS|DRM_SIMPLEDRM|DRM_I915|DRM_AMDGPU|DRM_NOUVEAU|DRM_VIRTIO_GPU|DRM_QXL)=' "$cfg" || echo 'none of those symbols exist in this kernel'
+	done
 	echo "--- the modules a drawn menu needs:"
 	for m in menu.c32 vesamenu.c32 ldlinux.c32 libcom32.c32 libutil.c32; do
 		f=$(find /tmp/iso/boot -name "$m" 2>/dev/null | head -n 1)
