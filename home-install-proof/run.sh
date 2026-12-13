@@ -40,10 +40,20 @@ qboot() (
                         [[ -z "${shot[$tag]:-}" ]] || continue
                         grep -q "^HOME_$tag=PASS " "$out" 2>/dev/null || continue
                         [[ "$tag" == GREETER ]] || grep -q '^ANTAR_CI_SAKHR_SESSION_UP .*greeter=gone' "$out" || continue
-                        # The greeter window exists before it has painted; a frame
-                        # taken on the marker alone comes back black.
-                        [[ "$tag" != GREETER ]] || sleep 4
                         capture="evidence/installed-${tag,,}.ppm"
+                        if [[ "$tag" == GREETER ]]; then
+                            # The window exists before it paints: take a few frames
+                            # and keep the one that has a picture in it.
+                            for i in 1 2 3 4; do
+                                sleep 3
+                                printf 'screendump evidence/greeter-%s.ppm\n' "$i" |
+                                    timeout 5 socat - "UNIX-CONNECT:$sock" >>"evidence/monitor-$mode.log" 2>&1 || true
+                            done
+                            python3 "$proof/pick-frame.py" "$capture" evidence/greeter-*.ppm || true
+                            rm -f evidence/greeter-*.ppm
+                            shot[$tag]=1
+                            continue
+                        fi
                         if printf 'screendump %s\n' "$capture" | timeout 5 socat - "UNIX-CONNECT:$sock" >>"evidence/monitor-$mode.log" 2>&1 && [[ -s "$capture" ]]; then
                             shot[$tag]=1
                         fi
