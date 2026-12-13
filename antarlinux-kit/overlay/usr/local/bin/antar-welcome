@@ -113,7 +113,10 @@ STRUCT_FULL='title:os:kernel:cpu:gpu:memory:locale:colors'
 # of those in the other scrolls its own top off the screen, which is what a
 # picture made for the wrong size looks like. Four rows are kept for the caption,
 # the closing line and the prompt.
-LOGO_H=$((ROWS - 4))
+# Six rows, not four: the frame that reserved four had the picture's own top
+# scrolled away, because the caption, the closing line and the prompt each take a
+# row and the fetch tool uses one more than the picture's height.
+LOGO_H=$((ROWS - 6))
 [ "$LOGO_H" -gt 30 ] && LOGO_H=30
 [ "$LOGO_H" -lt 10 ] && LOGO_H=10
 LOGO_W=$((LOGO_H * 17 / 10))
