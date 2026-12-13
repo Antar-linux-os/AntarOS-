@@ -1270,14 +1270,24 @@ echo "trash_before_empty=$(sakhr-trash --state 2>&1)"
 # list widget can swallow - and the state after it still showed one item.
 xdo windowactivate "$trashwin" 2>/dev/null
 sleep 1.5
-_tg=$(geom_of "$trashwin")
-_tx=$(printf '%s' "$_tg" | awk '{print $1}')
-_ty=$(printf '%s' "$_tg" | awk '{print $2}')
-xdo mousemove $((_tx + 397)) $((_ty + 396)) click 1 2>/dev/null
+# The window opened at 720,380 in a 560x420 frame - its bottom edge on the
+# screen's bottom edge, with the button row underneath the panel. The click went to
+# the panel and the trash kept its item, which is exactly what the state line said.
+# So the window is moved somewhere with room under it, and the button is placed from
+# the window's own size instead of a typed pixel: it sits at 70.9% of the width and
+# 94.3% of the height, which is where the frame shows «إفراغ سلة المهملات».
+xdo windowmove "$trashwin" 300 120 2>/dev/null
+sleep 1
+read -r _tx _ty _tw _th <<EOF
+$(geom_of "$trashwin")
+EOF
+echo "trash_empty_window=$_tx,$_ty ${_tw}x${_th} target=$((_tx + _tw * 709 / 1000)),$((_ty + _th * 943 / 1000))"
+xdo mousemove $((_tx + _tw * 709 / 1000)) $((_ty + _th * 943 / 1000)) click 1 2>/dev/null
 sleep 2
 scrot -o /tmp/shot-custom-empty-ask.png >/dev/null 2>&1
 xdo key --clearmodifiers Return
-sleep 2
+sleep 3
+say 'ANTAR_CI_TRASH_EMPTY'
 scrot -o /tmp/shot-custom-empty.png >/dev/null 2>&1
 echo "trash_after_empty=$(sakhr-trash --state 2>&1)"
 xdo windowclose "$trashwin" 2>/dev/null
@@ -1391,7 +1401,7 @@ echo "xdotool_type_works=$([ -e /tmp/xdotool-typed-ok ] && echo yes || echo no)"
 # pss_of and session_pss are written by the root-side part of this script, which
 # the guest walk cannot see: the last run printed "pss_of: not found" three times
 # in the middle of the measurement. They are defined here too.
-pss_of() { awk '/^Pss:/{s+=$2} END{print "PSS_" $0 "_KB=" s+0}' /dev/null 2>/dev/null; 	for _p in $(pgrep -x "$1" 2>/dev/null); do awk '/^Pss:/{s+=$2} END{print s+0}' "/proc/$_p/smaps_rollup" 2>/dev/null; done | awk -v n="$1" '{t+=$1; c++} END{print "PSS_" n "_KB=" t+0 " processes=" c+0}'; }
+pss_of() { for _p in $(pgrep -x "$1" 2>/dev/null); do awk '/^Pss:/{s+=$2} END{print s+0}' "/proc/$_p/smaps_rollup" 2>/dev/null; done | awk -v n="$1" '{t+=$1; c++} END{print "PSS_" n "_KB=" t+0 " processes=" c+0}'; }
 session_pss() { _t=0; _c=0; for _p in $(pgrep -u "$(id -u)" 2>/dev/null); do _v=$(awk '/^Pss:/{print $2}' "/proc/$_p/smaps_rollup" 2>/dev/null); [ -n "$_v" ] || continue; _t=$((_t + _v)); _c=$((_c + 1)); done; echo "SESSION_PSS_KB=$_t processes=$_c"; }
 # The shell's own weight on the disk, which was asked for and never measured: the
 # binary, the data it ships, and the libraries it links against. A size without the
