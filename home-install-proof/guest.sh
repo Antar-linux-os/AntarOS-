@@ -195,12 +195,37 @@ os.execvpe(sys.argv[2], sys.argv[2:], env)
 			if printf '%s\n' "$state" | grep -Eq '(^|[[:space:]])menu=1([[:space:]]|$)'; then break; fi
 			n=$((n+1)); sleep 1
 		done
-		echo "HOME_MENU_STATE after_super menu_open_after_${n}s=${state:-unreadable}"
+		super_opened=0
+		if [ "$n" -lt 12 ] && printf '%s\n' "$state" | grep -Eq '(^|[[:space:]])menu=1([[:space:]]|$)'; then
+			super_opened=1
+		fi
+		echo "HOME_MENU_OPEN_TRY super opened=$super_opened after_${n}s state=${state:-unreadable}"
 		sleep 4
-		if [ "$n" -lt 12 ] && greeter_gone; then
-			echo 'HOME_MENU_READY=PASS shell state menu=1; greeter gone'; sleep 14
+		# The synthetic key may never reach the shell's own grab. Ask the shell
+		# directly through the command its Super handler itself calls, so a
+		# failure here says whether the grab or the menu is at fault.
+		ipc_opened=0
+		if [ "$super_opened" -eq 0 ] && greeter_gone; then
+			hx xdotool key Escape || true
+			as_desktop_user timeout 8 sakhr-shell --toggle-menu >/tmp/antar-installed-menu-ipc.log 2>&1 || true
+			n=0
+			while [ "$n" -lt 8 ]; do
+				state=$(as_desktop_user timeout 8 sakhr-shell --state 2>>/tmp/antar-installed-shell-state.log) || state=
+				if printf '%s\n' "$state" | grep -Eq '(^|[[:space:]])menu=1([[:space:]]|$)'; then ipc_opened=1; break; fi
+				n=$((n+1)); sleep 1
+			done
+			echo "HOME_MENU_OPEN_TRY ipc opened=$ipc_opened after_${n}s state=${state:-unreadable}"
+			sleep 4
+			[ "$ipc_opened" -eq 0 ] || as_desktop_user timeout 8 sakhr-shell --toggle-menu >/dev/null 2>&1 || true
+		fi
+		if [ "$super_opened" -eq 1 ] && greeter_gone; then
+			echo 'HOME_MENU_READY=PASS shell state menu=1 after Super; greeter gone'; sleep 10
+		elif [ "$ipc_opened" -eq 1 ]; then
+			echo 'HOME_MENU_READY=FAIL the Super key did not open the menu, but the shell opened it when asked directly, so the key path is what fails'
+			echo 'HOME_MENU_IPC=PASS the shell opened its own menu on its toggle command'
 		elif [ -n "$state" ] && greeter_gone; then
 			echo 'HOME_MENU_READY=FAIL shell answered but did not report menu=1 after Super'
+			echo 'HOME_MENU_IPC=FAIL the shell did not open its menu even when asked directly'
 		else
 			echo 'HOME_MENU_READY=UNMEASURED shell state or greeter could not be read'
 		fi

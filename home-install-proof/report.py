@@ -57,6 +57,12 @@ def main():
         ('FAIL', 'credentials entered, but no Sakhr readiness marker was emitted')
         if rows['installed_signin'][0] == 'FAIL' else
         ('UNMEASURED', 'no Sakhr readiness marker after a verified sign-in attempt'))
+    # Only present when the Super key did not open the menu: it says whether the
+    # shell could open its own menu at all, which separates the key path from the
+    # menu itself.
+    ipc = re.search(r'^HOME_MENU_IPC=(PASS|FAIL) (.+)$', serial, re.M)
+    if ipc:
+        rows['installed_menu_key_path'] = (ipc[1], ipc[2])
     for key, tag in [('desktop', 'desktop_ready'), ('menu', 'menu_ready'), ('store', 'store_ready')]:
         state, reason = marker(serial, 'HOME_' + tag.upper())
         fs, evidence = frame(f'installed-{tag}.ppm')

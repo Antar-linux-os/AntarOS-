@@ -29,11 +29,13 @@ qboot() (
                 if [[ -S "$sock" ]]; then
                     # The menu question is open for a few seconds before it is
                     # answered; a frame taken then shows what the key did.
-                    if [[ -z "${shot[MENU_TRY]:-}" ]] && grep -q '^HOME_MENU_STATE ' "$out" 2>/dev/null; then
-                        shot[MENU_TRY]=1
-                        printf 'screendump evidence/installed-menu_try.ppm\n' |
+                    for which in super ipc; do
+                        [[ -z "${shot[MENU_$which]:-}" ]] || continue
+                        grep -q "^HOME_MENU_OPEN_TRY $which " "$out" 2>/dev/null || continue
+                        shot[MENU_$which]=1
+                        printf 'screendump evidence/installed-menu_%s.ppm\n' "$which" |
                             timeout 5 socat - "UNIX-CONNECT:$sock" >>"evidence/monitor-$mode.log" 2>&1 || true
-                    fi
+                    done
                     for tag in GREETER DESKTOP_READY MENU_READY STORE_READY; do
                         [[ -z "${shot[$tag]:-}" ]] || continue
                         grep -q "^HOME_$tag=PASS " "$out" 2>/dev/null || continue
