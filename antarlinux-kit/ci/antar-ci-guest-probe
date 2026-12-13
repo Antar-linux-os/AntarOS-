@@ -595,6 +595,12 @@ if command -v qterminal >/dev/null 2>&1 && command -v xdotool >/dev/null 2>&1; t
 		echo "LOGO_TALL_DECISION=$(tr '\n' ' ' </tmp/w-tall.log 2>/dev/null)"
 		echo "LOGO_TALL_BYTES=$(stat -c %s /tmp/w-tall.log 2>/dev/null || echo missing)"
 		echo "ANTAR_CI_LOGO_TALL_$(date +%s)"
+		# The host takes this frame seven seconds after the marker. The window
+		# goes afterwards: left open, it is the window the next frame photographs,
+		# and a picture drawn for one window size ends up in a frame of another.
+		sleep 14
+		xdo windowclose "$_new" 2>/dev/null
+		sleep 2
 	else
 		echo 'LOGO_TALL_WINDOW=none'
 	fi
@@ -1005,11 +1011,26 @@ if [ "$SESSION_KIND" = x11 ]; then
 	done
 	for cls in konsole xfce4-terminal qterminal; do
 		for wid in $(xdo search --class "$cls"); do
+			case "$(xdo getwindowname "$wid" 2>/dev/null)" in
+			AntarTallLogo*) continue ;;
+			esac
 			xdo windowsize "$wid" 900 520
 			xdo windowmove "$wid" 40 60
 			xdo windowraise "$wid"
 		done
 	done
+	# The frame has to be the session's own terminal: a probe window on top of it
+	# was photographed instead, and what a person sees first was not in the
+	# picture. Raise it by name, last, after everything above has been placed.
+	_sw=$(xdo search --name 'live session' 2>/dev/null | head -n 1)
+	[ -n "$_sw" ] || _sw=$(xdo search --name 'AntarLinuxOS' 2>/dev/null | head -n 1)
+	if [ -n "$_sw" ]; then
+		xdo windowactivate "$_sw"
+		xdo windowraise "$_sw"
+		echo "FRAME_WINDOW=$_sw $(xdo getwindowname "$_sw" 2>/dev/null) $(xdo getwindowgeometry --shell "$_sw" 2>/dev/null | tr '\n' ' ')"
+	else
+		echo 'FRAME_WINDOW=none'
+	fi
 	sleep 8
 	echo '=== ANTAR_CI_DESKTOP_READY ===' 
 	sleep 45
@@ -1273,9 +1294,12 @@ close_app_windows() {
 }
 if [ -x /usr/local/bin/antar-choose-wallpaper ]; then
 	close_app_windows
-	echo "ZENITY_BIN=$(command -v zenity 2>/dev/null || echo missing) ZENITY_VERSION=$(zenity --version 2>&1 | head -n 1)"
-	echo "YAD_BIN=$(command -v yad 2>/dev/null || echo missing) YAD_VERSION=$(yad --version 2>&1 | head -n 1)"
-	as_antar /usr/local/bin/antar-choose-wallpaper
+	# Every one of these is wrapped in a timeout: a version probe that waits on a
+	# display that is not answering took the whole run down once, and the run that
+	# was meant to prove the wallpaper ended before the wallpaper section did.
+	echo "ZENITY_BIN=$(command -v zenity 2>/dev/null || echo missing) ZENITY_VERSION=$(timeout 5 zenity --version 2>&1 | head -n 1)"
+	echo "YAD_BIN=$(command -v yad 2>/dev/null || echo missing) YAD_VERSION=$(timeout 5 yad --version 2>&1 | head -n 1)"
+	as_antar "timeout 60 /usr/local/bin/antar-choose-wallpaper"
 	WW=$(wait_look_win 'الخلفية' 30)
 	[ -n "$WW" ] || WW=$(wait_look_win 'Wallpaper' 5)
 	[ -n "$WW" ] || WW=$(xdo search --onlyvisible --class zenity 2>/dev/null | head -n 1)

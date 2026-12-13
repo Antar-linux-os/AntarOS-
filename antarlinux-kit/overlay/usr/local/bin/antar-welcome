@@ -86,8 +86,11 @@ tag() {
 	_t=$1
 	# A caption longer than the window used to be printed whole and lost its end
 	# off the right edge, which reads as a broken frame rather than a caption.
-	[ "${#_t}" -gt $((COLS - 4)) ] && _t=$(printf '%.*s' $((COLS - 4)) "$_t")
-	_pad=$((COLS - ${#_t} - 1))
+	# Two columns are left unused on the right: the terminal puts its scrollbar
+	# there, over the text, so a caption that ends in the last column ends under it
+	# and looks cut off.
+	[ "${#_t}" -gt $((COLS - 6)) ] && _t=$(printf '%.*s' $((COLS - 6)) "$_t")
+	_pad=$((COLS - ${#_t} - 3))
 	[ "$_pad" -lt 0 ] && _pad=0
 	printf '\033[2m%*s\033[0m\n' "$((_pad + ${#_t}))" "$_t"
 }
