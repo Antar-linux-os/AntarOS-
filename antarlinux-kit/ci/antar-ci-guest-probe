@@ -459,11 +459,17 @@ if ! pgrep -x lxqt-session >/dev/null 2>&1 && [ -n "$GREETER" ]; then
 	# 1280x800 with the user row at (675,458) and the password box at (678,487).
 	# The click landed on the language row, the typing went nowhere, and the frame
 	# after it showed an empty password box that nobody could explain.
-	GX=$(xdo getwindowgeometry --shell "$GREETER" 2>/dev/null | sed -n 's/^X=//p' | head -n 1)
-	GY=$(xdo getwindowgeometry --shell "$GREETER" 2>/dev/null | sed -n 's/^Y=//p' | head -n 1)
-	GW=$(xdo getwindowgeometry --shell "$GREETER" 2>/dev/null | sed -n 's/^WIDTH=//p' | head -n 1)
-	GH=$(xdo getwindowgeometry --shell "$GREETER" 2>/dev/null | sed -n 's/^HEIGHT=//p' | head -n 1)
-	GX=${GX:-0}; GY=${GY:-0}; GW=${GW:-1280}; GH=${GH:-800}
+	# xdotool's getwindowgeometry answers 10x10+10+10 for this window - it cannot
+	# query the greeter's geometry, and those numbers are a failure, not a window -
+	# so the geometry comes from xwininfo, which reads it from the server.
+	GINFO=$(xwininfo -id "$GREETER" 2>/dev/null)
+	GX=$(printf '%s\n' "$GINFO" | sed -n 's/^  Absolute upper-left X: *//p' | head -n 1)
+	GY=$(printf '%s\n' "$GINFO" | sed -n 's/^  Absolute upper-left Y: *//p' | head -n 1)
+	GW=$(printf '%s\n' "$GINFO" | sed -n 's/^  Width: *//p' | head -n 1)
+	GH=$(printf '%s\n' "$GINFO" | sed -n 's/^  Height: *//p' | head -n 1)
+	case "${GX}${GY}${GW}${GH}" in
+	*[!0-9]*) GX=0; GY=0; GW=1280; GH=800 ;;
+	esac
 	# The user row sits at 57% of the height and the password box at 61%, both
 	# centred: measured on the 1280x800 frame of 13 December.
 	ROW_X=$((GX + GW / 2)); ROW_Y=$((GY + GH * 573 / 1000))
