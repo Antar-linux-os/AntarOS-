@@ -555,6 +555,22 @@ echo "LOGO_BLOCKS=$(command -v chafa >/dev/null 2>&1 && chafa --format symbols -
 ls -l /usr/lib/libMagick* 2>&1
 LC_CTYPE=C.UTF-8 fastfetch --pipe false --show-errors --logo-type chafa --logo /usr/share/antarlinux/logo.png --logo-width 34 --logo-height 17 --structure title 2>&1 >/dev/null | head -n 8
 echo 'LOGO_DIAG_END'
+echo '=== LOGO_PATHS ==='
+# Both paths of the terminal logo, drawn on purpose rather than assumed: one run
+# with the terminal reporting colour and one with it reporting none, and what
+# each decided is printed. A picture path that silently fell back would look
+# exactly like a picture path that worked.
+_su() { if [ "$(id -u)" = 0 ]; then su antar -c "$1"; else sh -c "$1"; fi; }
+_su 'ANTAR_WELCOME_COLS=90 ANTAR_WELCOME_ROWS=24 ANTAR_WELCOME_LOG=/tmp/w-text.log TERM=xterm COLORTERM= /usr/local/bin/antar-welcome --always' >/tmp/w-text.out 2>&1
+echo "LOGO_TEXT_BYTES=$(stat -c %s /tmp/w-text.out 2>/dev/null || echo missing)"
+echo "LOGO_TEXT_BLOCKS=$(grep -o '[█▀▄]' /tmp/w-text.out 2>/dev/null | wc -l)"
+echo "LOGO_TEXT_DECISION=$(tr '\n' ' ' </tmp/w-text.log 2>/dev/null)"
+_su 'ANTAR_WELCOME_COLS=90 ANTAR_WELCOME_ROWS=24 ANTAR_WELCOME_LOG=/tmp/w-colour.log TERM=xterm-256color COLORTERM=truecolor /usr/local/bin/antar-welcome --always' >/tmp/w-colour.out 2>&1
+echo "LOGO_COLOUR_BYTES=$(stat -c %s /tmp/w-colour.out 2>/dev/null || echo missing)"
+echo "LOGO_COLOUR_DECISION=$(tr '\n' ' ' </tmp/w-colour.log 2>/dev/null)"
+echo "LOGO_PNG_PRESENT=$([ -r /usr/share/antarlinux/palm-emblem.png ] && echo yes || echo no)"
+echo 'LOGO_PATHS_END'
+
 echo '=== COLOR_SCHEME_DIRS ==='
 ls -d /usr/share/qtermwidget*/color-schemes 2>/dev/null
 ls /usr/share/qtermwidget*/color-schemes 2>/dev/null | grep -i antar || echo 'Antar scheme not in the system directory'
