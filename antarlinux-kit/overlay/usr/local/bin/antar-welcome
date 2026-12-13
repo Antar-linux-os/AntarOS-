@@ -121,7 +121,8 @@ case "${TERM:-}" in *256color*|*direct*) COLOUR=1 ;; esac
 if [ "$COLOUR" = 1 ] && [ -r "$PALM_PNG" ] && command -v chafa >/dev/null 2>&1; then
 	ANS=$(mktemp 2>/dev/null) || ANS=/tmp/antar-welcome-palm.$$
 	if timeout 8 env LC_CTYPE=C.UTF-8 COLORTERM=truecolor chafa --format symbols \
-		--symbols vhalf+space -c full --size "${LOGO_W}x${LOGO_H}" "$PALM_PNG" >"$ANS" 2>/dev/null \
+		--symbols vhalf+space -c full --bg '#121212' \
+		--size "${LOGO_W}x${LOGO_H}" "$PALM_PNG" >"$ANS" 2>/dev/null \
 		&& [ -s "$ANS" ] && grep -q '[█▀▄]' "$ANS"; then
 		if timeout 12 env LC_CTYPE=C.UTF-8 COLORTERM=truecolor fastfetch --logo-type file-raw \
 			--logo "$ANS" --logo-padding-right 3 --structure "$STRUCT_FULL" 2>/dev/null; then
