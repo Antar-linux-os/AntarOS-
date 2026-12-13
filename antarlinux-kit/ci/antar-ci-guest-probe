@@ -577,18 +577,20 @@ echo '=== LOGO_TALL ==='
 # created at a size and one resized to it are the same thing to this code, and
 # the resize is the only way to be sure of the size it ends up with.
 if command -v qterminal >/dev/null 2>&1 && command -v xdotool >/dev/null 2>&1; then
-	_before=$(xdo search --onlyvisible --class qterminal 2>/dev/null | sort | tr '\n' ' ')
-	su antar -c "DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} qterminal -e /bin/sh -c 'sleep 6; ANTAR_WELCOME_LOG=/tmp/w-tall.log /usr/local/bin/antar-welcome --always; exec /bin/sh'" >/dev/null 2>&1 &
-	sleep 4
+	su antar -c "DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} qterminal -e /bin/sh -c 'printf \"\\033]0;AntarTallLogo\\007\"; sleep 12; ANTAR_WELCOME_LOG=/tmp/w-tall.log /usr/local/bin/antar-welcome --always; exec /bin/sh'" >/dev/null 2>&1 &
 	_new=
-	for _w in $(xdo search --onlyvisible --class qterminal 2>/dev/null); do
-		case " $_before " in *" $_w "*) ;; *) _new=$_w ;; esac
+	for _i in 1 2 3 4 5 6 7 8; do
+		sleep 2
+		_new=$(xdo search --name 'AntarTallLogo' 2>/dev/null | head -n 1)
+		[ -n "$_new" ] && break
 	done
 	if [ -n "$_new" ]; then
 		xdo windowsize "$_new" 940 800
 		xdo windowmove "$_new" 30 30
 		xdo windowactivate "$_new"
-		sleep 14
+		# The window waits twelve seconds before it draws, so the size set here is
+		# the size the drawing is made for, and this wait ends after it has drawn.
+		sleep 18
 		echo "LOGO_TALL_WINDOW=$_new $(xdo getwindowgeometry --shell "$_new" 2>/dev/null | tr '\n' ' ')"
 		echo "LOGO_TALL_DECISION=$(tr '\n' ' ' </tmp/w-tall.log 2>/dev/null)"
 		echo "LOGO_TALL_BYTES=$(stat -c %s /tmp/w-tall.log 2>/dev/null || echo missing)"
@@ -859,6 +861,20 @@ if [ "$SESSION_KIND" != x11 ]; then
 	echo "WAYLAND_DPMS=$(cat /sys/class/drm/card0-Virtual-1/dpms 2>/dev/null || echo unknown)"
 	echo 'ANTAR_CI_DESKTOP_READY'
 	sleep 20
+	# The frame of the terminal has to be the session's own terminal window. A
+	# probe-opened shell sits on top of it in some runs and drew the welcome in a
+	# window of its own size, so the picture that was photographed was not the one
+	# a person sees first. Raise the session window by name before the frame.
+	_sw=$(xdo search --name 'live session' 2>/dev/null | head -n 1)
+	[ -n "$_sw" ] || _sw=$(xdo search --name 'AntarLinuxOS' 2>/dev/null | head -n 1)
+	if [ -n "$_sw" ]; then
+		xdo windowactivate "$_sw"
+		xdo windowraise "$_sw"
+		echo "FRAME_WINDOW=$_sw $(xdo getwindowname "$_sw" 2>/dev/null)"
+		sleep 3
+	else
+		echo 'FRAME_WINDOW=none'
+	fi
 	echo 'ANTAR_CI_FRAME_READY'
 	sleep 10
 	echo '=== MEMORY_WITH_WINDOW ==='

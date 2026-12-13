@@ -82,6 +82,7 @@ SETENV='LC_CTYPE=C.UTF-8 COLORTERM=truecolor'
 # with the drawing: which picture was drawn and for what window. A picture made
 # for a window that no longer exists is then visible in the picture itself.
 tag() {
+	[ "${CAPTION_ROWS:-1}" = 0 ] && return 0
 	_t=$1
 	# A caption longer than the window used to be printed whole and lost its end
 	# off the right edge, which reads as a broken frame rather than a caption.
@@ -96,11 +97,15 @@ STRUCT_FULL='title:os:kernel:cpu:gpu:memory:locale:colors'
 # about ninety columns by twenty-four rows, while the size read before the window
 # settles reports more. So the drawings are chosen for a short window by default
 # and the taller one only when the window is clearly much taller than that.
-if [ "$ROWS" -ge 27 ] && [ "$COLS" -ge 60 ]; then
-	LOGO_H=24
-else
-	LOGO_H=20
-fi
+# The drawing is sized from the window it is about to be drawn in, not from a
+# list of remembered window sizes. Frames have come back with the same window at
+# ninety by twenty-four and at fifty-eight by twenty, and a drawing made for one
+# of those in the other scrolls its own top off the screen, which is what a
+# picture made for the wrong size looks like. Four rows are kept for the caption,
+# the closing line and the prompt.
+LOGO_H=$((ROWS - 4))
+[ "$LOGO_H" -gt 24 ] && LOGO_H=24
+[ "$LOGO_H" -lt 10 ] && LOGO_H=10
 LOGO_W=$((LOGO_H * 17 / 10))
 [ "$COLS" -lt $((LOGO_W + 30)) ] && LOGO_W=$((COLS - 30))
 [ "$LOGO_W" -lt 12 ] && LOGO_W=12
@@ -141,6 +146,12 @@ draw_palm() {
 # Second path: the text drawing, for a terminal without colour.
 if [ "$ROWS" -ge 27 ] && [ "$COLS" -ge 60 ]; then
 	draw_palm "$PALM_TALL" "$STRUCT_FULL" 40x24 && exit 0
+fi
+# The short drawing is twenty-one lines and cannot be shrunk, so in a window too
+# short for it plus a caption the caption is the part that goes: the drawing is
+# the picture, and which one was drawn is still in the log.
+if [ "$ROWS" -lt 24 ]; then
+	CAPTION_ROWS=0
 fi
 draw_palm "$PALM_TEXT" 'title:os:kernel:memory' 34x20 && exit 0
 printf 'art=none\n' >>"$WLOG" 2>/dev/null || true
