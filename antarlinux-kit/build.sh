@@ -250,9 +250,15 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	# else with it, the three stay and the build prints why, rather than a trim
 	# that quietly breaks a program nobody looked at.
 	if [ -x "$ROOTDIR/sbin/apk" ]; then
+		# The three arrived as dependencies of a -dev package, so dropping the
+		# headers already took them out once; the check starts from whether any
+		# of them is installed at all instead of assuming it.
+		_ocl_have=$(chroot "$ROOTDIR" /sbin/apk info -e mesa-rusticl clang23-libs libclc 2>/dev/null | wc -l)
 		_ocl_sim=$(chroot "$ROOTDIR" /sbin/apk del --simulate mesa-rusticl clang23-libs libclc 2>&1)
 		_ocl_plan=$(printf '%s\n' "$_ocl_sim" | grep -cE '^\([0-9]+/[0-9]+\)')
-		if [ "$_ocl_plan" = 3 ]; then
+		if [ "$_ocl_have" = 0 ]; then
+			say "OpenCL stack: none of mesa-rusticl, clang23-libs and libclc is installed"
+		elif [ "$_ocl_plan" = 3 ]; then
 			chroot "$ROOTDIR" /sbin/apk del mesa-rusticl clang23-libs libclc >/tmp/antar-ocl-del.log 2>&1 || die "OpenCL removal failed: $(tail -n 2 /tmp/antar-ocl-del.log | tr '\n' ' ')"
 			chroot "$ROOTDIR" /sbin/apk info -e mesa-rusticl >/dev/null 2>&1 && die "mesa-rusticl still installed after removal"
 			say "OpenCL stack removed: $(printf '%s\n' "$_ocl_sim" | grep -oE 'Purging [^ ]+' | awk '{print $2}' | tr '\n' ' ')"

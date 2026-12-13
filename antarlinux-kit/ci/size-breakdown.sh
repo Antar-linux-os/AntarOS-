@@ -103,10 +103,17 @@ done
 say "locale_dirs: $(ls "$ROOT"/usr/share/locale 2>/dev/null | wc -l)   [ls $ROOT/usr/share/locale]"
 if [ -f "$installed_db" ]; then
 	say "who_pulls_the_trim_candidates:"
+# An empty answer used to mean two different things: no package requires it, or
+# the package is not installed at all. The two read the same in a report and one
+# of them had me looking for a dependency that did not exist, so they are now
+# printed apart.
 for _p in mesa-rusticl clang23-libs libclc flite tango-icon-theme adwaita-icon-theme sof-firmware; do
-	printf '  %-20s <-' "$_p"
-	apk --root "$ROOT" info -r "$_p" 2>/dev/null | tr '\n' ' '
-	echo
+	if apk --root "$ROOT" info -e "$_p" >/dev/null 2>&1; then
+		_dep=$(apk --root "$ROOT" info -r "$_p" 2>/dev/null | tr '\n' ' ')
+		printf '  %-20s installed, required by: %s\n' "$_p" "${_dep:-nothing}"
+	else
+		printf '  %-20s not installed\n' "$_p"
+	fi
 done
 say "dev_and_doc_packages:"
 	awk -F: '/^P:/{p=substr($0,3)} /^I:/{i=substr($0,3); if (p ~ /-(dev|doc)$/) printf "%12d %s\n", i, p}' "$installed_db" | sort -rn | head -15
