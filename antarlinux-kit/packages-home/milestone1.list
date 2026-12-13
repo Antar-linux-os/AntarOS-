@@ -9,6 +9,14 @@
 #  فايرفوكس متصفح النسخة الحية. LibreOffice غير مثبت في النظام الحي.
 # ============================================================
 
+# --- محرك مدير الملفات ---
+# sakhr-filemanager is Sakhr's own window over libfm-qt; without the engine the
+# target is not built at all and the desktop's Files tile opens nothing, which is
+# the defect this edition spent 13 December killing. libfm-qt-lang is what makes
+# its own menus Arabic.
+libfm-qt
+libfm-qt-lang
+
 # --- الأساس ---
 alpine-base
 doas

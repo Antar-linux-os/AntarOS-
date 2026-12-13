@@ -183,16 +183,23 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		say "بناء واجهة صخر من $SAKHR_REPO ($SAKHR_REF)"
 		# libx11-dev is what turns on the shell's own Super-key grab on X11, the
 		# same optional dependency its own CI build has on Ubuntu.
+		# libfm-qt-dev is the file manager's engine. Without it the target is
+		# silently skipped and the image ships a Files tile that opens nothing,
+		# which is what happened until 13 December.
 		apk add --no-progress cmake make g++ qt6-qtbase-dev qt6-qtbase-x11 qt6-qtwayland \
-			libx11-dev git \
+			libx11-dev git libfm-qt-dev \
 			|| die "فشل تثبيت أدوات بناء صخر"
 		rm -rf "$WORK/sakhr-src" "$WORK/sakhr-build"
 		git clone --quiet "$SAKHR_REPO" "$WORK/sakhr-src" || die "فشل تنزيل مصدر صخر"
 		git -C "$WORK/sakhr-src" checkout --quiet "$SAKHR_REF" || die "فشل اختيار $SAKHR_REF من صخر"
 		SAKHR_COMMIT=$(git -C "$WORK/sakhr-src" rev-parse HEAD)
 		say "صخر: $SAKHR_REF عند $SAKHR_COMMIT"
+		# SAKHR_FILEMANAGER=ON, not AUTO: with the engine on the build machine the
+		# file manager must be built, and cmake fails loudly if it is not there
+		# instead of quietly shipping an edition whose Files tile opens nothing.
 		cmake -S "$WORK/sakhr-src" -B "$WORK/sakhr-build" \
 			-DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+			-DSAKHR_FILEMANAGER=ON \
 			|| die "فشل إعداد بناء صخر"
 		cmake --build "$WORK/sakhr-build" --parallel "$(nproc)" || die "فشل بناء صخر"
 		DESTDIR="$ROOTDIR" cmake --install "$WORK/sakhr-build" || die "فشل تثبيت صخر في الجذر"
@@ -204,19 +211,29 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		# build that says the tree has no store at all. The second is the one we want.
 		[ -x "$ROOTDIR/usr/bin/sakhr-store" ] || die "sakhr-store لم يُثبَّت: الصورة ستفتح متجرًا لا وجود له"
 		[ -x "$ROOTDIR/usr/bin/sakhr-settings" ] || die "sakhr-settings لم يُثبَّت"
-		# The file manager is built only when libfm-qt6 is on the build machine, and
-		# this image does not carry it yet (SAKHR_FILEMANAGER=AUTO, OFF without it).
-		# A guard here would fail every build for a component Home does not ship, so
-		# it says which of the two happened instead of choosing for the walker.
-		# The file manager is not optional in the end: it is what makes this a desktop
-		# rather than a menu. The day it is meant to ship, this becomes two changes,
-		# in this order: libfm-qt6 in the image's package list, then this guard a die.
-		# Until then the soft line below is the honest state, and it is not the fix.
-		if [ -x "$ROOTDIR/usr/bin/sakhr-filemanager" ]; then
-			say "مدير الملفات: sakhr-filemanager مثبّت"
-		else
-			say "مدير الملفات: غير مبني (libfm-qt6 غير موجود، و SAKHR_FILEMANAGER=AUTO)"
-		fi
+		# Every tile on the desktop opens a program, and a tile that highlights and
+		# opens nothing is the defect this edition spent a day killing. The list is
+		# read from the tile table itself rather than kept here, so a tile added to
+		# the desktop cannot ship without its program and nothing has to be remembered
+		# in two places. One grep lists them: sed -n 's/.*Glyph::[A-Za-z]*, "\([a-z0-9-]*\)"},/\1/p'
+		# src/desktop/iconcolumn.cpp
+		TILES=$(sed -n 's/.*Glyph::[A-Za-z]*, "\([a-z0-9-]*\)"},/\1/p' \
+			"$WORK/sakhr-src/src/desktop/iconcolumn.cpp")
+		[ -n "$TILES" ] || die "لم أقرأ جدول أيقونات سطح المكتب: الحارس لا يقيس شيئًا"
+		for tile in $TILES; do
+			if [ "$tile" = sakhr-terminal ]; then
+				# The shell resolves this one to whatever terminal the session ships.
+				if [ ! -x "$ROOTDIR/usr/bin/qterminal" ] && [ ! -x "$ROOTDIR/usr/bin/konsole" ] \
+					&& [ ! -x "$ROOTDIR/usr/bin/foot" ] && [ ! -x "$ROOTDIR/usr/bin/xterm" ]; then
+					die "أيقونة الطرفية على سطح المكتب ولا طرفية في الصورة"
+				fi
+				continue
+			fi
+			if [ ! -x "$ROOTDIR/usr/bin/$tile" ] && [ ! -x "$ROOTDIR/usr/local/bin/$tile" ]; then
+				die "أيقونة $tile على سطح المكتب والبرنامج غير مثبّت في الصورة"
+			fi
+		done
+		say "أيقونات سطح المكتب: لكل واحدة برنامج في الصورة ($TILES)"
 		[ -s "$ROOTDIR/usr/share/wayland-sessions/sakhr.desktop" ] || die "مدخل جلسة صخر على Wayland غير موجود"
 		[ -s "$ROOTDIR/usr/share/themes/Sakhr/openbox-3/themerc" ] || die "ثيم صخر غير مثبّت"
 	fi
