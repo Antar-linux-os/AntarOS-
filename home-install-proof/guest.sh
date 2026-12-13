@@ -83,6 +83,23 @@ os.execvpe(sys.argv[2], sys.argv[2:], env)
 		echo "HOME_X11_DIAG query=$(timeout 8 xwininfo -root 2>&1 | head -n 3 | tr '\n' '|')"
 		echo "HOME_X11_DIAG sddm_log=$(tail -n 6 /var/log/sddm.log 2>/dev/null | tr '\n' '|')"
 	}
+	# Which catalogue actually holds the greeter's Arabic. The words on screen
+	# came from somewhere; this names it from the installed system rather than
+	# from a guess about which package owns the domain.
+	locale_report() {
+		lf=/usr/share/locale/ar/LC_MESSAGES/plasma_lookandfeel_org.kde.lookandfeel.mo
+		if [ -f "$lf" ]; then
+			echo "HOME_LOCALE_LOOKANDFEEL size=$(wc -c <"$lf") merged=$(grep -ac 'إعادة التشغيل' "$lf" 2>/dev/null || echo 0) packaged=$(grep -ac 'أعد التشغيل' "$lf" 2>/dev/null || echo 0)"
+		else
+			echo 'HOME_LOCALE_LOOKANDFEEL missing'
+		fi
+		for f in /usr/share/locale/ar/LC_MESSAGES/*.mo; do
+			[ -f "$f" ] || continue
+			grep -aq 'أعد التشغيل' "$f" && echo "HOME_LOCALE_SOURCE $(basename "$f") carries the restart word on screen"
+		done
+		echo "HOME_LOCALE_COUNT ar_catalogs=$(ls -1 /usr/share/locale/ar/LC_MESSAGES/*.mo 2>/dev/null | wc -l)"
+	}
+	locale_report
 	deadline=$(( $(date +%s) + 90 ))
 	tries=0
 	x_ok=0
