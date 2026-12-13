@@ -4,6 +4,13 @@
 # for Hibernate, "علِّق" for Sleep, "كلمة السرّ" for Password. A Windows user
 # knows the words below, so ours replace them. The msgids and msgctxt values are
 # copied from the theme's own QML as packaged (sddm-breeze 6.8.4), not invented.
+msgid ""
+msgstr ""
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
 msgctxt "@info:placeholder in textfield"
 msgid "Password"
 msgstr "كلمة المرور"

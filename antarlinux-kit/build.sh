@@ -247,8 +247,11 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		_lf_mo="$ROOTDIR/usr/share/locale/ar/LC_MESSAGES/plasma-desktop-sddm-theme.mo"
 		[ -s "$_lf_mo" ] || die "كتالوج ترجمة واجهة SDDM غير موجود: plasma-desktop-lang"
 		apk add --no-progress gettext python3 >>"$WORK/theme-lang.log" 2>&1 || die "فشل تثبيت أدوات الترجمة"
-		msgunfmt "$_lf_mo" -o "$WORK/sddm-theme-ar.po" || die "فشل قراءة كتالوج ترجمة SDDM"
-		cat "$KIT/data/sddm-theme-ar.po" >> "$WORK/sddm-theme-ar.po"
+		msgunfmt "$_lf_mo" -o "$WORK/sddm-packaged.po" || die "فشل قراءة كتالوج ترجمة SDDM"
+		# msgcat, not cat: the packaged catalogue already defines every one of these
+		# msgids, so appending would be a duplicate definition. Ours comes first, so
+		# our wording wins and anything we do not mention keeps its packaged Arabic.
+		msgcat --use-first "$KIT/data/sddm-theme-ar.po" "$WORK/sddm-packaged.po" -o "$WORK/sddm-theme-ar.po" || die "فشل دمج ترجمة واجهة SDDM"
 		msgfmt -o "$WORK/sddm-theme-ar.mo" "$WORK/sddm-theme-ar.po" || die "فشل تجميع ترجمة واجهة SDDM"
 		python3 - "$WORK/sddm-theme-ar.mo" <<'PYEOF' || die "ترجمة واجهة SDDM العربية ناقصة"
 import gettext, sys
