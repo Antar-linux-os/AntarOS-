@@ -1097,37 +1097,60 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	# person opens, and an Arabic distribution that shows that is not promising
 	# Arabic quality.
 	#
-	# Konsole loads exactly one catalogue per module and language, so a second file
-	# laid beside konsole_ar.qm would never be read: the entries are merged into
-	# konsole's own catalogue and it is compiled back over the original. lconvert
-	# and lrelease are the only tools that can read and write a compiled catalogue,
-	# and the image does not carry them, so they are installed into the build
-	# chroot under a virtual package name and removed with it.
+	# konsole is a KDE application: its strings come from KI18n, which reads a
+	# gettext catalogue, so the file that has to change is
+	# /usr/share/locale/ar/LC_MESSAGES/konsole.mo and not a Qt .qm. Which of the two
+	# this image actually carries is read here rather than assumed - the first
+	# attempt looked only for konsole_ar.qm, found nothing, and failed the build.
+	# Either way there is exactly one catalogue per domain and language, so a second
+	# file laid beside it is never read: the entries are merged into konsole's own
+	# catalogue and it is compiled back over the original.
 	#
-	# This fails the build rather than shipping the image quietly: a catalogue that
-	# was not merged looks exactly like one that was, and the difference is what a
-	# person reads in the first minute.
+	# The tools that read and write those formats are not in the image, so they are
+	# installed into the build chroot under a virtual package name and removed with
+	# it. Every step that can fail quietly - a merge that matched nothing, a
+	# compile that wrote nothing - is checked against the compiled file afterwards,
+	# because an unmerged catalogue looks exactly like a merged one.
 	_ko_po=$KIT/konsole-ar-overrides.po
 	if [ -f "$_ko_po" ]; then
+		_ko_mo=$ROOTDIR/usr/share/locale/ar/LC_MESSAGES/konsole.mo
 		_ko_qm=
 		for _q in "$ROOTDIR"/usr/share/qt6/translations/konsole_ar.qm \
 			"$ROOTDIR"/usr/share/qt5/translations/konsole_ar.qm; do
 			if [ -e "$_q" ]; then _ko_qm=$_q; break; fi
 		done
-		[ -n "$_ko_qm" ] || die "konsole_ar.qm ليس في الصورة: لا يمكن إصلاح عربية الطرفية"
-		_ko_ok=no
-		for _p in qt6-linguist qt6-l10n-tools; do
+		if [ -e "$_ko_mo" ]; then
+			_ko_kind=mo
+			_ko_file=$_ko_mo
+		elif [ -n "$_ko_qm" ]; then
+			_ko_kind=qm
+			_ko_file=$_ko_qm
+		else
+			die "لا كتالوج عربي لـ konsole في الصورة: لا konsole.mo ولا konsole_ar.qm"
+		fi
+		_ko_tools=no
+		if [ "$_ko_kind" = mo ]; then
+			_ko_pkgs="gettext"
+		else
+			_ko_pkgs="qt6-linguist qt6-l10n-tools"
+		fi
+		for _p in $_ko_pkgs; do
 			if chroot "$ROOTDIR" apk add --no-cache --virtual .antar-linguist "$_p" >/dev/null 2>&1; then
-				_ko_ok=$_p
+				_ko_tools=$_p
 				break
 			fi
 		done
-		if [ "$_ko_ok" = no ]; then
-			die "أدوات Qt للترجمة غير متوفرة: lconvert وlrelease مطلوبان لدمج عربية konsole"
+		if [ "$_ko_tools" = no ]; then
+			die "أدوات الترجمة غير متوفرة: المطلوب لدمج عربية konsole ($_ko_kind): $_ko_pkgs"
 		fi
 		cp "$_ko_po" "$ROOTDIR/tmp/antar-ko-overrides.po"
-		chroot "$ROOTDIR" lconvert -i "${_ko_qm#$ROOTDIR}" -o /tmp/antar-ko-base.po \
-			|| die "lconvert فشل في قراءة ${_ko_qm#$ROOTDIR}"
+		if [ "$_ko_kind" = mo ]; then
+			chroot "$ROOTDIR" msgunfmt "${_ko_file#$ROOTDIR}" -o /tmp/antar-ko-base.po \
+				|| die "msgunfmt فشل في قراءة ${_ko_file#$ROOTDIR}"
+		else
+			chroot "$ROOTDIR" lconvert -i "${_ko_file#$ROOTDIR}" -o /tmp/antar-ko-base.po \
+				|| die "lconvert فشل في قراءة ${_ko_file#$ROOTDIR}"
+		fi
 		python3 - "$ROOTDIR/tmp/antar-ko-base.po" "$ROOTDIR/tmp/antar-ko-overrides.po" \
 			"$ROOTDIR/tmp/antar-ko-merged.po" <<'PYMERGE' || die "دمج عربية konsole فشل"
 import sys
@@ -1211,16 +1234,23 @@ with open(sys.argv[3], 'w', encoding='utf-8') as out:
         out.write('\n')
 print('replaced=%d added=%d' % (replaced, added))
 PYMERGE
-		_ko_counts=$(chroot "$ROOTDIR" lrelease /tmp/antar-ko-merged.po -qm "${_ko_qm#$ROOTDIR}" 2>&1 | tr '\n' ' ')
-		case "$_ko_counts" in
-		*"Generated"*) ;;
-		*) die "lrelease لم يكتب ${_ko_qm#$ROOTDIR}: $_ko_counts" ;;
-		esac
+		if [ "$_ko_kind" = mo ]; then
+			chroot "$ROOTDIR" msgfmt /tmp/antar-ko-merged.po -o "${_ko_file#$ROOTDIR}" \
+				|| die "msgfmt فشل في كتابة ${_ko_file#$ROOTDIR}"
+			chroot "$ROOTDIR" msgunfmt "${_ko_file#$ROOTDIR}" -o /tmp/antar-ko-check.po \
+				|| die "msgunfmt فشل في قراءة ${_ko_file#$ROOTDIR} بعد الدمج"
+		else
+			_ko_counts=$(chroot "$ROOTDIR" lrelease /tmp/antar-ko-merged.po -qm "${_ko_file#$ROOTDIR}" 2>&1 | tr '\n' ' ')
+			case "$_ko_counts" in
+			*"Generated"*) ;;
+			*) die "lrelease لم يكتب ${_ko_file#$ROOTDIR}: $_ko_counts" ;;
+			esac
+			chroot "$ROOTDIR" lconvert -i "${_ko_file#$ROOTDIR}" -o /tmp/antar-ko-check.po \
+				|| die "lconvert فشل في قراءة ${_ko_file#$ROOTDIR} بعد الدمج"
+		fi
 		# The compiled file, read back. A merge that matched nothing writes a valid
-		# catalogue and lrelease prints "Generated N translations" like any other, so
-		# every string of ours is looked for in the file konsole will actually load.
-		chroot "$ROOTDIR" lconvert -i "${_ko_qm#$ROOTDIR}" -o /tmp/antar-ko-check.po \
-			|| die "lconvert فشل في قراءة ${_ko_qm#$ROOTDIR} بعد الدمج"
+		# catalogue and the compile prints its usual summary, so every string of ours
+		# is looked for in the file konsole will actually load.
 		python3 - "$ROOTDIR/tmp/antar-ko-check.po" "$_ko_po" <<'PYVERIFY' || die "عربية konsole: الإدخالات لم تصل إلى الملف المُصرَّف"
 import sys
 
@@ -1285,8 +1315,9 @@ print('checked=%d wrong=%d' % (len(wanted) - 1, len(bad)))
 sys.exit(1 if bad else 0)
 PYVERIFY
 		chroot "$ROOTDIR" apk del .antar-linguist >/dev/null 2>&1 || true
-		rm -f "$ROOTDIR/tmp/antar-ko-base.po" "$ROOTDIR/tmp/antar-ko-overrides.po" "$ROOTDIR/tmp/antar-ko-merged.po" "$ROOTDIR/tmp/antar-ko-check.po"
-		say "konsole Arabic merged into ${_ko_qm#$ROOTDIR}: $_ko_counts"
+		rm -f "$ROOTDIR/tmp/antar-ko-base.po" "$ROOTDIR/tmp/antar-ko-overrides.po" \
+			"$ROOTDIR/tmp/antar-ko-merged.po" "$ROOTDIR/tmp/antar-ko-check.po"
+		say "konsole Arabic merged into ${_ko_file#$ROOTDIR} (${_ko_kind}, ${_ko_tools})"
 	fi
 	say "locales kept: $_loc_kept, removed: $_loc_dropped"
 	say "Live root source tree size: $(du -sh "$ROOTDIR" | awk '{print $1}')"
