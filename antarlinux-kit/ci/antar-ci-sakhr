@@ -1264,10 +1264,18 @@ sleep 0.6
 xdo key --clearmodifiers Delete
 sleep 3
 echo "trash_before_empty=$(sakhr-trash --state 2>&1)"
-# The empty is the window's own button, clicked where the frame shows it: 397
-# across and 396 down from the window's corner, which is «إفراغ سلة المهملات» in a
-# 560x420 window. Ctrl+Delete was tried first and did nothing - a shortcut that a
-# list widget can swallow - and the state after it still showed one item.
+# The window opened at 9d lists the trash as it was then - empty, after the
+# restore - and it does not watch the directory: the second delete happened behind
+# it, so its list still said «سلة المهملات فاضية» and the frame after the click
+# showed an empty window, not the row it was meant to empty. So it is closed and
+# opened again now that there is a row, and the click lands on the button of a
+# window that actually lists one. Ctrl+Delete was tried before and did nothing.
+xdo windowclose "$trashwin" 2>/dev/null
+sleep 2
+click_rect "$(tile_rect sakhr-trash)"
+sleep 7
+trashwin=$(win_of 'سلة المهملات')
+echo "trash_window_reopened=${trashwin:-none} geometry=$(geom_of "${trashwin:-0}")"
 xdo windowactivate "$trashwin" 2>/dev/null
 sleep 1.5
 # The window opened at 720,380 in a 560x420 frame - its bottom edge on the
@@ -1285,11 +1293,19 @@ echo "trash_empty_window=$_tx,$_ty ${_tw}x${_th} target=$((_tx + _tw * 709 / 100
 xdo mousemove $((_tx + _tw * 709 / 1000)) $((_ty + _th * 943 / 1000)) click 1 2>/dev/null
 sleep 2
 scrot -o /tmp/shot-custom-empty-ask.png >/dev/null 2>&1
+# Whether the click opened the question at all: the dialog is a window of its own,
+# and a click that missed leaves no window and no deletion. Printed before the
+# answer, so the frame and the line say which one happened.
+echo "empty_question_window=$(xdo search --onlyvisible --name 'إفراغ سلة المهملات' 2>/dev/null | head -n 1)"
 xdo key --clearmodifiers Return
-sleep 3
+sleep 4
 say 'ANTAR_CI_TRASH_EMPTY'
 scrot -o /tmp/shot-custom-empty.png >/dev/null 2>&1
 echo "trash_after_empty=$(sakhr-trash --state 2>&1)"
+# The two directories themselves, because the state line is the program's own
+# reading of them and the two disagreeing is exactly what has to be caught.
+echo "trash_files_dir=[$(ls -A "$HOME/.local/share/Trash/files" 2>&1 | tr '\n' ' ')]"
+echo "trash_info_dir=[$(ls -A "$HOME/.local/share/Trash/info" 2>&1 | tr '\n' ' ')]"
 xdo windowclose "$trashwin" 2>/dev/null
 xdo windowclose "$filewin" 2>/dev/null
 sleep 2
