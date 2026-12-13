@@ -1256,34 +1256,31 @@ scrot -o /tmp/shot-custom-restored.png >/dev/null 2>&1
 echo "file_after_restore=$(ls -l "$HOME/trash-test/antar-trash-test.txt" 2>&1)"
 echo "trash_after_restore=$(sakhr-trash --state 2>&1)"
 
-# 9f. Delete it again from the file manager, then empty the trash.
+# 9f. The window has been open since 9d, when the trash was empty. A delete now
+# happens behind it. If the window watches its directory the row appears with
+# nothing touching it: no reopen, no click, no refresh key. That frame is the proof
+# a person needs - delete in Files, and the trash window that was already open
+# shows what you deleted. It was not true until the window learned to watch, and
+# the frame before this change showed «سلة المهملات فاضية» with a row in the trash.
 xdo windowactivate "$filewin" 2>/dev/null
 sleep 1.5
 xdo key --clearmodifiers ctrl+a
 sleep 0.6
 xdo key --clearmodifiers Delete
-sleep 3
+sleep 5
 echo "trash_before_empty=$(sakhr-trash --state 2>&1)"
-# The window opened at 9d lists the trash as it was then - empty, after the
-# restore - and it does not watch the directory: the second delete happened behind
-# it, so its list still said «سلة المهملات فاضية» and the frame after the click
-# showed an empty window, not the row it was meant to empty. So it is closed and
-# opened again now that there is a row, and the click lands on the button of a
-# window that actually lists one. Ctrl+Delete was tried before and did nothing.
-xdo windowclose "$trashwin" 2>/dev/null
-sleep 2
-click_rect "$(tile_rect sakhr-trash)"
-sleep 7
-trashwin=$(win_of 'سلة المهملات')
-echo "trash_window_reopened=${trashwin:-none} geometry=$(geom_of "${trashwin:-0}")"
+echo "trash_window_still_open=$(geom_of "$trashwin" 2>/dev/null)"
+scrot -o /tmp/shot-trash-watched.png >/dev/null 2>&1
+say 'ANTAR_CI_TRASH_WATCHED'
+
+# The empty, from that same window: no reopen, no second window. The button is
+# placed from the window's own size rather than a typed pixel - it sits at 70.9% of
+# the width and 94.3% of the height, which is where the frame shows «إفراغ سلة
+# المهملات». A first attempt clicked at a fixed offset while the window's bottom
+# edge sat on the screen's bottom edge, so the click landed on the panel; the window
+# is moved first so its foot is not under the panel.
 xdo windowactivate "$trashwin" 2>/dev/null
 sleep 1.5
-# The window opened at 720,380 in a 560x420 frame - its bottom edge on the
-# screen's bottom edge, with the button row underneath the panel. The click went to
-# the panel and the trash kept its item, which is exactly what the state line said.
-# So the window is moved somewhere with room under it, and the button is placed from
-# the window's own size instead of a typed pixel: it sits at 70.9% of the width and
-# 94.3% of the height, which is where the frame shows «إفراغ سلة المهملات».
 xdo windowmove "$trashwin" 300 120 2>/dev/null
 sleep 1
 read -r _tx _ty _tw _th <<EOF
@@ -1306,7 +1303,16 @@ echo "trash_after_empty=$(sakhr-trash --state 2>&1)"
 # reading of them and the two disagreeing is exactly what has to be caught.
 echo "trash_files_dir=[$(ls -A "$HOME/.local/share/Trash/files" 2>&1 | tr '\n' ' ')]"
 echo "trash_info_dir=[$(ls -A "$HOME/.local/share/Trash/info" 2>&1 | tr '\n' ' ')]"
+# The second check, and only a check: close it and open it again. A window that
+# watches must show the same empty trash it already showed.
 xdo windowclose "$trashwin" 2>/dev/null
+sleep 2
+click_rect "$(tile_rect sakhr-trash)"
+sleep 7
+trashwin2=$(win_of 'سلة المهملات')
+echo "trash_window_reopened=${trashwin2:-none} geometry=$(geom_of "${trashwin2:-0}")"
+scrot -o /tmp/shot-trash-reopened.png >/dev/null 2>&1
+xdo windowclose "${trashwin2:-$trashwin}" 2>/dev/null
 xdo windowclose "$filewin" 2>/dev/null
 sleep 2
 
