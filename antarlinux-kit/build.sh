@@ -44,6 +44,7 @@ esac
 say "تثبيت أدوات البناء (يحتاج إنترنت أول مرة فقط)"
 apk add --no-progress abuild apk-tools alpine-conf busybox fakeroot mkinitfs \
 	openssl syslinux grub grub-efi xorriso squashfs-tools mtools ca-certificates curl dnsmasq \
+	e2fsprogs \
 	|| die "فشل تثبيت أدوات البناء"
 
 # مفتاح توقيع: النظام الحيّ يثبت حزمه من مستودع موجود على القرص نفسه،
@@ -526,6 +527,15 @@ if [ -n "$IMAGE" ]; then
 	fi
 	say "تحقق: menu.c32 موجود وقائمة BIOS مطلوبة في syslinux.cfg"
 fi
+
+# A measured breakdown of where the image's bytes go, written next to the
+# build so the numbers come from this image and not from memory. Every line
+# in it carries the command that produced it.
+EVIDENCE_DIR="$KIT/../evidence"
+mkdir -p "$EVIDENCE_DIR" 2>/dev/null || true
+sh "$KIT/ci/size-breakdown.sh" "$ROOTDIR" "$ISO" "$ROOTFS" > "$EVIDENCE_DIR/size-breakdown.txt" 2>&1 ||
+	say "تعذّر كتابة تفصيل الأحجام"
+say "تفصيل الأحجام: $EVIDENCE_DIR/size-breakdown.txt"
 
 say "انتهى البناء. الملف الناتج:"
 ls -l "$OUT"/*.iso
