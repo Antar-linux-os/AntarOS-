@@ -58,7 +58,7 @@ jobs:
           set -u
           export QEMU_BIN=qemu-system-x86_64
           mkdir -p evidence
-          ISO=$(ls out/*.iso | head -n 1)
+          ISO=$(find out -maxdepth 1 -name '*.iso' -print -quit)
           ls -l "$ISO"
           . ./ci/boot-install.sh
 
