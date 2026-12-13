@@ -247,6 +247,7 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 			_got=$(wc -l <"$LIVE_OVL/usr/share/antarlinux/$_f")
 			[ "$_got" = "$_want" ] || die "terminal logo art $_f has $_got lines, expected $_want"
 		done
+		[ -s "$LIVE_OVL/usr/share/antarlinux/palm-emblem.png" ] || die "palm emblem picture missing"
 		[ -x "$LIVE_OVL/usr/local/bin/antar-set-wallpaper" ] || die "wallpaper helper missing or not executable"
 	fi
 		# Yaru-dark is a second complete icon theme inside the Yaru package, 3 MB,
