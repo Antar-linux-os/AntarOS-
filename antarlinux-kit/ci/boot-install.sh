@@ -80,6 +80,12 @@ run_vm() {
 		if [ ! -e "/tmp/greeterhome-$MODE" ] && grep -q 'ANTAR_GREETER_READY' "$SER" 2>/dev/null; then
 			sleep 15
 			printf 'screendump evidence/screen-%s-greeter.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+			# lxdm shows the user list first: the password field takes the keyboard only after a
+			# Return on the chosen name, and typing before that goes nowhere. The 21:00 run typed
+			# five letters and a Return into a list and the greeter was still on screen in the
+			# frame - which looked like a broken login and was a keystroke in the wrong place.
+			printf 'sendkey ret\n' | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1
+			sleep 2
 			for k in a n t a r; do
 				printf 'sendkey %s\n' "$k" | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1
 				sleep 1
