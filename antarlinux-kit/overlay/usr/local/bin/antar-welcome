@@ -1,5 +1,5 @@
 #!/bin/sh
-# AntarLinuxOS welcome: his logo beside a short system summary.
+# AntarLinuxOS welcome: the palm in its ring beside a short system summary.
 #
 # It is drawn only where a person is looking at a terminal: an interactive shell
 # writing to a terminal, in a window that has not drawn it already, on a terminal
@@ -19,21 +19,26 @@ if [ "$ALWAYS" = 0 ]; then
 	esac
 fi
 command -v fastfetch >/dev/null 2>&1 || exit 0
-LOGO=/usr/share/antarlinux/logo.png
-[ -r "$LOGO" ] || exit 0
-# The picture has to fit the window it is drawn in. A default sized window is
-# about 57 by 17 cells, which cannot hold a 40 by 20 picture beside the module
-# list, so the box and the module list are chosen from the terminal's own size.
+# The palm is the picture this edition shows in its terminal. It is drawn as text
+# and printed as it is, so there is no font, locale or graphics stack between the
+# drawing and the screen.
+PALM=/usr/share/antarlinux/logo-ascii.txt
+PALM_WIDE=/usr/share/antarlinux/logo-ascii-wide.txt
+PALM_MID=/usr/share/antarlinux/logo-ascii-mid.txt
+[ -r "$PALM" ] || [ -r "$PALM_WIDE" ] || [ -r "$PALM_MID" ] || exit 0
+
+# The window is still being sized when the shell starts: the terminal creates it,
+# starts this script, and applies its own size a moment later, so the first
+# reading is the size of a window that is about to change. Every frame taken
+# before this was added showed a picture drawn for the old size. The size is
+# watched until it has held still for a second, and for no more than four: past
+# that the prompt matters more than the picture, and the smallest drawing that
+# fits is used with whatever was read.
 COLS=${ANTAR_WELCOME_COLS:-${COLUMNS:-}}
 ROWS=${ANTAR_WELCOME_ROWS:-${LINES:-}}
 if [ -z "$COLS" ] || [ -z "$ROWS" ]; then
-	# The window is still being sized when the shell starts: qterminal creates it,
-	# starts this script, and applies its own size a moment later, so the first
-	# reading is the size of a window that is about to change. Every frame taken
-	# so far showed a picture drawn for the old size. Wait until the size has held
-	# still for a second, for at most eight, and draw once with the final size.
 	SZ=; _prev=; _stable=0; _i=0
-	while [ "$_i" -lt 40 ]; do
+	while [ "$_i" -lt 20 ]; do
 		sleep 0.2
 		_cur=$(stty size 2>/dev/null)
 		[ -n "$_cur" ] || break
@@ -57,80 +62,48 @@ COLS=${COLS:-80}
 case "$ROWS$COLS" in
 *[!0-9]*) ROWS=24; COLS=80 ;;
 esac
-LOGO_H=20
-LOGO_W=40
-if [ "$ROWS" -lt 26 ]; then
-	LOGO_H=$((ROWS - 4))
-	[ "$LOGO_H" -lt 6 ] && LOGO_H=6
-	LOGO_W=$((LOGO_H * 2))
-fi
-[ "$LOGO_W" -gt 40 ] && LOGO_W=40
-STRUCT='title:os:kernel:cpu:gpu:memory:locale:colors'
-[ "$COLS" -lt 90 ] && STRUCT='title:os:memory'
+
 # What this run decided, so a frame that shows the wrong picture can be read
 # against the numbers it was drawn from instead of guessed at.
 WLOG=${ANTAR_WELCOME_LOG:-/tmp/antar-welcome-decision.txt}
-{ echo "cols=$COLS rows=$ROWS"; } >"$WLOG" 2>/dev/null || true
-# LC_CTYPE is set for this one command: chafa picks its drawing characters from
-# the terminal's character set, and a locale the system cannot resolve leaves it
-# drawing the picture out of ordinary letters instead of blocks. The switch
-# exists so the probe can draw both ways and count the block characters.
+printf 'cols=%s rows=%s\n' "$COLS" "$ROWS" >"$WLOG" 2>/dev/null || true
+
 SETENV='LC_CTYPE=C.UTF-8 COLORTERM=truecolor'
-[ -n "${ANTAR_WELCOME_NO_UTF8:-}" ] && SETENV='COLORTERM=truecolor'
-# The picture this edition shows: the palm in its ring, drawn as text. It has no
-# font, locale or graphics dependency of its own, so what a person sees is what
-# was drawn. There are two sizes of it, and the one that fits beside the module
-# list is the one drawn; a window too small for either falls through to the
-# penguin picture below rather than to nothing.
+
+# A small caption in the bottom corner of the frame, dim so it does not compete
+# with the drawing: which picture was drawn and for what window. A picture made
+# for a window that no longer exists is then visible in the picture itself.
+tag() {
+	_t=$1
+	_pad=$((COLS - ${#_t} - 1))
+	[ "$_pad" -lt 0 ] && _pad=0
+	printf '\033[2m%*s\033[0m\n' "$((_pad + ${#_t}))" "$_t"
+}
+
 draw_palm() {
 	[ -r "$1" ] || return 1
 	# shellcheck disable=SC2086
 	timeout 12 env $SETENV fastfetch --logo-type file-raw --logo "$1" \
-		--logo-padding-right 3 --structure "$2" 2>/dev/null
+		--logo-padding-right 3 --structure "$2" 2>/dev/null || return 1
+	tag "logo=palm-$3 window=${COLS}x${ROWS}"
+	printf 'art=palm-%s %sx%s\n' "$3" "$4" "$5" >>"$WLOG" 2>/dev/null || true
+	return 0
 }
-# Three sizes of the same drawing. The tallest needs 26 rows and is drawn only
-# when the window has room for it and two lines under it: the first frame with
-# the palm in it showed the ring's top cut away, because the shell's own banner
-# and prompt scrolled the picture up by a line in a window one row too short.
-PALM=/usr/share/antarlinux/logo-ascii.txt
-PALM_WIDE=/usr/share/antarlinux/logo-ascii-wide.txt
-PALM_MID=/usr/share/antarlinux/logo-ascii-mid.txt
+
+STRUCT_FULL='title:os:kernel:cpu:gpu:memory:locale:colors'
+# The tallest drawing needs two rows under it for the shell's banner and prompt;
+# the 45 by 24 one is what a window of about twenty-five rows gets. Below that
+# the smaller drawing is used even if it is tight: he chose the palm for this
+# window, and a penguin here would read as the old picture coming back.
 if [ "$COLS" -ge 78 ] && [ "$ROWS" -ge 29 ]; then
-	echo "art=big" >>"$WLOG" 2>/dev/null
-	draw_palm "$PALM" 'title:os:kernel:cpu:gpu:memory:locale:colors' && exit 0
+	draw_palm "$PALM" "$STRUCT_FULL" 45x26 45 26 && exit 0
 fi
 if [ "$COLS" -ge 78 ] && [ "$ROWS" -ge 26 ]; then
-	echo "art=wide" >>"$WLOG" 2>/dev/null
-	draw_palm "$PALM_WIDE" 'title:os:kernel:cpu:gpu:memory:locale:colors' && exit 0
+	draw_palm "$PALM_WIDE" "$STRUCT_FULL" 45x24 45 24 && exit 0
 fi
-if [ "$COLS" -ge 66 ] && [ "$ROWS" -ge 22 ]; then
-	echo "art=mid" >>"$WLOG" 2>/dev/null
-	draw_palm "$PALM_MID" 'title:os:kernel:memory' && exit 0
-fi
-echo "art=penguin" >>"$WLOG" 2>/dev/null
-# The picture is drawn by the chafa program into a file and fastfetch prints
-# that file as it is. fastfetch's own image path needs the terminal to report
-# its size in pixels, which this terminal does not, and it then drops back to
-# its built-in letter logo. Explicit half-block symbols keep it working
-# whatever the locale says.
-#
-# The locale is handed to chafa as well, not only to fastfetch. Left to itself
-# chafa reads the session's charset, and a session with no locale set told it
-# the terminal was not UTF-8: the live image then drew his logo out of ordinary
-# letters (d, h, y, s) instead of blocks, which is what the first desktop frames
-# showed.
-if command -v chafa >/dev/null 2>&1; then
-	ANS=$(mktemp 2>/dev/null) || ANS=/tmp/antar-welcome-logo.$$
-	# shellcheck disable=SC2086
-	if timeout 8 env $SETENV chafa --format symbols --symbols vhalf+space -c full \
-		--size "${LOGO_W}x${LOGO_H}" "$LOGO" >"$ANS" 2>/dev/null && [ -s "$ANS" ]; then
-		# shellcheck disable=SC2086
-		timeout 12 env $SETENV fastfetch --logo-type file-raw --logo "$ANS" \
-			--logo-padding-right 3 --structure "$STRUCT" 2>/dev/null && { rm -f "$ANS"; exit 0; }
-	fi
-	rm -f "$ANS"
-fi
-# shellcheck disable=SC2086
-timeout 12 env $SETENV fastfetch --pipe false --logo-type chafa --logo "$LOGO" \
-	--logo-width "$LOGO_W" --logo-height "$LOGO_H" --chafa-canvas-mode TRUECOLOR \
-	--logo-padding-right 3 --structure "$STRUCT" 2>/dev/null || true
+draw_palm "$PALM_MID" 'title:os:memory' 34x19 34 19 && exit 0
+draw_palm "$PALM_WIDE" 'title:os:memory' 45x24 45 24 && exit 0
+draw_palm "$PALM" 'title:os:memory' 45x26 45 26 && exit 0
+# Every drawing failed to print. Nothing is drawn rather than something else.
+printf 'art=none\n' >>"$WLOG" 2>/dev/null || true
+exit 0
