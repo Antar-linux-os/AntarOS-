@@ -211,13 +211,22 @@ else
 fi
 
 echo "sakhr_commit=$(cat /etc/antar-sakhr-commit 2>/dev/null || echo unknown)"
+# The idle reading, before anything is opened: this is the number that decides
+# whether the edition is usable on his 768 MB machine, so it is taken from the
+# kernel's own counters and the processes' own /proc entries, not from a welcome
+# screen's line.
+echo '=== MEMORY_IDLE ==='
+echo '--- free -m (nothing opened) ---'
+free -m
+echo '--- /proc/meminfo ---'
+grep -E '^(MemTotal|MemFree|MemAvailable|Buffers|Cached|SReclaimable|SwapTotal|SwapFree):' /proc/meminfo
+echo '--- PSS of the session ---'
 pss_of sakhr-shell
 pss_of openbox
 pss_of Xorg
 pss_of picom
 pss_of plasmashell
 session_pss
-free -m
 
 if [ -n "$t_panel" ]; then
 	# The walk runs as the desktop user, in its own shell, so every command is
@@ -1380,6 +1389,14 @@ for _cls in konsole qterminal lxterminal xfce4-terminal; do
 done
 [ -n "$termwin" ] || termwin=$(win_of 'الطرفية')
 echo "terminal_class_tried=konsole,qterminal,lxterminal,xfce4-terminal found=${termwin:-none}"
+# The second reading: the shell plus one application, which is what a person has
+# open most of the time.
+echo '=== MEMORY_WITH_TERMINAL ==='
+free -m
+grep -E '^(MemTotal|MemFree|MemAvailable|Cached):' /proc/meminfo
+pss_of sakhr-shell
+pss_of konsole
+session_pss
 echo "terminal_window=${termwin:-none} terminal_geometry=$(geom_of "${termwin:-0}")"
 scrot -o /tmp/shot-palm-default.png >/dev/null 2>&1
 if [ -n "$termwin" ]; then

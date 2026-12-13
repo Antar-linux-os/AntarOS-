@@ -79,14 +79,17 @@ fi
 # exists so the probe can draw both ways and count the block characters.
 SETENV='LC_CTYPE=C.UTF-8 COLORTERM=truecolor'
 [ -n "${ANTAR_WELCOME_NO_UTF8:-}" ] && SETENV='COLORTERM=truecolor'
-# The character drawing, when the window has room for it: fastfetch prints the
-# file as it is. ANTAR_WELCOME_PICTURE=1 draws the old picture instead, which is
-# how a machine can be put back without a rebuild.
-if [ -n "$ASCII_LOGO" ] && [ -z "${ANTAR_WELCOME_PICTURE:-}" ]; then
+
+# The character drawing is the fallback, not the logo: the edition's logo is the
+# emblem drawn in colour, and the character palm is what a terminal that cannot
+# draw it gets. It is tried last, after both picture routes have failed, and only
+# when the window has room for it.
+draw_characters() {
+	[ -n "$ASCII_LOGO" ] || return 1
 	# shellcheck disable=SC2086
 	timeout 12 env $SETENV fastfetch --logo-type file-raw --logo "$ASCII_LOGO" \
-		--logo-padding-right 3 --structure "$STRUCT" 2>/dev/null && exit 0
-fi
+		--logo-padding-right 3 --structure "$STRUCT" 2>/dev/null
+}
 # The picture is drawn by the chafa program into a file and fastfetch prints
 # that file as it is. fastfetch's own image path needs the terminal to report
 # its size in pixels, which this terminal does not, and it then drops back to
@@ -105,4 +108,6 @@ fi
 # shellcheck disable=SC2086
 timeout 12 env $SETENV fastfetch --pipe false --logo-type chafa --logo "$LOGO" \
 	--logo-width "$LOGO_W" --logo-height "$LOGO_H" --chafa-canvas-mode TRUECOLOR \
-	--logo-padding-right 3 --structure "$STRUCT" 2>/dev/null || true
+	--logo-padding-right 3 --structure "$STRUCT" 2>/dev/null && exit 0
+# Nothing could draw the picture: the character palm, or nothing at all.
+draw_characters || true
