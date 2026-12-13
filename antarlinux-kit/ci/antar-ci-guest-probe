@@ -1534,7 +1534,11 @@ printf 'drm_cards: '; ls -d /sys/class/drm/card* 2>/dev/null | tr '\n' ' '; echo
 # A Plasma shell on a virtual compositor, so the desktop can be photographed
 # even when the machine offers no graphics device for kwin_wayland to take.
 echo '=== WAYLAND_SHELL ==='
-if [ -x /usr/local/bin/antar-ci-wayland-shell ]; then
+# Only for a Wayland session. On the Sakhr road this helper starts a Plasma shell on a virtual
+# compositor and waits; the probe stopped inside it, so the run never printed
+# ANTAR_CI_GUEST_PROBE_END and the gate read the installed boot as failed while a login screen was
+# on the machine. A section written for one session must not run in another.
+if [ "${session_kind:-}" != sakhr-x11 ] && [ -x /usr/local/bin/antar-ci-wayland-shell ]; then
 	/usr/local/bin/antar-ci-wayland-shell 2>&1 | tail -n 45
 	if [ -s /tmp/antar-shell-frame.png ]; then
 		echo 'WAYLAND_SHELL_PNG_BEGIN'
