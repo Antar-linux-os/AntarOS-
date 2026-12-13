@@ -100,6 +100,45 @@ os.execvpe(sys.argv[2], sys.argv[2:], env)
 		echo "HOME_LOCALE_COUNT ar_catalogs=$(ls -1 /usr/share/locale/ar/LC_MESSAGES/*.mo 2>/dev/null | wc -l)"
 	}
 	locale_report
+	# One launch of the shell, from the greeter to the Super key. Used to prove
+	# the key works on repeated launches, not just the first one after install.
+	launch_cycle() {
+		_pid=$(pgrep -u "$user_id" -x sakhr-shell | head -n 1)
+		[ -n "$_pid" ] && kill "$_pid" 2>/dev/null
+		_deadline=$(( $(date +%s) + 90 ))
+		_window=
+		while [ "$(date +%s)" -lt "$_deadline" ]; do
+			# The greeter comes back on its own X server with a fresh cookie.
+			_auth=$(greeter_auth) || _auth=$(server_auth) || _auth=
+			[ -z "$_auth" ] || export XAUTHORITY=$_auth
+			_window=$(hx xdotool search --onlyvisible --class '^sddm-greeter(-qt6)?$' | head -n 1)
+			[ -n "$_window" ] && break
+			sleep 2
+		done
+		[ -n "$_window" ] || { echo 'HOME_LAUNCH_CYCLE no greeter came back'; return 1; }
+		hx xdotool windowfocus --sync "$_window" || true
+		sleep 2
+		hx xdotool type --clearmodifiers --delay 150 antar || return 1
+		hx xdotool key --clearmodifiers Return || return 1
+		_deadline=$(( $(date +%s) + 120 ))
+		_state=
+		while [ "$(date +%s)" -lt "$_deadline" ]; do
+			_state=$(as_desktop_user timeout 8 sakhr-shell --state 2>/dev/null) || _state=
+			[ -n "$_state" ] && break
+			sleep 2
+		done
+		[ -n "$_state" ] || { echo 'HOME_LAUNCH_CYCLE no shell after sign-in'; return 1; }
+		sleep 12
+		hx xdotool key --clearmodifiers super || return 1
+		_n=0
+		while [ "$_n" -lt 12 ]; do
+			_state=$(as_desktop_user timeout 8 sakhr-shell --state 2>/dev/null) || _state=
+			printf '%s\n' "$_state" | grep -Eq '(^|[[:space:]])menu=1([[:space:]]|$)' && return 0
+			_n=$((_n+1)); sleep 1
+		done
+		echo "HOME_LAUNCH_CYCLE shell up but no menu after Super state=${_state:-unreadable}"
+		return 1
+	}
 	deadline=$(( $(date +%s) + 90 ))
 	tries=0
 	x_ok=0
@@ -275,6 +314,20 @@ os.execvpe(sys.argv[2], sys.argv[2:], env)
 		fi
 		tail -n 15 /tmp/antar-installed-store.log
 	fi
+	# Five launches in a row: the Super key used to work on one launch and not the
+	# next, so a single launch is not evidence that it works.
+	repeat_ok=1
+	cycle=2
+	while [ "$cycle" -le 5 ]; do
+		if launch_cycle; then
+			echo "HOME_LAUNCH_OK launch=$cycle menu opened"
+			repeat_ok=$((repeat_ok + 1))
+		else
+			echo "HOME_LAUNCH_FAIL launch=$cycle"
+		fi
+		cycle=$((cycle + 1))
+	done
+	echo "HOME_SUPER_REPEAT=$repeat_ok of 5 launches opened the menu"
 	if ip -4 route show default | grep -q '^default ' && timeout 20 nslookup dl-cdn.alpinelinux.org; then
 		echo 'NET_INSTALLED=PASS default route and Alpine DNS lookup'
 	else

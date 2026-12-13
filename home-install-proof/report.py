@@ -60,6 +60,11 @@ def main():
     # Only present when the Super key did not open the menu: it says whether the
     # shell could open its own menu at all, which separates the key path from the
     # menu itself.
+    repeat = re.search(r'^HOME_SUPER_REPEAT=(\d+) of (\d+) launches opened the menu', serial, re.M)
+    if repeat:
+        rows['installed_super_repeat'] = (
+            'PASS' if repeat[1] == repeat[2] else 'FAIL',
+            f'{repeat[1]} of {repeat[2]} launches opened the menu with Super')
     ipc = re.search(r'^HOME_MENU_IPC=(PASS|FAIL) (.+)$', serial, re.M)
     if ipc:
         rows['installed_menu_key_path'] = (ipc[1], ipc[2])
