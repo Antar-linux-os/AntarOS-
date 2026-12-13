@@ -14,6 +14,10 @@ run_vm() {
 	# The installer walk needs its own runner mark: the getty starts the walk
 	# script for that name and the probe for the ordinary one.
 	[ "$MODE" = walk ] && MARKER="-smbios type=1,product=AntarCIWalk"
+	# The safe-graphics boot is the same harness image booted from the second menu
+	# entry, so it carries the same runner mark and the harness recognises the entry
+	# from its own kernel command line.
+	[ "$MODE" = safe ] && MARKER="-smbios type=1,product=AntarCIWalk"
 	# The installed boot needs a real NIC: proving that dhcpcd takes a lease, that a
 	# name resolves and that the Alpine index is reachable is the point of that boot.
 	# The other modes stay isolated.
@@ -50,6 +54,18 @@ run_vm() {
 		sleep 5
 		printf 'screendump evidence/screen-walk-00-boot-menu.ppm\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
 	fi
+	# The safe-graphics entry is the second item in the loader's menu, and the menu
+	# is only up for its ten second timeout. Photograph it, choose the second entry,
+	# and let the guest say whether a display came up.
+	if [ "$MODE" = safe ]; then
+		sleep 4
+		printf 'screendump evidence/screen-safe-00-boot-menu.ppm\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+		printf 'sendkey down\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+		sleep 1
+		printf 'sendkey ret\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+		sleep 2
+		printf 'screendump evidence/screen-safe-01-chosen.ppm\n' | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+	fi
 	END=$(( $(date +%s) + LIMIT - 45 ))
 	while [ "$(date +%s)" -lt "$END" ]; do
 		if [ -n "$WAIT" ] && grep -q "$WAIT" "$SER" 2>/dev/null; then
@@ -77,6 +93,10 @@ run_vm() {
 		# Without this the step sits out its whole limit on a failed install.
 		# The desktop frame, taken once the session has finished painting rather
 		# than the moment the marker appeared.
+		if [ ! -e "/tmp/safeframe-$MODE" ] && grep -q 'ANTAR_CI_SAFE_FRAME' "$SER" 2>/dev/null; then
+			printf 'screendump evidence/screen-%s-desktop.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+			: >"/tmp/safeframe-$MODE"
+		fi
 		if [ ! -e "/tmp/frame-$MODE" ] && grep -q 'ANTAR_CI_FRAME_READY' "$SER" 2>/dev/null; then
 			printf 'screendump evidence/screen-%s-frame.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
 			: >"/tmp/frame-$MODE"

@@ -105,6 +105,27 @@ jobs:
           echo 'the guest boots and writes to the serial port:'
           head -3 evidence/serial-probe.log
 
+      # The fail-open message tells a user whose display never came up to choose the
+      # safe-graphics entry. Whether that entry works is not a matter of opinion, so
+      # it is booted here, from the menu, before the message that names it is trusted.
+      - name: the safe-graphics entry boots to a display
+        working-directory: antarlinux-kit
+        run: |
+          set -u
+          export QEMU_BIN=qemu-system-x86_64
+          mkdir -p evidence
+          . ./ci/boot-install.sh
+          rc=0
+          run_vm safe 900 'ANTAR_CI_SAFE_RESULT' || rc=$?
+          echo "run_vm safe exited with $rc (143 means the harness killed the emulator itself)"
+          grep -E 'ANTAR_CI_SAFE_(BEGIN|RESULT)|cmdline:|framebuffer:|Xorg:|driver:|fallback verdict:|panel:' evidence/serial-safe.log 2>/dev/null || true
+          if ! grep -q 'ANTAR_CI_SAFE_RESULT ok' evidence/serial-safe.log 2>/dev/null; then
+            echo '::error::the safe-graphics entry did not reach a display, so the recovery message would send the user somewhere that does not work'
+            tail -40 evidence/serial-safe.log 2>/dev/null || true
+            exit 1
+          fi
+          echo 'the safe-graphics entry reached a display'
+
       - name: mode walk - install to a blank disk
         working-directory: antarlinux-kit
         run: |

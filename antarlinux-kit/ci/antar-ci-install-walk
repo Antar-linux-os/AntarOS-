@@ -59,6 +59,40 @@ abort() {
 DEADLINE=$(( $(date +%s) + 2100 ))
 over_budget() { [ "$(date +%s)" -ge "$DEADLINE" ]; }
 
+# The safe-graphics entry exists so a machine whose X will not start has a second
+# way in, and the sentence printed on a dead display tells the user to choose it. A
+# sentence that sends someone somewhere that does not work is worse than no sentence
+# at all, so this boot IS that entry, and it reports what came up: the framebuffer,
+# the X server, the driver X chose, and the verdict the fallback monitor wrote. No
+# disk is touched here and the walk never starts from this branch.
+if grep -q 'antar_safe=1' /proc/cmdline 2>/dev/null; then
+	echo '=== ANTAR_CI_SAFE_BEGIN ==='
+	echo "cmdline: $(cat /proc/cmdline)"
+	t=0
+	while [ "$t" -lt 240 ]; do
+		pgrep -x lxqt-panel >/dev/null 2>&1 && break
+		sleep 3
+		t=$((t + 3))
+	done
+	sleep 8
+	_pid=$(pgrep -x Xorg 2>/dev/null | head -n 1)
+	_auth=$(tr '\0' ' ' < "/proc/$_pid/cmdline" 2>/dev/null | sed -n 's/.*-auth[[:space:]]\{1,\}\([^[:space:]]*\).*/\1/p')
+	export DISPLAY=:0
+	[ -n "$_auth" ] && { chmod 0644 "$_auth" 2>/dev/null; export XAUTHORITY="$_auth"; }
+	echo "framebuffer: $(ls /dev/fb* 2>/dev/null | tr '\n' ' ')"
+	echo "Xorg: $(pgrep -a Xorg 2>/dev/null | tr '\n' ' ')"
+	echo "driver: $(grep -hE 'Loading .*(vesa|fbdev|modesetting)|Using (VESA|fbdev)' /var/log/Xorg.0.log 2>/dev/null | tail -n 2 | tr '\n' ' ')"
+	echo "fallback verdict: $(grep -h 'ANTAR_X_VERDICT' /var/log/antar-video-fallback.log 2>/dev/null | tail -n 1)"
+	echo "panel: $(xdotool search --class lxqt-panel 2>/dev/null | head -n 1)"
+	if xdotool search --class lxqt-panel >/dev/null 2>&1; then
+		echo ANTAR_CI_SAFE_FRAME
+		echo 'ANTAR_CI_SAFE_RESULT ok'
+	else
+		echo 'ANTAR_CI_SAFE_RESULT failed'
+	fi
+	exit 0
+fi
+
 if [ ! -b /dev/vda ]; then
 	abort 'no /dev/vda attached'
 fi
