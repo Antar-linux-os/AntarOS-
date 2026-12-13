@@ -1322,7 +1322,10 @@ if [ -x /usr/local/bin/antar-choose-wallpaper ]; then
 		sleep 20
 		# Put the shipped default back so the rest of the run sees the image as a
 		# person first gets it.
-		as_antar "pcmanfm-qt --set-wallpaper=/usr/share/backgrounds/antar/00-arabic-green.jpg --wallpaper-mode=zoom"
+		# Through the same helper the chooser uses: the plain pcmanfm-qt command
+		# does not come back on this image, so the restore that used it never ran
+		# and the run ended with the test picture still on the desktop.
+		as_antar_sync "timeout 20 /usr/local/bin/antar-set-wallpaper /usr/share/backgrounds/antar/00-arabic-green.jpg"
 		sleep 4
 		echo "DEFAULT_WALLPAPER_CONFIG=$(grep -h '^Wallpaper=' /home/antar/.config/pcmanfm-qt/lxqt/settings.conf 2>/dev/null)"
 	fi

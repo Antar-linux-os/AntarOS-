@@ -38,7 +38,12 @@ sleep 0.3
 sed -i "s|^Wallpaper=.*|Wallpaper=$wp|" "$cfg" || exit 1
 grep -qx "Wallpaper=$wp" "$cfg" || exit 1
 
-nohup pcmanfm-qt --desktop >/dev/null 2>&1 &
+# The session runs its desktop with --profile=lxqt, and the profile decides which
+# section of this settings file is read. Restarting without it started a desktop
+# that read a different section, found no wallpaper there, and painted a black
+# screen: the setting was in the file and the file was right, and the picture was
+# still missing from the screen.
+nohup pcmanfm-qt --desktop --profile=lxqt >/dev/null 2>&1 &
 sleep 3
 # A desktop that started with the old value would have written it back by now.
 if grep -qx "Wallpaper=$wp" "$cfg" 2>/dev/null; then
