@@ -1,0 +1,47 @@
+# Arabic for the strings the Breeze SDDM theme asks for through KDE's i18nd in
+# the plasma_lookandfeel_org.kde.lookandfeel domain. Alpine ships that catalogue
+# with only the splash text in it, for every language, so the greeter's own
+# words are not translated by any package: they are added here and merged into
+# the packaged catalogue at build time. The msgids and contexts below are copied
+# from the theme's own QML, not invented.
+msgid "Caps Lock is on"
+msgstr "مفتاح الأحرف الكبيرة مُفعَّل"
+
+msgctxt "Suspend to RAM"
+msgid "Sleep"
+msgstr "النوم"
+
+msgid "Restart"
+msgstr "إعادة التشغيل"
+
+msgid "Shut Down"
+msgstr "إيقاف التشغيل"
+
+msgctxt "For switching to a username and password prompt"
+msgid "Other…"
+msgstr "أخرى…"
+
+msgid "Type in Username and Password"
+msgstr "اكتب اسم المستخدم وكلمة المرور"
+
+msgid "List Users"
+msgstr "عرض المستخدمين"
+
+msgctxt "Button to show/hide virtual keyboard"
+msgid "Virtual Keyboard"
+msgstr "لوحة المفاتيح على الشاشة"
+
+msgid "Login Failed"
+msgstr "فشل تسجيل الدخول"
+
+msgid "Username"
+msgstr "اسم المستخدم"
+
+msgid "Password"
+msgstr "كلمة المرور"
+
+msgid "Log In"
+msgstr "دخول"
+
+msgid "Desktop Session: %1"
+msgstr "جلسة سطح المكتب: %1"

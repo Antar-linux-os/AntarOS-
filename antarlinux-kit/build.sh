@@ -235,6 +235,40 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		fi
 		[ -s "$ROOTDIR/usr/share/wayland-sessions/sakhr.desktop" ] || die "مدخل جلسة صخر على Wayland غير موجود"
 		[ -s "$ROOTDIR/usr/share/themes/Sakhr/openbox-3/themerc" ] || die "ثيم صخر غير مثبّت"
+		# The Breeze SDDM theme asks for its words through KDE's i18nd in the
+		# plasma_lookandfeel domain. Alpine ships that catalogue with only the
+		# splash text in it, in every language, so "Password", "Restart" and the
+		# rest are English in any locale. Merge our Arabic into the packaged
+		# catalogue, then prove the words are in the compiled result: a catalogue
+		# that exists but says nothing is the same trap as a commit stamp.
+		_lf_mo="$ROOTDIR/usr/share/locale/ar/LC_MESSAGES/plasma_lookandfeel_org.kde.lookandfeel.mo"
+		[ -s "$_lf_mo" ] || die "كتالوج ترجمة واجهة SDDM غير موجود: plasma-workspace-lang"
+		apk add --no-progress gettext python3 >>"$WORK/theme-lang.log" 2>&1 || die "فشل تثبيت أدوات الترجمة"
+		msgunfmt "$_lf_mo" -o "$WORK/lookandfeel-ar.po" || die "فشل قراءة كتالوج ترجمة SDDM"
+		cat "$KIT/data/lookandfeel-ar.po" >> "$WORK/lookandfeel-ar.po"
+		msgfmt -o "$WORK/lookandfeel-ar.mo" "$WORK/lookandfeel-ar.po" || die "فشل تجميع ترجمة واجهة SDDM"
+		python3 - "$WORK/lookandfeel-ar.mo" <<'PYEOF' || die "ترجمة واجهة SDDM العربية ناقصة"
+import gettext, sys
+cat = gettext.GNUTranslations(open(sys.argv[1], 'rb'))._catalog
+wanted = [("", "Password"), ("", "Username"), ("", "Log In"), ("", "Restart"),
+          ("", "Shut Down"), ("", "Caps Lock is on"), ("", "Login Failed"),
+          ("", "List Users"), ("", "Type in Username and Password"),
+          ("", "Desktop Session: %1"),
+          ("Suspend to RAM", "Sleep"),
+          ("For switching to a username and password prompt", "Other…"),
+          ("Button to show/hide virtual keyboard", "Virtual Keyboard")]
+missing = []
+for ctx, msgid in wanted:
+    value = cat.get(ctx + "\x04" + msgid if ctx else msgid, "")
+    if not any('\u0600' <= ch <= '\u06ff' for ch in value):
+        missing.append((ctx + ": " if ctx else "") + msgid)
+print("sddm greeter arabic:", len(wanted) - len(missing), "of", len(wanted), "strings")
+for item in missing:
+    print("still English:", item)
+sys.exit(1 if missing else 0)
+PYEOF
+		install -m 0644 "$WORK/lookandfeel-ar.mo" "$_lf_mo"
+		say "ترجمة واجهة SDDM العربية مدمجة: $_lf_mo"
 	fi
 	# fastfetch draws image logos by dlopening libchafa.so, while Alpine's
 	# chafa-libs package installs only the versioned SONAME. Without this link

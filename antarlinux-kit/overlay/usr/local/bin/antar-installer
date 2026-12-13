@@ -520,6 +520,10 @@ EOF
 	done
 	printf '%%wheel ALL=(ALL:ALL) ALL\n%s ALL=(ALL:ALL) ALL\n' "$USER_NAME" > "$TARGET/etc/sudoers.d/antar"
 	chmod 0440 "$TARGET/etc/sudoers.d/antar"
+	# Arabic words, Western digits. Plain "ar" carries the latn numbering system
+	# in CLDR, so the clock and the date read "الأحد، 13 ديسمبر 2026" and never
+	# ٢٠:٥٧; a country variant such as ar_EG would switch the digits back to
+	# Arabic-Indic. This one value drives the session and the greeter alike.
 	printf 'export LANG=%s.UTF-8\nexport LANGUAGE=%s\n' "$LANG_CODE" "$LANG_CODE" >"$TARGET/etc/profile.d/00-antar-lang.sh"
 	if [ -f "$TARGET/etc/lxdm/lxdm.conf" ]; then
 		sed -i '/^autologin=/d;/^skip_password=/d' "$TARGET/etc/lxdm/lxdm.conf"
@@ -547,10 +551,12 @@ EOF
 		mkdir -p "$TARGET/etc/sddm.conf.d" "$TARGET/usr/local/share/antar-sddm/x11" \
 			"$TARGET/usr/local/share/antar-sddm/wayland"
 		install -m 0644 "$TARGET$session_file" "$TARGET/usr/local/share/antar-sddm/x11/sakhr-x11.desktop"
-		cat >"$TARGET/etc/sddm.conf.d/90-antarhome-installed.conf" <<'SDDM'
-[General]
-DisplayServer=x11
-
+		# The greeter takes its locale from the language chosen at install time.
+		# Without this the first screen a user sees is English whatever the
+		# system language is, because nothing else sets the greeter's LANG.
+		{
+			printf '[General]\nDisplayServer=x11\nGreeterEnvironment=LANG=%s.UTF-8\n\n' "$LANG_CODE"
+			cat <<'SDDM'
 [Theme]
 Current=breeze
 
@@ -563,6 +569,7 @@ SessionDir=/usr/local/share/antar-sddm/wayland
 [Users]
 RememberLastSession=false
 SDDM
+		} >"$TARGET/etc/sddm.conf.d/90-antarhome-installed.conf"
 		mkdir -p "$TARGET/etc/runlevels/sysinit"
 		rm -f "$TARGET/etc/runlevels/boot/mdev" "$TARGET/etc/runlevels/boot/hwdrivers" \
 			"$TARGET/etc/runlevels/sysinit/mdev" "$TARGET/etc/runlevels/sysinit/hwdrivers" \
