@@ -1535,6 +1535,13 @@ if [ -n "$_sh_term" ]; then
 	_desk=$(xdo search --onlyvisible --class sakhr-shell 2>/dev/null | head -n 1)
 	echo "desktop_window=${_desk:-none} name=[$(xdo getwindowname "${_desk:-0}" 2>/dev/null)]"
 	[ -n "$_desk" ] && echo "desktop_wm_state=[$(xprop -id "$_desk" _NET_WM_STATE 2>/dev/null | sed 's/^[^=]*= //')] managed=[$(xprop -id "$_desk" WM_STATE 2>/dev/null | sed -n 's/^WM_STATE: *//p')]"
+	# The taskbar button said «نافذة», a generic word, for a window whose name the
+	# tools read fine. The shell re-reads titles on every refresh, so an empty label
+	# means it saw neither a title nor a class on this window: the properties are
+	# printed here, with the encoding, to see what it had to read.
+	for _w in $_all; do
+		echo "window_props $_w name=[$(xprop -id "$_w" _NET_WM_NAME 2>/dev/null)] wm_name=[$(xprop -id "$_w" WM_NAME 2>/dev/null)] class=[$(xprop -id "$_w" WM_CLASS 2>/dev/null)]"
+	done
 fi
 [ -n "${_sh_win:-}" ] && xdo windowactivate "$_sh_win" 2>/dev/null
 sleep 2
