@@ -3,6 +3,11 @@ on:
   push:
     branches: [work/home-installed-gate]
   workflow_dispatch:
+    inputs:
+      home_ref:
+        description: Home source ref to build and install (branch, tag or commit)
+        required: false
+        default: work/sakhr-home
 permissions:
   contents: read
 jobs:
@@ -17,14 +22,17 @@ jobs:
       - name: Read the current Home source
         uses: actions/checkout@v4
         with:
-          ref: refs/heads/work/sakhr-home
+          ref: ${{ inputs.home_ref || 'work/sakhr-home' }}
           path: home-input
           persist-credentials: false
       - name: Build the exact Home tree with its pinned Sakhr source
+        env:
+          HOME_REF: ${{ inputs.home_ref || 'work/sakhr-home' }}
         run: |
           set -eu
           mkdir -p evidence
-          printf 'home_source=%s\nobserver=%s\n' "$(git -C home-input rev-parse HEAD)" "$GITHUB_SHA" | tee evidence/source-revisions.txt
+          printf 'requested_home_ref=%s\nhome_source=%s\nobserver=%s\n' \
+            "$HOME_REF" "$(git -C home-input rev-parse HEAD)" "$GITHUB_SHA" | tee evidence/source-revisions.txt
           test -z "$(git -C home-input status --porcelain)"
           docker run --privileged --rm -v "$PWD/home-input/antarlinux-kit:/kit" -w /kit \
             -e ANTAR_ARCH=x86_64 -e ANTAR_MODE=antarhome -e ANTAR_CI_PROBE=1 \

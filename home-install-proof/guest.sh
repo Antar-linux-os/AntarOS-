@@ -56,24 +56,72 @@ os.execvpe(sys.argv[2], sys.argv[2:], env)
 ' "$sp" "$@"
 	}
 
+	# SDDM starts X as its own user with its own cookie file. A probe that only
+	# sets DISPLAY gets "unable to open display" while the greeter is perfectly
+	# fine, so read the cookie the way the greeter's owner does before deciding
+	# that no greeter is there.
+	greeter_auth() {
+		for pid in $(pgrep -f '[/]sddm-greeter' 2>/dev/null); do
+			tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null | sed -n 's/^XAUTHORITY=//p' | head -n 1 | grep .
+			[ "$?" -eq 0 ] && return 0
+		done
+		return 1
+	}
+	server_auth() {
+		for pid in $(pgrep -x Xorg 2>/dev/null) $(pgrep -x X 2>/dev/null); do
+			tr '\0' '\n' <"/proc/$pid/cmdline" 2>/dev/null |
+				awk 'got {print; exit} $0 == "-auth" {got = 1}' | grep .
+			[ "$?" -eq 0 ] && return 0
+		done
+		return 1
+	}
+	x_diag() {
+		echo "HOME_X11_DIAG display=$DISPLAY xauthority=${XAUTHORITY:-unset}"
+		echo "HOME_X11_DIAG sockets=$(ls -1 /tmp/.X11-unix 2>/dev/null | tr '\n' ',')"
+		echo "HOME_X11_DIAG procs=$(ps -o pid,user,args 2>/dev/null | grep -E '[s]ddm|[X]org|[/]X ' | head -n 6 | tr '\n' '|')"
+		echo "HOME_X11_DIAG authfiles=$(ls -1 /var/run/sddm /run/sddm 2>/dev/null | tr '\n' ',')"
+		echo "HOME_X11_DIAG query=$(timeout 8 xwininfo -root 2>&1 | head -n 3 | tr '\n' '|')"
+		echo "HOME_X11_DIAG sddm_log=$(tail -n 6 /var/log/sddm.log 2>/dev/null | tr '\n' '|')"
+	}
 	deadline=$(( $(date +%s) + 90 ))
+	tries=0
+	x_ok=0
 	while :; do
 		if pgrep -f '[/](sddm-greeter|sddm-greeter-qt6)([[:space:]]|$)' >/dev/null; then
 			manager=SDDM
 			class_pattern='^sddm-greeter(-qt6)?$'
-			xpid=$(pgrep -x Xorg | head -n 1)
-			if [ -n "$xpid" ]; then
-				XAUTHORITY=$(tr '\0' '\n' <"/proc/$xpid/cmdline" | awk 'got {print;exit} $0=="-auth" {got=1}')
-				export XAUTHORITY
+			if ! hx xwininfo -root >/dev/null 2>&1; then
+				auth=$(greeter_auth) || auth=$(server_auth) || auth=
+				if [ -z "$auth" ]; then
+					for cand in /var/run/sddm/*.auth* /run/sddm/*.auth*; do
+						[ -f "$cand" ] || continue
+						auth=$cand
+						break
+					done
+				fi
+				[ -z "$auth" ] || export XAUTHORITY=$auth
 			fi
 		else
 			manager=LXDM
 			class_pattern='^lxdm-greeter-gtk$'
 			export XAUTHORITY=/var/run/lxdm/lxdm-:0.auth
 		fi
-		pick_greeter && break
+		pick_greeter
+		rc=$?
+		[ "$rc" -eq 0 ] && break
+		[ "$rc" -eq 1 ] && x_ok=1
+		tries=$((tries + 1))
+		if [ "$tries" -le 3 ]; then
+			echo "HOME_X11_TRY manager=$manager try=$tries"
+			x_diag
+		fi
 		if [ "$(date +%s)" -ge "$deadline" ]; then
-			echo "HOME_GREETER=UNMEASURED manager_probe=$manager; no visible X11 greeter client at least half the screen in both dimensions"
+			if [ "$x_ok" -eq 1 ]; then
+				echo "HOME_GREETER=UNMEASURED manager_probe=$manager x11_query=ok xauthority=${XAUTHORITY:-unset}; no visible X11 greeter client at least half the screen in both dimensions"
+			else
+				echo "HOME_GREETER=UNMEASURED manager_probe=$manager x11_query=failed xauthority=${XAUTHORITY:-unset}; the probe could not query display $DISPLAY"
+			fi
+			x_diag
 			return
 		fi
 		sleep 2

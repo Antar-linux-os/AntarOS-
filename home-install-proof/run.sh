@@ -37,7 +37,14 @@ qboot() (
                         fi
                     done
                 fi
-                grep -q '^=== ANTAR_CI_GUEST_PROBE_END ===' "$out" 2>/dev/null && break
+                if grep -q '^=== ANTAR_CI_GUEST_PROBE_END ===' "$out" 2>/dev/null; then
+                    # Keep a raw framebuffer whatever the probe managed to measure.
+                    if [[ -S "$sock" ]]; then
+                        printf 'screendump evidence/installed-final.ppm\n' |
+                            timeout 5 socat - "UNIX-CONNECT:$sock" >>"evidence/monitor-$mode.log" 2>&1 || true
+                    fi
+                    break
+                fi
                 ;;
         esac
         sleep 2
