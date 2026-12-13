@@ -1200,7 +1200,15 @@ echo "filemanager_window=${filewin:-none}"
 if [ -n "$filewin" ]; then
 	say 'ANTAR_CI_FILEMANAGER_OPENED'
 	# Search for the name, select what is left, Delete: the file manager's own
-	# trash action, which is GIO's trash job under the hood.
+	# trash action, which is GIO's trash job under the hood. The window is
+	# activated first: a window that opens without focus sends Ctrl+F to the
+	# desktop, and the frame after it shows an empty search box that looks like a
+	# search box that does not work.
+	xdo windowactivate "$filewin" 2>/dev/null
+	sleep 1
+	xdo mousemove $(( $(geom_of "$filewin" | awk '{print $1}') + 40 )) \
+		$(( $(geom_of "$filewin" | awk '{print $2}') + 120 )) click 1 2>/dev/null
+	sleep 1
 	xdo key --clearmodifiers ctrl+f
 	sleep 1.2
 	xdo type --delay 70 'antar-trash-test.txt'
@@ -1302,9 +1310,9 @@ fi
 # one padding in from there, and each row's offset down the page is the row's
 # place in the page's order. They are named once so a frame that shows a click
 # landing beside a control is one edit here, not a hunt through the walk.
-COLOURS_SWITCH_Y=153     # الوضع الداكن: its switch, under the row's two lines
-COLOURS_SWATCH_Y=231     # لون التمييز: the first swatch of the row
-COLOURS_THUMB_Y=309      # الخلفية: the first shipped picture
+COLOURS_SWITCH_Y=165     # الوضع الداكن: its switch, under the row's two lines
+COLOURS_SWATCH_Y=250     # لون التمييز: the swatch row
+COLOURS_THUMB_Y=350      # الخلفية: the row of shipped pictures
 if [ -n "$sx" ] && [ -n "$sy" ]; then
 PANE_X=$((sx + sw - 126 - 16))
 
@@ -1313,7 +1321,8 @@ sleep 3
 scrot -o /tmp/shot-custom-dark.png >/dev/null 2>&1
 echo "appearance_after_dark=$(sakhr-shell --appearance-dump 2>&1)"
 
-# The second swatch: the green, one swatch left of the blue.
+# The second swatch: the green, one swatch left of the blue. The swatches are 24
+# wide with 6 between them, so the next one is 30 to the left.
 xdo mousemove $((PANE_X - 12 - 30)) $((sy + COLOURS_SWATCH_Y)) click 1
 sleep 3
 scrot -o /tmp/shot-custom-accent.png >/dev/null 2>&1
@@ -1321,7 +1330,7 @@ echo "appearance_after_accent=$(sakhr-shell --appearance-dump 2>&1)"
 
 # A picture of his own, from the six the edition ships. The row is built from the
 # directory, so the click is on whichever picture sits first.
-xdo mousemove $((PANE_X - 12)) $((sy + COLOURS_THUMB_Y)) click 1
+xdo mousemove $((PANE_X - 19)) $((sy + COLOURS_THUMB_Y)) click 1
 sleep 3
 scrot -o /tmp/shot-custom-wallpaper-picked.png >/dev/null 2>&1
 echo "appearance_after_wallpaper=$(sakhr-shell --appearance-dump 2>&1)"
@@ -1351,8 +1360,16 @@ click_rect "$(tile_rect sakhr-terminal)"
 sleep 10
 # qterminal names its window after the running command, not «الطرفية», so the
 # window is found by its class; the name search stays as a fallback.
-termwin=$(xdo search --onlyvisible --class qterminal 2>/dev/null | head -n 1)
+# The image's terminal is konsole (KDE's); qterminal is not installed. Both are
+# asked for, and the name search stays last, because a walk that looks for one
+# class and finds nothing says the terminal did not open when it did.
+termwin=
+for _cls in konsole qterminal lxterminal xfce4-terminal; do
+	termwin=$(xdo search --onlyvisible --class "$_cls" 2>/dev/null | head -n 1)
+	[ -n "$termwin" ] && break
+done
 [ -n "$termwin" ] || termwin=$(win_of 'الطرفية')
+echo "terminal_class_tried=konsole,qterminal,lxterminal,xfce4-terminal found=${termwin:-none}"
 echo "terminal_window=${termwin:-none} terminal_geometry=$(geom_of "${termwin:-0}")"
 scrot -o /tmp/shot-palm-default.png >/dev/null 2>&1
 if [ -n "$termwin" ]; then
