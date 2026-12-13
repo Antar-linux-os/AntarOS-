@@ -246,6 +246,8 @@ jobs:
           printf 'SQUASHFS_BYTES=%s\n' "$(stat -c %s antarlinux-kit/work/antar-rootfs.squashfs)"
           printf 'APK_REPOSITORY_BYTES=%s\n' "$(du -sb "$IMAGE/apks" | awk '{print $1}')"
           printf 'BOOT_TREE_BYTES=%s\n' "$(du -sb "$IMAGE/boot" | awk '{print $1}')"
+          mkdir -p evidence
+          cp antarlinux-kit/out/size-breakdown.txt evidence/ 2>/dev/null || echo 'no size breakdown was written'
 
       # A private place for the whole image while the release is still under
       # review. A draft release in this repository is visible only to accounts

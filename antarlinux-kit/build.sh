@@ -531,7 +531,9 @@ fi
 # A measured breakdown of where the image's bytes go, written next to the
 # build so the numbers come from this image and not from memory. Every line
 # in it carries the command that produced it.
-EVIDENCE_DIR="$KIT/../evidence"
+# Only antarlinux-kit is mounted into the build container, so the report lands in
+# out/ and the workflow copies it into evidence/ on the host.
+EVIDENCE_DIR="$KIT/out"
 mkdir -p "$EVIDENCE_DIR" 2>/dev/null || true
 sh "$KIT/ci/size-breakdown.sh" "$ROOTDIR" "$ISO" "$ROOTFS" > "$EVIDENCE_DIR/size-breakdown.txt" 2>&1 ||
 	say "تعذّر كتابة تفصيل الأحجام"
