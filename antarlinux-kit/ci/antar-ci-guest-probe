@@ -1014,9 +1014,14 @@ if [ "$SESSION_KIND" = x11 ]; then
 			case "$(xdo getwindowname "$wid" 2>/dev/null)" in
 			AntarTallLogo*) continue ;;
 			esac
-			xdo windowsize "$wid" 900 520
+			# The window is moved but not resized. The size a terminal opens at is
+			# part of what is being proved: the image opens it as a share of the
+			# screen, the welcome draws for the size it finds, and a probe that
+			# resized it here would photograph a window the person never gets and a
+			# picture drawn for a size it no longer has.
 			xdo windowmove "$wid" 40 60
 			xdo windowraise "$wid"
+			echo "TERM_WINDOW_BEFORE_FRAME=$wid $(xdo getwindowgeometry --shell "$wid" 2>/dev/null | tr '\n' ' ')"
 		done
 	done
 	# The frame has to be the session's own terminal: a probe window on top of it
