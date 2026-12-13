@@ -100,21 +100,35 @@ os.execvpe(sys.argv[2], sys.argv[2:], env)
 		echo "HOME_LOCALE_COUNT ar_catalogs=$(ls -1 /usr/share/locale/ar/LC_MESSAGES/*.mo 2>/dev/null | wc -l)"
 	}
 	locale_report
-	# One launch of the shell, from the greeter to the Super key. Used to prove
-	# the key works on repeated launches, not just the first one after install.
-	launch_cycle() {
-		_pid=$(pgrep -u "$user_id" -x sakhr-shell | head -n 1)
-		[ -n "$_pid" ] && kill "$_pid" 2>/dev/null
-		_deadline=$(( $(date +%s) + 90 ))
-		_window=
+	# The greeter, once the display manager has put it back on screen.
+	wait_greeter() {
+		_deadline=$(( $(date +%s) + ${1:-90} ))
 		while [ "$(date +%s)" -lt "$_deadline" ]; do
 			# The greeter comes back on its own X server with a fresh cookie.
 			_auth=$(greeter_auth) || _auth=$(server_auth) || _auth=
 			[ -z "$_auth" ] || export XAUTHORITY=$_auth
 			_window=$(hx xdotool search --onlyvisible --class '^sddm-greeter(-qt6)?$' | head -n 1)
-			[ -n "$_window" ] && break
+			[ -n "$_window" ] && { printf '%s' "$_window"; return 0; }
 			sleep 2
 		done
+		return 1
+	}
+	# One launch of the shell, from the greeter to the Super key. Used to prove
+	# the key works on repeated launches, not just the first one after install.
+	launch_cycle() {
+		# Ending the session means ending the session. Killing sakhr-shell on its
+		# own left the session alive: SDDM never saw a logout, the greeter never
+		# came back, and launches 2 to 5 never happened while the count still
+		# read as if they had.
+		pkill -u "$user_id" -x sakhr-shell 2>/dev/null
+		pkill -u "$user_id" -x sakhr-session 2>/dev/null
+		pkill -u "$user_id" -x openbox 2>/dev/null
+		_window=$(wait_greeter 90) || _window=
+		if [ -z "$_window" ]; then
+			echo 'HOME_LAUNCH_NOTE the session did not return to the greeter by itself; restarting the display service'
+			rc-service antar-home-display restart >/dev/null 2>&1 || /etc/init.d/antar-home-display restart >/dev/null 2>&1
+			_window=$(wait_greeter 120) || _window=
+		fi
 		[ -n "$_window" ] || { echo 'HOME_LAUNCH_CYCLE no greeter came back'; return 1; }
 		hx xdotool windowfocus --sync "$_window" || true
 		sleep 2
@@ -280,6 +294,12 @@ os.execvpe(sys.argv[2], sys.argv[2:], env)
 			sleep 4
 			[ "$ipc_opened" -eq 0 ] || as_desktop_user timeout 8 sakhr-shell --toggle-menu >/dev/null 2>&1 || true
 		fi
+		# The shell's own log, on the serial console where the artifact can hold
+		# it: whether the press reached the grab and whether the shortcut ran is
+		# written there, and nowhere else the artifact can reach.
+		echo '=== ANTAR_SESSION_LOG_KEYPATH_BEGIN ==='
+		tail -n 200 /var/log/antar-session.log 2>/dev/null
+		echo '=== ANTAR_SESSION_LOG_KEYPATH_END ==='
 		if [ "$super_opened" -eq 1 ] && greeter_gone; then
 			echo 'HOME_MENU_READY=PASS shell state menu=1 after Super; greeter gone'; sleep 10
 		elif [ "$ipc_opened" -eq 1 ]; then
@@ -318,16 +338,28 @@ os.execvpe(sys.argv[2], sys.argv[2:], env)
 	# next, so a single launch is not evidence that it works.
 	repeat_ok=1
 	cycle=2
+	cycles_ran=1
+	cycles_missed=0
 	while [ "$cycle" -le 5 ]; do
 		if launch_cycle; then
 			echo "HOME_LAUNCH_OK launch=$cycle menu opened"
 			repeat_ok=$((repeat_ok + 1))
+			cycles_ran=$((cycles_ran + 1))
 		else
-			echo "HOME_LAUNCH_FAIL launch=$cycle"
+			# A launch that never happened is not a failed launch: it is a
+			# measurement that was never taken, and it must not pass as one.
+			echo "HOME_LAUNCH_MISSING launch=$cycle the session never came back to the greeter"
+			cycles_missed=$((cycles_missed + 1))
 		fi
 		cycle=$((cycle + 1))
 	done
-	echo "HOME_SUPER_REPEAT=$repeat_ok of 5 launches opened the menu"
+	echo "HOME_SUPER_REPEAT=$repeat_ok of 5 launches opened the menu cycles_ran=$cycles_ran missed=$cycles_missed"
+	if [ "$cycles_missed" -gt 0 ]; then
+		echo "HOME_SUPER_REPEAT_RESULT=FAIL only $cycles_ran of 5 launches actually ran"
+	fi
+	echo '=== ANTAR_SESSION_LOG_BEGIN ==='
+	tail -n 400 /var/log/antar-session.log 2>/dev/null
+	echo '=== ANTAR_SESSION_LOG_END ==='
 	if ip -4 route show default | grep -q '^default ' && timeout 20 nslookup dl-cdn.alpinelinux.org; then
 		echo 'NET_INSTALLED=PASS default route and Alpine DNS lookup'
 	else

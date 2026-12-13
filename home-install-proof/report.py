@@ -60,11 +60,20 @@ def main():
     # Only present when the Super key did not open the menu: it says whether the
     # shell could open its own menu at all, which separates the key path from the
     # menu itself.
-    repeat = re.search(r'^HOME_SUPER_REPEAT=(\d+) of (\d+) launches opened the menu', serial, re.M)
+    repeat = re.search(
+        r'^HOME_SUPER_REPEAT=(\d+) of (\d+) launches opened the menu(?: cycles_ran=(\d+) missed=(\d+))?',
+        serial, re.M)
     if repeat:
-        rows['installed_super_repeat'] = (
-            'PASS' if repeat[1] == repeat[2] else 'FAIL',
-            f'{repeat[1]} of {repeat[2]} launches opened the menu with Super')
+        ran = int(repeat[3]) if repeat[3] is not None else int(repeat[2])
+        missed = int(repeat[4]) if repeat[4] is not None else 0
+        detail = f'{repeat[1]} of {repeat[2]} launches opened the menu with Super'
+        if missed or ran < int(repeat[2]):
+            # A launch that never happened is an unmeasured launch, not a pass.
+            rows['installed_super_repeat'] = (
+                'FAIL', detail + f'; only {ran} of {repeat[2]} launches actually ran')
+        else:
+            rows['installed_super_repeat'] = (
+                'PASS' if repeat[1] == repeat[2] else 'FAIL', detail)
     ipc = re.search(r'^HOME_MENU_IPC=(PASS|FAIL) (.+)$', serial, re.M)
     if ipc:
         rows['installed_menu_key_path'] = (ipc[1], ipc[2])
