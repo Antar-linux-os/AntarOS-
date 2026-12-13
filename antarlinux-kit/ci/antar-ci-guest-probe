@@ -1213,11 +1213,6 @@ if [ -x /usr/local/bin/antar-choose-wallpaper ]; then
 	close_app_windows
 	echo "ZENITY_BIN=$(command -v zenity 2>/dev/null || echo missing) ZENITY_VERSION=$(zenity --version 2>&1 | head -n 1)"
 	echo "YAD_BIN=$(command -v yad 2>/dev/null || echo missing) YAD_VERSION=$(yad --version 2>&1 | head -n 1)"
-	# Why the GTK4 dialog never appears: the exit status and its own words, taken
-	# from a run that is allowed to finish.
-	as_antar_sync 'timeout 20 zenity --info --title=اختبار --text=اختبار'
-	echo "ZENITY_INFO_EXIT=$?"
-	echo "ZENITY_INFO_LOG=$(tail -n 5 /tmp/antar-look-sync.log 2>/dev/null | tr '\n' ' ')"
 	as_antar /usr/local/bin/antar-choose-wallpaper
 	WW=$(wait_look_win 'الخلفية' 30)
 	[ -n "$WW" ] || WW=$(wait_look_win 'Wallpaper' 5)

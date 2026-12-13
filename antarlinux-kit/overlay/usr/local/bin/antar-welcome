@@ -100,20 +100,25 @@ STRUCT_FULL='title:os:kernel:cpu:gpu:memory:locale:colors'
 # columns collapses into a mesh. Cropped to the palm, the same art reads as a
 # palm at a fifth of the width. Four heights of it, drawn from his art at each
 # size, and the one that fits the window is used.
-if [ "$COLS" -ge 62 ] && [ "$ROWS" -ge 39 ]; then
+if [ "$COLS" -ge 62 ] && [ "$ROWS" -ge 46 ]; then
 	draw_palm "$PALM" "$STRUCT_FULL" 32x36 32 36 && exit 0
 fi
-if [ "$COLS" -ge 58 ] && [ "$ROWS" -ge 35 ]; then
+if [ "$COLS" -ge 58 ] && [ "$ROWS" -ge 40 ]; then
 	draw_palm "$PALM_WIDE" "$STRUCT_FULL" 28x32 28 32 && exit 0
 fi
-if [ "$COLS" -ge 54 ] && [ "$ROWS" -ge 30 ]; then
+if [ "$COLS" -ge 54 ] && [ "$ROWS" -ge 34 ]; then
 	draw_palm "$PALM_FLAT" "$STRUCT_FULL" 24x27 24 27 && exit 0
 fi
-if [ "$COLS" -ge 50 ] && [ "$ROWS" -ge 25 ]; then
+if [ "$COLS" -ge 50 ] && [ "$ROWS" -ge 26 ]; then
 	draw_palm "$PALM_MID" 'title:os:kernel:memory' 19x22 19 22 && exit 0
 fi
-# Nothing fits, so the smallest palm is drawn anyway: a window this small is not
-# a reason to show him the penguin he replaced.
+# Every frame taken so far has ended in a window of about twenty-four rows, and
+# every size read while the window was still settling was larger than that: the
+# terminal reports the size it was given and then applies its own. So the big
+# drawings are used only when the window is clearly much taller than that, and
+# the small one is the default rather than the exception. Nothing fits, so the
+# smallest palm is drawn anyway: a small window is not a reason to show him the
+# penguin he replaced.
 draw_palm "$PALM_MID" 'title:os:memory' 19x22 19 22 && exit 0
 printf 'art=none\n' >>"$WLOG" 2>/dev/null || true
 exit 0
