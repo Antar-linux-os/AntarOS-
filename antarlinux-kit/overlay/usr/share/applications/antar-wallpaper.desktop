@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=الخلفية
+Name[en]=Wallpaper
+Comment=اختر صورة من جهازك لتصبح خلفية سطح المكتب
+Comment[en]=Pick a picture from your own files as the desktop wallpaper
+Exec=pcmanfm-qt --desktop-pref
+Icon=preferences-desktop-wallpaper
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=wallpaper;background;خلفية;

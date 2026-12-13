@@ -1,0 +1,12 @@
+#!/bin/sh
+# Pick a picture from the user's own files and make it the desktop wallpaper.
+# plasma-apply-wallpaperimage writes the choice into the desktop containment, so
+# it survives a restart the way a choice made in the desktop's own dialog does.
+set -u
+pic=$(kdialog --title "الخلفية" --getopenfilename "$HOME" \
+	"الصور (*.png *.jpg *.jpeg *.webp *.bmp *.svg) | Image files")
+[ -n "${pic:-}" ] || exit 0
+plasma-apply-wallpaperimage "$pic" || {
+	kdialog --title "الخلفية" --error "تعذّر تعيين الصورة: $pic"
+	exit 1
+}
