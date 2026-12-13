@@ -1105,6 +1105,11 @@ wait_look_win() {
 echo "LOOK_SESSION=$(pgrep -x plasmashell >/dev/null 2>&1 && echo plasmashell || (pgrep -x lxqt-session >/dev/null 2>&1 && echo lxqt-session || (pgrep -x xfce4-session >/dev/null 2>&1 && echo xfce4-session || echo none)))"
 echo "LOOK_PANEL=$(pgrep -x plasmashell >/dev/null 2>&1 && echo plasmashell || (pgrep -x lxqt-panel >/dev/null 2>&1 && echo lxqt-panel || (pgrep -x xfce4-panel >/dev/null 2>&1 && echo xfce4-panel || echo none)))"
 echo "LOOK_LANG=${LANG:-unset} LANGUAGE=${LANGUAGE:-unset}"
+echo "LOOK_DBUS=${DBUS_SESSION_BUS_ADDRESS:-unset}"
+# The terminal's own size, because the welcome picture it can hold depends on it
+# and a frame alone cannot tell a small window from a picture that failed to draw.
+_TT=$(xdo search --onlyvisible --class qterminal 2>/dev/null | head -n 1)
+echo "TERM_WINDOW=${_TT:-none} TERM_GEOM=$(xdo getwindowgeometry --shell "$_TT" 2>/dev/null | tr '\n' ' ')"
 # The settings program this edition actually ships. A path printed as a fallback
 # for a program that is not installed only produces an empty frame and a line
 # that looks like a failed window, so the fallback is named as missing instead.
@@ -1190,6 +1195,7 @@ if [ -x /usr/local/bin/antar-choose-wallpaper ]; then
 	# screen. Without these two lines a missing window is a guess.
 	echo "LOOK_WALLPAPER_LOG=$(tail -n 4 /tmp/antar-look.log 2>/dev/null | tr '\n' ' ')"
 	echo "LOOK_WINDOWS=$(for _w in $(xdo search --onlyvisible --name . 2>/dev/null); do xdo getwindowname "$_w" 2>/dev/null; done | tr '\n' '|')"
+	echo "LOOK_WINDOW_CLASSES=$(for _w in $(xdo search --onlyvisible --name . 2>/dev/null); do xprop -id "$_w" WM_CLASS 2>/dev/null | sed 's/^WM_CLASS(STRING) = //'; done | tr '\n' '|')"
 	if [ -n "$WW" ]; then
 		xdo windowactivate --sync "$WW" 2>/dev/null
 		echo "LOOK_WALLPAPER_GEOM=$(xdo getwindowgeometry --shell "$WW" 2>/dev/null | tr '\n' ' ')"
@@ -1210,6 +1216,7 @@ if [ -x /usr/local/bin/antar-choose-wallpaper ]; then
 		sleep 8
 		echo "LIGHT_WALLPAPER=$LIGHTW"
 		echo "LIGHT_WALLPAPER_CONFIG=$(grep -h '^Wallpaper=' /home/antar/.config/pcmanfm-qt/lxqt/settings.conf 2>/dev/null)"
+		echo "LIGHT_WALLPAPER_LOG=$(tail -n 3 /tmp/antar-look.log 2>/dev/null | tr '\n' ' ')"
 		close_app_windows
 		echo 'ANTAR_CI_WALLPAPER_LIGHT_READY'
 		sleep 20

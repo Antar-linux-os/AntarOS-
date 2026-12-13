@@ -16,16 +16,6 @@
     <names><name>سطح المكتب</name></names>
   </desktops>
   <resize><drawContents>yes</drawContents></resize>
-  <!-- The terminal opens big enough for the welcome picture: the palm is 45
-       columns by 26 rows, and the module list needs room beside it. A window
-       smaller than that would show the small penguin fallback instead, which is
-       not what this edition is meant to look like on first boot. -->
-  <applications>
-    <application class="qterminal">
-      <size><width>1010</width><height>660</height></size>
-      <position><center>yes</center></position>
-    </application>
-  </applications>
   <keyboard>
     <keybind key="W">
       <action name="Execute"><command>lxqt-runner</command></action>
@@ -37,4 +27,14 @@
     <keybind key="A-Return"><action name="Execute"><command>qterminal</command></action></keybind>
     <keybind key="A-F4"><action name="Close"/></keybind>
   </keyboard>
+  <!-- The terminal opens big enough for the welcome picture: the palm is 45
+       columns by 26 rows, and the module list needs room beside it. A window
+       smaller than that would show the small penguin fallback instead, which is
+       not what this edition is meant to look like on first boot. -->
+  <applications>
+    <application class="qterminal">
+      <size><width>1010</width><height>660</height></size>
+      <position><center>yes</center></position>
+    </application>
+  </applications>
 </openbox_config>

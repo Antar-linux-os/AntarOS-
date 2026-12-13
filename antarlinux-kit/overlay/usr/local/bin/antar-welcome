@@ -56,17 +56,22 @@ SETENV='LC_CTYPE=C.UTF-8 COLORTERM=truecolor'
 [ -n "${ANTAR_WELCOME_NO_UTF8:-}" ] && SETENV='COLORTERM=truecolor'
 # The picture this edition shows: the palm in its ring, drawn as text. It has no
 # font, locale or graphics dependency of its own, so what a person sees is what
-# was drawn. It is 45 columns by 26 rows, which is why the terminal window is
-# opened large enough for it; a window too small to hold it beside the module
-# list falls through to the penguin picture below.
-PALM=/usr/share/antarlinux/logo-ascii.txt
-PALM_W=45
-PALM_H=26
-if [ -r "$PALM" ] && [ "$COLS" -ge $((PALM_W + 30)) ] && [ "$ROWS" -ge $((PALM_H + 2)) ]; then
-	STRUCT='title:os:kernel:cpu:gpu:memory:locale:colors'
+# was drawn. There are two sizes of it, and the one that fits beside the module
+# list is the one drawn; a window too small for either falls through to the
+# penguin picture below rather than to nothing.
+draw_palm() {
+	[ -r "$1" ] || return 1
 	# shellcheck disable=SC2086
-	timeout 12 env $SETENV fastfetch --logo-type file-raw --logo "$PALM" \
-		--logo-padding-right 3 --structure "$STRUCT" 2>/dev/null && exit 0
+	timeout 12 env $SETENV fastfetch --logo-type file-raw --logo "$1" \
+		--logo-padding-right 3 --structure "$2" 2>/dev/null
+}
+PALM=/usr/share/antarlinux/logo-ascii.txt
+PALM_MID=/usr/share/antarlinux/logo-ascii-mid.txt
+if [ "$COLS" -ge 78 ] && [ "$ROWS" -ge 28 ]; then
+	draw_palm "$PALM" 'title:os:kernel:cpu:gpu:memory:locale:colors' && exit 0
+fi
+if [ "$COLS" -ge 66 ] && [ "$ROWS" -ge 21 ]; then
+	draw_palm "$PALM_MID" 'title:os:kernel:memory' && exit 0
 fi
 # The picture is drawn by the chafa program into a file and fastfetch prints
 # that file as it is. fastfetch's own image path needs the terminal to report

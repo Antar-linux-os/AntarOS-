@@ -243,6 +243,9 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		[ -s "$LIVE_OVL/usr/share/antarlinux/logo-ascii.txt" ] || die "terminal logo art missing"
 		_logo_lines=$(wc -l <"$LIVE_OVL/usr/share/antarlinux/logo-ascii.txt")
 		[ "$_logo_lines" = 26 ] || die "terminal logo art has $_logo_lines lines, expected 26"
+		[ -s "$LIVE_OVL/usr/share/antarlinux/logo-ascii-mid.txt" ] || die "terminal logo art (mid) missing"
+		_mid_lines=$(wc -l <"$LIVE_OVL/usr/share/antarlinux/logo-ascii-mid.txt")
+		[ "$_mid_lines" = 19 ] || die "terminal logo art (mid) has $_mid_lines lines, expected 19"
 	fi
 		# Yaru-dark is a second complete icon theme inside the Yaru package, 3 MB,
 		# and the desktop is set to Yaru. It is not a separate package, so it is
