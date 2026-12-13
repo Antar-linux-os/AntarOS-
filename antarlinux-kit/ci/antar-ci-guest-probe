@@ -1166,6 +1166,22 @@ if [ -x /usr/local/bin/antar-choose-wallpaper ]; then
 		xdo windowclose "$WW" 2>/dev/null
 		sleep 3
 	fi
+	# The lightest wallpaper in the set, applied for real: the labels have to stay
+	# readable on it, and the only proof is a frame of the desktop with it behind
+	# the icons. The choice goes through the same command the chooser uses, so the
+	# frame shows what a person gets.
+	LIGHTW=/usr/share/backgrounds/antar/choices/antar-wall-03.jpg
+	if [ -f "$LIGHTW" ]; then
+		as_antar "pcmanfm-qt --set-wallpaper=$LIGHTW --wallpaper-mode=zoom"
+		sleep 8
+		echo "LIGHT_WALLPAPER=$LIGHTW"
+		echo 'ANTAR_CI_WALLPAPER_LIGHT_READY'
+		sleep 20
+		# Put the shipped default back so the rest of the run sees the image as a
+		# person first gets it.
+		as_antar "pcmanfm-qt --set-wallpaper=/usr/share/backgrounds/antar/00-arabic-green.jpg --wallpaper-mode=zoom"
+		sleep 4
+	fi
 fi
 echo "LOOK_LOG_TAIL=$(tail -n 3 /tmp/antar-look.log 2>/dev/null | tr '\n' ' ')"
 echo '=== STORE_NETWORK ==='
