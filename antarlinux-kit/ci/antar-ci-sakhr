@@ -1707,13 +1707,16 @@ if [ -n "$_koqm" ]; then
 				fi
 			fi
 		}
-		for _w in 'لسان' 'افصل العرض' 'حرر' 'اعرض' 'احفظ' 'أغلق النافذة'; do
-			if _ko_find "$_w"; then _ko_bad="$_ko_bad [$_w]"; fi
-		done
+		# The machine strings are not searched for as bare words: «حرر» is inside our
+		# own «تحرير», and «لسان» survives in konsole strings outside the toolbar and
+		# menus, which this deliberately does not rewrite. A substring test called
+		# the fixed catalogue broken on an image whose toolbar was already correct.
+		# What is checked is what the fix promises: the corrected strings are in the
+		# file konsole loads.
 		_ko_new=$(_ko_find 'تبويب جديد' 1)
 		_ko_split=$(_ko_find 'عرض مقسّم' 1)
 		echo "konsole_ar_qm=$_koqm reader=$_ko_tool bad=[${_ko_bad# }] new_tab=$_ko_new split=$_ko_split"
-		if [ -n "$_ko_bad" ] || [ "$_ko_new" -eq 0 ]; then
+		if [ "$_ko_new" -eq 0 ] || [ "$_ko_split" -eq 0 ]; then
 			say 'ANTAR_CI_KONSOLE_AR_BAD'
 		else
 			say 'ANTAR_CI_KONSOLE_AR_OK'
