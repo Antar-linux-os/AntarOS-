@@ -1928,9 +1928,27 @@ profile_antar() {
 	# بدونها يرفض النظام الحيّ تثبيت الحزم من القرص.
 	modloop_sign="yes"
 
-	# nomodeset: نترك ضبط الشاشة لدرايفر X (xf86-video-sis) بدل درايفر النواة.
+	# لا nomodeset هنا، وهذا قرار لا سهو.
+	#
+	# كان هنا سابقاً بحجة ترك ضبط الشاشة لدرايفر X (xf86-video-sis) بدل درايفر
+	# النواة. الحجة لا تصحّ في هذه النواة: Alpine's linux-lts x86_64 config has no
+	# CONFIG_FB_SIS and no CONFIG_DRM_SIS, because sisfb was removed from mainline,
+	# so there is no kernel driver for a SiS card to hold back. What nomodeset did
+	# do was stop i915, amdgpu, nouveau, virtio-gpu and qxl from driving the display
+	# on every machine that is not SiS, and stop simpledrm from picking up the
+	# firmware framebuffer. X then autodetected fbdev, needed a /dev/fb0 that
+	# nomodeset had kept from existing, and the machine showed a black screen.
+	#
+	# A SiS card is still driven, exactly as before, by the X sis driver
+	# (xf86-video-sis), which does its own modesetting and asks nothing of the
+	# kernel. The safe-graphics entry keeps nomodeset and VESA for old cards, and
+	# the tty1 recovery message still sends a stranded user there. Measured four
+	# ways - BIOS and UEFI, with and without this word - in
+	# .github/workflows/install-vm.yml, and the boot-tree artifact prints the
+	# kernel's own display options from the ISO's /boot/config-*.
+	# Do not add nomodeset back for the reason given above: it is not true here.
 	# Mount the prebuilt read-only SquashFS live root from the ISO.
-	kernel_cmdline="nomodeset console=tty0 console=ttyS0,115200 antar_squashfs_root=1"
+	kernel_cmdline="console=tty0 console=ttyS0,115200 antar_squashfs_root=1"
 
 	# 10 ثوانٍ في قائمة الإقلاع، تكفي لاختيار المدخل الآمن
 	# ANTAR_BOOT_TIMEOUT exists for the CI machine: it boots the safe entry by
@@ -4995,11 +5013,25 @@ IC91c3Ivc2hhcmUvc3lzbGludXggIiRUQVJHRVQvdXNyL3NoYXJlLyIgMj4vZGV2L251bGwgfHwg
 dHJ1ZQoJY2hyb290ICIkVEFSR0VUIiBleHRsaW51eCAtLWluc3RhbGwgL2Jvb3QgPj4iJExPRyIg
 Mj4mMSB8fCBkaWUgItmB2LTZhCDYqtir2KjZitiqIGV4dGxpbnV4IgoJZGQgaWY9L3Vzci9zaGFy
 ZS9zeXNsaW51eC9tYnIuYmluIG9mPSIkRElTSyIgYnM9NDQwIGNvdW50PTEgY29udj1ub3RydW5j
-ID4+IiRMT0ciIDI+JjEKCWNhdCA+ICIkVEFSR0VUL2Jvb3QvZXh0bGludXguY29uZiIgPDxFT0YK
-REVGQVVMVCBhbnRhcgpQUk9NUFQgMApUSU1FT1VUIDUwCgpMQUJFTCBhbnRhcgoJTUVOVSBMQUJF
-TCBBbnRhckxpbnV4T1MKCUxJTlVYIC9ib290L3ZtbGludXotbHRzCglJTklUUkQgL2Jvb3QvaW5p
-dHJhbWZzLWx0cwoJQVBQRU5EIHJvb3Q9VVVJRD0kVVVJRCBtb2R1bGVzPWxvb3Asc3F1YXNoZnMs
-c2QtbW9kLHVzYi1zdG9yYWdlIG5vbW9kZXNldCBxdWlldAoKTEFCRUwgYW50YXJzYWZlCglNRU5V
+ID4+IiRMT0ciIDI+JjEKCSMgbWVudS5jMzIgZHJhd3MgdGhlIG1lbnUgdGhlIE1FTlUgTEFCRUwg
+bGluZXMgYmVsb3cgZGVzY3JpYmUuIGV4dGxpbnV4IHNoaXBzIGl0CgkjIGluIC91c3Ivc2hhcmUv
+c3lzbGludXggYnV0IGRvZXMgbm90IGNvcHkgaXQgaW50byAvYm9vdCwgYW5kIHdpdGhvdXQgaXQg
+bm90aGluZwoJIyBpcyBkcmF3biBhbmQgdGhlIHNhZmUgZW50cnkgY2Fubm90IGJlIGNob3NlbiBi
+eSBhcnJvdyBvciBieSB0eXBpbmcuCgljcCAtZiAvdXNyL3NoYXJlL3N5c2xpbnV4L21lbnUuYzMy
+ICIkVEFSR0VUL2Jvb3QvbWVudS5jMzIiIDI+L2Rldi9udWxsIHx8IFwKCQlzYXkgItiq2YbYqNmK
+2Yc6IG1lbnUuYzMyINi62YrYsSDZhdmI2KzZiNiv2Iwg2YHZhNmGINiq2Y/Ysdiz2YUg2YLYp9im
+2YXYqSDYp9mE2KXZgtmE2KfYuSIKCSMgTm8gbm9tb2Rlc2V0IG9uIHRoZSBub3JtYWwgZW50cnks
+IGZvciB0aGUgcmVhc29uIHdyaXR0ZW4gbmV4dCB0byBrZXJuZWxfY21kbGluZQoJIyBpbiBta2lt
+Zy5hbnRhci5zaDogdGhpcyBrZXJuZWwgaGFzIG5vIFNpUyBmcmFtZWJ1ZmZlciBhbmQgbm8gU2lT
+IERSTSBkcml2ZXIsIHNvCgkjIGl0IGhvbGRzIG5vdGhpbmcgYmFjayBvbiBhIFNpUyBtYWNoaW5l
+IGFuZCBvbmx5IHN0b3BzIHRoZSBLTVMgZHJpdmVycyAoYW5kCgkjIHNpbXBsZWRybSkgZnJvbSBk
+cml2aW5nIHRoZSBkaXNwbGF5IGV2ZXJ5d2hlcmUgZWxzZS4gVGhlIFggc2lzIGRyaXZlciBzdGls
+bAoJIyBkcml2ZXMgU2lTIGNhcmRzLiBUaGUgc2FmZSBlbnRyeSBrZWVwcyBWRVNBIGFuZCBrZWVw
+cyBub21vZGVzZXQuCgljYXQgPiAiJFRBUkdFVC9ib290L2V4dGxpbnV4LmNvbmYiIDw8RU9GClVJ
+IG1lbnUuYzMyCkRFRkFVTFQgYW50YXIKUFJPTVBUIDAKVElNRU9VVCA1MAoKTEFCRUwgYW50YXIK
+CU1FTlUgTEFCRUwgQW50YXJMaW51eE9TCglMSU5VWCAvYm9vdC92bWxpbnV6LWx0cwoJSU5JVFJE
+IC9ib290L2luaXRyYW1mcy1sdHMKCUFQUEVORCByb290PVVVSUQ9JFVVSUQgbW9kdWxlcz1sb29w
+LHNxdWFzaGZzLHNkLW1vZCx1c2Itc3RvcmFnZSBxdWlldAoKTEFCRUwgYW50YXJzYWZlCglNRU5V
 IExBQkVMIEFudGFyTGludXhPUyAoc2FmZSBncmFwaGljcyAtIFZFU0EpCglMSU5VWCAvYm9vdC92
 bWxpbnV6LWx0cwoJSU5JVFJEIC9ib290L2luaXRyYW1mcy1sdHMKCUFQUEVORCByb290PVVVSUQ9
 JFVVSUQgbW9kdWxlcz1sb29wLHNxdWFzaGZzLHNkLW1vZCx1c2Itc3RvcmFnZSBub21vZGVzZXQg

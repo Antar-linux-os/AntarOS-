@@ -31,9 +31,27 @@ profile_antar() {
 	# بدونها يرفض النظام الحيّ تثبيت الحزم من القرص.
 	modloop_sign="yes"
 
-	# nomodeset: نترك ضبط الشاشة لدرايفر X (xf86-video-sis) بدل درايفر النواة.
+	# لا nomodeset هنا، وهذا قرار لا سهو.
+	#
+	# كان هنا سابقاً بحجة ترك ضبط الشاشة لدرايفر X (xf86-video-sis) بدل درايفر
+	# النواة. الحجة لا تصحّ في هذه النواة: Alpine's linux-lts x86_64 config has no
+	# CONFIG_FB_SIS and no CONFIG_DRM_SIS, because sisfb was removed from mainline,
+	# so there is no kernel driver for a SiS card to hold back. What nomodeset did
+	# do was stop i915, amdgpu, nouveau, virtio-gpu and qxl from driving the display
+	# on every machine that is not SiS, and stop simpledrm from picking up the
+	# firmware framebuffer. X then autodetected fbdev, needed a /dev/fb0 that
+	# nomodeset had kept from existing, and the machine showed a black screen.
+	#
+	# A SiS card is still driven, exactly as before, by the X sis driver
+	# (xf86-video-sis), which does its own modesetting and asks nothing of the
+	# kernel. The safe-graphics entry keeps nomodeset and VESA for old cards, and
+	# the tty1 recovery message still sends a stranded user there. Measured four
+	# ways - BIOS and UEFI, with and without this word - in
+	# .github/workflows/install-vm.yml, and the boot-tree artifact prints the
+	# kernel's own display options from the ISO's /boot/config-*.
+	# Do not add nomodeset back for the reason given above: it is not true here.
 	# Mount the prebuilt read-only SquashFS live root from the ISO.
-	kernel_cmdline="nomodeset console=tty0 console=ttyS0,115200 antar_squashfs_root=1"
+	kernel_cmdline="console=tty0 console=ttyS0,115200 antar_squashfs_root=1"
 
 	# 10 ثوانٍ في قائمة الإقلاع، تكفي لاختيار المدخل الآمن
 	# ANTAR_BOOT_TIMEOUT exists for the CI machine: it boots the safe entry by

@@ -236,7 +236,18 @@ run_install() {
 	cp -a /usr/share/syslinux "$TARGET/usr/share/" 2>/dev/null || true
 	chroot "$TARGET" extlinux --install /boot >>"$LOG" 2>&1 || die "فشل تثبيت extlinux"
 	dd if=/usr/share/syslinux/mbr.bin of="$DISK" bs=440 count=1 conv=notrunc >>"$LOG" 2>&1
+	# menu.c32 draws the menu the MENU LABEL lines below describe. extlinux ships it
+	# in /usr/share/syslinux but does not copy it into /boot, and without it nothing
+	# is drawn and the safe entry cannot be chosen by arrow or by typing.
+	cp -f /usr/share/syslinux/menu.c32 "$TARGET/boot/menu.c32" 2>/dev/null || \
+		say "تنبيه: menu.c32 غير موجود، فلن تُرسم قائمة الإقلاع"
+	# No nomodeset on the normal entry, for the reason written next to kernel_cmdline
+	# in mkimg.antar.sh: this kernel has no SiS framebuffer and no SiS DRM driver, so
+	# it holds nothing back on a SiS machine and only stops the KMS drivers (and
+	# simpledrm) from driving the display everywhere else. The X sis driver still
+	# drives SiS cards. The safe entry keeps VESA and keeps nomodeset.
 	cat > "$TARGET/boot/extlinux.conf" <<EOF
+UI menu.c32
 DEFAULT antar
 PROMPT 0
 TIMEOUT 50
@@ -245,7 +256,7 @@ LABEL antar
 	MENU LABEL AntarLinuxOS
 	LINUX /boot/vmlinuz-lts
 	INITRD /boot/initramfs-lts
-	APPEND root=UUID=$UUID modules=loop,squashfs,sd-mod,usb-storage nomodeset quiet
+	APPEND root=UUID=$UUID modules=loop,squashfs,sd-mod,usb-storage quiet
 
 LABEL antarsafe
 	MENU LABEL AntarLinuxOS (safe graphics - VESA)
