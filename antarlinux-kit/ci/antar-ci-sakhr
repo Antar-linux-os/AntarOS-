@@ -1508,8 +1508,17 @@ click_rect "$(tile_rect sakhr-terminal)"
 sleep 14
 # Raised by its own id before the frame: the tile opens the terminal, but the frame
 # caught only its taskbar button twice - the window existed and was not on top.
-_sh_term=$(pgrep -x konsole | head -n 1)
+# The terminal the shell started, not the first konsole on the machine: every
+# konsole the walk opens itself is a child of the walk script, and picking the
+# lowest pid picked one of those. A program the shell starts detached has init as
+# its parent, so that is the one to raise.
+_sh_term=
+for _k in $(pgrep -x konsole 2>/dev/null); do
+	[ "$(awk '{print $4}' "/proc/$_k/stat" 2>/dev/null)" = 1 ] && { _sh_term=$_k; break; }
+done
 [ -n "$_sh_term" ] && _sh_win=$(xdo search --onlyvisible --pid "$_sh_term" 2>/dev/null | head -n 1)
+[ -n "$_sh_term" ] && [ -z "${_sh_win:-}" ] && echo "shell_terminal_unmapped pid=$_sh_term (no visible window for it: it is in the taskbar but not on screen)"
+[ -n "$_sh_term" ] && echo "shell_terminal_map_state=$(xdo getwindowgeometry --shell "$_sh_term" 2>/dev/null | tr '\n' ' ')"
 [ -n "${_sh_win:-}" ] && xdo windowactivate "$_sh_win" 2>/dev/null
 sleep 2
 echo "shell_terminal_pid=${_sh_term:-none} window=${_sh_win:-none} geometry=$(geom_of "${_sh_win:-0}")"
