@@ -37,6 +37,13 @@ echo "ci_program_source=${ANTAR_CI_PROGRAM_SOURCE:-image}"
 if [ -b /dev/vda ] && grep -q squashfs /proc/mounts 2>/dev/null; then
 	echo '=== ANTAR_CI_INSTALL_BEGIN ==='
 	date
+	# The live session's own values, printed before the install so the run can compare them with
+	# the installed system's. The graphical install walk printed these and this path did not, so
+	# road_compare came back unmeasured on every non-graphical install: a comparison that never had
+	# two sides to compare.
+	_ls=$(pgrep -f 'sakhr-shell' 2>/dev/null | head -n 1)
+	echo "live_session_pid=${_ls:-none}"
+	echo "live_session_env=$(tr '\0' '\n' <"/proc/${_ls}/environ" 2>/dev/null | grep -E '^(LANG|LANGUAGE|XDG_CURRENT_DESKTOP|GSK_RENDERER|MUSL_LOCPATH)=' | sort | tr '\n' ' ')"
 	lsblk -dnpo NAME,SIZE,TYPE 2>&1
 	printf 'live mounts: '; grep -E 'squashfs' /proc/mounts | tr '\n' ' '; echo
 	printf 'network: '; ip -o link 2>/dev/null | awk '{print $2}' | tr '\n' ' '; echo
