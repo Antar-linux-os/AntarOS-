@@ -449,9 +449,39 @@ sleep 1.8
 xdo type --delay 80 konsole
 sleep 1.8
 xdo key --clearmodifiers Return
-sleep 18
-xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-after.txt
-newwin=$(grep -vxF -f /tmp/w-before.txt /tmp/w-after.txt | head -n 1)
+# Wait for the window instead of sleeping a fixed time and calling it a failure.
+# This step has now reported "no program started" twice while the program was
+# starting: a fixed 18 seconds is a guess about a loaded machine, and the run read
+# the window list before the window existed. The wait is a poll, and the retry is
+# the whole gesture again - open the menu, type the name, Return - because a
+# keystroke that landed before the menu was up is lost, and repeating only the
+# Return would press it into nothing.
+new_window() {
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-after.txt
+	grep -vxF -f /tmp/w-before.txt /tmp/w-after.txt | head -n 1
+}
+wait_window() {
+	_i=0
+	while [ "$_i" -lt 45 ]; do
+		_w=$(new_window)
+		[ -n "$_w" ] && { printf '%s\n' "$_w"; return 0; }
+		sleep 1
+		_i=$((_i + 1))
+	done
+	return 1
+}
+newwin=$(wait_window)
+if [ -z "$newwin" ]; then
+	echo "app_launch_retry=yes waited=45s"
+	xdo key --clearmodifiers Escape
+	sleep 1
+	xdo key --clearmodifiers super
+	sleep 3
+	xdo type --delay 80 konsole
+	sleep 3
+	xdo key --clearmodifiers Return
+	newwin=$(wait_window)
+fi
 if [ -n "$newwin" ]; then
 	echo 'ANTAR_CI_APP_LAUNCHED'
 else
