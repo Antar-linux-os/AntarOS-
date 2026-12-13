@@ -1393,6 +1393,13 @@ echo "xdotool_type_works=$([ -e /tmp/xdotool-typed-ok ] && echo yes || echo no)"
 # in the middle of the measurement. They are defined here too.
 pss_of() { awk '/^Pss:/{s+=$2} END{print "PSS_" $0 "_KB=" s+0}' /dev/null 2>/dev/null; 	for _p in $(pgrep -x "$1" 2>/dev/null); do awk '/^Pss:/{s+=$2} END{print s+0}' "/proc/$_p/smaps_rollup" 2>/dev/null; done | awk -v n="$1" '{t+=$1; c++} END{print "PSS_" n "_KB=" t+0 " processes=" c+0}'; }
 session_pss() { _t=0; _c=0; for _p in $(pgrep -u "$(id -u)" 2>/dev/null); do _v=$(awk '/^Pss:/{print $2}' "/proc/$_p/smaps_rollup" 2>/dev/null); [ -n "$_v" ] || continue; _t=$((_t + _v)); _c=$((_c + 1)); done; echo "SESSION_PSS_KB=$_t processes=$_c"; }
+# The shell's own weight on the disk, which was asked for and never measured: the
+# binary, the data it ships, and the libraries it links against. A size without the
+# list it was summed from is a number nobody can check, so both are printed.
+echo "shell_binary_bytes=$(wc -c < /usr/bin/sakhr-shell 2>&1)"
+echo "shell_data_kb=$(du -sk /usr/share/sakhr /usr/share/antarlinux 2>/dev/null | awk '{t+=$1} END{print t+0}')"
+echo "shell_direct_deps_kb=$(ldd /usr/bin/sakhr-shell 2>/dev/null | awk '/=> \//{print $3}' | xargs -r du -ck 2>/dev/null | tail -n 1 | awk '{print $1}')"
+echo "shell_direct_deps=$(ldd /usr/bin/sakhr-shell 2>/dev/null | grep -c '=> /')"
 echo '=== MEMORY_WITH_TERMINAL ==='
 free -m
 grep -E '^(MemTotal|MemFree|MemAvailable|Cached):' /proc/meminfo
