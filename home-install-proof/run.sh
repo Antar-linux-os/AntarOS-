@@ -44,7 +44,7 @@ qboot() (
                         if [[ "$tag" == GREETER ]]; then
                             # The window exists before it paints: take a few frames
                             # and keep the one that has a picture in it.
-                            for i in 1 2 3 4; do
+                            for i in 1 2 3 4 5 6 7 8; do
                                 sleep 3
                                 printf 'screendump evidence/greeter-%s.ppm\n' "$i" |
                                     timeout 5 socat - "UNIX-CONNECT:$sock" >>"evidence/monitor-$mode.log" 2>&1 || true

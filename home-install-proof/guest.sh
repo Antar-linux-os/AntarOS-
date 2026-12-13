@@ -128,7 +128,10 @@ os.execvpe(sys.argv[2], sys.argv[2:], env)
 	done
 	class=$(hx xprop -id "$greeter" WM_CLASS | tr '\n' ' ')
 	echo "HOME_GREETER=PASS manager=$manager window=$greeter geometry=${gw}x${gh}+${gx}+${gy} screen=${root_w}x${root_h} $class"
-	sleep 7
+	# The window is up before the theme has drawn anything: on this emulated VM
+	# the first Breeze paint takes a while, and typing the password straight away
+	# would end the greeter before it was ever seen. Give it time to paint.
+	sleep 24
 	if ! hx xdotool windowfocus --sync "$greeter"; then
 		echo 'HOME_SIGNIN=UNMEASURED greeter focus failed'; return
 	fi
