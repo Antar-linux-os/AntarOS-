@@ -72,7 +72,7 @@ done | sort -rn | head -10
 say ""
 say "=== interface chain"
 for _p in usr/lib/qt6 usr/lib/lxqt usr/share/lxqt usr/share/icons usr/share/fonts \
-	usr/share/themes usr/share/openbox usr/share/plasma usr/lib/kf6 \
+	usr/share/themes usr/bin/openbox usr/share/plasma usr/lib/kf6 \
 	usr/local/bin/sakhr-shell usr/share/sakhr-shell usr/local/bin/antar-store \
 	usr/share/antarlinux usr/share/lxqt/themes; do
 	if [ -e "$ROOT/$_p" ]; then
