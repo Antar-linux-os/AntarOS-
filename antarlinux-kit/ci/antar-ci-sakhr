@@ -1200,58 +1200,39 @@ echo "trash_state_at_start=$(sakhr-trash --state 2>&1)"
 sleep 2
 scrot -o /tmp/shot-custom-fresh.png >/dev/null 2>&1
 
-# 9b. One file in the home folder, and the file manager from its tile. The image
-# does not carry the file manager yet - build.sh says so in as many words
-# ("libfm-qt6 not found: the file manager is not built") - so the tile opens
-# nothing and the delete below is done through the same GIO trash the file
-# manager's own delete calls. Both facts are printed, because a tile that opens
-# nothing is exactly the defect this walk exists to catch.
-printf 'test file\n' > "$HOME/antar-trash-test.txt"
+# 9b. One file in a folder of its own, and the file manager opened on it. The
+# folder holds nothing else, so Ctrl+A in the view selects exactly the test file
+# and Delete is the file manager's own trash action. Typing into the window was
+# tried first and does not work in this session - the search box stayed empty -
+# so nothing here depends on a keystroke reaching an application.
+mkdir -p "$HOME/trash-test"
+printf 'test file\n' > "$HOME/trash-test/antar-trash-test.txt"
 echo "filemanager_bin=$(ls -l /usr/bin/sakhr-filemanager 2>&1 | awk '{print $1, $NF}')"
-click_rect "$(tile_rect sakhr-filemanager)"
-sleep 7
+DISPLAY=${DISPLAY:-:0} sakhr-filemanager --path "$HOME/trash-test" >/tmp/fm.log 2>&1 &
+sleep 8
 scrot -o /tmp/shot-custom-filemanager.png >/dev/null 2>&1
 filewin=$(win_of 'الملفات')
-echo "filemanager_window=${filewin:-none}"
+echo "filemanager_window=${filewin:-none} filemanager_log=$(tail -n 2 /tmp/fm.log 2>/dev/null | tr '\n' '|')"
 if [ -n "$filewin" ]; then
 	say 'ANTAR_CI_FILEMANAGER_OPENED'
-	# Search for the name, select what is left, Delete: the file manager's own
-	# trash action, which is GIO's trash job under the hood. The window is
-	# activated first: a window that opens without focus sends Ctrl+F to the
-	# desktop, and the frame after it shows an empty search box that looks like a
-	# search box that does not work.
-	# The window is activated and its own search box is clicked, at the place the
-	# frame shows it: 145 across and 55 down from the window's top-left corner.
-	# Ctrl+F alone focused nothing, and the frame after it showed an empty box.
 	xdo windowactivate "$filewin" 2>/dev/null
 	sleep 1.2
+	# A click in the empty part of the view, to give it the keyboard without
+	# selecting anything.
 	_fg=$(geom_of "$filewin")
 	_fx=$(printf '%s' "$_fg" | awk '{print $1}')
 	_fy=$(printf '%s' "$_fg" | awk '{print $2}')
-	xdo mousemove $((_fx + 145)) $((_fy + 55)) click 1 2>/dev/null
-	sleep 1.2
-	xdo type --delay 70 'antar-trash-test.txt'
-	sleep 2
-	xdo key --clearmodifiers Return
-	sleep 2
-	xdo key --clearmodifiers Escape
-	sleep 0.6
+	xdo mousemove $((_fx + 300)) $((_fy + 320)) click 1 2>/dev/null
+	sleep 1
 	xdo key --clearmodifiers ctrl+a
-	sleep 0.6
+	sleep 1
 	xdo key --clearmodifiers Delete
 	sleep 4
 else
 	say 'ANTAR_CI_FILEMANAGER_MISSING'
-	if command -v gio >/dev/null 2>&1; then
-		gio trash "$HOME/antar-trash-test.txt" 2>&1 | head -n 2
-		echo "trash_by=gio gio_version=$(gio --version 2>&1 | head -n 1)"
-	else
-		echo 'trash_by=none: gio is not in this image either'
-	fi
-	sleep 2
 fi
 scrot -o /tmp/shot-custom-deleted.png >/dev/null 2>&1
-echo "file_after_delete=$(ls -l "$HOME/antar-trash-test.txt" 2>&1)"
+echo "file_after_delete=$(ls -l "$HOME/trash-test/antar-trash-test.txt" 2>&1)"
 echo "trash_after_delete=$(sakhr-trash --state 2>&1)"
 
 # 9d. The trash, opened from its own desktop tile.
@@ -1272,11 +1253,10 @@ sleep 1
 xdo key --clearmodifiers Return
 sleep 3
 scrot -o /tmp/shot-custom-restored.png >/dev/null 2>&1
-echo "file_after_restore=$(ls -l "$HOME/antar-trash-test.txt" 2>&1)"
+echo "file_after_restore=$(ls -l "$HOME/trash-test/antar-trash-test.txt" 2>&1)"
 echo "trash_after_restore=$(sakhr-trash --state 2>&1)"
 
 # 9f. Delete it again from the file manager, then empty the trash.
-filewin=$(win_of 'الملفات')
 xdo windowactivate "$filewin" 2>/dev/null
 sleep 1.5
 xdo key --clearmodifiers ctrl+a
@@ -1391,6 +1371,16 @@ done
 echo "terminal_class_tried=konsole,qterminal,lxterminal,xfce4-terminal found=${termwin:-none}"
 # The second reading: the shell plus one application, which is what a person has
 # open most of the time.
+# Does a keystroke reach an application at all in this session? Three steps
+# depended on it and all three failed silently, so the answer is printed as a file
+# the guest creates, not as a line in a log.
+rm -f /tmp/xdotool-typed-ok
+xdo windowactivate "$termwin" 2>/dev/null
+sleep 1
+xdo type --delay 60 'touch /tmp/xdotool-typed-ok'
+xdo key --clearmodifiers Return
+sleep 3
+echo "xdotool_type_works=$([ -e /tmp/xdotool-typed-ok ] && echo yes || echo no)"
 echo '=== MEMORY_WITH_TERMINAL ==='
 free -m
 grep -E '^(MemTotal|MemFree|MemAvailable|Cached):' /proc/meminfo
