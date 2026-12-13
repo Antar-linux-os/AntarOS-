@@ -372,10 +372,21 @@ configure_target() {
 	# showed sddm's greeter with no default session, which starts LXQt or Plasma for anyone who
 	# signs in. A system with two display managers has whichever one is faster, not whichever one
 	# was chosen.
-	if [ -e "$TARGET/etc/init.d/sddm" ]; then
-		rm -f "$TARGET/etc/runlevels/default/sddm"
-		say "== sddm removed from the installed runlevels; lxdm is the display manager"
-	fi
+	# The live medium's display services do not belong on an installed system, and one of them was
+	# starting sddm behind lxdm's back: antar-home-display exists because sddm cannot hand a
+	# session over on the live image, it was copied into the target with the rest of the live
+	# root, and its runlevel link came with it. Removing sddm's own link was not enough - the
+	# installed system booted sddm from this service instead, with no default session, and the
+	# greeter it drew was read as a broken desktop.
+	for _svc in sddm antar-home-display antar-session antar-x-fallback; do
+		_removed=
+		for _lvl in "$TARGET"/etc/runlevels/*; do
+			[ -e "$_lvl/$_svc" ] || continue
+			rm -f "$_lvl/$_svc"
+			_removed=yes
+		done
+		[ -n "$_removed" ] && say "== $_svc removed from the installed runlevels"
+	done
 	if [ -e "$TARGET/etc/init.d/lxdm" ]; then
 		mkdir -p "$TARGET/etc/runlevels/default"
 		ln -sf /etc/init.d/lxdm "$TARGET/etc/runlevels/default/lxdm"
