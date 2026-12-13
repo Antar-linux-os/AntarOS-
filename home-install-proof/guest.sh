@@ -208,6 +208,9 @@ os.execvpe(sys.argv[2], sys.argv[2:], env)
 	echo "installed_lang=$(tr '\0' '\n' <"/proc/$sp/environ" | grep -E '^(LANG|LANGUAGE|XDG_CURRENT_DESKTOP|GSK_RENDERER)=' | tr '\n' ' ')"
 	echo 'HOME_DESKTOP_READY=PASS shell responsive, greeter gone'
 	sleep 14
+	# The shell grabs Super at startup and warns when the grab is refused. Say
+	# which happened before pressing anything, so a miss is attributable.
+	echo "HOME_SUPER_GRAB $( { grep -h 'Super key grab' /var/log/antar-session.log 2>/dev/null; grep -h 'Super key grab' /tmp/antar-installed-shell-state.log 2>/dev/null; } | tail -n 1 | tr -d '\r' | sed 's/^/said: /')${_grab:-none logged}"
 	if greeter_gone && hx xdotool key --clearmodifiers super; then
 		n=0; state=
 		while [ "$n" -lt 12 ]; do
