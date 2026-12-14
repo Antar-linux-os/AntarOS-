@@ -29,6 +29,10 @@ command -v fastfetch >/dev/null 2>&1 || exit 0
 # hole in it, which reads at a terminal's size where thin line art does not.
 # Three drawings of the same mark, and the ringed one is what ships: the circle is
 # half of what makes the mark his, and a terminal at this size can hold it. The
+# shipped one has a shorter trunk than he drew: he said the palm was a little tall
+# and that the fronds did not matter, so rows were cut out of the trunk and the gap
+# closed, leaving the circle, the crown and the base at their own sizes. Shortening
+# the trunk is a cut in the one straight part of the drawing, not a redraw. The
 # other two are kept beside it behind ANTAR_PALM so the three can be drawn and
 # compared instead of argued about: plain is the palm without the circle, filled is
 # the fronds with the gaps inside each blade closed, which reads better in a short
