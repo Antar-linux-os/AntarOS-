@@ -488,6 +488,29 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		ANTAR_VERSION=$ANTAR_IMAGE_VERSION
 	fi
 	printf '%s\n' "$ANTAR_VERSION" > "$ROOTDIR/etc/antar-version"
+	# The system's own name. fastfetch reads this file for the OS line, so without
+	# it the one place a person looks first called the system Alpine. ID_LIKE stays
+	# alpine because that is true and because a program that asks what family this
+	# is should get the family, while NAME and PRETTY_NAME are what a person reads.
+	mkdir -p "$ROOTDIR/usr/lib"
+	cat > "$ROOTDIR/usr/lib/os-release" <<EOF_OSREL
+NAME="AntarLinuxOS"
+PRETTY_NAME="AntarLinuxOS $ANTAR_VERSION"
+ID=antar
+ID_LIKE=alpine
+VERSION="$ANTAR_VERSION"
+VERSION_ID="$ANTAR_VERSION"
+HOME_URL="https://antar-linux-os.github.io/"
+DOCUMENTATION_URL="https://antar-linux-os.github.io/"
+SUPPORT_URL="https://antar-linux-os.github.io/"
+BUG_REPORT_URL="https://github.com/Antar-linux-os/AntarOS-/issues"
+PRIVACY_POLICY_URL="https://antar-linux-os.github.io/"
+ANSI_COLOR="1;36"
+EOF_OSREL
+	# The file lives in /usr/lib and /etc carries a link to it, which is the
+	# layout os-release(5) asks for: one file, two names, no second copy to drift.
+	rm -f "$ROOTDIR/etc/os-release"
+	ln -s ../usr/lib/os-release "$ROOTDIR/etc/os-release"
 	sed -i "s/^   AntarLinuxOS [0-9][0-9.]* (safe graphics - VESA)/   AntarLinuxOS $ANTAR_VERSION (safe graphics - VESA)/" "$ROOTDIR/etc/motd" 2>/dev/null || true
 	# One list of the live customisation set, written from the overlay itself.
 	# The installer reads it out of the image, so the installed system gets the
@@ -644,6 +667,14 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	# compile that wrote nothing - is checked against the compiled file afterwards,
 	# because an unmerged catalogue looks exactly like a merged one.
 	_ko_po=$KIT/konsole-ar-overrides.po
+	# The light edition has no konsole at all: it ships qterminal, whose own Arabic
+	# comes from qterminal-lang. Requiring a konsole catalogue there stopped every
+	# light build at this step, which is a check failing on a program the image does
+	# not contain rather than on anything being wrong with it.
+	if [ -f "$_ko_po" ] && [ ! -x "$ROOTDIR/usr/bin/konsole" ]; then
+		say "konsole not in this edition: no Arabic catalogue to merge"
+		_ko_po=
+	fi
 	if [ -f "$_ko_po" ]; then
 		_ko_mo=$ROOTDIR/usr/share/locale/ar/LC_MESSAGES/konsole.mo
 		_ko_qm=
