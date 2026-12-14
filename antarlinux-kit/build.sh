@@ -28,7 +28,7 @@ SAKHR_REPO=${SAKHR_REPO:-https://github.com/Antar-linux-os/Sakhr.git}
 # walk that reported a window which never opened. The pin below is the merge of
 # main (d4b3eb7) into the session branch, so it holds the session work and the
 # applications together, and the guards further down refuse a tree that lost them.
-SAKHR_REF=${SAKHR_REF:-13b43204807eff850a0cc678a3f8ac67161a0dc5}
+SAKHR_REF=${SAKHR_REF:-afd18a42970ecebac402ef325df02e3247ad5378}
 OUT=$KIT/out
 WORK=$KIT/work
 
@@ -346,6 +346,7 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	[ -s "$LIVE_OVL/usr/share/antarlinux/palm-emblem.png" ] || die "palm emblem picture missing"
 	[ -s "$LIVE_OVL/usr/share/antarlinux/palm-emblem-plain.png" ] || die "plain palm emblem picture missing"
 	[ -s "$LIVE_OVL/usr/share/antarlinux/palm-emblem-filled.png" ] || die "filled palm emblem picture missing"
+	[ -s "$LIVE_OVL/usr/share/antarlinux/palm-emblem-plain-short.png" ] || die "home palm picture missing"
 	# The shell reads this file for the background it shows when nobody has chosen
 	# one. Without it Home falls back to the emblem on black, which is the state
 	# this was added to end, so the build stops rather than ship that again.
@@ -492,6 +493,10 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		ANTAR_VERSION=$ANTAR_IMAGE_VERSION
 	fi
 	printf '%s\n' "$ANTAR_VERSION" > "$ROOTDIR/etc/antar-version"
+	# Which edition this is, for the few places that draw differently by edition.
+	# The terminal's mark is one of them: Home shows the palm without the ring, the
+	# light edition shows it ringed, and the welcome reads this file to know which.
+	printf '%s\n' "$MODE" > "$ROOTDIR/etc/antar-edition"
 	# The system's own name. fastfetch reads this file for the OS line, so without
 	# it the one place a person looks first called the system Alpine. ID_LIKE stays
 	# alpine because that is true and because a program that asks what family this

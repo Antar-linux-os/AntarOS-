@@ -46,7 +46,15 @@ command -v fastfetch >/dev/null 2>&1 || exit 0
 PALM_PNG=/usr/share/antarlinux/palm-emblem.png
 PALM_PNG_PLAIN=/usr/share/antarlinux/palm-emblem-plain.png
 PALM_PNG_FILLED=/usr/share/antarlinux/palm-emblem-filled.png
-case "${ANTAR_PALM:-ring}" in
+PALM_PNG_HOME=/usr/share/antarlinux/palm-emblem-plain-short.png
+# Which mark this edition draws. Home shows the palm without the ring, with the
+# trunk shortened again for a 24-row drawing - he asked for exactly that picture
+# there on 14 December. The light edition keeps the ringed one. /etc/antar-edition
+# is written by the build, so neither edition carries the other's filename.
+PALM_DEFAULT=ring
+[ "$(cat /etc/antar-edition 2>/dev/null)" = antarhome ] && PALM_DEFAULT=home
+case "${ANTAR_PALM:-$PALM_DEFAULT}" in
+home) [ -r "$PALM_PNG_HOME" ] && PALM_PNG=$PALM_PNG_HOME ;;
 plain) [ -r "$PALM_PNG_PLAIN" ] && PALM_PNG=$PALM_PNG_PLAIN ;;
 filled) [ -r "$PALM_PNG_FILLED" ] && PALM_PNG=$PALM_PNG_FILLED ;;
 esac
