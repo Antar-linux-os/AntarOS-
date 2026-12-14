@@ -481,6 +481,15 @@ printf 'tools: '; for t in xdo wmctrl xwininfo xprop fastfetch; do printf '%s=%s
 printf 'autostart: '; ls -1 /etc/xdg/autostart/ 2>/dev/null | tr '\n' ' '; echo
 printf 'desktop dir: '; ls -1a /home/antar/Desktop 2>/dev/null | tr '\n' ' '; echo
 printf 'panel.conf read by the panel: '; grep -E '^(plugins|position|height|width)' /home/antar/.config/lxqt/panel.conf 2>/dev/null | tr '\n' ' '; echo
+echo '=== WINDOW_RULE ==='
+# Why the terminal is the size it is. The rule in the window manager's config is a
+# percentage, so the number it lands on is the percentage of whatever the window
+# manager considers the usable screen; without that number a frame cannot say
+# whether the rule was applied or ignored.
+echo "OPENBOX_VERSION=$(openbox --version 2>/dev/null | tr '\n' ' ' | cut -c1-40)"
+echo "WORKAREA=$(xprop -root _NET_WORKAREA 2>/dev/null)"
+echo "ROOT_GEOM=$(xwininfo -root 2>/dev/null | awk '/-geometry/{print $2}')"
+echo "PANEL_STRUT=$(xprop -root _NET_CLIENT_LIST 2>/dev/null | head -c 0)$(xprop -id "$(xdo search --class lxqt-panel 2>/dev/null | head -n 1)" _NET_WM_STRUT_PARTIAL 2>/dev/null | tr '\n' ' ')"
 echo '=== WINDOWS ==='
 for wid in $(xdo search --onlyvisible --name '.*' 2>/dev/null); do
 	printf '%s | ' "$wid"
