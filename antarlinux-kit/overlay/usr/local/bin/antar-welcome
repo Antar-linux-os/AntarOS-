@@ -27,20 +27,31 @@ command -v fastfetch >/dev/null 2>&1 || exit 0
 # here. The second path is for a terminal that cannot show colour: a drawing of
 # the palm in which the solid barrier is the picture and the palm itself is the
 # hole in it, which reads at a terminal's size where thin line art does not.
-# Three drawings of the same mark, and the ringed one is what ships: the circle is
-# half of what makes the mark his, and a terminal at this size can hold it. The
-# shipped one has a shorter trunk than he drew: he said the palm was a little tall
-# and that the fronds did not matter, so rows were cut out of the trunk and the gap
-# closed, leaving the circle, the crown and the base at their own sizes. Shortening
-# the trunk is a cut in the one straight part of the drawing, not a redraw. The
-# other two are kept beside it behind ANTAR_PALM so the three can be drawn and
-# compared instead of argued about: plain is the palm without the circle, filled is
-# the fronds with the gaps inside each blade closed, which reads better in a short
-# window and worse in a tall one.
+# What ships is the mark in negative space: the wall is his word in bright letters
+# and the palm is the hole left in it, so the palm is the only thing on the screen
+# that is not writing. It replaced the ringed picture because at a terminal's size
+# thin line art turns into a smudge, while a hole in a bright wall keeps its shape.
+#
+# The rule it lives or dies by: bright glyphs on a dark field. If the wall is dim,
+# or the field behind it light, the palm stops being visible at all - the hole and
+# the gaps between the letters become the same darkness. So this picture carries
+# its own colours rather than taking them from the terminal scheme.
+#
+# The drawing is 44 columns by 26 rows of half-block cells, which is what the
+# welcome asks chafa for in a 99x32 window: 26 rows is the largest that fits under
+# the caption and the prompt, and it is not grown further. The mask was redrawn
+# bolder than his own picture - five fronds three cells wide with real air between
+# them, the trunk centred under the crown, the faceted base kept - because at 26
+# rows his original fronds came out as slivers of wall rather than fronds. He gave
+# his word for that redraw on 2026-12-13: the result has to look like his palm, the
+# pixels are not the thing.
+PALM_PNG_NEGATIVE=/usr/share/antarlinux/palm-negative.png
 PALM_PNG=/usr/share/antarlinux/palm-emblem.png
 PALM_PNG_PLAIN=/usr/share/antarlinux/palm-emblem-plain.png
 PALM_PNG_FILLED=/usr/share/antarlinux/palm-emblem-filled.png
-case "${ANTAR_PALM:-ring}" in
+case "${ANTAR_PALM:-negative}" in
+negative) [ -r "$PALM_PNG_NEGATIVE" ] && PALM_PNG=$PALM_PNG_NEGATIVE ;;
+ring) ;;
 plain) [ -r "$PALM_PNG_PLAIN" ] && PALM_PNG=$PALM_PNG_PLAIN ;;
 filled) [ -r "$PALM_PNG_FILLED" ] && PALM_PNG=$PALM_PNG_FILLED ;;
 esac

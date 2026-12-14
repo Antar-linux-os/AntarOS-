@@ -346,6 +346,10 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	[ -s "$LIVE_OVL/usr/share/antarlinux/palm-emblem.png" ] || die "palm emblem picture missing"
 	[ -s "$LIVE_OVL/usr/share/antarlinux/palm-emblem-plain.png" ] || die "plain palm emblem picture missing"
 	[ -s "$LIVE_OVL/usr/share/antarlinux/palm-emblem-filled.png" ] || die "filled palm emblem picture missing"
+	# The picture the terminal now ships: the palm as a hole in a wall of his word.
+	# A missing file would silently fall back to the old ringed emblem, which is the
+	# thing this change replaced, so the build stops instead.
+	[ -s "$LIVE_OVL/usr/share/antarlinux/palm-negative.png" ] || die "negative-space palm picture missing"
 	[ -s "$LIVE_OVL/usr/local/bin/antar-welcome" ] || die "welcome missing"
 	[ -s "$LIVE_OVL/etc/profile.d/antar-welcome.sh" ] || die "welcome hook missing"
 		# Yaru-dark is a second complete icon theme inside the Yaru package, 3 MB,
