@@ -100,18 +100,34 @@ os.execvpe(sys.argv[2], sys.argv[2:], env)
 		echo "HOME_LOCALE_COUNT ar_catalogs=$(ls -1 /usr/share/locale/ar/LC_MESSAGES/*.mo 2>/dev/null | wc -l)"
 	}
 	locale_report
-	# The greeter, once the display manager has put it back on screen.
+	# The greeter, once the display manager has put it back on screen. It sets
+	# greeter_window and exports the cookie it found: called in a subshell, the
+	# export would die with the subshell and every later xdotool call would be
+	# refused by the new server.
 	wait_greeter() {
 		_deadline=$(( $(date +%s) + ${1:-90} ))
+		greeter_window=
 		while [ "$(date +%s)" -lt "$_deadline" ]; do
 			# The greeter comes back on its own X server with a fresh cookie.
 			_auth=$(greeter_auth) || _auth=$(server_auth) || _auth=
 			[ -z "$_auth" ] || export XAUTHORITY=$_auth
 			_window=$(hx xdotool search --onlyvisible --class '^sddm-greeter(-qt6)?$' | head -n 1)
-			[ -n "$_window" ] && { printf '%s' "$_window"; return 0; }
+			[ -n "$_window" ] && { greeter_window=$_window; return 0; }
 			sleep 2
 		done
 		return 1
+	}
+	# Where the shell's own output actually goes, and what it said. SDDM keeps a
+	# session's stdout and stderr in the user's own log; guessing the path is why
+	# the Super key evidence was empty while the shell had plenty to say.
+	dump_session_log() {
+		echo "HOME_SESSION_LOG_FD stderr=$(readlink /proc/$sp/fd/2 2>/dev/null) stdout=$(readlink /proc/$sp/fd/1 2>/dev/null)"
+		for _f in /home/antar/.local/share/sddm/xorg-session.log /var/log/antar-session.log; do
+			[ -f "$_f" ] || continue
+			echo "=== ANTAR_SESSION_LOG_BEGIN $_f ==="
+			tail -n 250 "$_f" 2>/dev/null
+			echo '=== ANTAR_SESSION_LOG_END ==='
+		done
 	}
 	# One launch of the shell, from the greeter to the Super key. Used to prove
 	# the key works on repeated launches, not just the first one after install.
@@ -123,11 +139,13 @@ os.execvpe(sys.argv[2], sys.argv[2:], env)
 		pkill -u "$user_id" -x sakhr-shell 2>/dev/null
 		pkill -u "$user_id" -x sakhr-session 2>/dev/null
 		pkill -u "$user_id" -x openbox 2>/dev/null
-		_window=$(wait_greeter 90) || _window=
+		wait_greeter 90 || greeter_window=
+		_window=$greeter_window
 		if [ -z "$_window" ]; then
 			echo 'HOME_LAUNCH_NOTE the session did not return to the greeter by itself; restarting the display service'
 			rc-service antar-home-display restart >/dev/null 2>&1 || /etc/init.d/antar-home-display restart >/dev/null 2>&1
-			_window=$(wait_greeter 120) || _window=
+			wait_greeter 120 || greeter_window=
+			_window=$greeter_window
 		fi
 		[ -n "$_window" ] || { echo 'HOME_LAUNCH_CYCLE no greeter came back'; return 1; }
 		hx xdotool windowfocus --sync "$_window" || true
@@ -298,7 +316,7 @@ os.execvpe(sys.argv[2], sys.argv[2:], env)
 		# it: whether the press reached the grab and whether the shortcut ran is
 		# written there, and nowhere else the artifact can reach.
 		echo '=== ANTAR_SESSION_LOG_KEYPATH_BEGIN ==='
-		tail -n 200 /var/log/antar-session.log 2>/dev/null
+		dump_session_log
 		echo '=== ANTAR_SESSION_LOG_KEYPATH_END ==='
 		if [ "$super_opened" -eq 1 ] && greeter_gone; then
 			echo 'HOME_MENU_READY=PASS shell state menu=1 after Super; greeter gone'; sleep 10
@@ -357,9 +375,9 @@ os.execvpe(sys.argv[2], sys.argv[2:], env)
 	if [ "$cycles_missed" -gt 0 ]; then
 		echo "HOME_SUPER_REPEAT_RESULT=FAIL only $cycles_ran of 5 launches actually ran"
 	fi
-	echo '=== ANTAR_SESSION_LOG_BEGIN ==='
-	tail -n 400 /var/log/antar-session.log 2>/dev/null
-	echo '=== ANTAR_SESSION_LOG_END ==='
+	echo '=== ANTAR_SESSION_LOG_TAIL_BEGIN ==='
+	dump_session_log
+	echo '=== ANTAR_SESSION_LOG_TAIL_END ==='
 	if ip -4 route show default | grep -q '^default ' && timeout 20 nslookup dl-cdn.alpinelinux.org; then
 		echo 'NET_INSTALLED=PASS default route and Alpine DNS lookup'
 	else
