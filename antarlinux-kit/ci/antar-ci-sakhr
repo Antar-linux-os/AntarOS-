@@ -488,18 +488,26 @@ for _r in $(printf '%s' "${_pin:-}" | tr ';' ' '); do
 	done
 	echo "pinned_notice_window=${_notice:-none}"
 	# A fixed 6 s wait reported "no window" for a program that was still loading its
-	# libraries on a cold cache: the tile did open the file manager, the check looked
-	# too early, and the walk carried a failure the user would never have seen. Poll
-	# instead, and print how long it took and whether the program itself is running,
-	# so "slow" and "never started" are different answers.
-	_waited=0; _new=
+	# libraries on a cold cache, and the first poll then took any new window for the
+	# program: an app that has not set its title yet and the shell's own notice both
+	# arrived as "a window with no name", so a file manager that had opened was
+	# recorded as a notice. The window is now identified by its class - the program's
+	# own, or the shell's for a notice - and both are looked for until one appears.
+	_waited=0; _win=; _notice_win=
 	while [ "$_waited" -lt 45 ]; do
 		sleep 1
 		_waited=$((_waited + 1))
 		xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-pin-after.txt
-		_new=$(grep -vxF -f /tmp/w-pin-before.txt /tmp/w-pin-after.txt | head -n 1)
-		[ -n "$_new" ] && break
+		for _cand in $(grep -vxF -f /tmp/w-pin-before.txt /tmp/w-pin-after.txt); do
+			_cls=$(xprop -id "$_cand" WM_CLASS 2>/dev/null | sed -n 's/.*= //p')
+			case "$_cls" in
+			*sakhr-shell*) _notice_win=$_cand ;;
+			*) _win=$_cand ;;
+			esac
+		done
+		[ -n "$_win" ] && break
 	done
+	echo "pinned_windows program=[${_win:-none}] notice=[${_notice_win:-none}] waited=${_waited}s"
 	_pname=$(basename "$_cmd")
 	_prun=$(pgrep -x "$_pname" 2>/dev/null | wc -l)
 	echo "pinned_proc=$_pname running=$_prun waited=${_waited}s"
@@ -509,16 +517,17 @@ for _r in $(printf '%s' "${_pin:-}" | tr ';' ' '); do
 	else
 		echo "shell_stderr_since_click=unreadable($_shell_err)"
 	fi
-	# The shell's own failure notice is a window too: counting it as the program
-	# opening would turn "the launch was refused" into "the tile works".
-	if [ -n "$_new" ] && [ "$_new" = "$_notice" ]; then
-		echo "pinned_opened=$_i waited=${_waited}s notice=yes title=[$(xdo getwindowname "$_new" 2>/dev/null)]"
+	# The shell's own failure notice is a window too, and it is told apart by its
+	# class: counting it as the program opening would turn "the launch was refused"
+	# into "the tile works".
+	if [ -z "$_win" ] && [ -n "$_notice_win" ]; then
+		echo "pinned_opened=$_i waited=${_waited}s notice=yes title=[$(xdo getwindowname "$_notice_win" 2>/dev/null)]"
 		say 'ANTAR_CI_PINNED_OPEN_FAILED'
-	elif [ -n "$_new" ]; then
-		echo "pinned_opened=$_i waited=${_waited}s window=$_new title=$(xprop -id "$_new" _NET_WM_NAME 2>/dev/null | head -n 1)"
+	elif [ -n "$_win" ]; then
+		echo "pinned_opened=$_i waited=${_waited}s window=$_win class=[$(xprop -id "$_win" WM_CLASS 2>/dev/null | sed -n 's/.*= //p')] title=$(xprop -id "$_win" _NET_WM_NAME 2>/dev/null | head -n 1)"
 		say 'ANTAR_CI_PINNED_OPENED'
 		scrot -o /tmp/shot-pinned.png >/dev/null 2>&1
-		xdo windowclose "$_new" 2>/dev/null
+		xdo windowclose "$_win" 2>/dev/null
 		sleep 2
 	else
 		echo "pinned_opened=$_i waited=${_waited}s none: no window appeared, proc_running=$_prun"
