@@ -119,6 +119,12 @@ if [ -x /etc/init.d/antar-home-display ]; then
 		# it came out empty: the installed boot was reported as having no window and
 		# no sound server while the desktop was on screen. The owner is a column.
 		echo "windows: $(ps -o user,comm 2>/dev/null | awk '$1 == "antar" {print $2}' | grep -E '^(konsole|dolphin|firefox|kate)$' | tr '\n' ' ')"
+		# What the terminal drew, and for what window: the welcome writes its own
+		# decision and the home session has no other way to report it, because a
+		# Wayland window is not visible to the X tools the X11 walk uses.
+		echo "HOME_WELCOME_DECISION=$(tr '\n' ' ' </tmp/antar-welcome-decision.txt 2>/dev/null)"
+		echo "HOME_KONSOLERC=$(grep -E '^(Width|Height)=' /home/antar/.config/konsolerc 2>/dev/null | tr '\n' ' ')"
+		echo "HOME_KWINRULE=$(grep -cE '^size=' /home/antar/.config/kwinrulesrc 2>/dev/null)"
 		# A desktop without sound is not finished, so the sound server is
 		# reported with the session rather than assumed from the package list.
 		echo "SOUND_PROCESSES=$(ps -o user,comm 2>/dev/null | awk '$1 == "antar" {print $2}' | grep -E '^(pipewire|wireplumber|pipewire-pulse)$' | tr '\n' ' ')"
