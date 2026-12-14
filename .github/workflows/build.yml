@@ -604,7 +604,11 @@ jobs:
           EARLY='ANTAR_CI_DESKTOP_READY' GREETER='GREETER_LOGIN_TEST' run_vm installed 1800 'ANTAR_CI_GUEST_PROBE_END' \
             -drive file=/tmp/antar-target.qcow2,if=virtio,format=qcow2 -boot c
           BOOT=FAIL
-          grep -q 'ANTAR_CI_GUEST_PROBE_END' evidence/serial-installed.log && BOOT=PASS
+          # The boot is the boot, not the whole probe: the probe ends with the
+          # store and the launcher, and a probe that stopped there failed a
+          # machine that had already booted. The marker is printed where the
+          # session and the desktop are proven.
+          grep -q 'ANTAR_CI_INSTALLED_BOOT=yes' evidence/serial-installed.log && BOOT=PASS
           XOK=FAIL
           grep -q 'ANTAR_X_VERDICT healthy' evidence/serial-installed.log && XOK=PASS
           NET=FAIL
