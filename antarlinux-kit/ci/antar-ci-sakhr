@@ -576,28 +576,6 @@ for _r in $(printf '%s' "${_pin:-}" | tr ';' ' '); do
 		else
 			echo "pinned_direct program=/usr/bin/$_pname missing"
 		fi
-		# Where does the bar still hear a click? The panel logs every release now, so
-		# each position is answered by the panel itself rather than by what it looks
-		# like happened. Quick settings open from the left of the bar and the pinned
-		# button on the right produces nothing, so the edge between them is what names
-		# the culprit. Anything a click opens is closed again before the next one.
-		if [ -r "$_shell_err" ]; then
-			echo "pinned_sweep_begin"
-			for _sx in 163 600 1000 1100 1149 1165 1200; do
-				_before=$(wc -c < "$_shell_err" 2>/dev/null || echo 0)
-				xdo mousemove "$_sx" 772
-				sleep 0.3
-				xdo click 1
-				sleep 1
-				_line=$(tail -c +$((_before + 1)) "$_shell_err" 2>/dev/null | tr '\n' ' ' | cut -c1-200)
-				echo "  sweep x=$_sx panel_said=[${_line}]"
-				xdo key --clearmodifiers Escape 2>/dev/null
-				sleep 0.6
-			done
-			echo "pinned_sweep_end"
-		else
-			echo "pinned_sweep=skipped: $_shell_err unreadable"
-		fi
 	fi
 	break
 done
@@ -675,6 +653,57 @@ if [ -n "$newwin" ]; then
 	xdo windowclose "$newwin"
 	sleep 3
 	say 'ANTAR_CI_WINDOW_CLOSED'
+
+# 3b. A program that dies at once. The launcher now asks whether the child is still
+# alive a second and a half after the fork and reports failure when it is not, and
+# the only way to know that notice works is to make a launch fail on purpose: an
+# entry whose Exec exits immediately, started the way a person starts one - the
+# menu, the name, Return. The notice is the shell's own window (class sakhr-shell),
+# so it is told apart from a program's window by its class, and the frame is what
+# says what it reads.
+mkdir -p "$HOME/.local/share/applications"
+cat > "$HOME/.local/share/applications/antar-dies.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=اختبار الفشل
+Comment=A program that exits immediately, so the launch has to fail
+Exec=/bin/false
+Icon=application-x-executable
+Terminal=false
+DESKTOP
+xdo key --clearmodifiers Escape
+sleep 1
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-dies-before.txt
+xdo key --clearmodifiers super
+sleep 1.8
+xdo type --delay 80 'اختبار'
+sleep 1.8
+xdo key --clearmodifiers Return
+_i=0; _dies_notice=; _dies_program=
+while [ "$_i" -lt 12 ]; do
+	sleep 1
+	_i=$((_i + 1))
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-dies-after.txt
+	for _cand in $(grep -vxF -f /tmp/w-dies-before.txt /tmp/w-dies-after.txt); do
+		case "$(xprop -id "$_cand" WM_CLASS 2>/dev/null | sed -n 's/.*= //p')" in
+		*sakhr-shell*) _dies_notice=$_cand ;;
+		*) _dies_program=$_cand ;;
+		esac
+	done
+	[ -n "$_dies_notice" ] && break
+done
+echo "dies_notice=${_dies_notice:-none} dies_program=${_dies_program:-none} waited=${_i}s"
+if [ -n "$_dies_notice" ]; then
+	say 'ANTAR_CI_LAUNCH_NOTICE'
+	# The frame is taken by the host after this marker: the notice has to still be
+	# on screen when it looks, and it fades on its own.
+	sleep 8
+else
+	say 'ANTAR_CI_LAUNCH_NOTICE_MISSING'
+fi
+rm -f "$HOME/.local/share/applications/antar-dies.desktop"
+xdo key --clearmodifiers Escape
+sleep 1
 else
 	scrot -o /tmp/shot-app.png >/dev/null 2>&1
 fi

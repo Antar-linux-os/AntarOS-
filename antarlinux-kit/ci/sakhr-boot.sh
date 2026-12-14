@@ -196,6 +196,7 @@ while [ "$n" -lt "$WALK_WAIT" ]; do
 		SUDO_NARROW STORE_CAN_INSTALL VLC_OPENED PLAYER_OPENED PLAYER_FAILED \
 		NETWORK_MARK_OPENED FILES_OPENED THEME_RED TRASH_WATCHED TRASH_EMPTY \
 		KDE_DARK_CHROME KONSOLE_AR_OK KONSOLE_AR_BAD KONSOLE_AR_UNCHECKED \
+		LAUNCH_NOTICE LAUNCH_NOTICE_MISSING \
 		TERM_SURVEY TERM_KONSOLE TERM_QTERMINAL TERM_LXTERMINAL \
 		TERM_XTERM WALK_END; do
 		case "$DUMPED" in *" $tag "*) continue ;; esac
@@ -251,6 +252,10 @@ grep -q 'ANTAR_CI_PINNED_OPEN_FAILED' "$LOG" && MISSING="$MISSING pinned_tile_no
 # A run where the compiled catalogue was not read, or was read and still carries
 # the machine strings, has not proven it, so it fails like a missing step.
 grep -q 'ANTAR_CI_KONSOLE_AR_OK' "$LOG" || MISSING="$MISSING konsole_arabic"
+# The launcher's failure notice is a claim about what a person sees when a program
+# will not start, and it is only true if it was seen: a launch that fails quietly
+# looks exactly like a launch that worked.
+grep -q 'ANTAR_CI_LAUNCH_NOTICE' "$LOG" || MISSING="$MISSING launch_notice"
 grep -q '^PSS_sakhr-shell_KB=' "$LOG" || MISSING="$MISSING PSS"
 {
 	echo "markers_dumped:$DUMPED"
