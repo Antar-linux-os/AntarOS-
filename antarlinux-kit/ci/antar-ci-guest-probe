@@ -1005,6 +1005,11 @@ if [ "$SESSION_KIND" != x11 ]; then
 		echo 'FRAME_WINDOW=none'
 	fi
 	echo 'ANTAR_CI_FRAME_READY'
+	# The settled frame the gate asks every edition for. Only the home path used
+	# to raise DESKTOP_LATE, so the light edition was failed for a frame its own
+	# probe never asked the host to take. The marker now comes from every path.
+	sleep 20
+	echo 'ANTAR_CI_DESKTOP_LATE_READY'
 	sleep 10
 	echo '=== MEMORY_WITH_WINDOW ==='
 	free -m
@@ -1163,7 +1168,11 @@ if [ "$SESSION_KIND" = x11 ]; then
 	echo '=== ANTAR_CI_DESKTOP_READY ===' 
 	sleep 45
 	echo 'ANTAR_CI_FRAME_READY'
+	# The settled frame the gate asks every edition for. Only the home path used
+	# to raise DESKTOP_LATE, so the light edition was failed for a frame its own
+	# probe never asked the host to take. The marker now comes from every path.
 	sleep 20
+	echo 'ANTAR_CI_DESKTOP_LATE_READY'
 	# The memory reading has to be taken while the window is open, and so does
 	# the cost of the metadata daemon that clears the launcher emblems.
 	echo '=== MEMORY_WITH_WINDOW ==='
