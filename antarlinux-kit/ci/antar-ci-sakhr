@@ -1440,7 +1440,7 @@ echo "trash_after_delete=$(sakhr-trash --state 2>&1)"
 # 9d. The trash, opened from its own desktop tile.
 click_rect "$(tile_rect sakhr-trash)"
 sleep 5
-trashwin=$(win_of 'سلة المهملات')
+trashwin=$(win_of 'سلة المحذوفات')
 echo "trash_window=${trashwin:-none} trash_geometry=$(geom_of "${trashwin:-0}")"
 scrot -o /tmp/shot-custom-trash.png >/dev/null 2>&1
 if [ -n "$trashwin" ]; then
@@ -1511,7 +1511,7 @@ xdo windowclose "$trashwin" 2>/dev/null
 sleep 2
 click_rect "$(tile_rect sakhr-trash)"
 sleep 7
-trashwin2=$(win_of 'سلة المهملات')
+trashwin2=$(win_of 'سلة المحذوفات')
 echo "trash_window_reopened=${trashwin2:-none} geometry=$(geom_of "${trashwin2:-0}")"
 scrot -o /tmp/shot-trash-reopened.png >/dev/null 2>&1
 xdo windowclose "${trashwin2:-$trashwin}" 2>/dev/null
