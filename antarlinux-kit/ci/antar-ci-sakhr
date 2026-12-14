@@ -7,6 +7,29 @@
 # belongs to the user antar, so the walk is handed to that user with its own
 # display connection. On any machine that is not the runner (the DMI product
 # name is the marker) this file exits without doing anything.
+#
+# Three ways a check in this file has lied, each found by making it fail on
+# purpose. They are not the same mistake, and every check here is written against
+# all three:
+#
+#   1. Reporting success when it measured nothing. A frame that was an empty
+#      desktop, a catalogue reader that could not see Arabic, a marker printed by
+#      the branch that works. A check must print what it did not look at, and must
+#      fail when its own input is empty rather than pass on it.
+#   2. Reading something nothing writes. A session log the shell never logs to, a
+#      geometry typed from memory, a file only one code path opens. Name the file,
+#      the pid or the process that was read, and read it from the thing that owns
+#      it.
+#   3. Changing the thing it measures. `su` on the serial console takes over the
+#      controlling terminal and stops the walk that started it; a backgrounded
+#      child of `su -c` is killed when su exits; `strings` reads the English side
+#      of a gettext catalogue. A probe must not share a terminal, a process tree
+#      or a reader with its subject.
+#
+# Every line this file prints names what it measured: the window id, the pid, the
+# file, the reader, the wait. A line that says only "yes" or "no" cannot be
+# checked against the machine later, and tonight's wrong conclusions all came
+# from such a line.
 OUT=/dev/ttyS0
 exec >>"$OUT" 2>&1
 
