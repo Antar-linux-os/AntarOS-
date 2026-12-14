@@ -555,7 +555,7 @@ SAKHR_REPO=${SAKHR_REPO:-https://github.com/Antar-linux-os/Sakhr.git}
 # walk that reported a window which never opened. The pin below is the merge of
 # main (d4b3eb7) into the session branch, so it holds the session work and the
 # applications together, and the guards further down refuse a tree that lost them.
-SAKHR_REF=${SAKHR_REF:-58ba2ec11076d9d34a4868bdb5fae7dc5eae08a2}
+SAKHR_REF=${SAKHR_REF:-e6ca16e98177d7fe7dfe5ddee7afa16c6b26d189}
 OUT=$KIT/out
 WORK=$KIT/work
 
