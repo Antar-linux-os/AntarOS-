@@ -640,10 +640,20 @@ else
 	sleep 1
 	# The clip still has to show a window, so one is opened the way its icon
 	# opens it. What the menu did is recorded above.
+	# A fixed 12 seconds was a guess about a loaded machine, and on 14 December the
+	# window arrived at 13: the walk then took the branch that skips the notice step
+	# entirely and reported the notice missing without ever looking for it. The wait
+	# is a poll now.
 	sakhr-settings-app >/dev/null 2>&1 &
-	sleep 12
-	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-after.txt
-	newwin=$(grep -vxF -f /tmp/w-before.txt /tmp/w-after.txt | head -n 1)
+	_i=0
+	while [ "$_i" -lt 30 ]; do
+		sleep 1
+		_i=$((_i + 1))
+		xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-after.txt
+		newwin=$(grep -vxF -f /tmp/w-before.txt /tmp/w-after.txt | head -n 1)
+		[ -n "$newwin" ] && break
+	done
+	echo "app_launch_fallback_window=${newwin:-none} waited=${_i}s"
 fi
 if [ -n "$newwin" ]; then
 	say 'ANTAR_CI_WINDOW_OPENED'
@@ -653,9 +663,17 @@ if [ -n "$newwin" ]; then
 	xdo windowclose "$newwin"
 	sleep 3
 	say 'ANTAR_CI_WINDOW_CLOSED'
+else
+	scrot -o /tmp/shot-app.png >/dev/null 2>&1
+fi
 
-# 3b. A program that dies at once, started from a pinned button. The launcher asks
-# whether the child is alive a second and a half after the fork and reports failure
+# 3b. A program that dies at once, started from a pinned button. This step does not
+# depend on the menu opening: on 14 December it sat inside the branch that only runs
+# when a menu launch opened a window, so a failed launch skipped the notice test and
+# the verdict reported the notice missing while nothing had looked for it. It runs
+# unconditionally now.
+#
+# The launcher asks whether the child is alive a second and a half after the fork and reports failure
 # when it is not, and a notice nobody has seen is a claim. The first attempt wrote a
 # .desktop and searched the menu for it: the shell's catalog is loaded before the
 # walk writes the file, so the search found nothing, Return pressed on nothing, and
@@ -723,9 +741,6 @@ fi
 # The settings file goes back exactly as it was, so nothing later reads a pinned
 # command the walk left behind.
 printf '%s' "$_cfg_backup" >"$_cfg"
-else
-	scrot -o /tmp/shot-app.png >/dev/null 2>&1
-fi
 
 # 4b. The store, which is the third thing the clip has to show.
 store_launch=$(date +%s)
