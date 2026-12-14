@@ -485,8 +485,16 @@ for _r in $(printf '%s' "${_pin:-}" | tr ';' ' '); do
 			# "su: unknown user" - the probe was measuring itself again. The
 			# session user is read from the home directory that exists.
 			_wu=$(stat -c %U /home/antar 2>/dev/null || echo antar)
-			_dout=$(su "$_wu" -c "cd /home/$_wu && DISPLAY=:0 XAUTHORITY=$XA timeout 8 /usr/bin/$_pname" 2>&1)
+			# setsid and stdin from /dev/null: this walk runs on the serial console,
+			# and a plain `su` there takes over the controlling terminal and stops
+			# the walk itself - the run at 02:41 ended at this line, its serial log
+			# stopping at the marker above, and the host then waited out its whole
+			# budget. Detached from the terminal, su cannot do that.
+			rm -f /tmp/pin-direct.out
+			setsid su "$_wu" -c "cd /home/$_wu && DISPLAY=:0 XAUTHORITY=$XA timeout 8 /usr/bin/$_pname" \
+				</dev/null >/tmp/pin-direct.out 2>&1
 			_drc=$?
+			_dout=$(cat /tmp/pin-direct.out 2>/dev/null)
 			echo "pinned_direct program=/usr/bin/$_pname rc=$_drc out=[$(printf '%s' "$_dout" | tr '\n' ' ' | cut -c1-300)]"
 		else
 			echo "pinned_direct program=/usr/bin/$_pname missing"
