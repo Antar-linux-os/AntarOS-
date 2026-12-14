@@ -476,6 +476,21 @@ if ! pgrep -x lxqt-session >/dev/null 2>&1 && [ -n "$GREETER" ]; then
 	case "${GX}${GY}${GW}${GH}" in
 	*[!0-9]*) GX=0; GY=0; GW=1280; GH=800 ;;
 	esac
+	# A window that answers 10x10 is not a window: both xdotool and xwininfo
+	# returned 10x10+10+10 for this greeter, the case above only caught values that
+	# were not numbers at all, and so the password click went to (15,16) - the top
+	# left corner - twice. The greeter stayed empty, the login failed, and the store
+	# check then failed for want of a session to open it in. Anything smaller than a
+	# quarter of the screen is treated the same way as a non-numeric answer: the
+	# click is placed from the root window's size instead.
+	RGEO=$(xwininfo -root 2>/dev/null)
+	RW=$(printf '%s\n' "$RGEO" | sed -n 's/^  Width: *//p' | head -n 1)
+	RH=$(printf '%s\n' "$RGEO" | sed -n 's/^  Height: *//p' | head -n 1)
+	case "${RW}${RH}" in *[!0-9]*|'') RW=1280; RH=800 ;; esac
+	if [ "$GW" -lt $((RW / 4)) ] || [ "$GH" -lt $((RH / 4)) ]; then
+		echo "greeter_geometry=unusable ${GW}x${GH}; placing the click from the root window ${RW}x${RH}"
+		GX=0; GY=0; GW=$RW; GH=$RH
+	fi
 	# The user row sits at 57% of the height and the password box at 61%, both
 	# centred: measured on the 1280x800 frame of 13 December.
 	ROW_X=$((GX + GW / 2)); ROW_Y=$((GY + GH * 573 / 1000))
