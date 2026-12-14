@@ -246,11 +246,16 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 			_got=$(wc -l <"$LIVE_OVL/usr/share/antarlinux/$_f")
 			[ "$_got" = "$_want" ] || die "terminal logo art $_f has $_got lines, expected $_want"
 		done
-		[ -s "$LIVE_OVL/usr/share/antarlinux/palm-emblem.png" ] || die "palm emblem picture missing"
-		[ -s "$LIVE_OVL/usr/share/antarlinux/palm-emblem-plain.png" ] || die "plain palm emblem picture missing"
-		[ -s "$LIVE_OVL/usr/share/antarlinux/palm-emblem-filled.png" ] || die "filled palm emblem picture missing"
 		[ -x "$LIVE_OVL/usr/local/bin/antar-set-wallpaper" ] || die "wallpaper helper missing or not executable"
 	fi
+	# The picture the terminal shows is the same in both editions, so the check is
+	# outside the light edition's block: a home image that lost the picture would
+	# otherwise build green and show the fallback drawing to a person.
+	[ -s "$LIVE_OVL/usr/share/antarlinux/palm-emblem.png" ] || die "palm emblem picture missing"
+	[ -s "$LIVE_OVL/usr/share/antarlinux/palm-emblem-plain.png" ] || die "plain palm emblem picture missing"
+	[ -s "$LIVE_OVL/usr/share/antarlinux/palm-emblem-filled.png" ] || die "filled palm emblem picture missing"
+	[ -s "$LIVE_OVL/usr/local/bin/antar-welcome" ] || die "welcome missing"
+	[ -s "$LIVE_OVL/etc/profile.d/antar-welcome.sh" ] || die "welcome hook missing"
 		# Yaru-dark is a second complete icon theme inside the Yaru package, 3 MB,
 		# and the desktop is set to Yaru. It is not a separate package, so it is
 		# removed here rather than from a list.
