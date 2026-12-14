@@ -559,6 +559,28 @@ for _r in $(printf '%s' "${_pin:-}" | tr ';' ' '); do
 		else
 			echo "pinned_direct program=/usr/bin/$_pname missing"
 		fi
+		# Where does the bar still hear a click? The panel logs every release now, so
+		# each position is answered by the panel itself rather than by what it looks
+		# like happened. Quick settings open from the left of the bar and the pinned
+		# button on the right produces nothing, so the edge between them is what names
+		# the culprit. Anything a click opens is closed again before the next one.
+		if [ -r "$_shell_err" ]; then
+			echo "pinned_sweep_begin"
+			for _sx in 163 600 1000 1100 1149 1165 1200; do
+				_before=$(wc -c < "$_shell_err" 2>/dev/null || echo 0)
+				xdo mousemove "$_sx" 772
+				sleep 0.3
+				xdo click 1
+				sleep 1
+				_line=$(tail -c +$((_before + 1)) "$_shell_err" 2>/dev/null | tr '\n' ' ' | cut -c1-200)
+				echo "  sweep x=$_sx panel_said=[${_line}]"
+				xdo key --clearmodifiers Escape 2>/dev/null
+				sleep 0.6
+			done
+			echo "pinned_sweep_end"
+		else
+			echo "pinned_sweep=skipped: $_shell_err unreadable"
+		fi
 	fi
 	break
 done
