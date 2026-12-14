@@ -480,7 +480,12 @@ for _r in $(printf '%s' "${_pin:-}" | tr ';' ' '); do
 			# rc=124 means it was still alive when the timeout stopped it - that is
 			# the program running. Any other rc is the program's own exit, and its
 			# output is the reason.
-			_dout=$(su "$U" -c "cd /home/$U && DISPLAY=:0 XAUTHORITY=$XA timeout 8 /usr/bin/$_pname" 2>&1)
+			# $U is set in the script that starts the session, not in this walk
+			# body, so the first version ran `su "" -c ...` and printed
+			# "su: unknown user" - the probe was measuring itself again. The
+			# session user is read from the home directory that exists.
+			_wu=$(stat -c %U /home/antar 2>/dev/null || echo antar)
+			_dout=$(su "$_wu" -c "cd /home/$_wu && DISPLAY=:0 XAUTHORITY=$XA timeout 8 /usr/bin/$_pname" 2>&1)
 			_drc=$?
 			echo "pinned_direct program=/usr/bin/$_pname rc=$_drc out=[$(printf '%s' "$_dout" | tr '\n' ' ' | cut -c1-300)]"
 		else
