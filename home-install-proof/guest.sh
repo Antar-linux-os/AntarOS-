@@ -162,8 +162,13 @@ os.execvpe(sys.argv[2], sys.argv[2:], env)
 		_deadline=$(( $(date +%s) + 90 ))
 		_new_pid=
 		while [ "$(date +%s)" -lt "$_deadline" ]; do
-			_new_pid=$(pgrep -u "$user_id" -x sakhr-shell | head -n 1)
-			[ -n "$_new_pid" ] && break
+			# The newest one, and only if it has a live environment: the pid of
+			# the session that just ended can still be listed, and copying the
+			# environment from a dead process gives an empty session to every
+			# query that follows.
+			_new_pid=$(pgrep -n -u "$user_id" -x sakhr-shell)
+			[ -n "$_new_pid" ] && [ -s "/proc/$_new_pid/environ" ] && break
+			_new_pid=
 			sleep 2
 		done
 		if [ -z "$_new_pid" ]; then
