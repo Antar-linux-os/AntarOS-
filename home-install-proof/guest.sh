@@ -155,23 +155,47 @@ os.execvpe(sys.argv[2], sys.argv[2:], env)
 		sleep 24
 		hx xdotool type --clearmodifiers --delay 150 antar || return 1
 		hx xdotool key --clearmodifiers Return || return 1
+		# The session that just started has its own shell, and the probe copies
+		# the environment from that pid: the previous session's pid is gone once
+		# it ended, so every query through it failed and the cycle read as "no
+		# shell" while a shell was in fact running.
 		_deadline=$(( $(date +%s) + 90 ))
-		_state=
+		_new_pid=
 		while [ "$(date +%s)" -lt "$_deadline" ]; do
-			_state=$(as_desktop_user timeout 8 sakhr-shell --state 2>/dev/null) || _state=
-			[ -n "$_state" ] && break
+			_new_pid=$(pgrep -u "$user_id" -x sakhr-shell | head -n 1)
+			[ -n "$_new_pid" ] && break
 			sleep 2
 		done
-		[ -n "$_state" ] || { echo 'HOME_LAUNCH_CYCLE no shell after sign-in'; return 1; }
+		if [ -z "$_new_pid" ]; then
+			echo 'HOME_LAUNCH_CYCLE no shell after sign-in'
+			tail -n 6 /home/antar/.local/share/sddm/xorg-session.log 2>/dev/null
+			return 1
+		fi
+		sp=$_new_pid
+		_state=$(as_desktop_user timeout 8 sakhr-shell --state 2>/dev/null) || _state=
+		[ -n "$_state" ] || { echo 'HOME_LAUNCH_CYCLE shell started but did not answer its state query'; return 1; }
 		sleep 12
 		hx xdotool key --clearmodifiers super || return 1
 		_n=0
 		while [ "$_n" -lt 12 ]; do
 			_state=$(as_desktop_user timeout 8 sakhr-shell --state 2>/dev/null) || _state=
-			printf '%s\n' "$_state" | grep -Eq '(^|[[:space:]])menu=1([[:space:]]|$)' && return 0
+			printf '%s\n' "$_state" | grep -Eq '(^|[[:space:]])menu=1([[:space:]]|$)' && break
 			_n=$((_n+1)); sleep 1
 		done
-		echo "HOME_LAUNCH_CYCLE shell up but no menu after Super state=${_state:-unreadable}"
+		if ! printf '%s\n' "$_state" | grep -Eq '(^|[[:space:]])menu=1([[:space:]]|$)'; then
+			echo "HOME_LAUNCH_CYCLE shell up but no menu after Super state=${_state:-unreadable}"
+			return 1
+		fi
+		# A menu that opens and closes again is not a menu the user can click:
+		# ask once more after the press has had time to finish, so the pass is a
+		# menu that stayed, not a poll that happened to catch it open.
+		sleep 6
+		_state=$(as_desktop_user timeout 8 sakhr-shell --state 2>/dev/null) || _state=
+		if printf '%s\n' "$_state" | grep -Eq '(^|[[:space:]])menu=1([[:space:]]|$)'; then
+			echo "HOME_LAUNCH_MENU_STABLE launch=$2 menu still open 6s after Super"
+			return 0
+		fi
+		echo "HOME_LAUNCH_CYCLE menu opened then closed again launch=$2"
 		return 1
 	}
 	deadline=$(( $(date +%s) + 90 ))
@@ -367,7 +391,7 @@ os.execvpe(sys.argv[2], sys.argv[2:], env)
 	cycles_ran=1
 	cycles_missed=0
 	while [ "$cycle" -le 5 ]; do
-		if launch_cycle; then
+		if launch_cycle "$cycle"; then
 			echo "HOME_LAUNCH_OK launch=$cycle menu opened"
 			repeat_ok=$((repeat_ok + 1))
 			cycles_ran=$((cycles_ran + 1))
