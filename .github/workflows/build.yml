@@ -601,7 +601,13 @@ jobs:
             -drive file=/tmp/antar-target.qcow2,if=virtio,format=qcow2,cache=unsafe -cdrom "$ISO" -boot d
           INSTALL=FAIL
           grep -q 'ANTAR_CI_INSTALL_END rc=0' evidence/serial-install.log && INSTALL=PASS
-          EARLY='ANTAR_CI_DESKTOP_READY' GREETER='GREETER_LOGIN_TEST' run_vm installed 1800 'ANTAR_CI_GUEST_PROBE_END' \
+          # 1800 was not enough once the probe grew the MSA string frames and the
+          # settled-desktop markers: build 40 spent 48.6 minutes in this step and
+          # was killed inside the store step with no end marker, which the boot
+          # check then read as a machine that did not boot. The same step took
+          # 39.5 minutes when it passed. 2700 leaves the walk room and still
+          # cannot hold the job, whose own limit is 350 minutes.
+          EARLY='ANTAR_CI_DESKTOP_READY' GREETER='GREETER_LOGIN_TEST' run_vm installed 2700 'ANTAR_CI_GUEST_PROBE_END' \
             -drive file=/tmp/antar-target.qcow2,if=virtio,format=qcow2 -boot c
           BOOT=FAIL
           grep -q 'ANTAR_CI_GUEST_PROBE_END' evidence/serial-installed.log && BOOT=PASS

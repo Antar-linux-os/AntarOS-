@@ -10,6 +10,14 @@
 # only a file download. The password is asked for at the moment of installing,
 # which is the moment it protects.
 set -u
+# The dialogs are zenity, and this zenity is the GTK 4 build: it asks the X server
+# for a DRI3 device, warns that it has none, and puts no window on the screen at
+# all. The installed light system's own log says exactly that - "MESA-EGL:
+# warning: DRI3 error: Could not get DRI3 device" - and then nothing, while the
+# store sat there with no window and every check that waits for one failed.
+# GSK_RENDERER=cairo is the same workaround the wallpaper chooser already uses;
+# GTK 3 ignores the variable, so it is safe whichever zenity this image carries.
+export GSK_RENDERER="${GSK_RENDERER:-cairo}"
 LOG=/tmp/antar-store.log
 CACHE=${ANTAR_STORE_CACHE:-/tmp/antar-store-cache}
 MEDIA_REPO=${ANTAR_REPO:-/media/cdrom/apks}
