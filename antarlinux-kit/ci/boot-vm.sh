@@ -75,7 +75,10 @@ boot_vm() {
 	DUMPED=' '
 	while [ "$n" -lt 700 ]; do
 		grep -q 'ANTAR_CI_GUEST_PROBE_END' "evidence/serial-$MODE.log" 2>/dev/null && break
-		for tag in FRAME DESKTOP_LATE MENU SHORTCUT BROWSER STORE SETTINGS ARABIC WALLPAPER WALLPAPER_LIGHT LOGO_TALL; do
+		# The last four are the strings a person reads: the trash count, the empty
+		# trash, the plural permanent-delete question and the shutdown question. Each
+		# is raised by the guest right after it puts the window on screen.
+		for tag in FRAME DESKTOP_LATE MENU SHORTCUT BROWSER STORE SETTINGS ARABIC WALLPAPER WALLPAPER_LIGHT LOGO_TALL TRASH_ONE TRASH_EMPTY DELETE_THREE POWER_QUESTION; do
 			case "$DUMPED" in *" $tag "*) continue ;; esac
 			if grep -q "ANTAR_CI_${tag}_" "evidence/serial-$MODE.log" 2>/dev/null; then
 				# Six to eight seconds after the marker: a menu or a window that

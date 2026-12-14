@@ -1736,6 +1736,102 @@ echo '=== STORE_NETWORK ==='
 		[ "$wid" = "$FIRSTQ" ] && continue
 		xdo windowclose "$wid" 2>/dev/null
 	done
+	echo '=== MSA_STRINGS ==='
+	# The four strings a person actually reads, photographed rather than asserted.
+	# Nothing here fixes what it finds: the frames are the evidence, and the count
+	# printed beside each one is the count that was really on screen.
+	msa_user() {
+		if [ "$(id -u)" = 0 ]; then su antar -c "$1"; else sh -c "$1"; fi
+	}
+	MSA=/tmp/antar-msa
+	rm -rf "$MSA"
+	mkdir -p "$MSA/three"
+	i=1
+	while [ "$i" -le 3 ]; do : >"$MSA/three/file$i.txt"; i=$((i+1)); done
+	TDIR=/home/antar/.local/share/Trash
+	rm -rf "$TDIR"
+	mkdir -p "$TDIR/files" "$TDIR/info"
+	printf 'x\n' >"$TDIR/files/one.txt"
+	printf '[Trash Info]\nPath=/tmp/one.txt\nDeletionDate=2026-12-14T10:00:00\n' >"$TDIR/info/one.txt.trashinfo"
+	chown -R antar:antar "$MSA" "$TDIR" 2>/dev/null || true
+	# 1. One item in the trash: the count line.
+	msa_user 'sakhr-trash >/tmp/msa-trash1.log 2>&1 &'
+	sleep 7
+	echo "TRASH_ONE_STATE=$(msa_user 'sakhr-trash --state' 2>&1 | head -n 1)"
+	echo 'ANTAR_CI_TRASH_ONE_READY'
+	sleep 10
+	pkill -f sakhr-trash >/dev/null 2>&1
+	sleep 2
+	# 2. The same window with the trash emptied.
+	rm -f "$TDIR/files/one.txt" "$TDIR/info/one.txt.trashinfo"
+	msa_user 'sakhr-trash >/tmp/msa-trash2.log 2>&1 &'
+	sleep 7
+	echo "TRASH_EMPTY_STATE=$(msa_user 'sakhr-trash --state' 2>&1 | head -n 1)"
+	echo 'ANTAR_CI_TRASH_EMPTY_READY'
+	sleep 10
+	pkill -f sakhr-trash >/dev/null 2>&1
+	sleep 2
+	# 3. Three items selected in the file manager, then Shift+Delete: the plural.
+	msa_user "sakhr-filemanager --path $MSA/three >/tmp/msa-fm.log 2>&1 &"
+	sleep 9
+	FMW=$(xdo search --onlyvisible --name '.' 2>/dev/null | while read -r w; do
+		n=$(xdo getwindowname "$w" 2>/dev/null)
+		case "$n" in *ملفات*|*مدير*) echo "$w"; break ;; esac
+	done | head -n 1)
+	echo "DELETE_THREE_WINDOW=${FMW:-none} FILES_IN_FOLDER=$(ls -1 "$MSA/three" | wc -l)"
+	if [ -n "${FMW:-}" ]; then
+		xdo windowactivate "$FMW" >/dev/null 2>&1
+		xdo windowraise "$FMW" >/dev/null 2>&1
+		sleep 2
+		xdo key --window "$FMW" ctrl+a >/dev/null 2>&1
+		sleep 2
+		xdo key --window "$FMW" shift+Delete >/dev/null 2>&1
+		sleep 5
+	fi
+	echo "DELETE_THREE_SELECTED=$(ls -1 "$MSA/three" | wc -l)"
+	echo 'ANTAR_CI_DELETE_THREE_READY'
+	sleep 10
+	xdo key Escape >/dev/null 2>&1
+	pkill -f sakhr-filemanager >/dev/null 2>&1
+	sleep 2
+	# 4. The shutdown question from the start menu. The button is found from the
+	# menu's own geometry and the layout constants in src/startmenu/startmenu.cpp:
+	# a fixed 392 wide menu, contents margins of 14 left and right and 10 at the
+	# bottom, and a row of three equal buttons 46 tall with 8 between them. In
+	# Arabic the first of the three, إيقاف التشغيل, sits at the right.
+	sakhr-shell --toggle-menu >/dev/null 2>&1
+	sleep 4
+	MW=
+	for w in $(xdo search --onlyvisible --name '.' 2>/dev/null); do
+		WI=$(xwininfo -id "$w" 2>/dev/null)
+		WW=$(printf '%s\n' "$WI" | sed -n 's/^  Width: *//p' | head -n 1)
+		case "${WW:-0}" in ''|*[!0-9]*) continue ;; esac
+		if [ "$WW" -ge 380 ] && [ "$WW" -le 410 ]; then MW=$w; break; fi
+	done
+	PW_OK=no
+	if [ -n "${MW:-}" ]; then
+		WI=$(xwininfo -id "$MW" 2>/dev/null)
+		MX=$(printf '%s\n' "$WI" | sed -n 's/^  Absolute upper-left X: *//p' | head -n 1)
+		MY=$(printf '%s\n' "$WI" | sed -n 's/^  Absolute upper-left Y: *//p' | head -n 1)
+		MHT=$(printf '%s\n' "$WI" | sed -n 's/^  Height: *//p' | head -n 1)
+		case "${MX}${MY}${MHT}" in *[!0-9]*|'') MX=0; MY=0; MHT=0 ;; esac
+		if [ "$MHT" -gt 100 ]; then
+			BW=$(( (392 - 28 - 16) / 3 ))
+			CX=$(( MX + 392 - 14 - BW / 2 ))
+			CY=$(( MY + MHT - 10 - 23 ))
+			echo "POWER_BUTTON menu=${MW} geometry=${MX}+${MY} h=${MHT} click=${CX},${CY}"
+			xdo mousemove "$CX" "$CY" click 1 >/dev/null 2>&1
+			sleep 4
+			PW_OK=clicked
+		fi
+	fi
+	echo "POWER_QUESTION_CLICK=${PW_OK}"
+	echo 'ANTAR_CI_POWER_QUESTION_READY'
+	sleep 10
+	xdo key Escape >/dev/null 2>&1
+	sleep 1
+	echo "MSA_STRINGS_FRAMES=4"
+
 	echo '=== WELCOME_TEST ==='
 	# The welcome must draw when someone is looking at a terminal and stay
 	# silent everywhere else: a piped or scripted shell gets nothing, and a

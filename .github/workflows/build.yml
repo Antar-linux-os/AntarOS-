@@ -508,6 +508,10 @@ jobs:
             evidence/screen-bios-tile.ppm
             evidence/screen-bios-shortcut.ppm
             evidence/screen-bios-apps.ppm
+            evidence/screen-bios-trash_one.ppm
+            evidence/screen-bios-trash_empty.ppm
+            evidence/screen-bios-delete_three.ppm
+            evidence/screen-bios-power_question.ppm
             evidence/frame-check.txt
             evidence/serial-bios.log
             evidence/boot-bios.txt
