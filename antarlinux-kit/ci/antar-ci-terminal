@@ -9,6 +9,10 @@ fi
 # the probe can tell a blank terminal from a terminal whose command never ran.
 if [ "${XDG_SESSION_TYPE:-}" = wayland ] && [ -n "${WAYLAND_DISPLAY:-}" ]; then
 	printf '\033]0;AntarLinuxOS Home\007'
+	# The same welcome a person's konsole gets. This branch used to print only a
+	# summary, so a home frame could not show the terminal logo at all and the
+	# home image looked as if it had none.
+	/usr/local/bin/antar-welcome --always | tee /tmp/antar-ci-terminal.out
 	printf 'AntarLinuxOS %s | KDE Plasma | Wayland\n\n' "$VER"
 	free -m
 	printf '\n'
