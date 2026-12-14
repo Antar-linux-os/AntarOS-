@@ -17,9 +17,12 @@ export PATH
 # installed, so the buttons came up in English inside an otherwise Arabic window.
 # A call site that wants different words passes its own --ok-label; everything else
 # gets these, and a dialog added later cannot come up in English by accident.
-OK_LABEL="متابعة / Continue"
-CANCEL_LABEL="إلغاء / Cancel"
-CLOSE_LABEL="حسناً / OK"
+# Arabic only, no English half: every other word in these dialogs is Arabic, and a
+# button that says two things in a window that says one reads as unfinished rather
+# than bilingual. The Pro installer is the English edition and keeps English.
+OK_LABEL="متابعة"
+CANCEL_LABEL="إلغاء"
+CLOSE_LABEL="حسناً"
 dialog() {
 	_have_ok=0; _have_cancel=0; _closes=0; _buttons=1
 	for _a in "$@"; do
@@ -66,12 +69,12 @@ say() { printf '%s\n' "$*" | tee -a "$LOG"; }
 fail() {
 	msg=$1
 	say "ERROR: $msg"
-	dialog --error --title="Installation stopped / توقّف التثبيت" --width=560 \
-		--text="$msg\n\nNo disk was erased. / لم يُمحَ أي قرص.\n\nالسجل / Log: $LOG"
+	dialog --error --title="توقّف التثبيت" --width=560 \
+		--text="$msg\n\nلم يُمحَ أي قرص.\n\nالسجل: $LOG"
 	exit 1
 }
 
-[ "$(id -u)" = 0 ] || fail "Run the installer as root. / شغّل المثبّت بصلاحية الجذر."
+[ "$(id -u)" = 0 ] || fail "شغّل المثبّت بصلاحية الجذر."
 command -v setup-disk >/dev/null 2>&1 || fail "أداة Alpine setup-disk غير موجودة."
 
 # Test hook for deterministic CI. It supplies answers only; the validation,
@@ -84,7 +87,7 @@ if [ "${ANTAR_NONINTERACTIVE:-0}" = 1 ]; then
 	USER_PASS=${ANTAR_PASSWORD:-}
 	PASS2=${ANTAR_PASSWORD_CONFIRM:-}
 	CHOICE=${ANTAR_DISK:-}
-	[ -n "$LANG_CODE" ] && [ -n "$KEYMAP" ] && [ -n "$USER_NAME" ] && [ -n "$USER_PASS" ] && [ -n "$PASS2" ] && [ -n "$CHOICE" ] || fail "Non-interactive answers are incomplete."
+	[ -n "$LANG_CODE" ] && [ -n "$KEYMAP" ] && [ -n "$USER_NAME" ] && [ -n "$USER_PASS" ] && [ -n "$PASS2" ] && [ -n "$CHOICE" ] || fail "إجابات التشغيل غير التفاعلي ناقصة."
 else
 	LANG_CODE=$(dialog --list --title="تثبيت AntarLinuxOS" --text="أولاً، اختر لغة النظام:" \
 		--column="الرمز" --column="اللغة" --hide-column=1 --print-column=1 \
@@ -108,10 +111,10 @@ else
 	PASS2=$(printf '%s' "$CRED" | cut -d'|' -f3)
 fi
 
-case "$USER_NAME" in [a-zA-Z_]* ) ;; *) fail "اسم المستخدم غير صالح. / Invalid username.";; esac
-case "$USER_NAME" in *[!a-zA-Z0-9_-]*) fail "اسم المستخدم غير صالح. استخدم أحرفاً لاتينية وأرقاماً فقط. / Invalid username.";; esac
-[ -n "$USER_PASS" ] || fail "كلمة السر مطلوبة. / A password is required."
-[ "$USER_PASS" = "$PASS2" ] || fail "كلمتا السر غير متطابقتين. / Passwords do not match."
+case "$USER_NAME" in [a-zA-Z_]* ) ;; *) fail "اسم المستخدم غير صالح.";; esac
+case "$USER_NAME" in *[!a-zA-Z0-9_-]*) fail "اسم المستخدم غير صالح. استخدم أحرفاً لاتينية وأرقاماً فقط.";; esac
+[ -n "$USER_PASS" ] || fail "كلمة السر مطلوبة."
+[ "$USER_PASS" = "$PASS2" ] || fail "كلمتا السر غير متطابقتين."
 
 # Parse package choices into a strict word list.
 PKGS=""
@@ -131,11 +134,17 @@ DRIVER_PKGS=$(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$PKGDIR/drivers.list" | t
 # Step 5: select and validate target disk. Do not accept the live medium or mounted disks.
 LIVE_SOURCE=$(awk -v mountpoint="$CD" '$2 == mountpoint {print $1; exit}' /proc/mounts)
 LIVE_REAL=$(readlink -f "$LIVE_SOURCE" 2>/dev/null || printf '%s' "$LIVE_SOURCE")
-DISK_ROWS=$(lsblk -dnpo NAME,SIZE,TYPE 2>/dev/null | awk '$3 == "disk" {print $1 "\t" $2 "\t" $3}')
+# zenity --list fills its cells one per line, column by column: a row separated by
+# tabs is a single cell, because the field separator defaults to "|". The first
+# version fed tabs, so the whole row landed in the first column and the installer
+# was handed "/dev/vda 6G disk" as the chosen disk and refused it, on the screen
+# right after the user chose a disk. One value per line is what the legacy and Pro
+# installers already do, and it is why their disk lists work.
+DISK_ROWS=$(lsblk -dnpo NAME,SIZE,TYPE 2>/dev/null | awk '$3 == "disk" {print $1; print $2; print $3}')
 if [ "${ANTAR_NONINTERACTIVE:-0}" != 1 ]; then
 	CHOICE=$(printf '%s\n' "$DISK_ROWS" | dialog --list --title="اختيار قرص التثبيت" \
 		--text="تحذير: سيُمحى القرص المحدد بالكامل. اختر قرصاً لا تحتاج بياناته." \
-		--column="Device" --column="Size" --column="Type" --print-column=1 --height=360 --width=820) || exit 0
+		--column="القرص" --column="الحجم" --column="النوع" --print-column=1 --height=360 --width=820) || exit 0
 	[ -n "${CHOICE:-}" ] || exit 0
 fi
 DISK=$(readlink -f "$CHOICE" 2>/dev/null || printf '%s' "$CHOICE")
@@ -147,16 +156,15 @@ DISK=$(readlink -f "$CHOICE" 2>/dev/null || printf '%s' "$CHOICE")
 # remain available from the signed on-disc repository.
 set -- $PKGS $DRIVER_PKGS
 if ! ANTAR_CD="$CD" /usr/local/bin/antar-preflight "$DISK" "$@" >>"$LOG" 2>&1; then
-	fail "فشل فحص القرص أو الحزم. لم يُمحَ أي شيء. / Disk or package preflight failed."
+	fail "فشل فحص القرص أو الحزم. لم يُمحَ أي شيء."
 fi
 
 # Summary confirmation is the only point after which setup-disk may erase.
 if [ "${ANTAR_NONINTERACTIVE:-0}" = 1 ]; then
 	[ "${ANTAR_CONFIRM_ERASE:-}" = yes ] || { say "Erase not confirmed; setup-disk was not started."; exit 0; }
 else
-	dialog --question --title="تأكيد نهائي / Final confirmation" --width=700 \
-		--ok-label="أوافق على محو القرص وتثبيت النظام / Erase and install" \
-		--cancel-label="إلغاء / Cancel" \
+	dialog --question --title="تأكيد نهائي" --width=700 \
+		--ok-label="امحُ القرص وثبّت" \
 		--text="تحذير: سيتم محو القرص التالي بالكامل الآن:\n\n$DISK\n\nالمستخدم: $USER_NAME\nاللغة: $LANG_CODE\nلوحة المفاتيح: $KEYMAP\nالبرامج الإضافية: ${PKGS:-لا شيء}\n\nكل البيانات على هذا القرص ستُفقد نهائياً. هل تريد المتابعة؟" || exit 0
 fi
 # Preserve configured official repos and add the signed media repository for setup-disk.
@@ -200,7 +208,7 @@ run_install() {
 		fi
 		umount "$TARGET" 2>/dev/null || true
 	done
-	[ -n "$ROOT_PART" ] || { say "setup-disk completed but installed root was not found"; return 1; }
+	[ -n "$ROOT_PART" ] || { say "انتهى setup-disk دون العثور على الجذر المثبَّت"; return 1; }
 	mount "$ROOT_PART" "$TARGET"
 
 	if [ -n "$PKGS" ] || [ -n "$DRIVER_PKGS" ]; then
@@ -212,7 +220,7 @@ run_install() {
 		apk --root "$TARGET" add --no-progress $REPO_ARGS $PKGS $DRIVER_PKGS >>"$LOG" 2>&1
 	fi
 
-	say "== Copying Antar configuration and package lists"
+	say "== نسخ إعدادات Antar وقوائم الحزم"
 	# The installed system must carry the same customisation the live session
 	# runs with. The list comes from the image itself: build.sh writes it from
 	# the overlay, so a file added to the live system cannot be forgotten here.
@@ -222,6 +230,10 @@ run_install() {
 			[ -n "$p" ] || continue
 			case "$p" in
 			home|home/*|etc/fstab|etc/mtab|etc/resolv.conf) continue ;;
+			# The recovery message belongs to the live medium: it exists because a
+			# machine with no display and no way in needs to be told what to do, and
+			# an installed system has its own console and its own administrator.
+			usr/local/bin/antar-video-help) continue ;;
 			esac
 			[ -e "/$p" ] || continue
 			if [ -d "/$p" ]; then
@@ -331,7 +343,7 @@ EOF
 			[ -d "$KVER_DIR" ] || continue
 			KVER=${KVER_DIR##*/}
 			[ -d "$TARGET/lib/modules/$KVER" ] && continue
-			say "== نسخ وحدات النواة $KVER إلى النظام المثبَّت / copying kernel modules"
+			say "== نسخ وحدات النواة $KVER إلى النظام المثبَّت"
 			mkdir -p "$TARGET/lib/modules"
 			cp -a "/lib/modules/$KVER" "$TARGET/lib/modules/"
 		done
@@ -362,7 +374,7 @@ EOF
 		say "VERIFIED INSTALLED: $p"
 	done
 	umount "$TARGET" 2>/dev/null || true
-	say "== Install and package checks complete"
+	say "== اكتملت عمليات التثبيت وفحص الحزم"
 }
 
 if [ "${ANTAR_NONINTERACTIVE:-0}" = 1 ]; then

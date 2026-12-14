@@ -390,10 +390,76 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		fi
 	fi
 	chown -R 0:0 "$LIVE_OVL"
-	chmod 0755 "$LIVE_OVL/etc/init.d/antar-setup" "$LIVE_OVL/etc/init.d/antar-x-fallback" "$LIVE_OVL/usr/local/bin/antar-x-fallback-monitor" "$LIVE_OVL/usr/local/bin/antar-store" "$LIVE_OVL/usr/local/bin/antar-installer" "$LIVE_OVL/usr/local/bin/antar-installer-legacy" "$LIVE_OVL/usr/local/bin/antar-preflight" "$LIVE_OVL/usr/local/bin/antar-sound" "$LIVE_OVL/usr/local/bin/antar-lxdm"
-	chmod 0755 "$KIT/overlay/etc/init.d/antar-x-fallback" "$KIT/overlay/usr/local/bin/antar-x-fallback-monitor"
-	chmod 0440 "$LIVE_OVL/etc/sudoers.d/antar" 2>/dev/null || true
-	chmod 0640 "$LIVE_OVL/etc/doas.conf" 2>/dev/null || true
+	# No chmod list here on purpose. The overlay is copied with cp -a, so the mode
+	# git records is the mode the image gets, and a file that must be executable is
+	# marked executable in the tree instead of being named again in this script.
+	# The old list here named seven files and silently missed /etc/init.d/lxdm, so
+	# the display manager was never executable and the live image never started a
+	# session at all.
+	# sudo refuses a file that is not 0440, and sudoers.d/antar is a file this
+	# project creates rather than one a package installed, so there is no recorded
+	# mode to take it from. It is the one entry that has to be named.
+	chmod 0440 "$LIVE_OVL/etc/sudoers.d/antar" 2>/dev/null || true	# tty1 is where the recovery message goes when the display never starts, so its
+	# login prompt is removed from the live image: a getty respawning over the
+	# message would replace the one thing on screen with a prompt nobody can log in
+	# to. The other consoles stay as the package left them, and the installed system
+	# keeps its own inittab because the installer does not copy this one.
+	if [ -f "$ROOTDIR/etc/inittab" ] && grep -q '^tty1::' "$ROOTDIR/etc/inittab"; then
+		sed -i 's|^\(tty1::.*\)$|# \1|' "$ROOTDIR/etc/inittab"
+		echo "inittab: tty1 login prompt removed, the recovery message owns that console"
+	else
+		echo 'inittab: no tty1 getty line found to remove; the recovery message may be overwritten' >&2
+	fi
+
+	# Everything else that shadows a packaged file takes the mode, owner and group
+	# the package database records, derived rather than listed. git knows 644 and
+	# 755 only, so 0640 and 0440 cannot be expressed in the tree at all: doas.conf
+	# and lxdm.conf were both shipping one bit wider than their packages intend, and
+	# the list of files that do this would have grown by one per discovery, which is
+	# how the 644 lxdm init script happened in the first place.
+	_ovl_acl=$(mktemp)
+	awk -F: '
+		/^F:/ { dir = substr($0, 3); pending = 0; next }
+		/^M:/ { next }
+		/^R:/ { file = substr($0, 3); pending = 1; next }
+		/^a:/ && pending { print dir "/" file "\t" $2 ":" $3 ":" $4; pending = 0; next }
+		/^Z:/ { pending = 0; next }
+	' "$ROOTDIR/lib/apk/db/installed" > "$_ovl_acl" 2>/dev/null || true
+	_ovl_fixed=0
+	while IFS="$(printf '\t')" read -r _rel _want; do
+		[ -n "$_rel" ] || continue
+		[ -e "$LIVE_OVL/$_rel" ] || continue
+		# A symlink has no mode of its own, and chmod would follow it and change
+		# whatever it points at. The database records 777 for those, so skipping them
+		# is also the only answer that does not touch a file outside this step.
+		[ -L "$LIVE_OVL/$_rel" ] && continue
+		_wu=${_want%%:*}; _rest=${_want#*:}; _wg=${_rest%%:*}; _wm=${_rest##*:}
+		_hu=$(stat -c '%u' "$LIVE_OVL/$_rel" 2>/dev/null || echo '?')
+		_hg=$(stat -c '%g' "$LIVE_OVL/$_rel" 2>/dev/null || echo '?')
+		_hm=$(stat -c '%a' "$LIVE_OVL/$_rel" 2>/dev/null || echo '?')
+		if [ "$_wu:$_wg:$((0$_wm))" = "$_hu:$_hg:$((0$_hm))" ]; then
+			continue
+		fi
+		chown "$_wu:$_wg" "$LIVE_OVL/$_rel"
+		chmod "$_wm" "$LIVE_OVL/$_rel"
+		_ovl_fixed=$((_ovl_fixed + 1))
+		echo "overlay: $_rel takes the package's $_want, not $_hu:$_hg:$_hm"
+	done < "$_ovl_acl"
+	echo "overlay: $_ovl_fixed of the $(wc -l < "$_ovl_acl" | tr -d ' ') files the package database records were shadowed by the overlay and corrected"
+	rm -f "$_ovl_acl"
+	# doas is what the desktop's installer entry runs, and it only works setuid
+	# root. When it is not, the entry does nothing at all and the only evidence is
+	# one line in the application's own log: "doas: not installed setuid". Measured
+	# on the image built from this tree, which means the graphical installer has
+	# never started from the desktop on any image this repository has produced.
+	if [ -f "$ROOTDIR/usr/bin/doas" ]; then
+		chmod 4755 "$ROOTDIR/usr/bin/doas"
+		case "$(ls -l "$ROOTDIR/usr/bin/doas")" in
+		-rws*) echo 'doas: setuid root' ;;
+		*) echo 'refusing to build: doas is in the image and not setuid root, so the installer entry cannot run' >&2
+		   exit 1 ;;
+		esac
+	fi
 	mkdir -p "$LIVE_OVL/etc/runlevels/boot" "$LIVE_OVL/etc/runlevels/default"
 	# mdev is what walks the devices at boot and loads the driver for each one.
 	# Without it the guest came up with no network card at all: no interface, no
@@ -554,23 +620,21 @@ EOF_OSREL
 			[ -x "$ROOTDIR/home/antar/Desktop/$name.desktop" ] || die "Home shortcut is not executable: $name"
 		done
 	fi
-	# Overlay files were normalized before copying. Keep APK-installed owners
-	# and mode bits, including the system D-Bus helper and daemon state dirs.
-	# Alpine installs doas without the setuid bit, and doas refuses to run
-	# without it ("doas: not installed setuid"). Every entry that starts the
-	# installer from the desktop runs it through doas as the live user, so
-	# without the bit the install entry in the menu does nothing at all. This
-	# has to come after the chown above: chown clears the setuid bit on every
-	# file it touches, so a chmod before it is the same as no chmod at all, which
-	# is what the first attempt at this fix did. The rules in etc/doas.conf stay
-	# as they are: wheel may run the installer as root and nothing else.
-	chmod u+s "$ROOTDIR/usr/bin/doas" 2>/dev/null || true
-	# The same chown cleared sudo's setuid bit, and sudo refuses to run without
-	# it: "sudo: /usr/bin/sudo must be owned by uid 0 and have the setuid bit
-	# set". Every sudo in the live session failed, including the store's own
-	# install path (sudo -A apk), while the description promised sudo. The
-	# installed system gets sudo from its own package, so this is the live root.
-	chmod u+s "$ROOTDIR/usr/bin/sudo" 2>/dev/null || true
+	# chown clears the setuid and setgid bits on every regular file it touches, on
+	# Linux, whether or not the owner actually changes. The blanket chown here
+	# included /usr, /bin and /sbin, so it took the s off every program that
+	# escalates: doas, passwd, su, mount, ping. That is why the desktop installer
+	# entry did nothing at all, with one line in a private log and "no window" in
+	# every layer above it. Nothing under those trees is ever owned by anyone but
+	# root in this build, so they are not chowned at all.
+	chown -R 0:0 "$ROOTDIR/etc" "$ROOTDIR/var" 2>/dev/null || true
+	_suid_list=$(find "$ROOTDIR/bin" "$ROOTDIR/sbin" "$ROOTDIR/usr/bin" "$ROOTDIR/usr/sbin" -type f -perm -4000 2>/dev/null | sed "s|^$ROOTDIR||" | sort | tr '\n' ' ')
+	echo "setuid check: $(printf '%s\n' $_suid_list | wc -w | tr -d ' ') setuid files in the image:$_suid_list"
+	case " $_suid_list " in
+	*" /usr/bin/doas "*) : ;;
+	*) echo 'refusing to build: /usr/bin/doas is not setuid root, so the desktop installer entry cannot run' >&2
+	   exit 1 ;;
+	esac
 	# The on-disc repository index is signed with the build key. The live system
 	# has to trust that key: apk drops an index it cannot verify, and then the
 	# installer finds no packages at all on a perfectly good disc. The target
