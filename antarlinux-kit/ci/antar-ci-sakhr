@@ -449,8 +449,15 @@ for _r in $(printf '%s' "${_pin:-}" | tr ';' ' '); do
 		if [ "$_cx" -ge "$_wx" ] && [ "$_cx" -lt $((_wx + _ww)) ] && \
 			[ "$_cy" -ge "$_wy" ] && [ "$_cy" -lt $((_wy + _wh)) ]; then
 			echo "  under $_w geom=[$_g] name=[$(xdo getwindowname "$_w" 2>/dev/null)] class=[$(xprop -id "$_w" WM_CLASS 2>/dev/null | cut -d= -f2)] map=[$(xwininfo -id "$_w" 2>/dev/null | sed -n 's/^  Map State: //p')]"
+			echo "    type=[$(xprop -id "$_w" _NET_WM_WINDOW_TYPE 2>/dev/null | sed 's/^[^=]*= //')] override=[$(xwininfo -id "$_w" 2>/dev/null | sed -n 's/^  Override Redirect State: //p')]"
 		fi
 	done
+	# The X tree, bottom to top: the list above says what covers the point, this
+	# says what is above what. Four unnamed full-screen windows sat over the panel
+	# and the click reached nothing, so the order is the missing fact.
+	echo "pinned_x_tree_begin"
+	xwininfo -root -tree 2>/dev/null | head -n 40
+	echo "pinned_x_tree_end"
 	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-pin-before.txt
 	xdo mousemove "$_cx" "$_cy"
 	sleep 0.6
