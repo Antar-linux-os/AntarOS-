@@ -243,6 +243,16 @@ jobs:
               ;;
           esac
 
+      - name: فحص تراخيص الخلفيات (بوابة إلزامية)
+        run: |
+          # يفشل البناء إذا كانت صورة في الصورة النهائية بلا ترخيص موثّق. يمر على
+          # المجلد كله بما فيه choices، لأن الصور التي يعرضها منتقي الخلفيات تُشحن
+          # أيضاً وكانت خارج الفحص حين كان يقرأ المستوى الأول فقط.
+          # الملف نفسه هو مصدر صفحة الحقوق التي تُوضع داخل الصورة.
+          antarlinux-kit/ci/check-backgrounds.sh
+          antarlinux-kit/ci/gen-credits.sh "$RUNNER_TEMP/credits.html"
+          head -3 "$RUNNER_TEMP/credits.html"
+
       - name: تنزيل صورة ألباين 3.25
         run: docker pull alpine:3.25
 

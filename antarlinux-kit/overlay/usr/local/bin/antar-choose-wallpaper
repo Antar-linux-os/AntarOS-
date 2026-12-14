@@ -12,12 +12,11 @@ dir=/usr/share/backgrounds/antar/choices
 
 label() {
 	case "${1##*/}" in
-	antar-wall-01.jpg) printf '%s' 'ليل هادئ' ;;
-	antar-wall-02.jpg) printf '%s' 'فيروزي بخط عربي' ;;
-	antar-wall-03.jpg) printf '%s' 'فاتحة' ;;
-	antar-wall-04.jpg) printf '%s' 'أزرق مخضر' ;;
-	antar-wall-05.jpg) printf '%s' 'خط عربي داكن' ;;
-	antar-wall-06.jpg) printf '%s' 'رمادي بخط عربي' ;;
+	00-arabic-green.jpg) printf '%s' 'كوفي أخضر' ;;
+	01-kufic-gold.jpg) printf '%s' 'كوفي ذهبي' ;;
+	02-arabesque.jpg) printf '%s' 'أرابيسك' ;;
+	03-rosette.jpg) printf '%s' 'وريدة' ;;
+	09-gradient.png) printf '%s' 'تدرّج داكن' ;;
 	*) printf '%s' "${1##*/}" ;;
 	esac
 }

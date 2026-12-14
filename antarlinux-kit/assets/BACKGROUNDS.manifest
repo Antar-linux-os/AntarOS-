@@ -1,0 +1,28 @@
+# BACKGROUNDS.manifest - what every picture in the image is and where it came from.
+#
+# The build runs ci/check-backgrounds.sh, which fails when a picture anywhere
+# under overlay*/usr/share/backgrounds/antar has no line here, when its sha256 or
+# size does not match, or when its licence is not one we may distribute. It walks
+# subdirectories, so the pictures the wallpaper chooser offers are covered too.
+#
+# Columns, tab separated:
+#   file <TAB> sha256 <TAB> bytes <TAB> licence <TAB> source <TAB> added_by <TAB> added_at <TAB> note
+#
+# The first column is a filename when every copy in every overlay is identical,
+# and a path (overlay-pro/...) when one copy differs from its twin.
+#
+# licence must be one of: CC0-1.0, PUBLIC-DOMAIN, OWN-WORK, MIT, OFL-1.1,
+# APACHE-2.0, GPL-2.0-or-later, GPL-3.0-only, LGPL-2.1-or-later, BSD-2-Clause,
+# BSD-3-Clause. STOCK and UNKNOWN are recorded honestly and do not pass the gate.
+#
+# Pictures with no recorded origin are not listed because they do not ship; they
+# are held in assets/unverified-backgrounds/ with a note on each.
+#
+# ci/gen-credits.sh builds the credits page from this same file.
+
+00-arabic-green.jpg	2410c0130af3a3bee2f5cf9af3c990135b92bca2ed260f640ba8139ea1e91799	187049	CC0-1.0	https://commons.wikimedia.org/wiki/File:Allah_Kufic_Calligraphy.png	Instinct Agent	2026-12-14	square kufic Allah in an eight-point star on deep teal; emblem from that CC0 file (Islamic Arts and Architecture faculty, Maryam Abu Talib and Hala Al-Hayari), canvas made for this project
+01-kufic-gold.jpg	149036d52ce73a310c5f78ce4cf5efbfa2dc6cb211f67427ed846008cc57982f	210266	CC0-1.0	https://commons.wikimedia.org/wiki/File:Allah_Kufic_Calligraphy.png	Instinct Agent	2026-12-14	the same emblem in gold, canvas made for this project
+02-arabesque.jpg	0f04dcd18c2952f7db542a814e0e147573c9489b960c9b4609237aa24f0986d8	294014	OWN-WORK	own work, drawn for AntarLinuxOS	Instinct Agent	2026-12-14	eight-fold star-and-cross lattice, no lettering
+03-rosette.jpg	e0a3be3741434a261fd0027f448cf120ba3ce8dc0b919b1b43c4f9cee6ba1cf7	199503	OWN-WORK	own work, drawn for AntarLinuxOS	Instinct Agent	2026-12-14	sixteen-fold rosette, no lettering
+default.png	6b607bebc66d2e4c68c879ffd53b87e7b6b65c47b60908b301273d363821c3ca	31944	OWN-WORK	own work, generated for AntarLinuxOS	Instinct Agent	2026-12-14	plain deep-teal gradient; the picture shown when no other picture is present, in both editions
+09-gradient.png	6b607bebc66d2e4c68c879ffd53b87e7b6b65c47b60908b301273d363821c3ca	31944	OWN-WORK	own work, generated for AntarLinuxOS	Instinct Agent	2026-12-14	the same gradient, offered in the chooser as the no-picture row

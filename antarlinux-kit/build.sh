@@ -319,6 +319,12 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		# The file is virtio-gpu.ko.gz; the module name is virtio_gpu. Both spellings
 		# are accepted here so a rename upstream does not fail a good image.
 		ls "$ROOTDIR"/lib/modules/*/kernel/drivers/gpu/drm/virtio/virtio[-_]gpu.ko* >/dev/null 2>&1 || die "وحدة virtio-gpu غير موجودة في الجذر"
+		# سجل التراخيص: يُولَّد من assets/BACKGROUNDS.manifest ويوضع داخل الصورة،
+		# حتى تكون التراخيص مرئية للمستخدم لا في المستودع فقط. نفس الملف يفحصه
+		# ci/check-backgrounds.sh، فالصفحة لا يمكن أن تذكر صورة لا تُشحن ولا أن
+		# تُسقط صورة تُشحن.
+		"$KIT/ci/gen-credits.sh" "$WORK/credits.html" >/dev/null
+		install -Dm644 "$WORK/credits.html" "$LIVE_OVL/usr/share/doc/antarlinux/credits.html"
 	fi
 	# The wallpaper chooser and the pictures it offers. A menu entry that opens a
 	# chooser with an empty list is worse than no entry, so both are checked.
