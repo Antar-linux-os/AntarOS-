@@ -149,10 +149,13 @@ os.execvpe(sys.argv[2], sys.argv[2:], env)
 		fi
 		[ -n "$_window" ] || { echo 'HOME_LAUNCH_CYCLE no greeter came back'; return 1; }
 		hx xdotool windowfocus --sync "$_window" || true
-		sleep 2
+		# The greeter that comes back has the last user already chosen, so only
+		# the password is typed. Typing the name as well put "antarantar" in the
+		# password field, the sign-in failed, and the cycle read as "no shell".
+		sleep 24
 		hx xdotool type --clearmodifiers --delay 150 antar || return 1
 		hx xdotool key --clearmodifiers Return || return 1
-		_deadline=$(( $(date +%s) + 120 ))
+		_deadline=$(( $(date +%s) + 90 ))
 		_state=
 		while [ "$(date +%s)" -lt "$_deadline" ]; do
 			_state=$(as_desktop_user timeout 8 sakhr-shell --state 2>/dev/null) || _state=
@@ -354,6 +357,11 @@ os.execvpe(sys.argv[2], sys.argv[2:], env)
 	fi
 	# Five launches in a row: the Super key used to work on one launch and not the
 	# next, so a single launch is not evidence that it works.
+	if ip -4 route show default | grep -q '^default ' && timeout 20 nslookup dl-cdn.alpinelinux.org; then
+		echo 'NET_INSTALLED=PASS default route and Alpine DNS lookup'
+	else
+		echo 'NET_INSTALLED=FAIL default route or Alpine DNS lookup missing'
+	fi
 	repeat_ok=1
 	cycle=2
 	cycles_ran=1
@@ -378,11 +386,6 @@ os.execvpe(sys.argv[2], sys.argv[2:], env)
 	echo '=== ANTAR_SESSION_LOG_TAIL_BEGIN ==='
 	dump_session_log
 	echo '=== ANTAR_SESSION_LOG_TAIL_END ==='
-	if ip -4 route show default | grep -q '^default ' && timeout 20 nslookup dl-cdn.alpinelinux.org; then
-		echo 'NET_INSTALLED=PASS default route and Alpine DNS lookup'
-	else
-		echo 'NET_INSTALLED=FAIL default route or Alpine DNS lookup missing'
-	fi
 }
 
 if [ -x /etc/init.d/antar-home-display ] && ! grep -q squashfs /proc/mounts; then
