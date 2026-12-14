@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=AntarLinuxOS display wake
+Name[ar]=إيقاظ الشاشة
+Comment=Turn the output back on when KWin leaves it off after sign-in
+Comment[ar]=يعيد تشغيل الشاشة إذا تركتها نافذة KWin مطفأة بعد الدخول
+Exec=/usr/local/bin/antar-display-wake
+Icon=video-display
+NoDisplay=true
+Terminal=false
+OnlyShowIn=KDE;
+X-KDE-autostart-after=panel
+X-KDE-StartupNotify=false

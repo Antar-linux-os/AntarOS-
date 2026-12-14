@@ -1,0 +1,15 @@
+[kwinrulesrc]
+count=1
+rules=1
+1=antar-terminal-size
+
+[antar-terminal-size]
+Description=Antar terminal: share of the screen
+wmclass=konsole
+wmclasscomplete=false
+wmclassmatch=1
+types=1
+size=62,78
+sizeunit=1
+sizerule=3
+positionrule=8

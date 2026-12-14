@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install — AntarLinuxOS</title>
+<link rel="icon" href="img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<style>
+:root{--bg:#0a0f0d;--panel:#111a16;--panel2:#0e1512;--line:rgba(255,255,255,.08);--ink:#eaf3ee;--dim:#9db3a8;--green:#3fbf7f;--green-d:#2f9e63;--teal:#1f7f6f;--gold:#e0b13c}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 700px at 85% -10%,rgba(63,191,127,.16),transparent 60%),radial-gradient(900px 600px at 10% 110%,rgba(31,127,111,.14),transparent 60%),var(--bg);color:var(--ink);font-family:"Noto Sans Arabic","Segoe UI","Inter",system-ui,sans-serif;line-height:1.8}
+a{color:var(--green)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+header{display:flex;align-items:center;gap:14px;padding:22px 0;flex-wrap:wrap}
+header img.mark{width:44px;height:44px;border-radius:50%}
+header .name{font-weight:700;font-size:19px}
+header .name small{display:block;font-weight:400;font-size:12px;color:var(--dim)}
+nav{margin-inline-start:auto;display:flex;gap:14px;font-size:14px;flex-wrap:wrap;align-items:center}
+nav a{color:var(--dim);text-decoration:none}
+nav a:hover,nav a.on{color:var(--green)}
+.langbtn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 12px;border-radius:999px;font-size:13px;cursor:pointer;font-family:inherit}
+main{padding:26px 0 60px}
+h1{font-size:34px;line-height:1.3;margin:0 0 14px;font-weight:800}
+h2{font-size:26px;margin:38px 0 10px;font-weight:800}
+h3{font-size:20px;margin:26px 0 8px}
+h4{font-size:17px;margin:20px 0 6px}
+p{color:#d3e2d9}
+li{color:#cfe0d6;margin-bottom:6px}
+code{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:#0b120f;border:1px solid var(--line);padding:2px 6px;border-radius:6px;direction:ltr;display:inline-block}
+pre{background:#0b120f;border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;direction:ltr;text-align:left}
+pre code{border:0;padding:0;background:none}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+.steps{display:grid;gap:14px;margin:16px 0}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.step h3{margin:0 0 6px;font-size:17px}
+.note{border-inline-start:3px solid var(--gold);background:rgba(224,177,60,.08);padding:12px 16px;border-radius:10px;margin:16px 0;color:#f0e3c2;font-size:15px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:16px 0}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+figure img{display:block;width:100%}
+figcaption{padding:10px 14px;font-size:14px;color:var(--dim)}
+figcaption b{display:block;color:var(--ink);font-size:15px}
+.chk{display:inline-block;width:16px;height:16px;border:1px solid var(--dim);border-radius:4px;text-align:center;line-height:14px;font-size:11px;color:transparent;margin-inline-end:6px}
+.chk.on{color:#05130c;background:var(--green);border-color:var(--green)}
+.rel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:14px 0}
+.btn{display:inline-block;padding:11px 20px;border-radius:11px;font-weight:700;text-decoration:none;font-size:15px}
+.btn.primary{background:linear-gradient(180deg,var(--green),var(--green-d));color:#05130c}
+.btn.ghost{border:1px solid var(--line);color:var(--ink);background:var(--panel)}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--dim);font-size:14px}
+footer .links{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+@media (max-width:820px){.two,.shots{grid-template-columns:1fr}h1{font-size:28px}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <a href="index.html"><img class="mark" src="img/mascot-256.png" alt="AntarLinuxOS"></a>
+  <div class="name">AntarLinuxOS<small>A light Arabic desktop on Alpine Linux</small></div>
+  <nav><a href="index.html">Home</a><a href="install.html" class="on">Install</a><a href="editions.html">Editions</a><a href="guide.html">Guide</a><a href="changelog.html">Changelog</a><a href="qa.html">QA</a><a href="versioning.html">Versioning</a><a href="roadmap.html">Roadmap</a><a href="boot.html">Boot advice</a>
+    <button class="langbtn" id="langbtn" data-slug="install" data-lang="en" data-other="ar/install.html">العربية</button>
+  </nav>
+</header>
+<main class="wrap">
+<h1>How to install</h1>
+<p>The whole path from the ISO file to a system on the disk, as 1.0.0 actually behaves.</p>
+<div class="note">There is no <code>INSTALL.md</code> in the repository. This page is the install guide; if you came looking for a file by that name, it does not exist.</div>
+<div class="steps">
+<div class="step"><h3>1. Write the image to a USB stick</h3><p>The file is a hybrid image and is written as it is. On Windows use Rufus or balenaEtcher: pick the ISO, pick the stick, write. On Linux use <code>dd if=antarlinuxos-3.25-x86_64.iso of=/dev/sdX bs=4M status=progress</code> after checking that <code>sdX</code> is really the stick, or copy the file onto a Ventoy stick. Writing erases the whole stick.</p></div>
+<div class="step"><h3>2. Boot from it</h3><p>Restart and open the boot menu (usually F12, F9 or Esc at power on) and choose the stick. If the old system starts instead, set USB first in the firmware settings.</p></div>
+<div class="step"><h3>3. The live session</h3><p>The image boots to a full desktop without touching the disk. The account is <b>antar</b> and it is set to log in automatically. Try the network, the browser, the files. Nothing is kept after a restart.</p></div>
+<div class="step"><h3>4. Install to the disk</h3><p>The desktop carries an <b>Install</b> icon. It asks for administrator rights, then copies the system to the disk through Alpine's own <code>setup-disk</code>, and asks you to set the administrator password. The disk you choose is erased.</p></div>
+<div class="step"><h3>5. First boot from the disk</h3><p>Remove the stick and restart. The system boots from the disk with the same desktop and the same account, and the packages it needs are on the disc itself, so the install needs no internet.</p></div>
+</div>
+<div class="note">The installer erases the whole disk you pick. Check which disk you selected before you confirm; there is no undo.</div>
+<h2>If it does not boot</h2>
+<ul>
+<li><b>A very old graphics card.</b> Choose <b>safe graphics (VESA)</b> in the boot menu. It uses the VESA driver instead of the kernel's mode setting, which is what old cards need. In our tests the system came up on the vesa driver inside the virtual machine.</li>
+<li><b>No boot menu appears.</b> That was a real defect before 1.0.0: syslinux drew no menu without its <code>menu.c32</code> module. It is fixed in 1.0.0, and the build now fails if the module or the menu line is missing from the image.</li>
+<li><b>The install icon or the store does nothing.</b> That was also a real defect before 1.0.0: <code>doas</code> and <code>sudo</code> had lost their setuid bit during the image build. Fixed in 1.0.0, and the build now refuses to produce an image where either bit is missing.</li>
+</ul>
+<p><a href="boot.html">The full boot advice, item by item</a>, including which outside suggestions we already do and which are wrong for this project.</p>
+<h2>What 1.0.0 does and does not do</h2>
+<ul>
+<li>It installs a complete desktop from the disc with <b>no network</b>. That offline install is the property the release exists to prove.</li>
+<li>It erases the whole disk it is given. Installing beside another system, and dual boot, are not offered.</li>
+<li>Every test so far ran inside a virtual machine. Real hardware, sound and wireless have no test behind them yet.</li>
+<li>The 64-bit edition carries the <code>latest</code> label; the 32-bit one does not.</li>
+</ul>
+</main>
+<footer class="wrap">
+  <div class="links">
+    <a href="https://archive.org/details/antarlinuxos-1.0.0">The release on archive.org</a>
+    <a href="https://github.com/Antar-linux-os/AntarOS-">GitHub</a>
+    <a href="changelog.html">Changelog</a>
+  </div>
+  <div>AntarLinuxOS — release files and checksums on archive.org. Verify the checksum after downloading.</div>
+</footer>
+<script>
+(function(){
+  var KEY='antar-lang';
+  var here=document.documentElement.lang;
+  try {
+    var want=localStorage.getItem(KEY);
+    if (want && want!==here) {
+      var btn=document.getElementById('langbtn');
+      if (want==='ar' && here==='en') location.replace(btn.dataset.other);
+      else if (want==='en' && here==='ar') location.replace(btn.dataset.other);
+    }
+  } catch(e) {}
+  var b=document.getElementById('langbtn');
+  b.addEventListener('click',function(){
+    try { localStorage.setItem(KEY, b.dataset.lang==='en' ? 'ar' : 'en'); } catch(e) {}
+    location.href=b.dataset.other;
+  });
+})();
+</script>
+</body>
+</html>

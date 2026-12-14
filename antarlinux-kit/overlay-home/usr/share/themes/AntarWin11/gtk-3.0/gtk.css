@@ -1,0 +1,74 @@
+/* AntarWin11 - the Windows 11 shape on top of Adwaita.
+   Adwaita stays underneath because it is the one theme that is always in the
+   image; everything here changes shape, radius and accent, nothing structural. */
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
+
+@define-color theme_selected_bg_color #2f9e63;
+@define-color theme_selected_fg_color #ffffff;
+@define-color accent_bg_color #2f9e63;
+@define-color accent_color #3fbf7f;
+
+/* Controls: the Windows 11 radius is 4px on small controls, 8px on panels. */
+button {
+  border-radius: 6px;
+  padding: 5px 14px;
+  border: 1px solid alpha(currentColor, 0.14);
+  box-shadow: none;
+  background-image: none;
+}
+button:hover { background-color: alpha(currentColor, 0.08); }
+button:active, button:checked { background-color: alpha(currentColor, 0.14); }
+entry, spinbutton, combobox button {
+  border-radius: 6px;
+  border: 1px solid alpha(currentColor, 0.18);
+  padding: 5px 8px;
+  box-shadow: none;
+}
+entry:focus, spinbutton:focus { border-color: @accent_bg_color; box-shadow: none; }
+
+/* Menus float like Windows 11 menus: rounded, softly bordered, no hard edges. */
+menu, .menu, .context-menu, popover, popover.background {
+  border-radius: 8px;
+  border: 1px solid alpha(currentColor, 0.12);
+  padding: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+menuitem { border-radius: 5px; padding: 6px 10px; }
+menuitem:hover { background-color: alpha(@accent_bg_color, 0.35); }
+
+headerbar, .titlebar {
+  min-height: 40px;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+  background-image: none;
+  background-color: shade(@theme_bg_color, 1.06);
+}
+headerbar button { border: none; background: none; }
+notebook > header { border: none; }
+notebook > header tab { border-radius: 6px 6px 0 0; padding: 6px 14px; }
+
+scrollbar slider { border-radius: 8px; min-width: 6px; min-height: 24px; }
+
+/* The bar itself: rounded, translucent, with a hairline instead of a shadow. */
+#XfcePanelWindow {
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background-color: rgba(22, 27, 31, 0.62);
+}
+#XfcePanelWindow > widget { background-color: transparent; }
+/* Task icons: rounded hover and a clear running indicator, no flat grey box. */
+#XfcePanelWindow .tasklist button,
+#XfcePanelWindow .docklike button {
+  border-radius: 9px;
+  border: none;
+  padding: 4px 6px;
+  background-image: none;
+  box-shadow: none;
+}
+#XfcePanelWindow .tasklist button:hover,
+#XfcePanelWindow .docklike button:hover { background-color: rgba(255, 255, 255, 0.10); }
+#XfcePanelWindow .tasklist button:checked,
+#XfcePanelWindow .docklike button:checked { background-color: rgba(255, 255, 255, 0.16); }
+#XfcePanelWindow .launcher button { border-radius: 10px; padding: 2px 4px; }
+#XfcePanelWindow .launcher button:hover { background-color: rgba(255, 255, 255, 0.10); }

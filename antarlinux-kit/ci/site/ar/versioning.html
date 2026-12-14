@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الإصدارات والوسوم — AntarLinuxOS</title>
+<link rel="icon" href="../img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<style>
+:root{--bg:#0a0f0d;--panel:#111a16;--panel2:#0e1512;--line:rgba(255,255,255,.08);--ink:#eaf3ee;--dim:#9db3a8;--green:#3fbf7f;--green-d:#2f9e63;--teal:#1f7f6f;--gold:#e0b13c}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 700px at 85% -10%,rgba(63,191,127,.16),transparent 60%),radial-gradient(900px 600px at 10% 110%,rgba(31,127,111,.14),transparent 60%),var(--bg);color:var(--ink);font-family:"Noto Sans Arabic","Segoe UI","Inter",system-ui,sans-serif;line-height:1.8}
+a{color:var(--green)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+header{display:flex;align-items:center;gap:14px;padding:22px 0;flex-wrap:wrap}
+header img.mark{width:44px;height:44px;border-radius:50%}
+header .name{font-weight:700;font-size:19px}
+header .name small{display:block;font-weight:400;font-size:12px;color:var(--dim)}
+nav{margin-inline-start:auto;display:flex;gap:14px;font-size:14px;flex-wrap:wrap;align-items:center}
+nav a{color:var(--dim);text-decoration:none}
+nav a:hover,nav a.on{color:var(--green)}
+.langbtn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 12px;border-radius:999px;font-size:13px;cursor:pointer;font-family:inherit}
+main{padding:26px 0 60px}
+h1{font-size:34px;line-height:1.3;margin:0 0 14px;font-weight:800}
+h2{font-size:26px;margin:38px 0 10px;font-weight:800}
+h3{font-size:20px;margin:26px 0 8px}
+h4{font-size:17px;margin:20px 0 6px}
+p{color:#d3e2d9}
+li{color:#cfe0d6;margin-bottom:6px}
+code{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:#0b120f;border:1px solid var(--line);padding:2px 6px;border-radius:6px;direction:ltr;display:inline-block}
+pre{background:#0b120f;border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;direction:ltr;text-align:left}
+pre code{border:0;padding:0;background:none}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+.steps{display:grid;gap:14px;margin:16px 0}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.step h3{margin:0 0 6px;font-size:17px}
+.note{border-inline-start:3px solid var(--gold);background:rgba(224,177,60,.08);padding:12px 16px;border-radius:10px;margin:16px 0;color:#f0e3c2;font-size:15px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:16px 0}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+figure img{display:block;width:100%}
+figcaption{padding:10px 14px;font-size:14px;color:var(--dim)}
+figcaption b{display:block;color:var(--ink);font-size:15px}
+.chk{display:inline-block;width:16px;height:16px;border:1px solid var(--dim);border-radius:4px;text-align:center;line-height:14px;font-size:11px;color:transparent;margin-inline-end:6px}
+.chk.on{color:#05130c;background:var(--green);border-color:var(--green)}
+.rel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:14px 0}
+.btn{display:inline-block;padding:11px 20px;border-radius:11px;font-weight:700;text-decoration:none;font-size:15px}
+.btn.primary{background:linear-gradient(180deg,var(--green),var(--green-d));color:#05130c}
+.btn.ghost{border:1px solid var(--line);color:var(--ink);background:var(--panel)}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--dim);font-size:14px}
+footer .links{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+@media (max-width:820px){.two,.shots{grid-template-columns:1fr}h1{font-size:28px}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <a href="ar/index.html"><img class="mark" src="../img/mascot-256.png" alt="AntarLinuxOS"></a>
+  <div class="name">AntarLinuxOS<small>توزيعة عربية خفيفة على Alpine Linux</small></div>
+  <nav><a href="index.html">الرئيسية</a><a href="install.html">التثبيت</a><a href="editions.html">الإصدارات</a><a href="guide.html">الدليل</a><a href="changelog.html">سجل التغييرات</a><a href="qa.html">ضمان الجودة</a><a href="versioning.html" class="on">الإصدارات والوسوم</a><a href="roadmap.html">الخطة</a><a href="boot.html">نصائح الإقلاع</a>
+    <button class="langbtn" id="langbtn" data-slug="versioning" data-lang="ar" data-other="../versioning.html">English</button>
+  </nav>
+</header>
+<main class="wrap">
+<h1>الإصدارات والوسوم والإصدارات المنشورة</h1>
+<h2>الإصدارات</h2>
+<p><code>MAJOR.MINOR.PATCH</code>، في <code>antarlinux-kit/VERSION</code>. ذلك الملف هو المكان الوحيد الذي يعيش فيه الرقم: قوائم الإقلاع وبانر الطرفية وعناوين النوافذ ومتن الإصدار كلها تقرأه.</p>
+<ul>
+<li><code>PATCH</code> لإعادة بناء تصلح شيئاً دون تغيير ما هو النظام.</li>
+<li><code>MINOR</code> لقدرة جديدة يراها المستخدم.</li>
+<li><code>MAJOR</code> لتغيير يكسر طريقة تثبيت النظام أو استخدامه.</li>
+</ul>
+<h2>الوسوم والإصدارات</h2>
+<ul>
+<li>إصدار واحد لكل نسخة لكل رقم. والوسم <code>build-&lt;n&gt;</code>، يعدّ عبر المشروع كله، ولا يُعاد استخدامه.</li>
+<li>العنوان <code>AntarLinuxOS &lt;version&gt;</code> لـ32 بت و<code>AntarLinuxOS 64 &lt;version&gt;</code> لـ64 بت. وكل بناء نُشر قبل أول إصدار مستقر تجريبي، وعنوانه يقول ذلك: <code>AntarLinuxOS beta &lt;version&gt;</code>، <code>AntarLinuxOS 64 beta &lt;version&gt;</code>، <code>AntarLinuxOS Pro beta &lt;version&gt;</code>.</li>
+<li>النسخ التجريبية مرقّمة بترتيب نشرها لا بترتيب بنائها: <code>build-21</code> هو beta 0.1.1، و<code>build-20</code> هو beta 0.1.2، و<code>build-22</code> هو Pro beta 0.1.3، و<code>build-23</code> هو beta 0.1.4، و<code>build-25</code> هو beta 0.1.5، و<code>build-26</code> هو beta 0.1.6، و<code>build-27</code> هو beta 0.1.7، و<code>build-28</code> هو beta 0.1.8. و<code>build-20</code> و<code>build-21</code> أُنشئا في الثانية نفسها ونُشرا بفارق خمس عشرة ثانية، ولهذا يضع ترتيب النشر 21 أولاً.</li>
+<li>ملف ISO واحد و<code>SHA256SUMS.txt</code> واحد لكل إصدار، تحت 2 غيغابايت. والصورة لا تُقسَّم أبداً.</li>
+<li>نسخة 64 بت تحمل وسم <code>latest</code>. ونسخة 32 بت لا تحمله.</li>
+<li>الإصدار المنشور نهائي. وسَمه وملفاته لا تتغير أبداً. وإن كان الإصدار خاطئاً، فالإصدار التالي يصلحه.</li>
+<li>يمكن تصحيح عنوان أو متن في مكانه حين يكون النص خاطئاً، ويُسجَّل التصحيح هنا. في 2026-12-10 أعاد المالك تسمية كل بناء منشور قبل 1.0.0 إلى ترقيم النسخ التجريبية أعلاه. والوسوم والملفات والأحجام والبصمات لم تُمس، وكل متن يقول الآن إن 1.0.0 يحل مكانه.</li>
+<li>يمكن تصحيح متن الإصدار في مكانه حين يكون نصه خاطئاً، ويُلتزم التصحيح إلى هذا المستودع في الوقت نفسه.</li>
+<li>المسودات يصنعها سير العمل، وتُفحص على <a href="qa.html">قائمة ضمان الجودة</a>، ولا تُنشر إلا بعد النظر في صورها.</li>
+</ul>
+<h2>الفروع</h2>
+<ul>
+<li><code>main</code> يحمل ما يحتاجه القارئ: الملف التعريفي والوثائق والصور والرخصة و<code>antarlinux-kit.txt</code>، الملف الواحد الذي يعيد بناء العدة.</li>
+<li>مصادر العدة وسير عمل CI في <code>work/live-x86</code>؛ والملف المجمَّع في <code>main</code> يُعاد توليده منها بـ<code>antarlinux-kit/make-bundle.py</code>، فلا يختلف المجمَّع عن المصادر أبداً.</li>
+<li>البناءات تُشغَّل من <code>test/live-x86</code> الذي يطابق <code>work/live-x86</code>.</li>
+<li><code>main</code> محمي: لا دفع قسري ولا حذف. والتاريخ لا يُعاد كتابته.</li>
+</ul>
+<h2>ما تحتاجه خطوة النشر</h2>
+<p>سير العمل لا يستطيع إنشاء إصدار هنا. قيس في 2026-12-10: وظيفة النشر تصل إلى <code>POST /releases</code> مع <code>Contents: write</code> مطبوعاً من العدّاء والمستودع مضبوطاً على القراءة والكتابة، وأي GitHub تجيب <code>HTTP 403: Resource not accessible by integration</code>، في مهمة طويلة وقصيرة alike. وتغيير إعداد أذونات سير العمل لا يحرّكها.</p>
+<p>وما ينجح، وهو ما تستخدمه كل إصدارات اليوم:</p>
+<ol>
+<li>يُنشأ الإصدار بمفتاح المالك نفسه، كمسودة، وبالمتن الذي يولّده <code>antarlinux-kit/ci/publish-release.sh</code> من أدلة البناء نفسه. وفحوص السكربت تجري فعلاً: أسطر الإثبات، وحجم الـISO مقابل الحجم الذي أقلعه البناء، وملف واحد تحت 2 غيغابايت.</li>
+<li>تُرفع الملفات بـ<code>.github/workflows/publish-assets.yml</code>، الذي ينزّل أثر <code>antar-&lt;arch&gt;-release</code> من البناء نفسه ويرفع الـISO و<code>SHA256SUMS.txt</code> إلى ذلك الإصدار. والرفع إلى إصدار قائم من عدّاء يعمل؛ أما إنشاؤه فلا. والعدّاء يطبع أيضاً عدد البايتات وSHA256 الذي حسبه من الملف الذي استلمه، فبصمة المتن دليل لا رقم مكتوب بيد.</li>
+<li>تُنشر المسودة بالعنوان، ووسم <code>latest</code> لـ64 بت، وبلا علامة pre-release.</li>
+</ol>
+<h2>كيف يُصنع إصدار</h2>
+<ol>
+<li>غيّر العدة، والتزمها، وادفع إلى <code>test/live-x86</code>.</li>
+<li>شغّل <code>build.yml</code> بـ<code>edition=light|pro</code> و<code>preflight=false</code> و<code>arch</code> و<code>boots=all</code> و<code>publish=false</code> والوسم والإصدار. و<code>publish=draft</code> و<code>publish=true</code> لا يمكن أن يعملا، للسبب أعلاه؛ وأثر البناء نفسه هو ما يُنشر.</li>
+<li>نزّل الأدلة، وانظر في كل صورة، وافحص <a href="qa.html">قائمة ضمان الجودة</a>.</li>
+<li>أنشئ المسودة بمفتاح المالك بـ<code>antarlinux-kit/ci/publish-release.sh</code>، وشغّل <code>publish-assets.yml</code> بالوسم ومعرّف التشغيل واسم الأثر، ثم انشر المسودة بالعنوان ووسم <code>latest</code> لـ64 بت وبلا علامة pre-release.</li>
+<li>أضف الإصدار إلى <a href="changelog.html">سجل التغييرات</a>.</li>
+</ol>
+</main>
+<footer class="wrap">
+  <div class="links">
+    <a href="https://archive.org/details/antarlinuxos-1.0.0">صفحة الإصدار على archive.org</a>
+    <a href="https://github.com/Antar-linux-os/AntarOS-">GitHub</a>
+    <a href="changelog.html">سجل التغييرات</a>
+  </div>
+  <div>AntarLinuxOS — ملفات الإصدار وبصماتها على archive.org. تحقّق من البصمة بعد التحميل.</div>
+</footer>
+<script>
+(function(){
+  var KEY='antar-lang';
+  var here=document.documentElement.lang;
+  try {
+    var want=localStorage.getItem(KEY);
+    if (want && want!==here) {
+      var btn=document.getElementById('langbtn');
+      if (want==='ar' && here==='en') location.replace(btn.dataset.other);
+      else if (want==='en' && here==='ar') location.replace(btn.dataset.other);
+    }
+  } catch(e) {}
+  var b=document.getElementById('langbtn');
+  b.addEventListener('click',function(){
+    try { localStorage.setItem(KEY, b.dataset.lang==='en' ? 'ar' : 'en'); } catch(e) {}
+    location.href=b.dataset.other;
+  });
+})();
+</script>
+</body>
+</html>

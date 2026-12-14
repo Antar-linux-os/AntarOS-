@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=AntarWin11
+Comment=Windows 11 shaped controls for AntarLinuxOS home
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=AntarWin11
+MetacityTheme=AntarWin11
+IconTheme=Papirus
+CursorTheme=Adwaita
+ButtonLayout=:minimize,maximize,close

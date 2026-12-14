@@ -1,0 +1,264 @@
+# ============================================================
+#  AntarLinuxOS - المرحلة الأولى
+#  الأساس + XFCE + العربية + الخطوط (نسخة home)
+#
+#  كل سطر حزمة واحدة، والأسطر التي تبدأ بـ # تُتجاهل.
+#  هذه القائمة تُستخدم في مكانين: مستودع الحزم على القرص،
+#  وقائمة /etc/apk/world داخل النظام الحيّ.
+#
+#  فايرفوكس متصفح النسخة الحية. LibreOffice غير مثبت في النظام الحي.
+# ============================================================
+
+# --- محرك مدير الملفات ---
+# sakhr-filemanager is Sakhr's own window over libfm-qt; without the engine the
+# target is not built at all and the desktop's Files tile opens nothing, which is
+# the defect this edition spent 13 December killing. libfm-qt-lang is what makes
+# its own menus Arabic.
+libfm-qt
+libfm-qt-lang
+
+# --- الأساس ---
+alpine-base
+doas
+sudo
+dhcpcd
+dhcpcd-openrc
+
+# --- الأجهزة والصوت ---
+pciutils
+usbutils
+alsa-utils
+
+# --- سيرفر الرسوميات ---
+xorg-server
+xinit
+setxkbmap
+xf86-input-libinput
+xf86-input-evdev
+xf86-input-synaptics
+xf86-input-vmmouse
+
+# شاشة SiS 330 + بدائل احتياطية
+xf86-video-sis
+xf86-video-vesa
+xf86-video-fbdev
+xdpyinfo
+xwininfo
+xf86-video-intel
+xf86-video-amdgpu
+xf86-video-nouveau
+mesa-dri-gallium
+mesa-egl
+mesa-gl
+
+
+# --- الخدمات ---
+dbus
+dbus-openrc
+dbus-x11
+elogind
+elogind-openrc
+lxdm
+lxdm-lang
+lxdm-openrc
+openbox
+sddm
+sddm-openrc
+eudev
+udev-init-scripts-openrc
+xwayland
+
+# --- برامج نسخة home: برنامج واحد لكل مهمة، كلها داخل الصورة وتعمل بلا شبكة ---
+# جي بارتد أداة أساسية لا تُترك للمتجر: صاحب التوزيعة طلبها مثبّتة (2026-12-11)،
+# وتظهر في «كل التطبيقات» في النسخة الحيّة وفي المثبَّتة معاً.
+gparted
+# vlc's interface is English and stays English: Alpine packages no translations for it
+# at all (`vlc-qt` carries no .mo or .qm file), and building it with its own catalogue is
+# a rebuild every upstream release for a project run this way. celluloid is the candidate
+# to replace it: its Arabic ships as a distro translation package (celluloid-lang carries
+# usr/share/locale/ar/LC_MESSAGES/celluloid.mo), it needs only the GTK4 and mpv libraries
+# this image already has, and its whole cost is 5.9 MB against vlc's 59.8 MB.
+# haruna was the first candidate and is not installable in v3.25: the package asks for
+# so:libMpvQt.so.3 and the only provider, mpvqt 1.2.1, provides so:libMpvQt.so.4.
+# Both players are here while the evaluation runs; one of them is removed when it is decided.
+vlc
+celluloid
+celluloid-lang
+vlc-qt
+# xarchiver هو مدير الملفات المضغوطة بالنقر المزدوج، و7zip يفتح rar و7z
+# (اسم الحزمة في ألباين 3.25 هو 7zip، وp7zip لم يبق منه شيء)
+7zip
+bluez
+bluez-openrc
+networkmanager
+networkmanager-openrc
+cups
+cups-openrc
+system-config-printer
+libreoffice-writer
+libreoffice-calc
+libreoffice-impress
+gimp
+inkscape
+audacity
+obs-studio
+kdenlive
+thunderbird
+telegram-desktop
+qbittorrent
+simple-scan
+
+# --- سطح المكتب: KDE Plasma 6 بمظهر ويندوز 11 (قرار المستخدم 2026-12-10) ---
+# XFCE خرج من نسخة home؛ النسخة الخفيفة 32-بت تبقى على XFCE كما هي.
+plasma-desktop
+plasma-workspace
+plasma-workspace-lang
+plasma-desktop-lang
+kwin
+kwin-lang
+kscreen
+kscreen-lang
+powerdevil
+plasma-nm
+plasma-nm-lang
+plasma-pa
+plasma-pa-lang
+plasma-systemmonitor
+kdeplasma-addons
+systemsettings
+systemsettings-lang
+kinfocenter
+kinfocenter-lang
+dolphin
+dolphin-lang
+konsole
+konsole-lang
+kate
+kate-lang
+# The KDE programs that replace the XFCE ones for the same jobs. Each of
+# these was a package the old HOME-APPS.md refused as a duplicate of an
+# XFCE program; with Plasma as the desktop it is the other way round.
+gwenview
+gwenview-lang
+okular
+okular-lang
+kcalc
+kcalc-lang
+ark
+ark-lang
+spectacle
+spectacle-lang
+breeze
+breeze-lang
+breeze-icons
+qqc2-desktop-style
+plasma-integration
+kde-cli-tools
+bluedevil
+kwallet
+kwallet-pam
+# ترجمات أطر KDE ونصوص Qt نفسها: بدونها تظهر عناوين قوائم Kate وKonsole
+# بالإنجليزية داخل جلسة عربية (شوهد في صور 1.1.0)، لأن ألباين تحمل ترجمة كل
+# إطار في حزمة -lang مستقلة. مجلد اللغة يُقلَّم بعد التثبيت إلى ar/en/fr/de
+# كما بقية النظام، فتكلفتها في الصورة لا تزيد عن لغات أربع.
+qt6-qttranslations
+kxmlgui-lang
+kio-lang
+ki18n-lang
+kconfigwidgets-lang
+kiconthemes-lang
+kparts-lang
+ktexteditor-lang
+kwidgetsaddons-lang
+kcompletion-lang
+kjobwidgets-lang
+sonnet-lang
+kpackage-lang
+knewstuff-lang
+kbookmarks-lang
+kcmutils-lang
+kservice-lang
+kglobalaccel-lang
+# qdbus6 is how the look is applied to a running shell; it ships in qt6-qttools
+qt6-qttools
+# أيقونة الشبكة في الشريط تأتي من plasmoid الشبكة داخل plasma-nm
+sound-theme-freedesktop
+
+# --- الأيقونات: Papirus هي الافتراضية في home ---
+adwaita-icon-theme
+papirus-icon-theme
+
+# --- الخطوط ---
+font-noto-arabic
+font-inter
+font-dejavu
+font-liberation
+harfbuzz
+fribidi
+
+# --- اللغات: عربي أولاً + إنجليزي وفرنسي وألماني ---
+musl-locales
+glib-lang
+musl-locales-lang
+xkeyboard-config-lang
+
+dnsmasq
+dnsmasq-openrc
+
+# Essential tools and apps in the live desktop.
+scrot
+fastfetch
+chafa-libs
+xdotool
+audacious
+firefox
+# gvfs holds the metadata thunar reads to know a launcher is trusted;
+# without it the desktop icons carry a warning emblem that cannot be cleared.
+gvfs
+# fastfetch decodes the logo PNG through ImageMagick before chafa draws it
+imagemagick-libs
+# draws the terminal logo into a file for fastfetch to print
+chafa
+
+# polkit decides whether the session may reboot, shut down or suspend, and
+# whether a password prompt appears when the store installs something. Without
+# it elogind answers "no" to every one of those questions, and the Start menu
+# filtered the reboot and shutdown entries out instead of showing them.
+polkit
+polkit-elogind
+polkit-openrc
+polkit-kde-agent-1
+
+# A desktop without sound is not finished. The session log of build 69 showed
+# kpipewire unable to connect and "org.kde.pulseaudio: context kaput": there was
+# no sound server in the image, so the volume applet and every program with
+# sound were dead on a fresh install. pipewire also serves the screen sharing
+# and thumbnail paths that expect it.
+pipewire
+pipewire-pulse
+wireplumber
+
+# --- صخر: واجهة النسخة home ---
+# The shell itself is built in build.sh and installed into the root; these are
+# the packages it needs to run. Qt6 lives in community, and the two platform
+# plugin packages are what make one binary work on X11 (the session that ships
+# as the default) and on Wayland (the labwc session, kept as the second one).
+qt6-qtbase
+qt6-qtbase-x11
+qt6-qtbase-wayland
+qt6-qtwayland
+# labwc is the compositor the shell's plan names for Wayland. It is installed
+# and its session entry ships, but it is not the default: see docs/HOME-DESKTOP.md.
+labwc
+# The X11 session's compositing manager, without which the menu and the quick
+# settings have no fade at all.
+picom
+# sddm hands an X11 session its display through an xauth cookie; without this
+# the session cannot open the display it was given.
+xauth
+# The zone files: without them the machine has no zone of its own and the panel
+# reads UTC whatever the user set.
+tzdata
+# The lock: X11, PAM, no compositor, and small enough for the machine this
+# edition is for.
+slock

@@ -1,2 +1,9 @@
-# Local live session requires no password; installed accounts use their password.
-%wheel ALL=(ALL:ALL) NOPASSWD: ALL
+# The live desktop may do exactly one thing as root: install software from the
+# store. The live account has no password, so a password prompt would be a dead
+# end for a beginner, and "ALL" was worse than a root session because it looked
+# like an ordinary desktop while any program could take the machine.
+#
+# apk is the package manager, so this is a real power and not a small one: a
+# package's own install scripts run as root. That is the price of a store, and it
+# is the only price the desktop pays here.
+%wheel ALL=(root) NOPASSWD: /sbin/apk

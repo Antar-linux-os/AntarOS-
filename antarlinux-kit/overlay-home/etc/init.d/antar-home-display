@@ -1,0 +1,40 @@
+#!/sbin/openrc-run
+# The normal home session uses SDDM/PAM and native Wayland. LXDM remains
+# for the explicit VESA recovery boot; starting it first strands KWin on X11.
+depend() {
+	need antar-setup dbus udev-settle
+}
+# sddm carries its own runlevel symlink, so on a normal boot it is already up by
+# the time this service runs and `rc-service sddm start` returns non-zero for
+# "already started". That non-zero exit was reported as "antar-home-display
+# failed to start" on every boot while the desktop came up fine. Start only what
+# is down, and keep a real start failure a failure.
+start_service() {
+	rc-service "$1" status >/dev/null 2>&1 && return 0
+	rc-service "$1" start >/dev/null 2>&1 || true
+	# A display manager that is up is what matters here. sddm's own init script
+	# can report failure after a successful start, so the state is checked rather
+	# than the exit code.
+	_i=0
+	while [ "$_i" -lt 20 ]; do
+		rc-service "$1" status >/dev/null 2>&1 && return 0
+		sleep 1
+		_i=$((_i + 1))
+	done
+	return 1
+}
+start() {
+	if grep -qw antar_safe=1 /proc/cmdline; then
+		start_service lxdm && start_service antar-x-fallback
+	else
+		start_service elogind && start_service sddm
+	fi
+}
+stop() {
+	if grep -qw antar_safe=1 /proc/cmdline; then
+		rc-service antar-x-fallback stop
+		rc-service lxdm stop
+	else
+		rc-service sddm stop
+	fi
+}

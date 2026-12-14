@@ -1,3 +1,13 @@
+# DORMANT. GitHub reads workflow files only from the root `.github/workflows/` of a
+# repository, and this kit is a directory inside AntarOS-, not a repository of its own: so
+# nothing here has ever run and nothing here can run until the kit is published separately.
+# It is kept because a standalone kit would need it, and it says so at the top rather than
+# looking like a workflow that builds the kit today.
+#
+# The check that protects this kit - that the one-file bundle matches the tree it was
+# generated from - runs in the root workflow, before the Alpine download:
+# `python3 antarlinux-kit/ci/check-kit-drift.py`. It has one red run (48997399964, a bundle
+# staged before it was regenerated) and green runs since, which is the proof it is wired.
 # AntarLinuxOS ISO workflow. Builds full or Pro images on manual dispatch.
 # Launch with GitHub Actions -> Run workflow; releases contain split ISO parts.
 name: بناء AntarLinuxOS
@@ -44,6 +54,16 @@ jobs:
         run: |
           sh antarlinux-kit.txt
           ls -l antarlinux-kit
+
+      # This workflow only has the bundle: it unpacks it and builds from what came out,
+      # so there is no tree to compare against and the drift check cannot run here. It
+      # runs in the source repository, before the bundle is published. What can be said
+      # here is that the bundle unpacks into something that looks like the kit.
+      - name: التحقق من محتوى المجموعة بعد فكّها
+        run: |
+          test -f antarlinux-kit/build.sh
+          test -f antarlinux-kit/ci/check-kit-drift.py
+          echo "the bundle unpacks; drift against the tree is checked in the source repository"
 
       - name: تنزيل صورة ألباين 3.25
         run: docker pull alpine:3.25

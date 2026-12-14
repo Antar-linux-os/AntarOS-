@@ -7,12 +7,32 @@ else
 fi
 # CI only: the same welcome the terminal window draws, plus a line under it so
 # the probe can tell a blank terminal from a terminal whose command never ran.
-SZ=$(stty size 2>/dev/null)
-if [ -n "$SZ" ]; then
-	ANTAR_WELCOME_ROWS=${SZ% *}
-	ANTAR_WELCOME_COLS=${SZ#* }
-	export ANTAR_WELCOME_ROWS ANTAR_WELCOME_COLS
+if [ "${XDG_SESSION_TYPE:-}" = wayland ] && [ -n "${WAYLAND_DISPLAY:-}" ]; then
+	printf '\033]0;AntarLinuxOS Home\007'
+	# The same welcome a person's konsole gets. This branch used to print only a
+	# summary, so a home frame could not show the terminal logo at all and the
+	# home image looked as if it had none.
+	/usr/local/bin/antar-welcome --always | tee /tmp/antar-ci-terminal.out
+	printf 'AntarLinuxOS %s | KDE Plasma | Wayland\n\n' "$VER"
+	free -m
+	printf '\n'
+	# The root probe separately checks the running compositor and shell, and
+	# samples memory while this terminal stays open for the QEMU screenshot.
+	printf '%s\n' "$WAYLAND_DISPLAY" > "$XDG_RUNTIME_DIR/antar-ci-terminal-ready"
+	exec sleep 900
 fi
+# The size is not read here and handed to the welcome. A window is still being
+# sized when its shell starts, so a single read at this point is the size of a
+# window that is about to change: this read said ninety-nine by thirty-two for a
+# window that settled at ninety by twenty-four, and the picture drawn for the
+# larger one put its own closing line off the bottom of the frame. The welcome
+# watches the size itself until it holds still, which is what a person's terminal
+# gets, so this runs exactly what a person runs.
 /usr/local/bin/antar-welcome --always | tee /tmp/antar-ci-terminal.out
-echo "AntarLinuxOS $VER - Alpine Linux 3.25 - LXQt" | tee -a /tmp/antar-ci-terminal.out
+_de=$(pgrep -x xfce4-session >/dev/null 2>&1 && echo XFCE || echo LXQt)
+# The Alpine version is read, not typed in. It used to be a literal 3.25 in this
+# line, which would keep claiming 3.25 after the base moved and could be mistaken
+# for the OS field saying Alpine, the bug that was fixed in /etc/os-release.
+_ar=$(cat /etc/alpine-release 2>/dev/null)
+echo "AntarLinuxOS $VER - Alpine ${_ar:-unknown} - $_de" | tee -a /tmp/antar-ci-terminal.out
 sleep 900

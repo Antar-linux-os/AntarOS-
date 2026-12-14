@@ -1,0 +1,101 @@
+#!/bin/sh
+# The Sakhr session on X11.
+#
+# The shell positions its own panel, its start menu and its quick settings, and
+# on X11 a client's own geometry is what the server uses: that is the only
+# session in which milestone 1's windows land where the design puts them.
+#
+# picom runs first on a machine that can afford it, because the menu and the quick
+# settings fade with a window opacity animation (160 ms and 140 ms): without a
+# compositing manager an X11 window has no alpha at all and the fade is simply not
+# drawn.
+#
+# «وضع الأجهزة الضعيفة» means no compositor at all, not a compositor with fewer
+# effects, so the shell answers the question before picom starts: `sakhr-shell
+# --weak-mode` prints one word, "weak" or "normal", and exits 0. Only "normal"
+# starts picom. A shell that is missing, that fails, that prints nothing or prints
+# anything else, gets no compositor: a machine that cannot give a clear answer is
+# more likely to be the weak one, and guessing the other way costs it the one thing
+# weak mode exists to protect.
+# The machine's zone, as a file the user can change: the C library takes it from
+# here for the whole session, so the panel and everything under it agree, and a
+# change is one line in /etc/timezone and a new session rather than a rebuild.
+if [ -r /etc/timezone ]; then
+	TZ=$(sed -n '1s/[[:space:]]*$//p' /etc/timezone)
+	[ -n "$TZ" ] && export TZ
+fi
+
+# The language of everything that is not our own shell. The session exported no
+# locale at all, so every application inherited C: VLC drew its menu bar in English
+# on an Arabic desktop, and anything that formats a date or sorts a name did the same.
+# musl does not use glibc's locale files, but gettext and Qt both read these to find
+# their own catalogues, and this image carries them: vlc's Arabic catalogue is inside
+# the vlc package and Qt's are in qt6-qttranslations. Without the variables nothing
+# looks for either.
+# This script carried its own copy of the language, and it is the copy that decides a live
+# session: the live image does not run lxdm (the walk found no lxdm process at all), so the
+# display manager's wrapper never runs here. That made five copies of one fact, and the two
+# that decide - this one for the live session, the wrapper for an installed one - could
+# disagree the first time either changed. It reads the file the display manager reads now, so
+# the language, the desktop name, the locale path and the GTK renderer reach a live session by
+# the same road they reach an installed one.
+if [ -r /etc/profile.d/00-antar-lang.sh ]; then
+	. /etc/profile.d/00-antar-lang.sh
+else
+	export LANG=ar_EG.UTF-8
+	export LANGUAGE=ar
+	export LC_MESSAGES=ar_EG.UTF-8
+	export LC_CTYPE=ar_EG.UTF-8
+fi
+echo "antar-sakhr-x11: LANG=$LANG LANGUAGE=$LANGUAGE desktop=${XDG_CURRENT_DESKTOP:-unset} gsk=${GSK_RENDERER:-unset} locpath=${MUSL_LOCPATH:-unset}" >&2
+[ -d /usr/share/locale/ar ] || echo "antar-sakhr-x11: no /usr/share/locale/ar on this image" >&2
+
+compositor_wanted() {
+	command -v sakhr-shell >/dev/null 2>&1 || return 1
+	answer=$(sakhr-shell --weak-mode 2>/dev/null) || return 1
+	[ "$answer" = "normal" ]
+}
+
+# The sound server. It is started by an XDG autostart entry for the desktops that
+# read those, and this session is openbox: nothing would ever start pipewire here,
+# so the mixer answers nothing and the panel can only say the sound is
+# unavailable, on every machine including one with a card.
+# pipewire keeps its sockets in the runtime directory, and a session started by a
+# service rather than by a display manager does not always have one exported.
+# A session that dies before it draws anything has to say so. The service sends
+# this script's stderr to /var/log/antar-session.log, and without this line the
+# only trace of a session that never reached openbox is the absence of windows.
+trap 'rc=$?; echo "antar-sakhr-x11: exited before the session, rc=$rc" >&2' EXIT
+echo "antar-sakhr-x11: start uid=$(id -u) display=${DISPLAY:-none} xdg_runtime_dir=${XDG_RUNTIME_DIR:-unset}" >&2
+
+# The runtime directory pipewire keeps its sockets in. A session started by a
+# service rather than a display manager does not always have one, and the path may
+# exist without being writable by this user. Neither case may stop the session, so
+# this picks a directory that is usable and cannot fail.
+if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -d "$XDG_RUNTIME_DIR" ] || [ ! -w "$XDG_RUNTIME_DIR" ]; then
+	XDG_RUNTIME_DIR=/run/user/$(id -u)
+	if [ ! -d "$XDG_RUNTIME_DIR" ] || [ ! -w "$XDG_RUNTIME_DIR" ]; then
+		XDG_RUNTIME_DIR=${HOME:-/tmp}/.run
+		mkdir -p "$XDG_RUNTIME_DIR" 2>/dev/null
+		chmod 700 "$XDG_RUNTIME_DIR" 2>/dev/null
+	fi
+fi
+export XDG_RUNTIME_DIR
+echo "antar-sakhr-x11: xdg_runtime_dir=$XDG_RUNTIME_DIR" >&2
+if [ -x /usr/local/bin/antar-sound ]; then
+	/usr/local/bin/antar-sound || echo "antar-sakhr-x11: antar-sound returned $?" >&2
+fi
+
+if compositor_wanted; then
+	# The log goes somewhere this user can write. /tmp belongs to root as much as
+	# to anyone, and a root-owned /tmp/picom.log left by an earlier run made picom
+	# die with "Permission denied", so the session started with no compositing
+	# manager at all. If no log can be opened picom still runs, quietly: a
+	# compositing manager that cannot log beats a session without one.
+	picom_log="${XDG_RUNTIME_DIR:-${HOME:-/tmp}}/sakhr-picom.log"
+	mkdir -p "$(dirname "$picom_log")" 2>/dev/null
+	: >>"$picom_log" 2>/dev/null || picom_log=/dev/null
+	picom --backend xrender --no-fading-openclose >"$picom_log" 2>&1 &
+	sleep 1
+fi
+exec env SAKHR_COMPOSITOR=openbox sakhr-session

@@ -1,0 +1,27 @@
+# كتالوج متجر AntarLinuxOS home
+# الأعمدة مفصولة بمحرف الجدولة (Tab)، وكل سطر برنامج واحد:
+#   القسم بالعربية <TAB> القسم بالإنجليزية <TAB> اسم الحزمة <TAB> الاسم بالعربية <TAB> الوصف بالعربية <TAB> الوصف بالإنجليزية
+# الأسطر التي تبدأ بـ # تُتجاهل. اسم الحزمة هو ما يثبّته apk، والباقي للعرض فقط.
+# لا تُحذف حزمة من هنا إن كانت مثبّتة في الصورة: المتجر يعرض حالتها ويسمح بفتحها.
+الإنترنت	Internet	firefox	فايرفوكس	متصفح الإنترنت، ويقرأ العربية من اليمين إلى اليسار	Web browser, Arabic right-to-left
+الإنترنت	Internet	thunderbird	ثندربيرد	البريد الإلكتروني	Email client
+الإنترنت	Internet	telegram-desktop	تيليجرام	محادثات ومراسلة	Messaging
+الإنترنت	Internet	qbittorrent	كيوبيتورنت	تنزيل الملفات الكبيرة	BitTorrent downloads
+المكتب	Office	libreoffice-writer	ليبرأوفيس رايتر	كتابة المستندات والرسائل	Word processor
+المكتب	Office	libreoffice-calc	ليبرأوفيس كالك	الجداول والحسابات	Spreadsheet
+المكتب	Office	libreoffice-impress	ليبرأوفيس إمبريس	العروض التقديمية	Presentations
+الوسائط	Media	vlc	مشغل الوسائط	يشغّل معظم صيغ الفيديو والصوت	Plays most video and audio formats
+الوسائط	Media	audacious	مشغل الموسيقى	ملفات الصوت والموسيقى	Music player
+الوسائط	Media	audacity	أوداسيتي	تسجيل الصوت وتحريره	Audio recorder and editor
+الوسائط	Media	obs-studio	تصوير الشاشة	تسجيل الشاشة والبث	Screen recording
+الوسائط	Media	kdenlive	مونتاج الفيديو	قص الفيديو وتركيبه	Video editor
+الصور والتصميم	Graphics	gimp	جيمب	تحرير الصور والرسم	Image editor
+الصور والتصميم	Graphics	inkscape	إنكسكيب	الرسم المتجهي والشعارات	Vector drawing
+الصور والتصميم	Graphics	simple-scan	الماسح الضوئي	سحب الورق من الماسحة	Scanning
+الأدوات	Utilities	gparted	تقسيم الأقراص	إدارة أقسام القرص، للمتقدمين	Disk partitioning
+الأدوات	Utilities	htop	مراقب النظام	العمليات والذاكرة في نص واحد	System monitor
+الأدوات	Utilities	system-config-printer	الطابعات	إضافة طابعة وضبطها	Printer setup
+الأدوات	Utilities	hplip	طابعات HP	تعريفات طابعات HP	HP printer drivers
+الأدوات	Utilities	konsole	الطرفية	سطر الأوامر، للمتقدمين	Terminal
+النظام	System	systemsettings	الإعدادات	كل إعدادات النظام في نافذة واحدة	All system settings
+ويندوز	Windows	wine	تشغيل برامج ويندوز	يشغّل برامج .exe التي تعمل على ويندوز	Run Windows programs

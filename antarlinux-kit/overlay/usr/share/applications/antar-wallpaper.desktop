@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=الخلفية
+Name[en]=Wallpaper
+Comment=اختر خلفية من خلفيات النظام أو صورة من ملفاتك
+Comment[en]=Pick one of the shipped wallpapers or a picture of your own
+Exec=antar-choose-wallpaper
+Icon=preferences-desktop-wallpaper
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=wallpaper;background;خلفية;

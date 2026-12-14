@@ -1,0 +1,10 @@
+# The music player is not on the desktop or in the menu any more, by his word.
+# audacious stays installed; this only keeps it out of the lists, which read
+# .desktop files. Hidden=true is the standard way to say that, rather than a
+# filter inside the shell.
+[Desktop Entry]
+Type=Application
+Name=Audacious
+Name[ar]=الموسيقى
+Exec=audacious
+Hidden=true

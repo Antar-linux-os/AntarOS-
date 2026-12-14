@@ -1,0 +1,6 @@
+# The lock screen painted KDE's own picture while the desktop behind it was the
+# green calligraphy: the build 75 lock frame shows a blurred KDE wallpaper with
+# a flower, not his wallpaper. The lock screen reads its own wallpaper entry, so
+# it is pointed at the same image the desktop uses.
+[Greeter][Wallpaper][org.kde.image][General]
+Image=/usr/share/backgrounds/antar/00-arabic-green.jpg

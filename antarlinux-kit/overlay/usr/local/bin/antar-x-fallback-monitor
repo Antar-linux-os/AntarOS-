@@ -22,53 +22,28 @@ wait_for_x() {
 	return 1
 }
 
-# Does :0 answer? Root has no display cookie of its own; the server names its cookie
-# with -auth on its own command line, so the query goes through that.
-display_answers() {
-	_p=$(pgrep -xo Xorg 2>/dev/null || pgrep -xo X 2>/dev/null || true)
-	[ -n "$_p" ] || return 1
-	if ! command -v xdpyinfo >/dev/null 2>&1; then
-		# No way to ask the display. Fall back to a live socket and a log with no fatal
-		# error, and let the caller's own log say the question could not be asked: a
-		# missing tool must not look like a dead display.
-		[ -S /tmp/.X11-unix/X0 ] || return 1
-		! tail -n 5 /var/log/Xorg.0.log 2>/dev/null | grep -q 'Server terminated with error'
-		return
-	fi
-	_auth=$(tr '\0' ' ' < "/proc/$_p/cmdline" 2>/dev/null | sed -n 's/.*-auth[[:space:]]\{1,\}\([^[:space:]]*\).*/\1/p')
-	if [ -n "$_auth" ] && [ -r "$_auth" ]; then
-		XAUTHORITY="$_auth" xdpyinfo -display :0 >/dev/null 2>&1 && return 0
-	fi
-	xdpyinfo -display :0 >/dev/null 2>&1
-}
-
-# Wait for a display that answers, not for a process that exists. Xorg appears long
-# before lxdm has finished starting it, so judging the moment the process shows up
-# rejected configurations that were still coming up - which is how the safe entry
-# lost its display in the run before this one.
-wait_for_display() {
-	_t=0
-	while [ "$_t" -lt "$1" ]; do
-		display_answers && return 0
-		sleep 3
-		_t=$((_t + 3))
-	done
-	return 1
-}
-
-# Healthy means: :0 answers now, and still answers fifteen seconds later. A display
-# that answers and then dies is not healthy.
-#
-# This used to compare the Xorg pid before and after the sleep instead, and to call
-# the display unhealthy when the pid changed. That is what an lxdm restart looks
-# like, so a machine with a working desktop was reported "failed", the recovery
-# message was drawn on top of it, and the person was told their graphics had not
-# started while they were looking at them. The process is not the display; the
-# answer from :0 is.
+# Healthy means: the same X server process is still alive after 15 seconds and
+# a display :0 query answers. A process that appears and dies is not healthy.
 x_healthy() {
-	display_answers || return 1
+	pid1=$(pgrep -xo Xorg 2>/dev/null || pgrep -xo X 2>/dev/null || true)
+	[ -n "$pid1" ] || return 1
 	sleep 15
-	display_answers
+	pid2=$(pgrep -xo Xorg 2>/dev/null || pgrep -xo X 2>/dev/null || true)
+	[ -n "$pid2" ] || return 1
+	[ "$pid1" = "$pid2" ] || return 1
+	# Root has no display cookie of its own; the server names its cookie with
+	# -auth on its own command line, so query the display through that.
+	auth=$(tr '\0' ' ' < "/proc/$pid1/cmdline" 2>/dev/null | sed -n 's/.*-auth[[:space:]]\{1,\}\([^[:space:]]*\).*/\1/p')
+	if command -v xdpyinfo >/dev/null 2>&1; then
+		if [ -n "$auth" ] && [ -r "$auth" ]; then
+			XAUTHORITY="$auth" xdpyinfo -display :0 >/dev/null 2>&1 && return 0
+		fi
+		xdpyinfo -display :0 >/dev/null 2>&1 && return 0
+	fi
+	# No readable cookie: a server that survived 15 s with a live socket and no
+	# fatal termination in its log is running.
+	[ -S /tmp/.X11-unix/X0 ] || return 1
+	! tail -n 5 /var/log/Xorg.0.log 2>/dev/null | grep -q 'Server terminated with error'
 }
 
 report_xlog() {
@@ -102,7 +77,7 @@ EOF
 	esac
 }
 
-if wait_for_display 120 && x_healthy; then
+if wait_for_x 90 && x_healthy; then
 	log 'ANTAR_X_VERDICT healthy driver=initial (persistent Xorg PID and xdpyinfo :0 succeeded)'
 	exit 0
 fi
@@ -124,23 +99,12 @@ for driver in vesa fbdev; do
 	log "initial configuration unhealthy; switching to $driver"
 	set_driver "$driver"
 	rc-service lxdm restart >> "$LOG" 2>&1 || true
-	if wait_for_display 90 && x_healthy; then
+	if wait_for_x 60 && x_healthy; then
 		log "ANTAR_X_VERDICT healthy driver=$driver (persistent Xorg PID and xdpyinfo :0 succeeded)"
 		exit 0
 	fi
-	# Say why, not just that: "failed health check" covers three different faults -
-	# no X server started at all, a server that started and died, and a server that
-	# is up but will not answer for :0 - and the log has to name the one that
-	# happened or the next run cannot tell them apart either.
-	log "$driver: Xorg pids $(pgrep -x Xorg 2>/dev/null | tr '\n' ' '), config $(ls "$XORG_D" 2>/dev/null | tr '\n' ' '), socket $([ -S /tmp/.X11-unix/X0 ] && echo present || echo missing)"
 	report_xlog "$driver fallback failed health check"
 done
 
 log 'ANTAR_X_VERDICT failed drivers=initial,vesa,fbdev'
-# There is nothing left to try, and the machine is now a black screen. Say so where
-# the user can read it, and name the entry that is the way back in. The verdict line
-# above stays in the log so a photograph of the screen and a log line describe the
-# same event.
-chvt 1 2>/dev/null || true
-/usr/local/bin/antar-video-help &
 exit 0

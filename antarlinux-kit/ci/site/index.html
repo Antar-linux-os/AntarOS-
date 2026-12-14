@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home — AntarLinuxOS</title>
+<link rel="icon" href="img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<style>
+:root{--bg:#0a0f0d;--panel:#111a16;--panel2:#0e1512;--line:rgba(255,255,255,.08);--ink:#eaf3ee;--dim:#9db3a8;--green:#3fbf7f;--green-d:#2f9e63;--teal:#1f7f6f;--gold:#e0b13c}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 700px at 85% -10%,rgba(63,191,127,.16),transparent 60%),radial-gradient(900px 600px at 10% 110%,rgba(31,127,111,.14),transparent 60%),var(--bg);color:var(--ink);font-family:"Noto Sans Arabic","Segoe UI","Inter",system-ui,sans-serif;line-height:1.8}
+a{color:var(--green)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+header{display:flex;align-items:center;gap:14px;padding:22px 0;flex-wrap:wrap}
+header img.mark{width:44px;height:44px;border-radius:50%}
+header .name{font-weight:700;font-size:19px}
+header .name small{display:block;font-weight:400;font-size:12px;color:var(--dim)}
+nav{margin-inline-start:auto;display:flex;gap:14px;font-size:14px;flex-wrap:wrap;align-items:center}
+nav a{color:var(--dim);text-decoration:none}
+nav a:hover,nav a.on{color:var(--green)}
+.langbtn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 12px;border-radius:999px;font-size:13px;cursor:pointer;font-family:inherit}
+main{padding:26px 0 60px}
+h1{font-size:34px;line-height:1.3;margin:0 0 14px;font-weight:800}
+h2{font-size:26px;margin:38px 0 10px;font-weight:800}
+h3{font-size:20px;margin:26px 0 8px}
+h4{font-size:17px;margin:20px 0 6px}
+p{color:#d3e2d9}
+li{color:#cfe0d6;margin-bottom:6px}
+code{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:#0b120f;border:1px solid var(--line);padding:2px 6px;border-radius:6px;direction:ltr;display:inline-block}
+pre{background:#0b120f;border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;direction:ltr;text-align:left}
+pre code{border:0;padding:0;background:none}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+.steps{display:grid;gap:14px;margin:16px 0}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.step h3{margin:0 0 6px;font-size:17px}
+.note{border-inline-start:3px solid var(--gold);background:rgba(224,177,60,.08);padding:12px 16px;border-radius:10px;margin:16px 0;color:#f0e3c2;font-size:15px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:16px 0}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+figure img{display:block;width:100%}
+figcaption{padding:10px 14px;font-size:14px;color:var(--dim)}
+figcaption b{display:block;color:var(--ink);font-size:15px}
+.chk{display:inline-block;width:16px;height:16px;border:1px solid var(--dim);border-radius:4px;text-align:center;line-height:14px;font-size:11px;color:transparent;margin-inline-end:6px}
+.chk.on{color:#05130c;background:var(--green);border-color:var(--green)}
+.rel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:14px 0}
+.btn{display:inline-block;padding:11px 20px;border-radius:11px;font-weight:700;text-decoration:none;font-size:15px}
+.btn.primary{background:linear-gradient(180deg,var(--green),var(--green-d));color:#05130c}
+.btn.ghost{border:1px solid var(--line);color:var(--ink);background:var(--panel)}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--dim);font-size:14px}
+footer .links{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+@media (max-width:820px){.two,.shots{grid-template-columns:1fr}h1{font-size:28px}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <a href="index.html"><img class="mark" src="img/mascot-256.png" alt="AntarLinuxOS"></a>
+  <div class="name">AntarLinuxOS<small>A light Arabic desktop on Alpine Linux</small></div>
+  <nav><a href="index.html" class="on">Home</a><a href="install.html">Install</a><a href="editions.html">Editions</a><a href="guide.html">Guide</a><a href="changelog.html">Changelog</a><a href="qa.html">QA</a><a href="versioning.html">Versioning</a><a href="roadmap.html">Roadmap</a><a href="boot.html">Boot advice</a>
+    <button class="langbtn" id="langbtn" data-slug="index" data-lang="en" data-other="ar/index.html">العربية</button>
+  </nav>
+</header>
+<main class="wrap">
+<h1>A light Arabic desktop that runs on old machines</h1>
+<p style="font-size:19px;color:#cfe0d6">Built on Alpine Linux 3.25 with the LXQt desktop. It boots from a USB stick into a full Arabic desktop, needs less than 300 MB of memory, and installs to the disk from the disc itself with no network.</p>
+<p><a class="btn primary" href="#download">Download 1.0.0</a> &nbsp; <a class="btn ghost" href="install.html">How to install</a></p>
+<div class="two">
+  <div class="card"><h3>Light, measured</h3><p>The live session used 268 to 279 MiB in a 714 MiB machine. The installed system used 235.77 MiB in a 739 MiB machine. Both figures were printed by fastfetch inside the running system, not estimated.</p></div>
+  <div class="card"><h3>Arabic from the first screen</h3><p>The session, the login screen, the store and the wallpaper are Arabic and right to left, with Noto Arabic, Kufi and Naskh fonts installed.</p></div>
+</div>
+<h2>Screenshots</h2>
+<p>Every picture is from the 1.0.0 image itself, from the live session and from the installed system.</p>
+<div class="shots">
+<figure><img src="img/greeter.jpg" alt="Arabic login screen"><figcaption><b>The login screen</b>The green Arabic calligraphy wallpaper, the Arabic heading, and the language keys at the bottom.</figcaption></figure>
+<figure><img src="img/desktop.jpg" alt="Desktop with fastfetch"><figcaption><b>The live desktop</b>fastfetch reading 235 MiB of 739 MiB, with Arabic icon names.</figcaption></figure>
+<figure><img src="img/store.jpg" alt="The application store"><figcaption><b>The store</b>The full program list right to left, with each program's state and Arabic confirm buttons.</figcaption></figure>
+<figure><img src="img/installed.jpg" alt="Installed system with Firefox"><figcaption><b>After installing</b>The install confirmation in Arabic, Firefox on the network, and a terminal showing the system figures.</figcaption></figure>
+</div>
+<h2 id="download">Download 1.0.0</h2>
+<p>One ISO per architecture. If you do not know which your machine is, start with 64-bit; if it does not boot, use the 32-bit image. <a href="guide.html">Which one do I need?</a></p>
+<div class="rel">
+<h3>1.0.0 — 64-bit</h3>
+<p style="color:#9db3a8;font-size:14px;margin:0 0 12px">antarlinuxos-3.25-x86_64.iso · 2.13 GB (2,128,625,664 bytes) · x86_64</p>
+<p><a class="btn primary" href="https://archive.org/download/antarlinuxos-1.0.0/antarlinuxos-3.25-x86_64.iso">Direct download</a> &nbsp; <a class="btn ghost" href="https://archive.org/download/antarlinuxos-1.0.0/SHA256SUMS">SHA256SUMS</a></p>
+<p style="font-size:13px;color:#9db3a8;margin:12px 0 4px">SHA-256</p>
+<code>badd98394a48ed533746cc63dfcfb8ceb4d65c988d8b8a9d8c28c39b5c55ae10</code>
+</div>
+<div class="rel">
+<h3>1.0.0 — 32-bit</h3>
+<p style="color:#9db3a8;font-size:14px;margin:0 0 12px">antarlinuxos-3.25-x86.iso · 1.94 GB (1,940,455,424 bytes) · x86</p>
+<p><a class="btn primary" href="https://archive.org/download/antarlinuxos-1.0.0/antarlinuxos-3.25-x86.iso">Direct download</a> &nbsp; <a class="btn ghost" href="https://archive.org/download/antarlinuxos-1.0.0/SHA256SUMS">SHA256SUMS</a></p>
+<p style="font-size:13px;color:#9db3a8;margin:12px 0 4px">SHA-256</p>
+<code>14b1a8f9b411cd4605124af914e9e799972a83530eb1e82d7f6004b4279672ac</code>
+</div>
+<div class="note">Check the checksum before you write the image: <code>sha256sum -c SHA256SUMS</code> on Linux, <code>certutil -hashfile &lt;file&gt; SHA256</code> on Windows. Compare it with the line above.</div>
+<h2>Read more</h2>
+<ul>
+<li><a href="install.html">How to install</a>: writing the USB, booting, the live session, the installer, first boot.</li>
+<li><a href="editions.html">Editions</a>: what each edition is for, and what the home edition will be.</li>
+<li><a href="guide.html">Guide</a>: requirements, 32 versus 64, how the system works, and the questions a beginner asks.</li>
+<li><a href="changelog.html">Changelog</a>, <a href="qa.html">QA checklist</a>, <a href="versioning.html">Versioning</a>, <a href="roadmap.html">Roadmap</a>.</li>
+</ul>
+</main>
+<footer class="wrap">
+  <div class="links">
+    <a href="https://archive.org/details/antarlinuxos-1.0.0">The release on archive.org</a>
+    <a href="https://github.com/Antar-linux-os/AntarOS-">GitHub</a>
+    <a href="changelog.html">Changelog</a>
+  </div>
+  <div>AntarLinuxOS — release files and checksums on archive.org. Verify the checksum after downloading.</div>
+</footer>
+<script>
+(function(){
+  var KEY='antar-lang';
+  var here=document.documentElement.lang;
+  try {
+    var want=localStorage.getItem(KEY);
+    if (want && want!==here) {
+      var btn=document.getElementById('langbtn');
+      if (want==='ar' && here==='en') location.replace(btn.dataset.other);
+      else if (want==='en' && here==='ar') location.replace(btn.dataset.other);
+    }
+  } catch(e) {}
+  var b=document.getElementById('langbtn');
+  b.addEventListener('click',function(){
+    try { localStorage.setItem(KEY, b.dataset.lang==='en' ? 'ar' : 'en'); } catch(e) {}
+    location.href=b.dataset.other;
+  });
+})();
+</script>
+</body>
+</html>

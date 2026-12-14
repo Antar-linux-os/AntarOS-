@@ -94,15 +94,16 @@ cd antarlinux-kit
         dirs[:] = sorted(d for d in dirs if d not in {".git", "out", "work", "scripts", "__pycache__"})
         if not dirs and not names and root != KIT:
             out.append("mkdir -p '%s'\n" % os.path.relpath(root, KIT))
-    # Executable bits are copied from the source tree, not from a list kept here.
-    # A list kept here is a second place to forget a file, and it did forget one:
-    # /etc/init.d/lxdm was not on it, so the unpacked kit produced an image whose
-    # display manager was not executable and whose live session never started.
+    # The executable bits come from the tree, not from a list kept here. The list that
+    # used to live on this line missed six files that git records as executable -
+    # etc/init.d/lxdm among them - so a kit unpacked from this file produced a live
+    # image whose display manager was mode 644, and OpenRC skipped it without a word.
+    # A hand-kept list of modes is the same defect as a hand-kept list of settings.
     execs = [rel for rel, path in items
-             if not os.path.islink(path) and (os.stat(path).st_mode & 0o111)]
-    if execs:
-        out.append("\nchmod 0755 " + " ".join("'%s'" % r for r in execs) + "\n")
-    out.append("""# Executable bits were set above from the modes the source tree carries.
+             if not os.path.islink(path) and os.stat(path).st_mode & 0o111]
+    out.append("\nchmod +x %s 2>/dev/null || true\n"
+               % " ".join("'%s'" % e for e in execs))
+    out.append("""# Set source-kit executable bits once; the command above includes all live tools.
 
 printf '\\nتم إنشاء المجموعة في مجلد antarlinux-kit\\n'
 printf 'اقرأ الآن:  antarlinux-kit/README.ar.txt\\n\\n'

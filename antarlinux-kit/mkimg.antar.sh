@@ -35,11 +35,8 @@ profile_antar() {
 	#
 	# كان هنا سابقاً بحجة ترك ضبط الشاشة لدرايفر X (xf86-video-sis) بدل درايفر
 	# النواة. الحجة لا تصحّ في هذه النواة: Alpine's linux-lts x86_64 config has no
-	# CONFIG_FB_SIS and no CONFIG_DRM_SIS, so no sisfb module is built and there is
-	# no kernel driver for a SiS card to hold back. The driver's documentation and
-	# its uapi header still ship (linux-doc, linux-headers), which is why the kernel
-	# docs name the SiS 330 series while the image carries no such module: the source
-	# is still in the tree, Alpine simply does not enable it. What nomodeset did
+	# CONFIG_FB_SIS and no CONFIG_DRM_SIS, because sisfb was removed from mainline,
+	# so there is no kernel driver for a SiS card to hold back. What nomodeset did
 	# do was stop i915, amdgpu, nouveau, virtio-gpu and qxl from driving the display
 	# on every machine that is not SiS, and stop simpledrm from picking up the
 	# firmware framebuffer. X then autodetected fbdev, needed a /dev/fb0 that
@@ -57,15 +54,8 @@ profile_antar() {
 	kernel_cmdline="console=tty0 console=ttyS0,115200 antar_squashfs_root=1"
 
 	# 10 ثوانٍ في قائمة الإقلاع، تكفي لاختيار المدخل الآمن
-	# ANTAR_BOOT_TIMEOUT exists for the CI machine: it boots the safe entry by
-	# pressing Down and Enter, and the loader has to still be counting down when
-	# those keys arrive. The shipping image keeps ten seconds; a CI image can ask
-	# for longer, and the walk then proves the entry rather than the timeout.
-	syslinux_timeout="${ANTAR_BOOT_TIMEOUT:-100}"
-	# ANTAR_BOOT_PROMPT exists for the same machine: if the menu fails to draw for any
-	# reason, a prompt still accepts a label name, and the safe entry can be chosen by
-	# typing it. The shipping image hides the prompt as before.
-	syslinux_prompt="${ANTAR_BOOT_PROMPT:-0}"
+	syslinux_timeout="100"
+	syslinux_prompt="0"
 
 	apkovl="genapkovl-antar.sh"
 	hostname="antar"
@@ -98,7 +88,7 @@ build_syslinux() {
 		mv "$DESTDIR"/usr/share/syslinux/$_fn "$DESTDIR"/boot/syslinux/$_fn ||
 			die "syslinux module $_fn is missing from the syslinux package"
 	done
-	rm -rf "${DESTDIR:?}"/usr
+	rm -rf "$DESTDIR"/usr
 }
 
 # بصمة القسم في mkimage هي قائمة الحزم وحدها: قسم syslinux مبنيٌّ بقائمة ملفات
@@ -111,6 +101,21 @@ section_syslinux() {
 
 # قائمة إقلاع من مدخلين: عادي، وآمن (VESA) لو فشل درايفر SiS.
 # نصوص قائمة الإقلاع بالإنجليزية لأن خط إقلاع syslinux لا يرسم العربية.
+#
+# mkimg.base.sh ينسخ قائمة ثابتة من وحدات syslinux ويترك menu.c32 خارجها،
+# وبدونه لا يرسم syslinux أي قائمة: يظهر سطر "boot:" وحده، ومع PROMPT 0
+# لا يرى المستخدم المدخلين أبداً ولا يستطيع اختيار المدخل الآمن على جهاز BIOS.
+# القائمة هنا هي نفس قائمة ألباين مع menu.c32 مضافاً، وما عدا ذلك لم يتغير.
+build_syslinux() {
+	local _fn
+	mkdir -p "$DESTDIR"/boot/syslinux
+	apk fetch --root "$APKROOT" --stdout syslinux | tar -C "$DESTDIR" -xz usr/share/syslinux
+	for _fn in isohdpfx.bin isolinux.bin ldlinux.c32 libutil.c32 libcom32.c32 mboot.c32 menu.c32; do
+		mv "$DESTDIR"/usr/share/syslinux/$_fn "$DESTDIR"/boot/syslinux/$_fn
+	done
+	rm -rf "$DESTDIR"/usr
+}
+
 syslinux_gen_config() {
 	_ver=$(cat "${ANTAR_KIT:-.}/VERSION" 2>/dev/null || echo 1.0.2)
 	# UI menu.c32 draws the menu the two MENU LABEL lines below describe. Without it

@@ -27,4 +27,13 @@
     <keybind key="A-Return"><action name="Execute"><command>qterminal</command></action></keybind>
     <keybind key="A-F4"><action name="Close"/></keybind>
   </keyboard>
+  <!-- حجم الطرفية: نسبة من الشاشة لا رقم ثابت. الشاشة الكبيرة تعطي طرفية عالية
+       تكفي لرسم النخلة، والشاشة الصغيرة تبقى النافذة داخلها بدل أن تخرج أسفلها.
+       موضعه هنا بعد لوحة المفاتيح لأن openbox يقرأ الملف بترتيب مخططه. -->
+  <applications>
+    <application class="qterminal">
+      <position><center>yes</center></position>
+      <size><width>62%</width><height>78%</height></size>
+    </application>
+  </applications>
 </openbox_config>

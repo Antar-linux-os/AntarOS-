@@ -1,0 +1,4 @@
+# DRM modules bind only to matching hardware; udev also loads device aliases.
+virtio-gpu
+bochs
+fuse

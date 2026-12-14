@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Antar sound
+Comment=Starts PipeWire for the session
+Exec=/usr/local/bin/antar-sound
+NoDisplay=true
+X-KDE-autostart-phase=1

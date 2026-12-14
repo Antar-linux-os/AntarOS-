@@ -4,13 +4,38 @@
 # The runner marks itself through the DMI product name; every other machine
 # starts nothing at all.
 [ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" = "AntarCI" ] || exit 0
+# Home must open a native Wayland window, not a window on an X11 greeter.
+#
+# Home also has an X11 session, the sakhr shell on openbox, and this script used
+# to exit outright when the session was not Wayland. The frame that came back
+# from it had no terminal at all: no welcome, no mark, and the probe reported an
+# empty list of windows. So the Wayland check now decides which platform to ask
+# konsole for, not whether to open a terminal.
+#
+# The window is full screen rather than a fixed cell count. The count was 90x15,
+# which is smaller than the mark needs and was chosen for a smaller screen than
+# the 1280x800 this capture runs at; asking for full screen lets konsole report
+# the rows the screen actually has and the welcome draws the largest mark that
+# fits, instead of a size being guessed for it here.
+if command -v konsole >/dev/null 2>&1; then
+	if [ "$XDG_SESSION_TYPE" = wayland ] && [ -n "${WAYLAND_DISPLAY:-}" ]; then
+		export QT_QPA_PLATFORM=wayland
+	else
+		export DISPLAY="${DISPLAY:-:0}"
+		export QT_QPA_PLATFORM=xcb
+	fi
+	exec konsole --fullscreen --separate --hold -e /usr/local/bin/antar-ci-terminal
+fi
+if [ -x /etc/init.d/antar-home-display ]; then
+	exit 1
+fi
 (
 	LOG=/tmp/antar-ci-open-app.log
 	export DISPLAY="${DISPLAY:-:0}"
 	i=0
 	WID=
 	while [ "$i" -lt 40 ]; do
-		WID=$(xdotool search --class qterminal 2>/dev/null | head -n 1)
+		WID=$({ xdotool search --class qterminal 2>/dev/null; xdotool search --class xfce4-terminal 2>/dev/null; } | head -n 1)
 		[ -n "$WID" ] && break
 		sleep 1
 		i=$((i + 1))
@@ -28,4 +53,11 @@
 		xdotool getwindowgeometry "$WID" >>"$LOG" 2>&1
 	fi
 ) &
-exec qterminal -w /home/antar -e /usr/local/bin/antar-ci-terminal
+# The terminal is whatever the edition ships: LXQt has qterminal, XFCE has its own.
+if command -v qterminal >/dev/null 2>&1; then
+	exec qterminal -w /home/antar -e /usr/local/bin/antar-ci-terminal
+elif command -v xfce4-terminal >/dev/null 2>&1; then
+	exec xfce4-terminal --working-directory=/home/antar --title="Antar CI" -x /usr/local/bin/antar-ci-terminal
+else
+	exec xterm -e /usr/local/bin/antar-ci-terminal
+fi

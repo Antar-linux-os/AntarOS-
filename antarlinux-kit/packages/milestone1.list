@@ -53,6 +53,11 @@ elogind-openrc
 lxdm
 lxdm-lang
 lxdm-openrc
+# polkitd: the image ships lxqt-policykit (the prompt) but never the daemon
+# behind it, and the build refuses a root without the polkit service. The
+# elogind build is the one that matches this image: there is no systemd.
+polkit-elogind
+polkit-openrc
 
 # --- سطح المكتب LXQt (أصغر من XFCE بحوالي 38 ميجا) ---
 lxqt-session
@@ -73,13 +78,15 @@ qterminal
 obconf-qt
 openbox
 qt6-qtbase
+# The wallpaper chooser's dialog. It is GTK 3, the toolkit the editor on this
+# desktop already uses; the zenity in this release is GTK 4 and opens no window
+# on the live image's X server.
+yad
 qt6-qtsvg
 qt6-qttranslations
 
 # --- مظهر Windows-inspired ---
 yaru-icon-theme
-tango-icon-theme
-adwaita-icon-theme
 numix-themes
 
 # --- الخطوط ---
@@ -132,40 +139,3 @@ gvfs
 imagemagick-libs
 # draws the terminal logo into a file for fastfetch to print
 chafa
-at-spi2-core-lang
-audacious-lang
-audacious-plugins-lang
-elogind-lang
-gcr-lang
-glib-networking-lang
-gnome-keyring-lang
-gnome-online-accounts-lang
-gsettings-desktop-schemas-lang
-gspell-lang
-gst-plugins-bad-lang
-gst-plugins-base-lang
-gstreamer-lang
-gtk+3.0-lang
-gtk4.0-lang
-gtksourceview4-lang
-gvfs-lang
-iso-codes-lang
-json-glib-lang
-kwindowsystem-lang
-libadwaita-lang
-libfm-qt-lang
-libgtop-lang
-libkscreen-lang
-liblxqt-lang
-libsecret-lang
-libsoup3-lang
-libxfce4ui-lang
-libxfce4util-lang
-mousepad-lang
-obconf-qt-lang
-qtermwidget-lang
-xdg-user-dirs-lang
-xfconf-lang
-zenity-lang
-gdk-pixbuf-lang
-shared-mime-info-lang

@@ -6,8 +6,10 @@ supervisor=supervise-daemon
 name="Display Manager"
 description="Lightweight Display Manager from LXDM"
 
-command=/usr/bin/env
-command_args="LANG=ar_EG.UTF-8 LC_ALL=ar_EG.UTF-8 LANGUAGE=ar /usr/sbin/lxdm"
+# The language comes from /etc/profile.d/00-antar-lang.sh through this wrapper, so the live
+# image and an installed system read the same file and the installer's language choice
+# reaches the graphical session instead of only the login shells.
+command=/usr/local/bin/antar-lxdm
 
 depend() {
 	provide display-manager

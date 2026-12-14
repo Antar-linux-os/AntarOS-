@@ -1,0 +1,21 @@
+[General]
+ColorScheme=BreezeLight
+Name=BreezeLight
+AccentColor=47,158,99
+font=Inter,10,-1,5,50,0,0,0,0,0
+menuFont=Inter,10,-1,5,50,0,0,0,0,0
+toolBarFont=Inter,9,-1,5,50,0,0,0,0,0
+desktopFont=Inter,10,-1,5,50,0,0,0,0,0
+smallestReadableFont=Inter,8,-1,5,50,0,0,0,0,0
+fixed=DejaVu Sans Mono,10,-1,5,50,0,0,0,0,0
+[KDE]
+LookAndFeelPackage=org.antarlinux.home
+SingleClick=false
+AnimationDurationFactor=0.7
+widgetStyle=Breeze
+[Icons]
+Theme=breeze
+[Toolbar style]
+ToolButtonStyle=TextBesideIcon
+[WM]
+activeFont=Inter,11,-1,5,57,0,0,0,0,0

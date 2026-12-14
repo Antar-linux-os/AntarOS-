@@ -1,4 +1,18 @@
 #!/bin/sh
+
+# The command line of a running program, read from /proc. `ps -o args= -C name` looks like the
+# obvious way and answers nothing on this image: busybox ps has no -C, and the empty line it
+# returns reads exactly like "the program is not running". Two readings tonight were made with
+# it - the display manager and the window manager - and both would have been empty on a machine
+# that was running them. pgrep finds the pid; /proc/<pid>/cmdline is the command line.
+cmdline_of() { # $1 = program name
+	_pid=$(pgrep -x "$1" 2>/dev/null | head -n 1)
+	if [ -n "$_pid" ]; then
+		tr '\0' ' ' <"/proc/$_pid/cmdline" 2>/dev/null
+	else
+		printf 'none'
+	fi
+}
 # CI-only guest probe. Called as a serial getty login program.
 # Waits for the video verdict, gives LXDM its chance to autologin, starts the
 # LXQt session itself when autologin did not, then reports display state,
@@ -12,6 +26,10 @@ exec >>"$OUT" 2>&1
 if [ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" != "AntarCI" ]; then
 	exit 0
 fi
+# Which copy of this program is running: the one the runner delivered at boot, or the
+# one baked into the image. A walk that tested the old script must not look like a walk
+# that tested the repository.
+echo "ci_program_source=${ANTAR_CI_PROGRAM_SOURCE:-image}"
 
 # CI only: a live boot with a blank virtio disk attached installs to that disk
 # end to end instead of probing a desktop. The installed system boots the same
@@ -19,6 +37,13 @@ fi
 if [ -b /dev/vda ] && grep -q squashfs /proc/mounts 2>/dev/null; then
 	echo '=== ANTAR_CI_INSTALL_BEGIN ==='
 	date
+	# The live session's own values, printed before the install so the run can compare them with
+	# the installed system's. The graphical install walk printed these and this path did not, so
+	# road_compare came back unmeasured on every non-graphical install: a comparison that never had
+	# two sides to compare.
+	_ls=$(pgrep -f 'sakhr-shell' 2>/dev/null | head -n 1)
+	echo "live_session_pid=${_ls:-none}"
+	echo "live_session_env=$(tr '\0' '\n' <"/proc/${_ls}/environ" 2>/dev/null | grep -E '^(LANG|LANGUAGE|XDG_CURRENT_DESKTOP|GSK_RENDERER|MUSL_LOCPATH)=' | sort | tr '\n' ' ')"
 	lsblk -dnpo NAME,SIZE,TYPE 2>&1
 	printf 'live mounts: '; grep -E 'squashfs' /proc/mounts | tr '\n' ' '; echo
 	printf 'network: '; ip -o link 2>/dev/null | awk '{print $2}' | tr '\n' ' '; echo
@@ -35,7 +60,10 @@ if [ -b /dev/vda ] && grep -q squashfs /proc/mounts 2>/dev/null; then
 		apk --no-network --repository "$d" search -x xorg-server 2>&1 | head -n 5
 		break
 	done
+	INSTALL_MODE=$(cat /etc/antar-ci-install-mode 2>/dev/null || echo setup-disk)
+	echo "install mode: $INSTALL_MODE"
 	ANTAR_NONINTERACTIVE=1 \
+	ANTAR_INSTALL_MODE="$INSTALL_MODE" \
 	ANTAR_LANGUAGE=ar ANTAR_KEYBOARD=us,ara ANTAR_APPS= \
 	ANTAR_USER=antar ANTAR_PASSWORD=antar ANTAR_PASSWORD_CONFIRM=antar \
 	ANTAR_DISK=/dev/vda ANTAR_CONFIRM_ERASE=yes \
@@ -48,6 +76,333 @@ if [ -b /dev/vda ] && grep -q squashfs /proc/mounts 2>/dev/null; then
 	sync
 	poweroff -f
 	exit 0
+fi
+
+# Native Wayland accepts neither the old Xorg verdict nor an X11 window on a
+# greeter as proof. The root probe observes the genuine user session; it
+# never launches its own desktop or substitutes a virtual compositor frame.
+if [ -x /etc/init.d/antar-home-display ]; then
+	echo '=== ANTAR_CI_GUEST_PROBE_BEGIN ==='
+	user_id=$(id -u antar 2>/dev/null || echo 1000)
+	ready="/run/user/$user_id/antar-ci-terminal-ready"
+	layout=/home/antar/.config/plasma-org.kde.plasma.desktop-appletsrc
+	# Which session the installed system starts, and the checks follow it. This block was written
+	# for a Plasma Wayland session: it waited for plasmashell and kwin_wayland, so a home image
+	# that starts the Sakhr session on X11 reported no session at all while the desktop was on
+	# screen. lxdm's own session line is the fact, and the wait is built from it.
+	sess_cmd=$(grep -m1 '^session=' /etc/lxdm/lxdm.conf 2>/dev/null | cut -d= -f2-)
+	sddm_sess=$(grep -m1 '^Session=' /etc/sddm.conf.d/*.conf 2>/dev/null | cut -d= -f2-)
+	case "$sess_cmd" in
+	*antar-sakhr-x11*) session_kind=sakhr-x11 ;;
+	*) session_kind=plasma-wayland ;;
+	esac
+	echo "installed_session_cmd=${sess_cmd:-none}"
+	echo "installed_sddm_session=${sddm_sess:-none}"
+	echo "installed_session_kind=$session_kind"
+	# The installed system keeps its login screen, and that is right: a real user
+	# signs in with the password they chose. sddm's greeter is a Wayland client, so
+	# this probe cannot type into it from here. It announces the greeter and the CI
+	# harness types the test password on the emulated keyboard, the same input a
+	# person produces; whatever session follows is the installed system signing a
+	# user in, not this probe starting a desktop.
+	# lxdm autologins the desktop user, so the Sakhr session arrives with no greeter to photograph.
+	# What is printed instead is the login configuration and the display manager process: the
+	# proof of that road is the session itself, not a prompt.
+	if [ "$session_kind" = sakhr-x11 ] && ! grep -q squashfs /proc/mounts 2>/dev/null; then
+		echo '=== HOME_LOGIN ==='
+		printf 'lxdm config: '; grep -hE '^(autologin|skip_password|session)=' /etc/lxdm/lxdm.conf 2>/dev/null | tr '\n' ' '; echo
+		printf 'lxdm process: '; cmdline_of lxdm; echo
+		printf 'xsessions: '; ls -1 /usr/share/xsessions 2>/dev/null | tr '\n' ' '; echo
+		# The login screen needs a person, and the harness types on the emulated keyboard. It waits
+		# for this marker, which the sddm road printed and this one did not - so on the lxdm road
+		# nothing was ever typed, no session appeared, and every check downstream of signing in
+		# went red on a system that was waiting at its login screen. The marker means "a greeter is
+		# on screen and the keyboard is wanted", whichever display manager draws it.
+		g=0
+		while [ "$g" -lt 60 ]; do
+			if pgrep -x lxdm >/dev/null 2>&1 || pgrep -f sddm-greeter >/dev/null 2>&1; then break; fi
+			sleep 2
+			g=$((g + 2))
+		done
+		printf 'greeter processes: '; pgrep -a -f 'lxdm|sddm-greeter' 2>/dev/null | head -n 3 | tr '\n' ' '; echo
+		echo 'ANTAR_GREETER_READY'
+	fi
+	if [ "$session_kind" = plasma-wayland ] && ! grep -q squashfs /proc/mounts 2>/dev/null; then
+		g=0
+		while [ "$g" -lt 180 ]; do
+			if pgrep -x sddm-greeter-qt6 >/dev/null 2>&1 ||
+				pgrep -x sddm-greeter >/dev/null 2>&1; then
+				break
+			fi
+			sleep 2
+			g=$((g + 2))
+			done
+		echo '=== HOME_GREETER ==='
+		printf 'greeter process: '; pgrep -a -f sddm-greeter 2>/dev/null | head -n 2 | tr '\n' ' '; echo
+		printf 'greeter theme and background: '
+		grep -hE '^[[:space:]]*(Current|Theme|background)=' \
+			/etc/sddm.conf /etc/sddm.conf.d/*.conf \
+			/usr/share/sddm/themes/*/theme.conf.user 2>/dev/null | tr '\n' ' '; echo
+		printf 'session entries: '; ls -1 /usr/share/wayland-sessions /usr/share/xsessions 2>/dev/null | tr '\n' ' '; echo
+		printf 'autologin config present: '
+		ls -1 /etc/sddm.conf.d/*autologin* 2>/dev/null | tr '\n' ' '; echo
+		echo 'ANTAR_GREETER_READY'
+	fi
+	# The session itself is the condition: plasmashell and kwin_wayland owned by
+	# the user, our panel in the layout, his wallpaper on it. The CI terminal
+	# socket only exists in a live boot and an installed system has no konsole
+	# running, so neither can gate the session check: waiting on them is why the
+	# installed boot reported nothing at all.
+	session_up_plasma() {
+		pgrep -u "$user_id" -x plasmashell >/dev/null 2>&1 || return 1
+		pgrep -u "$user_id" -x kwin_wayland >/dev/null 2>&1 || return 1
+		[ -s "$layout" ] || return 1
+		grep -q '^plugin=org.kde.panel$' "$layout" || return 1
+		grep -q '00-arabic-green.jpg' "$layout" || return 1
+		# In a live boot the CI terminal is the window the memory sample is taken
+		# with; if it is not up yet, the sample would be of an empty desktop.
+		if [ -f "$ready" ]; then
+			pgrep -u "$user_id" -x konsole >/dev/null 2>&1 || return 1
+		fi
+		return 0
+	}
+	# The Sakhr session's own condition: the shell and the window manager, both owned by the
+	# desktop user. A session that is up on X11 has no plasmashell and no kwin_wayland, which is
+	# why the old check could never pass here.
+	session_up() {
+		if [ "$session_kind" = sakhr-x11 ]; then
+			pgrep -u "$user_id" -x sakhr-shell >/dev/null 2>&1 || return 1
+			pgrep -u "$user_id" -x openbox >/dev/null 2>&1 || return 1
+			return 0
+		fi
+		session_up_plasma
+	}
+	for i in $(seq 1 240); do
+		session_up && break
+		sleep 2
+	done
+	if session_up; then
+		# Preserve a late framebuffer as well as the normal capture to
+		# distinguish slow first startup from a permanently absent panel.
+		sleep 15
+		echo '=== MEMORY_WITH_WINDOW ==='
+		# BusyBox ps has no -u, and every process list this probe printed through
+		# it came out empty: the installed boot was reported as having no window and
+		# no sound server while the desktop was on screen. The owner is a column.
+		if [ "$session_kind" = sakhr-x11 ]; then
+			_sp=$(pgrep -u "$user_id" -x sakhr-shell 2>/dev/null | head -n 1)
+			echo "installed_display_manager=$(cmdline_of lxdm)"
+			echo "installed_wm=$(cmdline_of openbox)"
+			echo "installed_lang=$(tr '\0' '\n' <"/proc/${_sp}/environ" 2>/dev/null | grep -E '^(LANG|LANGUAGE|XDG_CURRENT_DESKTOP|GSK_RENDERER|MUSL_LOCPATH)=' | sort | tr '\n' ' ')"
+			echo "installed_session_pids=$(pgrep -u "$user_id" -f 'sakhr-shell|sakhr-session|openbox' 2>/dev/null | tr '\n' ' ')"
+		fi
+		echo "windows: $(ps -o user,comm 2>/dev/null | awk '$1 == "antar" {print $2}' | grep -E '^(konsole|dolphin|firefox|kate)$' | tr '\n' ' ')"
+		# What the terminal drew, and for what window: the welcome writes its own
+		# decision and the home session has no other way to report it, because a
+		# Wayland window is not visible to the X tools the X11 walk uses.
+		echo "HOME_WELCOME_DECISION=$(tr '\n' ' ' </tmp/antar-welcome-decision.txt 2>/dev/null)"
+		echo "HOME_KONSOLERC=$(grep -E '^(Width|Height)=' /home/antar/.config/konsolerc 2>/dev/null | tr '\n' ' ')"
+		echo "HOME_KWINRULE=$(grep -cE '^size=' /home/antar/.config/kwinrulesrc 2>/dev/null)"
+		# A desktop without sound is not finished, so the sound server is
+		# reported with the session rather than assumed from the package list.
+		echo "SOUND_PROCESSES=$(ps -o user,comm 2>/dev/null | awk '$1 == "antar" {print $2}' | grep -E '^(pipewire|wireplumber|pipewire-pulse)$' | tr '\n' ' ')"
+		if command -v wpctl >/dev/null 2>&1; then
+			echo "SOUND_DEVICES=$(su -s /bin/sh antar -c "XDG_RUNTIME_DIR=/run/user/$user_id wpctl status 2>&1" 2>&1 | sed -n '/Audio/,/Video/p' | head -n 8 | tr '\n' ' ')"
+		else
+			echo 'SOUND_DEVICES=wpctl not installed'
+		fi
+		free -m
+		echo 'ANTAR_CI_FRAME_READY'
+		# A display that is switched off is black whether or not the compositor
+		# drew anything, and Plasma turns the screen off after an idle period. The
+		# power state is recorded at the moment of the capture, and if the output is
+		# off the probe switches it back on before the late capture: the two frames
+		# then say whether the black screen was blanked or empty. Turning the output
+		# on is a test action in this guest only; no shipped setting changes.
+		_pwr=$(cat /sys/class/drm/card0-Virtual-1/dpms 2>/dev/null || echo unknown)
+		printf 'DISPLAY_POWER_AT_CAPTURE=dpms=%s fb_blank=%s\n' "$_pwr" \
+			"$(cat /sys/class/graphics/fb0/blank 2>/dev/null || echo none)"
+		if [ "$_pwr" = Off ]; then
+			echo 'DISPLAY_WAKE=dpms was Off, switching the output back on before the late frame'
+			echo On > /sys/class/drm/card0-Virtual-1/dpms 2>/dev/null ||
+				echo 'DISPLAY_WAKE=switching it on failed'
+		else
+			echo 'DISPLAY_WAKE=dpms was not Off, so the screen was not switched off'
+		fi
+		sleep 75
+		printf 'DISPLAY_POWER_AT_LATE_CAPTURE=dpms=%s\n' \
+			"$(cat /sys/class/drm/card0-Virtual-1/dpms 2>/dev/null || echo unknown)"
+		echo 'ANTAR_CI_DESKTOP_LATE_READY'
+		# The host captures the late frame, then sends real pointer input
+		# through QEMU to open the menu and double-click Files.
+		sleep 95
+		echo '=== HOME_DOLPHIN_PROCESS ==='
+		ps -o pid,user,comm,args | grep '[d]olphin' || true
+	else
+		echo '=== SESSION_UP=no ==='
+		ps -o user,pid,comm 2>/dev/null | awk '$1 == "antar" && ($3 == "plasmashell" || $3 == "kwin_wayland")' | head -n 5
+	fi
+	if ! grep -q squashfs /proc/mounts 2>/dev/null; then
+		if session_up; then
+			echo 'GREETER_LOGIN=PASS the installed system signed a user in from its own login screen'
+			echo "SIGNIN_SESSIONS=$(loginctl --no-pager list-sessions --no-legend 2>/dev/null | tr '\n' ' ')"
+		elif [ -x /usr/bin/sddm ] || [ -e /etc/sddm.conf ]; then
+			# The probe runs twice on the home edition: once from the boot console,
+			# before anyone has signed in at the greeter, and again inside the
+			# session. The boot-console run cannot see a session and used to write
+			# GREETER_LOGIN=FAIL, which the gate then read as a product failure while
+			# the session was perfectly healthy. This run says pending; the run that
+			# starts inside the session is the one that decides.
+			echo 'GREETER_LOGIN=pending no session in this run; the greeter has not been answered yet'
+		else
+			echo 'GREETER_LOGIN=FAIL no session appeared after the login attempt'
+			pgrep -a -f sddm-greeter 2>&1 | head -n 2
+		fi
+	fi
+	# The programs reported as preinstalled are checked here from the guest
+	# itself, by their desktop entries and their binaries, so a package list is
+	# never mistaken for what a person can open.
+	# GParted is a core program now, so it is checked the way a person meets it:
+	# its desktop entry, which is what the all-applications view lists, and its
+	# binary. Its menu entry runs it as root, so opening it is a separate test.
+	printf 'GParted_DESKTOP_ENTRY='; [ -e /usr/share/applications/gparted.desktop ] && echo present || echo missing
+	printf 'GParted_MENU_GROUP='; grep -h '^Categories=' /usr/share/applications/gparted.desktop 2>/dev/null | head -n 1
+	# --version starts the program and prints it without opening a device, so this
+	# proves the binary runs without touching a disk.
+	printf 'GParted_VERSION='; gparted --version 2>&1 | head -n 1 || echo failed
+	printf 'GParted_LOCALE_KEPT='; ls -d /usr/share/locale/ar /usr/share/locale/en /usr/share/locale/fr /usr/share/locale/de 2>/dev/null | wc -l
+	printf 'GParted_LOCALE_OTHER='; ls -d /usr/share/locale/* 2>/dev/null | grep -vc '/\(ar\|en\|fr\|de\)\(_\|$\)'
+	printf 'QT_TRANSLATIONS_AR='; ls /usr/share/qt6/translations/*_ar.qm 2>/dev/null | wc -l
+	printf 'QT_TRANSLATIONS_OTHER='; ls /usr/share/qt6/translations/*.qm 2>/dev/null | sed 's/.*_//;s/\.qm$//' | grep -vc '^\(ar\|en\|fr\|de\)$'
+	echo '=== INSTALLED_APPS ==='
+	printf 'desktop entries: '; ls -1 /usr/share/applications/*.desktop 2>/dev/null | wc -l
+	for _pair in vlc:vlc firefox:firefox writer:libreoffice-writer calc:libreoffice-calc \
+		impress:libreoffice-impress kate:kate okular:okular gwenview:gwenview ark:ark kcalc:kcalc \
+		gparted:gparted; do
+		_cmd=${_pair%%:*}; _pkg=${_pair##*:}
+		printf 'app %-22s binary=%-8s package=%s\n' "$_pkg" \
+			"$(command -v "$_cmd" >/dev/null 2>&1 && echo present || echo missing)" \
+			"$(apk info -e "$_pkg" >/dev/null 2>&1 && echo present || echo missing)"
+	done
+	echo '=== SESSION_DISPLAY ==='
+	printf 'cmdline: '; cat /proc/cmdline
+	# The black installed screen was measured on a kernel whose command line
+	# carried the serial console alone, so the build says this out loud instead of
+	# leaving it to be read off the cmdline line by hand.
+	printf 'boot_console_tty0: '; tr ' ' '\n' </proc/cmdline | grep -qx 'console=tty0' && echo yes || echo no
+	printf 'vt devices: '; ls -1 /dev/tty[0-9] 2>/dev/null | tr '\n' ' '; echo
+	printf 'active vt: '; cat /sys/class/tty/tty0/active 2>/dev/null
+	printf 'x11 socket dir: '; ls -ld /tmp/.X11-unix 2>&1
+	printf 'drm connectors: '
+	for c in /sys/class/drm/card*/status; do
+		[ -e "$c" ] || continue
+		printf '%s=%s ' "${c%/status}" "$(cat "$c" 2>/dev/null)"
+	done
+	echo
+	kw=$(pgrep -x kwin_wayland 2>/dev/null | head -n 1)
+	if [ -n "$kw" ]; then
+		printf 'kwin pid=%s state=%s wchan=%s\n' "$kw" \
+			"$(awk '/^State:/{print $2}' "/proc/$kw/status" 2>/dev/null)" \
+			"$(cat "/proc/$kw/wchan" 2>/dev/null)"
+		printf 'kwin stack: '; head -n 6 "/proc/$kw/stack" 2>/dev/null | tr '\n' ' '; echo
+	fi
+	printf 'kwin outputs: '; head -c 240 /home/antar/.config/kwinoutputconfig.json 2>/dev/null; echo
+	printf 'dri nodes: '; ls -l /dev/dri 2>&1 | tr '\n' ' '; echo
+	printf 'session user: '; id antar 2>&1
+	printf 'framebuffer consoles: '; ls -1 /sys/class/graphics 2>&1 | tr '\n' ' '; echo
+	printf 'fb0 blank: '; cat /sys/class/graphics/fb0/blank 2>&1
+	printf 'dpms: '; cat /sys/class/drm/card0-Virtual-1/dpms 2>&1
+	printf 'kwin renderer lines: '; grep -i 'opengl\|backend\|composit\|egl' /home/antar/.local/share/sddm/wayland-session.log 2>/dev/null | tail -n 8 | tr '\n' ' '; echo
+	printf 'output enabled/mode: '; cat /sys/class/drm/card0-Virtual-1/enabled 2>&1 | tr '\n' ' '; cat /sys/class/drm/card0-Virtual-1/mode 2>&1
+	# A black frame has two very different causes: nothing drawn, or drawn into a
+	# buffer the display engine is not scanning out. The driver's own summary says
+	# which framebuffer and which plane are live, so the next run does not have to
+	# guess between them.
+	if [ -r /sys/kernel/debug/dri/0/summary ]; then
+		printf 'scanout summary: '; head -n 24 /sys/kernel/debug/dri/0/summary 2>&1 | tr '\n' ' '; echo
+	else
+		printf 'scanout summary: debugfs not mounted ('
+		grep -c ' /sys/kernel/debug ' /proc/mounts 2>/dev/null || true
+		echo ' entries)'
+	fi
+	printf 'kscreen outputs: '; su -s /bin/sh antar -c "XDG_RUNTIME_DIR=/run/user/$user_id kscreen-doctor -o 2>&1" 2>&1 | head -n 14 | tr '\n' ' '; echo
+	echo '=== HOME_SESSION ==='
+	export SYSTEMD_PAGER=cat PAGER=cat
+	cat /proc/cmdline
+	rc-status -a 2>&1
+	loginctl --no-pager list-sessions 2>&1
+	for unit in $(loginctl --no-pager list-sessions --no-legend 2>/dev/null | awk '{print $1}'); do
+		loginctl --no-pager show-session "$unit" -p Name -p Type -p Seat -p State -p Active -p Service 2>&1
+	done
+	ps -o pid,user,rss,comm | grep -E 'sddm|elogind|kwin|plasmashell|konsole|udevd' | grep -v grep
+	for log in /home/antar/.local/share/sddm/wayland-session.log /var/log/messages; do
+		[ -f "$log" ] || continue
+		echo "=== $log ==="
+		tail -n 140 "$log"
+	done
+	echo '=== HOME_LAYOUT_CONFIG ==='
+	grep -E '^(plugin|Image|wallpaperplugin|location|lastScreen)=' \
+		/home/antar/.config/plasma-org.kde.plasma.desktop-appletsrc 2>&1
+	echo '=== HOME_PANEL_VIEW_CONFIG ==='
+	grep -A12 '^\[PlasmaViews' /home/antar/.config/plasmashellrc 2>&1
+	echo '=== HOME_GUEST_DRIVERS ==='
+	lsmod
+	lspci -nnk
+	ls -l /dev/dri/ 2>&1
+	for card in /sys/class/drm/card*/device/driver; do
+		[ -e "$card" ] && readlink -f "$card"
+	done
+	dmesg | grep -iE 'drm|bochs|virtio_gpu|qxl' | tail -n 50
+	# A live boot stops here: the desktop it runs is the whole proof. The
+	# installed boot has to answer for what the install actually put on the disk,
+	# so it carries on to the package and network checks below.
+	if grep -q squashfs /proc/mounts 2>/dev/null; then
+		# The store promises bundled programs that install without a network. That
+		# promise is only worth what the disc carries, so this asks apk for one of
+		# the store's own packages from the disc repository with the network down
+		# and says which package, which repository and what came back. It runs in
+		# the live root on purpose: nothing here touches the disk under test.
+		echo '=== STORE_OFFLINE_TEST ==='
+		printf 'default routes: '; ip route 2>/dev/null | grep -c '^default'
+		printf 'repositories: '; tr '\n' ' ' < /etc/apk/repositories 2>/dev/null; echo
+		DISC=
+		for d in /media/*/apks; do
+			[ -d "$d" ] || continue
+			DISC=$d
+			break
+		done
+		if [ -z "$DISC" ]; then
+			echo 'STORE_OFFLINE_INSTALL=SKIP no disc repository on this boot'
+		elif [ "$(ip route 2>/dev/null | grep -c '^default')" -ne 0 ]; then
+			echo 'STORE_OFFLINE_INSTALL=SKIP this boot has a default route, so an install would not prove the offline case'
+		else
+			printf 'disc repository: %s\n' "$DISC"
+			printf 'disc apks: '; ls -1 "$DISC"/*/*.apk "$DISC"/*.apk 2>/dev/null | wc -l
+			printf 'disc index: '; ls -1 "$DISC"/*/APKINDEX.tar.gz "$DISC"/APKINDEX.tar.gz 2>/dev/null | head -n 1; echo
+			if apk add --no-progress --no-network --repository "$DISC" htop >>"$FLOG" 2>&1; then
+				echo 'STORE_OFFLINE_INSTALL=PASS htop came from the disc with no network'
+				printf 'installed binary: '; command -v htop || echo missing
+				printf 'installed package: '; apk info -e htop >/dev/null 2>&1 && echo present || echo absent
+			else
+				echo 'STORE_OFFLINE_INSTALL=FAIL htop did not install from the disc'
+				tail -n 12 "$FLOG"
+			fi
+		fi
+		echo '=== ANTAR_CI_GUEST_PROBE_END ==='
+		exit 0
+	fi
+	echo '=== INSTALLED_HOME_PACKAGES ==='
+	for p in plasma-desktop plasma-workspace kwin dolphin konsole kate firefox \
+		libreoffice-writer gimp inkscape vlc telegram-desktop qbittorrent \
+		networkmanager polkit polkit-kde-agent-1 linux-lts mkinitfs syslinux; do
+		if apk info -e "$p" >/dev/null 2>&1; then
+			echo "INSTALLED_PACKAGE=$p ok"
+		else
+			echo "INSTALLED_PACKAGE=$p missing"
+		fi
+	done
+	echo "INSTALLED_ROOT=$(awk '$2 == "/" {print $1, $3; exit}' /proc/mounts)"
+	echo "INSTALLED_APKDB=$(apk info 2>/dev/null | wc -l) packages"
 fi
 
 xorg_auth() {
@@ -67,12 +422,16 @@ sleep 20
 AUTH=$(xorg_auth)
 [ -n "$AUTH" ] && chmod 0644 "$AUTH" 2>/dev/null
 export DISPLAY=:0
+# Every xdotool call is bounded. xdotool --sync waits for a window to become
+# active and waits for ever if that window never does, which is how one run sat
+# in the store until the machine was killed and lost every frame after it.
+xdo() { timeout 10 xdotool "$@" 2>/dev/null; }
 [ -n "$AUTH" ] && export XAUTHORITY="$AUTH"
 # The installed system shows a login screen and does not sign itself in, so the
 # desktop we proved was started by this probe, not by a login. Try the login the
 # way a person would, and print enough to tell a wrong password from input that
 # never reached the box.
-GREETER=$(xdotool search --class lxdm-greeter 2>/dev/null | head -n 1)
+GREETER=$(xdo search --class lxdm-greeter 2>/dev/null | head -n 1)
 greeter_wait() {
 	g=0
 	while [ "$g" -lt 25 ]; do
@@ -92,34 +451,71 @@ if ! pgrep -x lxqt-session >/dev/null 2>&1 && [ -n "$GREETER" ]; then
 	printf 'lxdm share dir: '; ls -1 /usr/share/lxdm/ 2>/dev/null | tr '\n' ' '; echo
 	printf 'lang.txt: '; head -n 6 /usr/share/lxdm/lang.txt 2>/dev/null | tr '\n' ' '; echo
 	printf 'locale.conf: '; cat /etc/locale.conf 2>/dev/null | tr '\n' ' '; echo
-	xdotool windowfocus --sync "$GREETER" 2>&1 | head -n 2
+	xdo windowfocus --sync "$GREETER" 2>&1 | head -n 2
 	sleep 2
-	printf 'focus: %s\n' "$(xdotool getwindowfocus getwindowname 2>&1)"
+	printf 'focus: %s\n' "$(xdo getwindowfocus getwindowname 2>&1)"
 	# A Tab first walks the focus into a combo box, and the popup it opens grabs
 	# the pointer and swallows every later keystroke: that is what the frame after
 	# the last attempt showed, an open session dropdown and an empty password box.
 	# Close anything open, click the box itself, type, and take a frame before the
 	# Return so a field that stayed empty is visible as such.
+	# The two places the greeter puts its controls, from the greeter window's own
+	# geometry rather than from a remembered pixel: on 13 December the clicks were
+	# at (995,692) and (995,642), which is a 1024x768 layout, and this screen is
+	# 1280x800 with the user row at (675,458) and the password box at (678,487).
+	# The click landed on the language row, the typing went nowhere, and the frame
+	# after it showed an empty password box that nobody could explain.
+	# xdotool's getwindowgeometry answers 10x10+10+10 for this window - it cannot
+	# query the greeter's geometry, and those numbers are a failure, not a window -
+	# so the geometry comes from xwininfo, which reads it from the server.
+	GINFO=$(xwininfo -id "$GREETER" 2>/dev/null)
+	GX=$(printf '%s\n' "$GINFO" | sed -n 's/^  Absolute upper-left X: *//p' | head -n 1)
+	GY=$(printf '%s\n' "$GINFO" | sed -n 's/^  Absolute upper-left Y: *//p' | head -n 1)
+	GW=$(printf '%s\n' "$GINFO" | sed -n 's/^  Width: *//p' | head -n 1)
+	GH=$(printf '%s\n' "$GINFO" | sed -n 's/^  Height: *//p' | head -n 1)
+	case "${GX}${GY}${GW}${GH}" in
+	*[!0-9]*) GX=0; GY=0; GW=1280; GH=800 ;;
+	esac
+	# A window that answers 10x10 is not a window: both xdotool and xwininfo
+	# returned 10x10+10+10 for this greeter, the case above only caught values that
+	# were not numbers at all, and so the password click went to (15,16) - the top
+	# left corner - twice. The greeter stayed empty, the login failed, and the store
+	# check then failed for want of a session to open it in. Anything smaller than a
+	# quarter of the screen is treated the same way as a non-numeric answer: the
+	# click is placed from the root window's size instead.
+	RGEO=$(xwininfo -root 2>/dev/null)
+	RW=$(printf '%s\n' "$RGEO" | sed -n 's/^  Width: *//p' | head -n 1)
+	RH=$(printf '%s\n' "$RGEO" | sed -n 's/^  Height: *//p' | head -n 1)
+	case "${RW}${RH}" in *[!0-9]*|'') RW=1280; RH=800 ;; esac
+	if [ "$GW" -lt $((RW / 4)) ] || [ "$GH" -lt $((RH / 4)) ]; then
+		echo "greeter_geometry=unusable ${GW}x${GH}; placing the click from the root window ${RW}x${RH}"
+		GX=0; GY=0; GW=$RW; GH=$RH
+	fi
+	# The user row sits at 57% of the height and the password box at 61%, both
+	# centred: measured on the 1280x800 frame of 13 December.
+	ROW_X=$((GX + GW / 2)); ROW_Y=$((GY + GH * 573 / 1000))
+	PASS_X=$((GX + GW / 2)); PASS_Y=$((GY + GH * 609 / 1000))
+	echo "greeter_geometry=${GW}x${GH}+${GX}+${GY} row=$ROW_X,$ROW_Y password=$PASS_X,$PASS_Y"
 	echo '--- attempt 1: Escape, click the password box, password, Return'
-	xdotool key Escape 2>&1 | head -n 2
+	xdo key Escape 2>&1 | head -n 2
 	sleep 1
-	xdotool mousemove 995 692 click 1 2>&1 | head -n 2
+	xdo mousemove "$PASS_X" "$PASS_Y" click 1 2>&1 | head -n 2
 	sleep 2
-	xdotool type --delay 150 'antar' 2>&1 | head -n 2
+	xdo type --delay 150 'antar' 2>&1 | head -n 2
 	sleep 2
 	echo '=== GREETER_TYPED ==='
-	xdotool key Return 2>&1 | head -n 2
+	xdo key Return 2>&1 | head -n 2
 	if greeter_wait; then
 		echo 'GREETER_LOGIN=PASS via password box'
 	else
 		echo '--- attempt 2: click the user row, then the password box'
-		xdotool mousemove 995 642 click 1 2>&1 | head -n 2
+		xdo mousemove "$ROW_X" "$ROW_Y" click 1 2>&1 | head -n 2
 		sleep 2
-		xdotool mousemove 995 692 click 1 2>&1 | head -n 2
+		xdo mousemove "$PASS_X" "$PASS_Y" click 1 2>&1 | head -n 2
 		sleep 2
-		xdotool type --delay 150 'antar' 2>&1 | head -n 2
+		xdo type --delay 150 'antar' 2>&1 | head -n 2
 		sleep 1
-		xdotool key Return 2>&1 | head -n 2
+		xdo key Return 2>&1 | head -n 2
 		if greeter_wait; then
 			echo 'GREETER_LOGIN=PASS via user row'
 		else
@@ -128,77 +524,113 @@ if ! pgrep -x lxqt-session >/dev/null 2>&1 && [ -n "$GREETER" ]; then
 	fi
 	echo '=== GREETER_AFTER ==='
 	echo 'windows after login attempt:'
-	xdotool search --onlyvisible --name '.' 2>/dev/null | while read -r w; do
-		printf '  %s %s\n' "$w" "$(xdotool getwindowname "$w" 2>/dev/null)"
+	xdo search --onlyvisible --name '.' 2>/dev/null | while read -r w; do
+		printf '  %s %s\n' "$w" "$(xdo getwindowname "$w" 2>/dev/null)"
 	done
 fi
-if ! pgrep -x lxqt-session >/dev/null 2>&1; then
-	echo "No LXQt session after the autologin window; starting one as antar (auth=$AUTH)"
+# The environment of the running session. Plasma on Alpine is a Wayland
+# session, and Xwayland's display and cookie live inside that environment, not
+# in the fixed DISPLAY=:0 the X11 editions use. Read them from the shell
+# process itself, which is the one thing that is always right.
+# The session's own environment, taken from whichever desktop process is
+# actually running. Only plasmashell was consulted at first, so on the LXQt
+# image this returned nothing and every window opened without a session bus:
+# zenity then had no bus to talk to and the wallpaper chooser never appeared.
+session_env() {
+	for _pn in plasmashell lxqt-session lxqt-panel xfce4-session; do
+		_p=$(pgrep -x "$_pn" 2>/dev/null | head -n 1)
+		[ -n "$_p" ] || continue
+		tr '\0' '\n' <"/proc/$_p/environ" 2>/dev/null |
+			grep -E '^(DISPLAY|WAYLAND_DISPLAY|XDG_RUNTIME_DIR|XAUTHORITY|XDG_SESSION_TYPE|DBUS_SESSION_BUS_ADDRESS|QT_QPA_PLATFORM|LANG|LANGUAGE)=' |
+			tr '\n' ' '
+		return 0
+	done
+	return 1
+}
+if [ ! -x /etc/init.d/antar-home-display ] && \
+	! pgrep -x lxqt-session >/dev/null 2>&1 && ! pgrep -x xfce4-session >/dev/null 2>&1 && ! pgrep -x plasmashell >/dev/null 2>&1; then
+	echo "No desktop session after the autologin window; starting one as antar (auth=$AUTH)"
 	[ -n "$AUTH" ] && chmod 0644 "$AUTH" 2>/dev/null
-	su antar -c "DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} LANG=ar_EG.UTF-8 startlxqt" >/tmp/antar-ci-session.log 2>&1 &
+	if command -v startplasma-wayland >/dev/null 2>&1; then
+		RT="/run/user/$(id -u antar)"
+		mkdir -p "$RT" 2>/dev/null; chmod 700 "$RT" 2>/dev/null; chown antar "$RT" 2>/dev/null
+		su antar -c "XDG_RUNTIME_DIR=$RT XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE LANG=ar_EG.UTF-8 dbus-run-session -- startplasma-wayland" >/tmp/antar-ci-session.log 2>&1 &
+	elif command -v startxfce4 >/dev/null 2>&1; then
+		su antar -c "DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} LANG=ar_EG.UTF-8 startxfce4" >/tmp/antar-ci-session.log 2>&1 &
+	else
+		su antar -c "DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} LANG=ar_EG.UTF-8 startlxqt" >/tmp/antar-ci-session.log 2>&1 &
+	fi
 fi
 
 # Wait until the session has actually drawn a window before the host screenshots.
 t=0
 while [ "$t" -lt 60 ]; do
-	pgrep -x qterminal >/dev/null 2>&1 && break
+	{ pgrep -x qterminal >/dev/null 2>&1 || pgrep -x xfce4-terminal >/dev/null 2>&1; } && break
 	sleep 2
 	t=$((t + 2))
 done
 sleep 20
 
+echo '=== SESSION_HANDOVER ==='
+printf 'xsession-errors:\n'; tail -n 25 /home/antar/.xsession-errors 2>/dev/null || echo none
+printf 'lxdm log:\n'; tail -n 15 /var/log/lxdm.log 2>/dev/null || echo none
+printf 'session wrapper: '; ls -l /usr/local/bin/antar-start-xfce 2>&1 | head -n 1
+printf 'lxdm session line: '; grep -i '^session=' /etc/lxdm/lxdm.conf 2>/dev/null || echo none
+printf 'session log:\n'; head -n 120 /tmp/antar-session.log 2>/dev/null || echo none
 echo '=== ANTAR_CI_GUEST_PROBE_BEGIN ==='
 date
-# What the firmware and the kernel gave X to draw on, before X says anything:
-# whether this boot is BIOS or UEFI, which framebuffer devices exist, and which
-# driver registered them. Without this line a failed session can only be blamed
-# on X, when the machine may never have had a framebuffer at all.
-printf 'firmware: '; [ -d /sys/firmware/efi ] && echo UEFI || echo BIOS
-printf 'framebuffer: '; ls -1 /dev/fb* 2>/dev/null | tr '\n' ' '; echo
-printf '/proc/fb: '; cat /proc/fb 2>/dev/null | tr '\n' ' '; echo
-printf 'drm: '; ls -1 /sys/class/drm/ 2>/dev/null | tr '\n' ' '; echo
-printf 'drm driver: '; for d in /sys/class/drm/card*/device/driver; do [ -e "$d" ] && basename "$(readlink -f "$d")"; done | tr '\n' ' '; echo
-printf 'kernel cmdline: '; cat /proc/cmdline; echo
 echo "X verdict: $(grep 'ANTAR_X_VERDICT' "$FLOG" 2>/dev/null | tail -n 1)"
-echo '--- the video fallback log, whole:'
-cat "$FLOG" 2>/dev/null | tail -n 60
-printf 'xorg driver: '; grep -hoE 'Loading /usr/lib/xorg/modules/drivers/[a-z0-9_]+_drv\.so' /var/log/Xorg.0.log 2>/dev/null | tail -n 2 | sed 's#.*/##' | tr '\n' ' '; echo
 echo "xorg auth: $AUTH"
 printf 'xorg.conf.d: '; ls -1 /etc/X11/xorg.conf.d/ 2>/dev/null | tr '\n' ' '; echo
 printf 'dev/null: '; ls -l /dev/null 2>&1; printf 'dev mounts: '; grep -w '/dev' /proc/mounts 2>/dev/null | tr '\n' ' '; echo
 printf 'x11 sockets: '; ls -1 /tmp/.X11-unix/ 2>/dev/null | tr '\n' ' '; echo
 printf 'xdpyinfo: '; XAUTHORITY="$AUTH" xdpyinfo -display :0 2>&1 | grep -E 'dimensions|name of display' | tr '\n' ' '; echo
 printf 'Xorg processes: '; pgrep -a Xorg || echo none
+printf 'dev dri: '; ls -l /dev/dri 2>&1 | tr '\n' ' '; echo
+printf 'drm class: '; for _d in /sys/class/drm/*; do printf '%s:%s ' "${_d##*/}" "$(cat "$_d/status" 2>/dev/null)"; done; echo
+printf 'kwin: '; pgrep -a kwin_wayland || echo none
+printf 'plasmashell: '; pgrep -a plasmashell || echo none
 printf 'LXDM processes: '; pgrep -a lxdm || echo none
-printf 'qterminal processes: '; pgrep -a qterminal || echo none
-printf 'LXQt processes: '; pgrep -a lxqt-session || echo none
+printf 'terminal processes: '; pgrep -a qterminal || pgrep -a xfce4-terminal || echo none
+printf 'session processes: '; pgrep -a lxqt-session || pgrep -a xfce4-session || echo none
+printf 'XFCE window manager: '; pgrep -a xfwm4 || echo none
+printf 'XFCE panel: '; pgrep -a xfce4-panel || echo none
 printf 'openbox processes: '; pgrep -a openbox || echo none
 printf 'panel processes: '; pgrep -a lxqt-panel || echo none
 printf 'pcmanfm processes: '; pgrep -a pcmanfm-qt || echo none
-printf 'tools: '; for t in xdotool wmctrl xwininfo xprop fastfetch; do printf '%s=%s ' "$t" "$(command -v $t || echo missing)"; done; echo
+printf 'tools: '; for t in xdo wmctrl xwininfo xprop fastfetch; do printf '%s=%s ' "$t" "$(command -v $t || echo missing)"; done; echo
 printf 'autostart: '; ls -1 /etc/xdg/autostart/ 2>/dev/null | tr '\n' ' '; echo
 printf 'desktop dir: '; ls -1a /home/antar/Desktop 2>/dev/null | tr '\n' ' '; echo
 printf 'panel.conf read by the panel: '; grep -E '^(plugins|position|height|width)' /home/antar/.config/lxqt/panel.conf 2>/dev/null | tr '\n' ' '; echo
+echo '=== WINDOW_RULE ==='
+# Why the terminal is the size it is. The rule in the window manager's config is a
+# percentage, so the number it lands on is the percentage of whatever the window
+# manager considers the usable screen; without that number a frame cannot say
+# whether the rule was applied or ignored.
+echo "OPENBOX_VERSION=$(openbox --version 2>/dev/null | tr '\n' ' ' | cut -c1-40)"
+echo "WORKAREA=$(xprop -root _NET_WORKAREA 2>/dev/null)"
+echo "ROOT_GEOM=$(xwininfo -root 2>/dev/null | awk '/-geometry/{print $2}')"
+echo "PANEL_STRUT=$(xprop -root _NET_CLIENT_LIST 2>/dev/null | head -c 0)$(xprop -id "$(xdo search --class lxqt-panel 2>/dev/null | head -n 1)" _NET_WM_STRUT_PARTIAL 2>/dev/null | tr '\n' ' ')"
 echo '=== WINDOWS ==='
-for wid in $(xdotool search --onlyvisible --name '.*' 2>/dev/null); do
+for wid in $(xdo search --onlyvisible --name '.*' 2>/dev/null); do
 	printf '%s | ' "$wid"
 	printf '%s | ' "$(xprop -id "$wid" WM_CLASS 2>/dev/null | sed 's/^WM_CLASS(STRING) = //')"
-	xdotool getwindowname "$wid" 2>/dev/null
-	xdotool getwindowgeometry "$wid" 2>/dev/null | tr '\n' ' '
+	xdo getwindowname "$wid" 2>/dev/null
+	xdo getwindowgeometry "$wid" 2>/dev/null | tr '\n' ' '
 	echo
 done
 echo '=== XWININFO_TREE ==='
 if command -v xwininfo >/dev/null 2>&1; then xwininfo -root -tree 2>&1 | head -n 60; else echo "xwininfo not installed"; fi
 echo '=== PANEL_WINDOW ==='
-for wid in $(xdotool search --class lxqt-panel 2>/dev/null); do
+for wid in $(xdo search --class lxqt-panel 2>/dev/null); do
 	printf 'panel %s: ' "$wid"
-	xdotool getwindowgeometry "$wid" 2>&1 | tr '\n' ' '
+	xdo getwindowgeometry "$wid" 2>&1 | tr '\n' ' '
 	echo
 done
 echo '=== QTERMINAL_WINDOW ==='
-for wid in $(xdotool search --class qterminal 2>/dev/null); do
+for wid in $(xdo search --class qterminal 2>/dev/null) $(xdo search --class xfce4-terminal 2>/dev/null); do
 	printf 'qterminal %s: ' "$wid"
-	xdotool getwindowgeometry "$wid" 2>&1 | tr '\n' ' '
+	xdo getwindowgeometry "$wid" 2>&1 | tr '\n' ' '
 	echo
 done
 echo '=== OPEN_APP_LOG ==='
@@ -222,6 +654,14 @@ echo '=== FALLBACK_LOG ==='
 tail -n 120 "$FLOG" 2>&1 || echo 'video fallback log not found'
 echo '=== PROC_TREE ==='
 ps -o pid,ppid,args 2>/dev/null | grep -E 'lxqt|pcmanfm|qterminal|openbox|lxdm|Xorg' | grep -v grep
+# Every process the desktop user owns, largest first. On the machine this edition is
+# built for, a program that runs is a cost paid at every boot, so this list is the
+# evidence and not a decoration: it says which programs started, what each one holds,
+# and whether an autostart entry a package ships became a process or stayed a file on
+# the disc. A package installed and a program running are two different facts.
+echo '=== SESSION_PROCESSES ==='
+ps -o user,rss,comm 2>/dev/null | awk '$1 == "antar" {printf "%8s KB  %s\n", $2, $3}' | sort -rn | head -n 30
+echo "session_processes_total=$(ps -o user,comm 2>/dev/null | awk '$1 == "antar"' | wc -l)"
 echo '=== FREE_MB ==='
 free -m
 echo '=== DRIVER_CHECK ==='
@@ -253,6 +693,60 @@ echo "LOGO_BLOCKS=$(command -v chafa >/dev/null 2>&1 && chafa --format symbols -
 ls -l /usr/lib/libMagick* 2>&1
 LC_CTYPE=C.UTF-8 fastfetch --pipe false --show-errors --logo-type chafa --logo /usr/share/antarlinux/logo.png --logo-width 34 --logo-height 17 --structure title 2>&1 >/dev/null | head -n 8
 echo 'LOGO_DIAG_END'
+echo '=== LOGO_PATHS ==='
+# Both paths of the terminal logo, drawn on purpose rather than assumed: one run
+# with the terminal reporting colour and one with it reporting none, and what
+# each decided is printed. A picture path that silently fell back would look
+# exactly like a picture path that worked.
+_su() { if [ "$(id -u)" = 0 ]; then su antar -c "$1"; else sh -c "$1"; fi; }
+_su 'ANTAR_WELCOME_COLS=90 ANTAR_WELCOME_ROWS=24 ANTAR_WELCOME_LOG=/tmp/w-text.log TERM=xterm COLORTERM= /usr/local/bin/antar-welcome --always' >/tmp/w-text.out 2>&1
+echo "LOGO_TEXT_BYTES=$(stat -c %s /tmp/w-text.out 2>/dev/null || echo missing)"
+echo "LOGO_TEXT_BLOCKS=$(grep -o '[█▀▄]' /tmp/w-text.out 2>/dev/null | wc -l)"
+echo "LOGO_TEXT_DECISION=$(tr '\n' ' ' </tmp/w-text.log 2>/dev/null)"
+_su 'ANTAR_WELCOME_COLS=90 ANTAR_WELCOME_ROWS=24 ANTAR_WELCOME_LOG=/tmp/w-colour.log TERM=xterm-256color COLORTERM=truecolor /usr/local/bin/antar-welcome --always' >/tmp/w-colour.out 2>&1
+echo "LOGO_COLOUR_BYTES=$(stat -c %s /tmp/w-colour.out 2>/dev/null || echo missing)"
+echo "LOGO_COLOUR_DECISION=$(tr '\n' ' ' </tmp/w-colour.log 2>/dev/null)"
+echo "LOGO_PNG_PRESENT=$([ -r /usr/share/antarlinux/palm-emblem.png ] && echo yes || echo no)"
+echo 'LOGO_PATHS_END'
+echo '=== LOGO_TALL ==='
+# The tall drawing, proven from pixels and not only from a decision line: the
+# same picture path in a window tall enough for the forty by twenty-four size.
+# The window is opened by hand and resized after it appears, because a terminal
+# created at a size and one resized to it are the same thing to this code, and
+# the resize is the only way to be sure of the size it ends up with.
+if command -v qterminal >/dev/null 2>&1 && command -v xdotool >/dev/null 2>&1; then
+	su antar -c "DISPLAY=:0 ${AUTH:+XAUTHORITY=$AUTH} qterminal -e /bin/sh -c 'printf \"\\033]0;AntarTallLogo\\007\"; sleep 12; ANTAR_WELCOME_LOG=/tmp/w-tall.log /usr/local/bin/antar-welcome --always; exec /bin/sh'" >/dev/null 2>&1 &
+	_new=
+	for _i in 1 2 3 4 5 6 7 8; do
+		sleep 2
+		_new=$(xdo search --name 'AntarTallLogo' 2>/dev/null | head -n 1)
+		[ -n "$_new" ] && break
+	done
+	if [ -n "$_new" ]; then
+		xdo windowsize "$_new" 940 800
+		xdo windowmove "$_new" 30 30
+		xdo windowactivate "$_new"
+		# The window waits twelve seconds before it draws, so the size set here is
+		# the size the drawing is made for, and this wait ends after it has drawn.
+		sleep 18
+		echo "LOGO_TALL_WINDOW=$_new $(xdo getwindowgeometry --shell "$_new" 2>/dev/null | tr '\n' ' ')"
+		echo "LOGO_TALL_DECISION=$(tr '\n' ' ' </tmp/w-tall.log 2>/dev/null)"
+		echo "LOGO_TALL_BYTES=$(stat -c %s /tmp/w-tall.log 2>/dev/null || echo missing)"
+		echo "ANTAR_CI_LOGO_TALL_$(date +%s)"
+		# The host takes this frame seven seconds after the marker. The window
+		# goes afterwards: left open, it is the window the next frame photographs,
+		# and a picture drawn for one window size ends up in a frame of another.
+		sleep 14
+		xdo windowclose "$_new" 2>/dev/null
+		sleep 2
+	else
+		echo 'LOGO_TALL_WINDOW=none'
+	fi
+else
+	echo 'LOGO_TALL_WINDOW=no-qterminal'
+fi
+echo 'LOGO_TALL_END'
+
 echo '=== COLOR_SCHEME_DIRS ==='
 ls -d /usr/share/qtermwidget*/color-schemes 2>/dev/null
 ls /usr/share/qtermwidget*/color-schemes 2>/dev/null | grep -i antar || echo 'Antar scheme not in the system directory'
@@ -263,9 +757,9 @@ done
 echo '=== MEDIA ==='
 ls -1 /media/ 2>/dev/null
 echo '=== WINDOW_NAME_PROPERTIES ==='
-WID=$(xdotool search --class qterminal 2>/dev/null | head -n 1)
+WID=$({ xdo search --class qterminal 2>/dev/null; xdo search --class xfce4-terminal 2>/dev/null; } | head -n 1)
 [ -n "$WID" ] && xprop -id "$WID" _NET_WM_NAME WM_NAME 2>&1
-[ -n "$WID" ] && printf 'pid cwd: ' && readlink "/proc/$(pgrep -x qterminal | head -n 1)/cwd" 2>&1
+[ -n "$WID" ] && printf 'pid cwd: ' && readlink "/proc/$(pgrep -x qterminal 2>/dev/null | head -n 1 || pgrep -x xfce4-terminal | head -n 1)/cwd" 2>&1
 echo '=== DISPLAY_INFO ==='
 xdpyinfo 2>/dev/null | grep -E 'dimensions|resolution|dots per inch'
 printf 'xterm: '; command -v xterm || echo missing
@@ -278,7 +772,7 @@ ls -1 /dev/pts 2>&1 | head -n 5
 printf 'devpts mount: '; grep -w '/dev/pts' /proc/mounts 2>&1
 printf 'tty group members: '; grep '^tty:' /etc/group 2>&1
 echo '=== PANEL_TREE ==='
-PW=$(xdotool search --class lxqt-panel 2>/dev/null | head -n 1)
+PW=$(xdo search --class lxqt-panel 2>/dev/null | head -n 1)
 [ -n "$PW" ] && command -v xwininfo >/dev/null 2>&1 && xwininfo -id "$PW" -tree 2>&1 | head -n 40
 echo '=== DESKTOP_ICONS ==='
 for f in /home/antar/Desktop/*.desktop; do
@@ -358,7 +852,7 @@ printf 'firefox package: '; apk info -e firefox 2>&1 || echo missing
 echo '=== SCREENSHOT_KEY_TEST ==='
 shots() { ls -1 /home/antar/Pictures/*.png /root/Pictures/*.png 2>/dev/null; }
 before=$(shots | wc -l)
-xdotool key --clearmodifiers Print 2>&1 | head -n 3
+xdo key --clearmodifiers Print 2>&1 | head -n 3
 i=0
 while [ "$i" -lt 10 ]; do
 	[ "$(shots | wc -l)" -gt "$before" ] && break
@@ -464,7 +958,178 @@ if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 		fi
 	fi
 fi
-if :; then
+# The walk below drives the desktop with X11 tools: xdotool to find, move and
+# click windows, xprop for window classes, xwininfo for the window tree. Alpine's
+# Plasma has no X11 session at all, so on the home image the installed session is
+# Wayland, where those tools see no windows: the walk found no panel, no menu and
+# no store window, then waited for a store dialog that could never appear. The
+# probe never reached DISC_REPO or its end marker, and a session that was up and
+# running was recorded as a failed boot (build 219).
+#
+# The home desktop is exercised at the machine's own keyboard and mouse instead,
+# by ci/boot-install.sh for the installed boot and ci/boot-vm.sh for the live one,
+# which is where the live menu and search frames already come from. So the walk is
+# skipped when the session is Wayland, and it says so, and the rest of the evidence
+# (disc repository, KMS modules, the shell frame) is still collected.
+SESSION_KIND=x11
+if pgrep -x kwin_wayland >/dev/null 2>&1 || [ -n "${WAYLAND_DISPLAY:-}" ]; then SESSION_KIND=wayland; fi
+echo "SESSION_KIND=$SESSION_KIND WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-unset}"
+if [ "$SESSION_KIND" != x11 ]; then
+	echo 'X11_WALK=skipped the session is Wayland and xdotool sees no windows in it'
+	# The same moments the X11 walk gives the host are collected here without
+	# xdotool: the desktop painted with a window open on it, and the store
+	# reached the way a person reaches it. The host drives the machine's own
+	# keyboard and mouse (ci/boot-install.sh) for the launcher and its search;
+	# this side says when each moment is on screen and what the session was
+	# doing at the time, so a frame and a log line can be read together.
+	echo '=== WAYLAND_SESSION ==='
+	echo "WAYLAND_SESSION_KIND=$SESSION_KIND"
+	for _p in kwin_wayland plasmashell konsole; do
+		printf 'WAYLAND_PROCESS %s=%s\n' "$_p" "$(pgrep -x "$_p" 2>/dev/null | tr '\n' ' ')"
+	done
+	# Who holds DRM master answers a different question from whether the output is
+	# on: if the greeter's compositor kept master after the handover, the session's
+	# compositor draws into a device it cannot scan out. The flag lives in each
+	# open file description's fdinfo, so it is read there.
+	for _kp in $(pgrep -x kwin_wayland 2>/dev/null); do
+		_m=none
+		for _f in /proc/"$_kp"/fdinfo/*; do
+			[ -e "$_f" ] || continue
+			if grep -q '^drm-master:[[:space:]]*1' "$_f" 2>/dev/null; then _m=yes; break; fi
+		done
+		echo "DRM_MASTER pid=$_kp master=$_m cmd=$(tr '\0' ' ' <"/proc/$_kp/cmdline" 2>/dev/null | cut -c1-90)"
+	done
+	echo "SDDM_GREETER_PIDS=$(pgrep -f sddm-greeter 2>/dev/null | tr '\n' ' ')"
+	echo "WAYLAND_SOCKET=$(ls /run/user/1000/wayland-[0-9] 2>/dev/null | head -n 1)"
+	echo "WAYLAND_CONSOLE_PARAMS=$(tr ' ' '\n' </proc/cmdline | grep '^console=' | tr '\n' ' ')"
+	echo "WAYLAND_DPMS=$(cat /sys/class/drm/card0-Virtual-1/dpms 2>/dev/null || echo unknown)"
+	echo 'ANTAR_CI_DESKTOP_READY'
+	sleep 20
+	# The frame of the terminal has to be the session's own terminal window. A
+	# probe-opened shell sits on top of it in some runs and drew the welcome in a
+	# window of its own size, so the picture that was photographed was not the one
+	# a person sees first. Raise the session window by name before the frame.
+	_sw=$(xdo search --name 'live session' 2>/dev/null | head -n 1)
+	[ -n "$_sw" ] || _sw=$(xdo search --name 'AntarLinuxOS' 2>/dev/null | head -n 1)
+	if [ -n "$_sw" ]; then
+		xdo windowactivate "$_sw"
+		xdo windowraise "$_sw"
+		echo "FRAME_WINDOW=$_sw $(xdo getwindowname "$_sw" 2>/dev/null)"
+		sleep 3
+	else
+		echo 'FRAME_WINDOW=none'
+	fi
+	echo 'ANTAR_CI_FRAME_READY'
+	# The settled frame the gate asks every edition for. Only the home path used
+	# to raise DESKTOP_LATE, so the light edition was failed for a frame its own
+	# probe never asked the host to take. The marker now comes from every path.
+	sleep 20
+	echo 'ANTAR_CI_DESKTOP_LATE_READY'
+	sleep 10
+	echo '=== MEMORY_WITH_WINDOW ==='
+	free -m
+	# Who the seat thinks is in charge decides whether the compositor believes it
+	# may drive the screen: an inactive session is a reason for KWin to power the
+	# output down and to come back on input, which is exactly what the installed
+	# screen does and the live one does not.
+	echo '=== SESSION_SEAT ==='
+	loginctl list-sessions 2>&1 | head -n 6
+	for _s in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{print $1}'); do
+		printf 'session %s: ' "$_s"
+		loginctl show-session "$_s" -p Active -p State -p Type -p Seat -p VTNr 2>&1 | tr '\n' ' '
+		echo
+	done
+	loginctl seat-status seat0 2>&1 | head -n 12
+	echo "POWERDEVIL_PROFILE=$(ls /home/antar/.config/powermanagementprofilesrc 2>/dev/null || echo none)"
+	cat /home/antar/.config/powermanagementprofilesrc 2>/dev/null | head -n 30
+	# The host opens the launcher, types in its search field and switches to the
+	# all-programs view in this stretch. The output state is sampled through it, so
+	# the blanking is timed against the input rather than guessed at afterwards.
+	_i=0
+	_last=$(cat /sys/class/drm/card0-Virtual-1/dpms 2>/dev/null)
+	echo "DPMS_WATCH_START=$_last"
+	while [ "$_i" -lt 80 ]; do
+		sleep 5
+		_i=$((_i + 5))
+		_now=$(cat /sys/class/drm/card0-Virtual-1/dpms 2>/dev/null)
+		if [ "$_now" != "$_last" ]; then
+			echo "DPMS_CHANGE t=${_i}s $_last->$_now"
+			_last=$_now
+		fi
+	done
+	echo "DPMS_WATCH_END=$_last"
+	# The display state decides whether any of this can be seen: the installed
+	# session in build 48730956435 reported the output Off while plasmashell, kwin
+	# and Konsole were all running, and every frame taken in that stretch was black.
+	# The menu frames are taken before this point, so waking the output here cannot
+	# flatter them; what it answers is whether the desktop was there and simply not
+	# being scanned out.
+	echo "WAYLAND_DPMS_BEFORE_WAKE=$(cat /sys/class/drm/card0-Virtual-1/dpms 2>/dev/null || echo unknown)"
+	# Only the compositor may change the output state: a write to the sysfs dpms
+	# file is refused while kwin holds DRM master, which is what an earlier probe
+	# learned the hard way. kscreen-doctor is kwin's own client, so the probe asks
+	# the same way the image's own login helper does, and the helper's log says
+	# what it managed on its own before this runs.
+	echo '=== KSCREEN_DPMS ==='
+	echo 'display-wake helper log:'
+	sed -n '1,24p' /run/user/1000/antar-display-wake.log /run/antar-display-wake.log 2>/dev/null || echo '(no helper log)'
+	_wld=$(ls /run/user/1000/wayland-[0-9] 2>/dev/null | head -n 1 | xargs -r basename)
+	if [ -n "$_wld" ]; then
+		su -s /bin/sh antar -c "XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=$_wld timeout 15 kscreen-doctor --dpms on 2>&1" 2>&1 | head -n 4 | tr '\n' ' '; echo
+		echo "KSCREEN_DPMS_AFTER=$(cat /sys/class/drm/card0-Virtual-1/dpms 2>/dev/null || echo unknown)"
+		sleep 4
+		echo "KSCREEN_DPMS_SETTLED=$(cat /sys/class/drm/card0-Virtual-1/dpms 2>/dev/null || echo unknown)"
+	else
+		echo 'KSCREEN_DPMS=no-wayland-socket'
+	fi
+	echo "WAYLAND_DPMS_AFTER_WAKE=$(cat /sys/class/drm/card0-Virtual-1/dpms 2>/dev/null || echo unknown)"
+	echo 'ANTAR_CI_DPMS_WAKE'
+	echo 'ANTAR_CI_KSCREEN_DPMS'
+	sleep 8
+	echo '=== STORE_NATIVE ==='
+	# The store is a Wayland client here, so it gets the session's own runtime
+	# directory and socket instead of the X display the X11 walk used. A GUI that
+	# cannot reach a display exits at once, which is what the aliveness check
+	# below catches, and the frame taken while it is up is the other half.
+	STORE_BIN=/usr/local/bin/antar-store
+	STORE_LOG=/tmp/antar-store-wayland.log
+	rm -f "$STORE_LOG"
+	# The session's own environment is the only reliable source for the socket and
+	# the bus address: the store's askpass helper needs the real session bus, and a
+	# guessed address left zenity saying "Unable to acquire session bus" in build
+	# 48730956435 while the store itself was running.
+	PS_PID=$(pgrep -x plasmashell 2>/dev/null | head -n 1)
+	_env_of() { tr '\0' '\n' <"/proc/$1/environ" 2>/dev/null; }
+	XDG_RUNTIME_DIR=$(_env_of "$PS_PID" | sed -n 's/^XDG_RUNTIME_DIR=//p' | head -n 1)
+	WLD=$(_env_of "$PS_PID" | sed -n 's/^WAYLAND_DISPLAY=//p' | head -n 1)
+	DBUS_ADDR=$(_env_of "$PS_PID" | sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p' | head -n 1)
+	[ -n "$XDG_RUNTIME_DIR" ] || XDG_RUNTIME_DIR=/run/user/1000
+	[ -n "$WLD" ] || { WLD=$(ls /run/user/1000/wayland-[0-9] 2>/dev/null | head -n 1); WLD=${WLD##*/}; }
+	[ -n "$DBUS_ADDR" ] || DBUS_ADDR="unix:path=$XDG_RUNTIME_DIR/bus"
+	echo "STORE_NATIVE_BIN=$STORE_BIN WAYLAND_DISPLAY=${WLD:-none} XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR BUS=$DBUS_ADDR SESSION_PID=${PS_PID:-none}"
+	if [ -x "$STORE_BIN" ] && [ -n "$WLD" ]; then
+		if [ "$(id -u)" = 0 ]; then
+			( su antar -c "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR WAYLAND_DISPLAY=$WLD DBUS_SESSION_BUS_ADDRESS='$DBUS_ADDR' $STORE_BIN" >"$STORE_LOG" 2>&1 & )
+		else
+			( XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" WAYLAND_DISPLAY="$WLD" DBUS_SESSION_BUS_ADDRESS="$DBUS_ADDR" "$STORE_BIN" >"$STORE_LOG" 2>&1 & )
+		fi
+		sleep 12
+		echo "STORE_NATIVE_PID=$(pgrep -u antar -f "$STORE_BIN" 2>/dev/null | head -n 1)"
+		echo 'ANTAR_CI_STORE_NATIVE_OPEN'
+		sleep 25
+		if pgrep -u antar -f "$STORE_BIN" >/dev/null 2>&1; then
+			echo 'STORE_NATIVE_ALIVE_AFTER_37S=yes'
+		else
+			echo 'STORE_NATIVE_ALIVE_AFTER_37S=no'
+		fi
+	else
+		echo 'STORE_NATIVE=SKIP no store binary or no Wayland socket'
+		echo 'STORE_NATIVE_ALIVE_AFTER_37S=no'
+	fi
+	echo '--- store log ---'
+	tail -n 12 "$STORE_LOG" 2>/dev/null || echo 'no store log'
+fi
+if [ "$SESSION_KIND" = x11 ]; then
 	# Both sessions, not only an installed one: the frames the user judges the
 	# distro by are taken in the live session, so the menu, the browser and the
 	# store have to be exercised there too. The greeter close below is a no-op
@@ -474,29 +1139,89 @@ if :; then
 	# rather than the login box.
 	for wid in $(xprop -root _NET_CLIENT_LIST 2>/dev/null | sed 's/.*# //' | tr ',' '\n' | tr -d ' '); do
 		case "$(xprop -id "$wid" WM_CLASS 2>/dev/null)" in
-		*lxdm-greeter*) echo "closing greeter $wid"; xdotool windowclose "$wid" 2>&1 ;;
+		*lxdm-greeter*) echo "closing greeter $wid"; xdo windowclose "$wid" 2>&1 ;;
 		esac
 	done
+	# The screenshot test above leaves its own dialog in the middle of the screen,
+	# and the frame is meant to show the desktop, not the machinery that took the
+	# picture. Close that dialog and give the open window a sensible size and
+	# place before the frame is taken.
+	for wid in $(xdo search --onlyvisible --name 'لقطة الشاشة') \
+	           $(xdo search --onlyvisible --name 'Screenshot') \
+	           $(xdo search --onlyvisible --name 'Capture'); do
+		echo "closing the screenshot dialog $wid"
+		xdo windowclose "$wid"
+	done
+	for cls in konsole xfce4-terminal qterminal; do
+		for wid in $(xdo search --class "$cls"); do
+			case "$(xdo getwindowname "$wid" 2>/dev/null)" in
+			AntarTallLogo*) continue ;;
+			esac
+			# The window is moved but not resized. The size a terminal opens at is
+			# part of what is being proved: the image opens it as a share of the
+			# screen, the welcome draws for the size it finds, and a probe that
+			# resized it here would photograph a window the person never gets and a
+			# picture drawn for a size it no longer has.
+			xdo windowmove "$wid" 40 60
+			xdo windowraise "$wid"
+			echo "TERM_WINDOW_BEFORE_FRAME=$wid $(xdo getwindowgeometry --shell "$wid" 2>/dev/null | tr '\n' ' ')"
+		done
+	done
+	# The frame has to be the session's own terminal: a probe window on top of it
+	# was photographed instead, and what a person sees first was not in the
+	# picture. Raise it by name, last, after everything above has been placed.
+	_sw=$(xdo search --name 'live session' 2>/dev/null | head -n 1)
+	[ -n "$_sw" ] || _sw=$(xdo search --name 'AntarLinuxOS' 2>/dev/null | head -n 1)
+	if [ -n "$_sw" ]; then
+		xdo windowactivate "$_sw"
+		xdo windowraise "$_sw"
+		echo "FRAME_WINDOW=$_sw $(xdo getwindowname "$_sw" 2>/dev/null) $(xdo getwindowgeometry --shell "$_sw" 2>/dev/null | tr '\n' ' ')"
+	else
+		echo 'FRAME_WINDOW=none'
+	fi
 	sleep 8
-	echo '=== ANTAR_CI_DESKTOP_READY ==='
+	echo '=== ANTAR_CI_DESKTOP_READY ===' 
 	sleep 45
 	echo 'ANTAR_CI_FRAME_READY'
+	# The settled frame the gate asks every edition for. Only the home path used
+	# to raise DESKTOP_LATE, so the light edition was failed for a frame its own
+	# probe never asked the host to take. The marker now comes from every path.
 	sleep 20
+	echo 'ANTAR_CI_DESKTOP_LATE_READY'
 	# The memory reading has to be taken while the window is open, and so does
 	# the cost of the metadata daemon that clears the launcher emblems.
 	echo '=== MEMORY_WITH_WINDOW ==='
-	echo "visible_windows=$(xdotool search --onlyvisible --name '.' 2>/dev/null | wc -l)"
+	echo "visible_windows=$(xdo search --onlyvisible --name '.' 2>/dev/null | wc -l)"
 	free -m
-	ps -o pid,rss,args 2>/dev/null | grep -E 'gvfsd|pcmanfm-qt|lxqt-panel|qterminal|fastfetch' | grep -v grep
+	ps -o pid,rss,args 2>/dev/null | grep -E 'gvfsd|pcmanfm-qt|lxqt-panel|qterminal|plasmashell|kwin|konsole|fastfetch' | grep -v grep
 	echo "gvfsd_rss_kb_total=$(ps -o rss,args 2>/dev/null | grep gvfsd | grep -v grep | awk '{s+=$1} END {print s+0}')"
 	echo '=== START_MENU ==='
 	# The start button sits at one end of the bottom panel, and which end depends
 	# on the layout direction, so both ends are tried and the one that opens the
 	# menu is kept. The host takes a frame while the menu is held open.
-	PW2=$(xdotool search --class lxqt-panel 2>/dev/null | head -n 1)
+	# The panel process owns several windows and the first one listed is a small
+	# helper, not the bar: taking it gave a 10x10 geometry and the menu clicks
+	# landed in the top-left corner of the screen. The widest window of the
+	# panel's class is the bar itself.
+	panel_window() {
+		_best=; _bw=0
+		for _w in $(xdo search --class "$1"); do
+			_geom=$(xdo getwindowgeometry --shell "$_w")
+			_wd=$(printf '%s\n' "$_geom" | sed -n 's/^WIDTH=//p')
+			[ -n "${_wd:-}" ] || continue
+			if [ "$_wd" -gt "$_bw" ]; then _bw=$_wd; _best=$_w; fi
+		done
+		printf '%s' "$_best"
+	}
+	# Plasma's bar is a window of the plasmashell process.
+	PW2=$(panel_window plasmashell)
+	[ -n "$PW2" ] || PW2=$(panel_window lxqt-panel)
+	[ -n "$PW2" ] || PW2=$(panel_window xfce4-panel)
+	echo "START_MENU_PANEL_WINDOW=${PW2:-none} WIDTH=${_bw:-0}"
+	echo "START_MENU_PANEL_CLASS=$(xprop -id "${PW2:-0}" WM_CLASS 2>/dev/null | head -n 1)"
 	PX=0; PY=0; PWIDTH=0; PHT=0
 	if [ -n "$PW2" ]; then
-		GEOM=$(xdotool getwindowgeometry --shell "$PW2" 2>/dev/null)
+		GEOM=$(xdo getwindowgeometry --shell "$PW2" 2>/dev/null)
 		PX=$(printf '%s\n' "$GEOM" | sed -n 's/^X=//p')
 		PY=$(printf '%s\n' "$GEOM" | sed -n 's/^Y=//p')
 		PWIDTH=$(printf '%s\n' "$GEOM" | sed -n 's/^WIDTH=//p')
@@ -510,12 +1235,12 @@ if :; then
 		if command -v xwininfo >/dev/null 2>&1; then
 			xwininfo -root -tree 2>/dev/null | sed -n 's/^ *\(0x[0-9a-f][0-9a-f]*\) .*/\1/p' | sort
 		else
-			xdotool search --onlyvisible --name '.' 2>/dev/null | sort
+			xdo search --onlyvisible --name '.' 2>/dev/null | sort
 		fi
 	}
 	menu_open() {
 		menu_ids >/tmp/antar-menu-before.txt
-		xdotool mousemove "$1" "$2" click 1 2>/dev/null
+		xdo mousemove "$1" "$2" click 1 2>/dev/null
 		sleep 3
 		menu_ids >/tmp/antar-menu-after.txt
 		NEW=$(comm -13 /tmp/antar-menu-before.txt /tmp/antar-menu-after.txt 2>/dev/null | wc -l)
@@ -527,7 +1252,7 @@ if :; then
 		CY=$((PY + PHT / 2))
 		if menu_open $((PX + 30)) "$CY"; then MENUOPEN=yes; fi
 		if [ "$MENUOPEN" = no ]; then
-			xdotool key Escape 2>/dev/null; sleep 1
+			xdo key Escape 2>/dev/null; sleep 1
 			if menu_open $((PX + PWIDTH - 30)) "$CY"; then MENUOPEN=yes; fi
 		fi
 	fi
@@ -535,13 +1260,13 @@ if :; then
 	if [ "$MENUOPEN" = yes ]; then
 		echo 'ANTAR_CI_MENU_OPEN'
 		sleep 20
-		xdotool search --onlyvisible --name '.' 2>/dev/null | while read -r w; do
-			printf '  menuwin %s name=%s geom=%s\n' "$w" "$(xdotool getwindowname "$w" 2>/dev/null)" "$(xdotool getwindowgeometry --shell "$w" 2>/dev/null | tr '\n' ' ')"
+		xdo search --onlyvisible --name '.' 2>/dev/null | while read -r w; do
+			printf '  menuwin %s name=%s geom=%s\n' "$w" "$(xdo getwindowname "$w" 2>/dev/null)" "$(xdo getwindowgeometry --shell "$w" 2>/dev/null | tr '\n' ' ')"
 		done
 		scrot /home/antar/Pictures/start-menu.png 2>/dev/null || true
 		echo "START_MENU_SCROT_BYTES=$(stat -c %s /home/antar/Pictures/start-menu.png 2>/dev/null || echo missing)"
 		echo "START_MENU_ARABIC_ENTRIES=$(grep -l '^Name\[ar\]=' /usr/share/applications/*.desktop 2>/dev/null | wc -l)"
-		xdotool key Escape 2>/dev/null
+		xdo key Escape 2>/dev/null
 		sleep 2
 	fi
 	# A browser that only starts is not a browser that works. This one has to
@@ -549,29 +1274,246 @@ if :; then
 	# window title is printed so the frame can be checked against it.
 	echo '=== BROWSER ==='
 	rm -f /tmp/antar-firefox.log
+	# The guest has no network, so the page the frame shows is our own site from
+	# a local copy carried into the image for CI only. It is the same pages that
+	# are served at https://antar-linux-os.github.io/, Arabic first.
+	SITE=file:///usr/share/antar-ci-site/ar/index.html
+	[ -f /usr/share/antar-ci-site/ar/index.html ] || SITE=file:///usr/share/antar-ci-site/index.html
+	echo "BROWSER_URL=$SITE"
 	if [ "$(id -u)" = 0 ]; then
-		( su antar -c 'DISPLAY=:0 XAUTHORITY=/home/antar/.Xauthority firefox --new-window https://alpinelinux.org/' >/tmp/antar-firefox.log 2>&1 & )
+		( su antar -c "DISPLAY=:0 XAUTHORITY=/home/antar/.Xauthority firefox --new-window $SITE" >/tmp/antar-firefox.log 2>&1 & )
 	else
-		( DISPLAY=:0 firefox --new-window https://alpinelinux.org/ >/tmp/antar-firefox.log 2>&1 & )
+		( DISPLAY=:0 firefox --new-window "$SITE" >/tmp/antar-firefox.log 2>&1 & )
 	fi
 	FF=; i=0
 	while [ "$i" -lt 120 ]; do
-		FF=$(xdotool search --onlyvisible --class firefox 2>/dev/null | head -n 1)
+		FF=$(xdo search --onlyvisible --class firefox 2>/dev/null | head -n 1)
 		[ -n "$FF" ] && break
 		sleep 2; i=$((i + 2))
 	done
 	echo "BROWSER_WINDOW=${FF:-none}"
 	if [ -n "$FF" ]; then
-		xdotool windowactivate --sync "$FF" 2>/dev/null
+		# Big enough that the page reads in the frame, and placed where the
+		# panel and the rest of the desktop stay visible around it.
+		xdo windowsize "$FF" 1000 700 2>/dev/null
+		xdo windowmove "$FF" 12 20 2>/dev/null
+		xdo windowactivate --sync "$FF" 2>/dev/null
 		sleep 25
-		echo "BROWSER_TITLE=$(xdotool getwindowname "$FF" 2>/dev/null)"
+		echo "BROWSER_TITLE=$(xdo getwindowname "$FF" 2>/dev/null)"
 		echo 'ANTAR_CI_BROWSER_READY'
 		sleep 12
 	fi
 	sleep 45
 	# Everything below runs after the desktop frame has been taken, so it cannot
 	# dirty the picture.
-	echo '=== STORE_NETWORK ==='
+	echo '=== LOOK_FRAMES ==='
+# A Wayland session draws its windows where xdotool cannot see them unless it
+# talks to Xwayland with the session's own display and cookie, so take those
+# from the running shell before any frame is judged.
+ENVV=$(session_env 2>/dev/null)
+[ -n "$ENVV" ] && eval "export $ENVV"
+echo "LOOK_DISPLAY=${DISPLAY:-unset} WAYLAND=${WAYLAND_DISPLAY:-unset}"
+# The frames the user judges the look by, one state at a time, each held long
+# enough for the host to take it: the settings in one place, and a window with
+# Arabic text drawn right to left. Nothing here is composed by hand; the probe
+# opens what a person would open.
+as_antar() {
+	ENVV=$(session_env 2>/dev/null)
+	if [ -n "$ENVV" ]; then
+		su antar -c "$ENVV $1" >/tmp/antar-look.log 2>&1 &
+	elif [ "$(id -u)" = 0 ]; then
+		su antar -c "DISPLAY=:0 XAUTHORITY=/home/antar/.Xauthority $1" >/tmp/antar-look.log 2>&1 &
+	else
+		sh -c "DISPLAY=:0 $1" >/tmp/antar-look.log 2>&1 &
+	fi
+}
+as_antar_sync() {
+	ENVV=$(session_env 2>/dev/null)
+	if [ -n "$ENVV" ]; then
+		su antar -c "$ENVV $1" >/tmp/antar-look-sync.log 2>&1
+	elif [ "$(id -u)" = 0 ]; then
+		su antar -c "DISPLAY=:0 XAUTHORITY=/home/antar/.Xauthority $1" >/tmp/antar-look-sync.log 2>&1
+	else
+		sh -c "DISPLAY=:0 $1" >/tmp/antar-look-sync.log 2>&1
+	fi
+}
+look_win() { xdo search --onlyvisible --name "$1" 2>/dev/null | head -n 1; }
+wait_look_win() {
+	_w=; _i=0
+	while [ "$_i" -lt "$2" ]; do
+		_w=$(look_win "$1")
+		[ -n "$_w" ] && break
+		sleep 2; _i=$((_i + 2))
+	done
+	printf '%s' "$_w"
+}
+# The panel's own window answers to a title containing the desktop's name, so a
+# title search for "LXQt" found the panel and the settings frame photographed a
+# forty pixel strip. The class is the window's own, and it does not match the
+# panel.
+wait_look_class() {
+	_w=; _i=0
+	while [ "$_i" -lt "$2" ]; do
+		_w=$(xdo search --onlyvisible --class "$1" 2>/dev/null | head -n 1)
+		[ -n "$_w" ] && break
+		sleep 2; _i=$((_i + 2))
+	done
+	printf '%s' "$_w"
+}
+echo "LOOK_SESSION=$(pgrep -x plasmashell >/dev/null 2>&1 && echo plasmashell || (pgrep -x lxqt-session >/dev/null 2>&1 && echo lxqt-session || (pgrep -x xfce4-session >/dev/null 2>&1 && echo xfce4-session || echo none)))"
+echo "LOOK_PANEL=$(pgrep -x plasmashell >/dev/null 2>&1 && echo plasmashell || (pgrep -x lxqt-panel >/dev/null 2>&1 && echo lxqt-panel || (pgrep -x xfce4-panel >/dev/null 2>&1 && echo xfce4-panel || echo none)))"
+echo "LOOK_LANG=${LANG:-unset} LANGUAGE=${LANGUAGE:-unset}"
+echo "LOOK_DBUS=${DBUS_SESSION_BUS_ADDRESS:-unset}"
+# Which configuration openbox actually loaded, and with which theme. A window
+# manager that never read the file explains a size rule that does nothing.
+echo "OB_THEME=$(xprop -root _OB_THEME 2>/dev/null) OB_CONFIG=$(xprop -root _OB_CONFIG_FILE 2>/dev/null)"
+# The terminal's own size, because the welcome picture it can hold depends on it
+# and a frame alone cannot tell a small window from a picture that failed to draw.
+_TT=$(xdo search --onlyvisible --class qterminal 2>/dev/null | head -n 1)
+echo "TERM_WINDOW=${_TT:-none} TERM_GEOM=$(xdo getwindowgeometry --shell "$_TT" 2>/dev/null | tr '\n' ' ')"
+# The settings program this edition actually ships. A path printed as a fallback
+# for a program that is not installed only produces an empty frame and a line
+# that looks like a failed window, so the fallback is named as missing instead.
+SETBIN=$(command -v systemsettings 2>/dev/null || command -v lxqt-config 2>/dev/null || command -v xfce4-settings-manager 2>/dev/null)
+echo "LOOK_SETTINGS_BIN=${SETBIN:-missing}"
+[ -n "$SETBIN" ] && as_antar "$SETBIN"
+SW=$(wait_look_class 'lxqt-config' 30)
+[ -n "$SW" ] || SW=$(wait_look_win 'Settings' 6)
+[ -n "$SW" ] || SW=$(wait_look_win 'الإعدادات' 6)
+echo "LOOK_SETTINGS_WINDOW=${SW:-none}"
+if [ -n "$SW" ]; then
+	xdo windowactivate --sync "$SW" 2>/dev/null
+	echo "LOOK_SETTINGS_GEOM=$(xdo getwindowgeometry --shell "$SW" 2>/dev/null | tr '\n' ' ')"
+	echo 'ANTAR_CI_SETTINGS_READY'
+	sleep 20
+	xdo windowclose "$SW" 2>/dev/null
+	sleep 3
+fi
+# A window with Arabic in it, to show the direction the text runs in. The file
+# is written here so the frame holds text the run produced, not a picture.
+ARFILE=/tmp/antar-arabic-demo.txt
+cat >"$ARFILE" <<'AREOF'
+أنتار لينكس
+توزيعة عربية خفيفة تعمل على أجهزة قديمة وحديثة.
+
+هذه النافذة مكتوبة بالعربية من اليمين إلى اليسار.
+الشريط في الأسفل، وزر البدء على اليسار، والبرامج كلها في مكان واحد.
+
+اللغة العربية: ١٢٣٤٥٦٧٨٩٠
+AREOF
+chmod 0644 "$ARFILE"
+# kate is the editor this edition ships; mousepad is kept as the fallback
+# only so an older image still yields this frame.
+MP=$(command -v kate 2>/dev/null || command -v mousepad 2>/dev/null || echo /usr/bin/kate)
+echo "LOOK_EDITOR_BIN=$MP"
+as_antar "$MP $ARFILE"
+AW=$(wait_look_win 'antar-arabic-demo' 70)
+[ -n "$AW" ] || AW=$(wait_look_win 'أنتار' 10)
+echo "LOOK_ARABIC_WINDOW=${AW:-none}"
+if [ -n "$AW" ]; then
+	xdo windowsize "$AW" 900 520 2>/dev/null
+	xdo windowmove "$AW" 500 240 2>/dev/null
+	xdo windowactivate --sync "$AW" 2>/dev/null
+	echo "LOOK_ARABIC_GEOM=$(xdo getwindowgeometry --shell "$AW" 2>/dev/null | tr '\n' ' ')"
+	# The memory figure that matters is the one taken while a window is open on
+	# this desktop, in the same breath as the window's own geometry.
+	echo '=== MEMORY_WITH_ARABIC_WINDOW ==='
+	echo "visible_windows=$(xdo search --onlyvisible --name '.' 2>/dev/null | wc -l)"
+	echo "open_window=$AW geom=$(xdo getwindowgeometry --shell "$AW" 2>/dev/null | tr '\n' ' ')"
+	free -m
+	echo 'ANTAR_CI_ARABIC_READY'
+	sleep 20
+	xdo windowclose "$AW" 2>/dev/null
+	sleep 3
+fi
+
+# The wallpaper chooser with the shipped list in it. A frame of this is the only
+# proof that the pictures reach a person as choices instead of as loose files in
+# a folder, so it is taken like the settings window: open it, say when it is up,
+# let the harness photograph it, close it.
+# Applications whose window has to be out of the way before a frame of the
+# desktop itself is worth taking. The panel and the desktop's own icon window
+# are left alone: closing either takes the icons out of the picture.
+close_app_windows() {
+	for _w in $(xdo search --onlyvisible --name . 2>/dev/null); do
+		_c=$(xprop -id "$_w" WM_CLASS 2>/dev/null)
+		case "$_c" in
+		*firefox*|*qterminal*|*mousepad*|*kate*|*zenity*|*chromium*)
+			xdo windowclose "$_w" 2>/dev/null ;;
+		esac
+	done
+	sleep 3
+}
+if [ -x /usr/local/bin/antar-choose-wallpaper ]; then
+	close_app_windows
+	# Every one of these is wrapped in a timeout: a version probe that waits on a
+	# display that is not answering took the whole run down once, and the run that
+	# was meant to prove the wallpaper ended before the wallpaper section did.
+	echo "ZENITY_BIN=$(command -v zenity 2>/dev/null || echo missing) ZENITY_VERSION=$(timeout 5 zenity --version 2>&1 | head -n 1)"
+	echo "YAD_BIN=$(command -v yad 2>/dev/null || echo missing) YAD_VERSION=$(timeout 5 yad --version 2>&1 | head -n 1)"
+	as_antar "timeout 60 /usr/local/bin/antar-choose-wallpaper"
+	WW=$(wait_look_win 'الخلفية' 30)
+	[ -n "$WW" ] || WW=$(wait_look_win 'Wallpaper' 5)
+	[ -n "$WW" ] || WW=$(xdo search --onlyvisible --class zenity 2>/dev/null | head -n 1)
+	echo "LOOK_WALLPAPER_WINDOW=${WW:-none}"
+	# What the chooser said on its way out, and which windows are actually on the
+	# screen. Without these two lines a missing window is a guess.
+	echo "LOOK_WALLPAPER_LOG=$(tail -n 4 /tmp/antar-look.log 2>/dev/null | tr '\n' ' ')"
+	echo "LOOK_WINDOWS=$(for _w in $(xdo search --onlyvisible --name . 2>/dev/null); do xdo getwindowname "$_w" 2>/dev/null; done | tr '\n' '|')"
+	echo "LOOK_WINDOW_CLASSES=$(for _w in $(xdo search --onlyvisible --name . 2>/dev/null); do xprop -id "$_w" WM_CLASS 2>/dev/null | sed 's/^WM_CLASS(STRING) = //'; done | tr '\n' '|')"
+	# The dialog is looked for twice, four seconds apart: a window that appears
+	# and is then replaced, or one that is still being built when the first look
+	# happens, otherwise reads as a dialog that never opened.
+	sleep 4
+	echo "LOOK_WALLPAPER_RECHECK=$(xdo search --onlyvisible --class yad 2>/dev/null | head -n 1)$(xdo search --onlyvisible --class zenity 2>/dev/null | head -n 1)"
+	echo "CHOOSER_LOG=$(tail -n 5 /tmp/antar-look.log 2>/dev/null | tr '\n' ' ')"
+	if [ -n "$WW" ]; then
+		xdo windowactivate --sync "$WW" 2>/dev/null
+		echo "LOOK_WALLPAPER_GEOM=$(xdo getwindowgeometry --shell "$WW" 2>/dev/null | tr '\n' ' ')"
+		echo 'ANTAR_CI_WALLPAPER_READY'
+		sleep 20
+		xdo windowclose "$WW" 2>/dev/null
+		sleep 3
+	fi
+	# The lightest wallpaper in the set, applied for real: the labels have to stay
+	# readable on it, and the only proof is a frame of the desktop with it behind
+	# the icons. The choice goes through the same command the chooser uses, so the
+	# frame shows what a person gets. The settings file is read back afterwards,
+	# because a wallpaper the desktop did not reload looks exactly like a command
+	# that never ran.
+	LIGHTW=/usr/share/backgrounds/antar/choices/antar-wall-03.jpg
+	if [ -f "$LIGHTW" ]; then
+		# pcmanfm-qt with no running instance to talk to does not return: it starts
+		# a desktop of its own and stays in the foreground, which hung the probe
+		# and lost every frame after this line. It gets a clock on it.
+		as_antar_sync "timeout 20 /usr/local/bin/antar-set-wallpaper $LIGHTW"
+		echo "SETWALLPAPER_EXIT=$? SETWALLPAPER_LOG=$(tail -n 3 /tmp/antar-look-sync.log 2>/dev/null | tr '\n' ' ')"
+		sleep 8
+		echo "LIGHT_WALLPAPER=$LIGHTW"
+		sleep 6
+		echo "LIGHT_WALLPAPER_CONFIG=$(grep -h '^Wallpaper=' /home/antar/.config/pcmanfm-qt/lxqt/settings.conf 2>/dev/null)"
+		echo "LIGHT_WALLPAPER_LOG=$(tail -n 3 /tmp/antar-look.log 2>/dev/null | tr '\n' ' ')"
+		close_app_windows
+		echo 'ANTAR_CI_WALLPAPER_LIGHT_READY'
+		sleep 20
+		# Put the shipped default back so the rest of the run sees the image as a
+		# person first gets it.
+		# Through the same helper the chooser uses: the plain pcmanfm-qt command
+		# does not come back on this image, so the restore that used it never ran
+		# and the run ended with the test picture still on the desktop.
+		as_antar_sync "timeout 20 /usr/local/bin/antar-set-wallpaper /usr/share/backgrounds/antar/00-arabic-green.jpg"
+		sleep 4
+		echo "DEFAULT_WALLPAPER_CONFIG=$(grep -h '^Wallpaper=' /home/antar/.config/pcmanfm-qt/lxqt/settings.conf 2>/dev/null)"
+	fi
+fi
+echo "CHOOSER_LOG_FILE=$(tr '\n' ' ' </tmp/antar-chooser.log 2>/dev/null)"
+echo "WELCOME_DECISION=$(tr '\n' ' ' </tmp/antar-welcome-decision.txt 2>/dev/null)"
+_PM=$(pgrep -x pcmanfm-qt 2>/dev/null | head -n 1)
+echo "PCMANFM_PID=${_PM:-none} PCMANFM_ENV=$(tr '\0' '\n' <"/proc/$_PM/environ" 2>/dev/null | grep -E '^(DISPLAY|DBUS_SESSION_BUS_ADDRESS|XDG_RUNTIME_DIR)=' | tr '\n' ' ')"
+as_antar_sync 'timeout 12 yad --list --title=اختبار --text=اختبار --column=أ --column=ب a b'
+echo "YAD_LIST_EXIT=$? YAD_LIST_LOG=$(tail -n 4 /tmp/antar-look-sync.log 2>/dev/null | tr '\n' ' ')"
+echo "LOOK_LOG_TAIL=$(tail -n 3 /tmp/antar-look.log 2>/dev/null | tr '\n' ' ')"
+echo '=== STORE_NETWORK ==='
 	# The menu entry launches the store by its absolute path, and a person
 	# typing antar-store has to find it too, so the file, the user's PATH and
 	# root's PATH are all checked and printed separately.
@@ -638,13 +1580,13 @@ if :; then
 	apk del figlet >/dev/null 2>&1 || true
 	rm -f /tmp/antar-store-gui.log /tmp/antar-store.log
 	PWCOUNT=0
-	store_win() { xdotool search --onlyvisible --name "$1" 2>/dev/null | head -n 1; }
-	# xdotool --name matches case-insensitively, and this probe's own terminal is
+	store_win() { xdo search --onlyvisible --name "$1" 2>/dev/null | head -n 1; }
+	# xdo --name matches case-insensitively, and this probe's own terminal is
 	# titled "AntarLinuxOS <version> (installed)", so a plain 'Installed' search matched
 	# the probe's own window and the store check always reported FAIL.
 	store_win_dialog() {
-		for w in $(xdotool search --onlyvisible --name '.' 2>/dev/null); do
-			n=$(xdotool getwindowname "$w" 2>/dev/null) || continue
+		for w in $(xdo search --onlyvisible --name '.' 2>/dev/null); do
+			n=$(xdo getwindowname "$w" 2>/dev/null) || continue
 			if [ "$1" = success ]; then
 				case "$n" in *"تم التثبيت"*|*" / Installed") echo "$w"; return 0 ;; esac
 			else
@@ -660,11 +1602,11 @@ if :; then
 		[ "$PWCOUNT" -ge 3 ] && return 1
 		PWCOUNT=$((PWCOUNT + 1))
 		echo "STORE_GUI_PASSWORD_DIALOG=seen attempt=$PWCOUNT"
-		xdotool windowactivate --sync "$PW" 2>/dev/null
+		xdo windowactivate --sync "$PW" 2>/dev/null
 		sleep 1
-		xdotool type --delay 120 'antar'
+		xdo type --delay 120 'antar'
 		sleep 1
-		xdotool key Return
+		xdo key Return
 		sleep 3
 		return 0
 	}
@@ -673,124 +1615,101 @@ if :; then
 	else
 		( DISPLAY=:0 "$STORE_BIN" >/tmp/antar-store-gui.log 2>&1 & )
 	fi
-	EW=; i=0
-	while [ "$i" -lt 30 ]; do
-		EW=$(store_win 'App store')
-		[ -n "$EW" ] && break
-		sleep 2; i=$((i + 2))
-	done
-	echo "STORE_GUI_STEP1_ENTRY_WINDOW=${EW:-none}"
-	if [ -n "$EW" ]; then
-		xdotool windowactivate --sync "$EW" 2>/dev/null
-		sleep 1
-		xdotool type --delay 120 'figlet'
-		sleep 1
-		xdotool key Return
-		echo 'STORE_GUI_STEP1=typed figlet and pressed Return'
+	# The catalogue the image ships is read once from the command line as well,
+	# so the rows in the window are backed by text in the log.
+	echo "STORE_CATALOGUE_CLI_ROWS=$(antar-store --catalogue 2>/dev/null | wc -l)"
+	antar-store --catalogue 2>/dev/null | head -n 3
+	launch_store() {
+		if [ "$(id -u)" = 0 ]; then
+			( su antar -c "DISPLAY=:0 XAUTHORITY=/home/antar/.Xauthority $STORE_BIN" >/tmp/antar-store-gui.log 2>&1 & )
+		else
+			( DISPLAY=:0 "$STORE_BIN" >/tmp/antar-store-gui.log 2>&1 & )
+		fi
+	}
+	wait_store_win() { # window name, seconds
+		_w=; _i=0
+		while [ "$_i" -lt "$2" ]; do
+			store_fill_password
+			_w=$(store_win "$1")
+			[ -n "$_w" ] && break
+			sleep 2; _i=$((_i + 2))
+		done
+		printf '%s' "$_w"
+	}
+	# First the catalogue, which is the store as a beginner meets it: every
+	# program in the image with a line of Arabic. Its window is held still long
+	# enough for the host to take the frame, and the install below happens in the
+	# same window: the row chosen is the first one the catalogue marks as not yet
+	# installed, so the run proves the path a beginner will actually walk, on a
+	# package that is not already there, from the disc and with no network.
+	# The row to install is the first one the catalogue says comes from the disc:
+	# the offline path, which is the one this gate exists to prove. The walk used
+	# to look for the word "available" in the state column, and the store stopped
+	# saying that when the catalogue learned to tell a disc package from one that
+	# needs the internet. The window was up and the rows were there; the walk was
+	# reading a word the store no longer uses.
+	AVAIL_ROW=$(antar-store --catalogue 2>/dev/null | awk -F'\t' 'index($4,"from the disc"){print NR-1; exit}')
+	AVAIL_PKG=$(antar-store --catalogue 2>/dev/null | awk -F'\t' 'index($4,"from the disc"){print $5; exit}')
+	if [ -z "${AVAIL_ROW:-}" ]; then
+		AVAIL_ROW=$(antar-store --catalogue 2>/dev/null | awk -F'\t' '!index($4,"installed") && NF>=5 {print NR-1; exit}')
+		AVAIL_PKG=$(antar-store --catalogue 2>/dev/null | awk -F'\t' '!index($4,"installed") && NF>=5 {print $5; exit}')
+		echo 'STORE_GUI_ROW_FALLBACK=no row said from the disc; took the first one not installed'
 	fi
-	LIST=; i=0
-	while [ "$i" -lt 60 ]; do
-		store_fill_password && continue
-		LIST=$(store_win 'Alpine packages')
-		[ -n "$LIST" ] && break
-		if [ -n "$(store_win 'Connection failed')" ]; then
-			echo 'STORE_GUI_STEP2=connection failed dialog shown'
-			break
-		fi
-		if [ -n "$(store_win 'No matching')" ]; then
-			echo 'STORE_GUI_STEP2=no matching package dialog shown'
-			break
-		fi
-		sleep 2; i=$((i + 2))
-	done
-	echo "STORE_GUI_STEP2_LIST_WINDOW=${LIST:-none}"
-	if [ -n "$LIST" ]; then
+	echo "STORE_GUI_AVAILABLE_ROW=${AVAIL_ROW:-none} STORE_GUI_AVAILABLE_PKG=${AVAIL_PKG:-none}"
+	CHOICE=$(wait_store_win 'App store' 30)
+	echo "STORE_GUI_STEP0_CHOICE_WINDOW=${CHOICE:-none}"
+	CAT=none
+	if [ -n "$CHOICE" ]; then
+		xdo windowactivate --sync "$CHOICE"
+		sleep 1
+		xdo key Return
+		CAT=$(wait_store_win 'System programs' 60)
+	fi
+	echo "STORE_GUI_STEP1_CATALOGUE_WINDOW=${CAT:-none}"
+	if [ -n "$CAT" ] && [ "$CAT" != none ]; then
+		xdo windowactivate --sync "$CAT"
+		echo "STORE_GUI_CATALOGUE_GEOM=$(xdo getwindowgeometry --shell "$CAT" | tr '\n' ' ')"
 		echo 'ANTAR_CI_STORE_READY'
-		sleep 8
-	fi
-	echo "STORE_GUI_PROMPT_BEFORE_LIST=$PWCOUNT"
-	PW_BEFORE_LIST=$PWCOUNT
-	if [ -n "$LIST" ]; then
-		xdotool windowactivate --sync "$LIST" 2>/dev/null
-		sleep 1
-		xdotool key Down
-		sleep 1
-		xdotool key Return
-		echo 'STORE_GUI_STEP2=selected the first result and pressed Return'
+		sleep 22
+		if [ -n "${AVAIL_ROW:-}" ]; then
+			n=0
+			while [ "$n" -lt "$AVAIL_ROW" ]; do xdo key Down; sleep 0.3; n=$((n + 1)); done
+			sleep 1
+			xdo key Return
+			echo 'STORE_GUI_STEP2=chose the first program that is not installed'
+		fi
 	fi
 	CONFIRMED=0; i=0
 	while [ "$i" -lt 150 ]; do
-		store_fill_password && continue
+		store_fill_password
 		if [ -n "$(store_win 'Confirm installation')" ] && [ "$CONFIRMED" = 0 ]; then
-			# The confirm dialog and the moment after the click are the pictures
-			# of the store actually installing, so each is held on screen long
-			# enough for the host to take its frame.
+			# The confirm dialog is the picture of the store about to install, so it
+			# is held long enough for the host to take its frame.
 			echo 'ANTAR_CI_STORE_CONFIRM'
-			sleep 14
-			xdotool key Return
+			sleep 12
+			xdo key Return
 			CONFIRMED=1
 			echo 'STORE_GUI_STEP3=confirmed the installation'
 			echo 'ANTAR_CI_STORE_INSTALLING'
-			sleep 2
-			NWIN=$(xdotool search --onlyvisible --name "جارٍ التثبيت" 2>/dev/null | head -n 1)
-			echo "STORE_GUI_NOTICE_WINDOW=${NWIN:-none}"
-			if [ -n "$NWIN" ]; then
-				xwininfo -id "$NWIN" | grep -E 'Absolute upper-left|Width|Height|Map State'
-			fi
-			sleep 8; i=$((i + 10)); continue
+			sleep 10; i=$((i + 10)); continue
 		fi
 		if [ -n "$(store_win_dialog success)" ]; then
 			echo 'STORE_GUI_STEP4=installed dialog shown'
 			echo 'ANTAR_CI_STORE_DONE'
-			sleep 12
+			sleep 10
 			break
 		fi
 		if [ -n "$(store_win_dialog failed)" ]; then
 			echo 'STORE_GUI_STEP4=install failed dialog shown'
 			echo 'ANTAR_CI_STORE_FAILED'
-			sleep 12
-			break
-		fi
-		if command -v figlet >/dev/null 2>&1; then
-			echo 'STORE_GUI_STEP4=binary appeared'
-			# The store's own result dialog comes after apk finishes, so wait for
-			# it instead of leaving with the dialog about to appear: the frame is
-			# the point of this step.
-			j=0
-			while [ "$j" -lt 24 ]; do
-				if [ -n "$(store_win_dialog success)" ]; then
-					echo 'STORE_GUI_STEP5=installed dialog shown after the binary'
-					echo 'ANTAR_CI_STORE_DONE'
-					sleep 12
-					break
-				fi
-				sleep 2; j=$((j + 2))
-			done
+			sleep 10
 			break
 		fi
 		sleep 2; i=$((i + 2))
 	done
-	i=0
-	while [ "$i" -lt 60 ]; do
-		command -v figlet >/dev/null 2>&1 && break
-		sleep 2; i=$((i + 2))
-	done
-	echo "STORE_GUI_BIN=$(command -v figlet || echo missing)"
-	echo "STORE_GUI_VERSION=$(figlet -v 2>&1 | head -n 1)"
-	echo "STORE_GUI_APK_RECORD=$(apk info -e figlet 2>&1 | head -n 1)"
 	echo "STORE_GUI_PROMPT_TOTAL=$PWCOUNT"
-	# The password belongs to the install, not to opening the store.
-	if [ "${PW_BEFORE_LIST:-0}" = 0 ] && [ "$PWCOUNT" -gt 0 ]; then
-		echo 'STORE_GUI_PROMPT_PLACEMENT=install'
-	elif [ "${PW_BEFORE_LIST:-0}" -gt 0 ]; then
-		echo 'STORE_GUI_PROMPT_PLACEMENT=search'
-	else
-		echo 'STORE_GUI_PROMPT_PLACEMENT=none'
-	fi
-	# The list holds figlet and figlet-doc; whichever row the Down key lands on,
-	# the store has installed a real package from the list when apk records it.
-	echo "STORE_GUI_APK_FIGLET=$(apk info -e figlet 2>&1 | head -n 1) DOC=$(apk info -e figlet-doc 2>&1 | head -n 1)"
-	if apk info -e figlet >/dev/null 2>&1 || apk info -e figlet-doc >/dev/null 2>&1; then
+	echo "STORE_GUI_APK_RECORD=$(apk info -e "${AVAIL_PKG:-none}" 2>&1 | head -n 1)"
+	if [ -n "${AVAIL_PKG:-}" ] && apk info -e "$AVAIL_PKG" >/dev/null 2>&1; then
 		echo 'STORE_GUI_RESULT=PASS'
 	else
 		echo 'STORE_GUI_RESULT=FAIL'
@@ -798,7 +1717,7 @@ if :; then
 	echo '--- store gui log ---'; tail -n 10 /tmp/antar-store-gui.log 2>&1
 	echo '--- store log ---'; tail -n 40 /tmp/antar-store.log 2>&1
 	# Clear the dialogs so the desktop click test below is not clicking on them.
-	xdotool key Return 2>/dev/null || true
+	xdo key Return 2>/dev/null || true
 	sleep 1
 	pkill -f antar-store 2>/dev/null || true
 	pkill zenity 2>/dev/null || true
@@ -810,24 +1729,120 @@ if :; then
 	for f in /home/antar/Desktop/*.desktop; do
 		printf '%s mode=%s owner=%s link=%s target=%s\n' "$(basename "$f")" "$(stat -c %a "$f" 2>/dev/null)" "$(stat -c %U "$f" 2>/dev/null)" "$([ -L "$f" ] && echo yes || echo no)" "$(readlink -f "$f" 2>/dev/null)"
 	done
-	BEFORE=$(xdotool search --onlyvisible --name '.' 2>/dev/null | wc -l)
-	xdotool mousemove 1815 45 click --repeat 2 --delay 140 1 2>&1 | head -n 2
+	BEFORE=$(xdo search --onlyvisible --name '.' 2>/dev/null | wc -l)
+	xdo mousemove 1815 45 click --repeat 2 --delay 140 1 2>&1 | head -n 2
 	sleep 8
-	AFTER=$(xdotool search --onlyvisible --name '.' 2>/dev/null | wc -l)
+	AFTER=$(xdo search --onlyvisible --name '.' 2>/dev/null | wc -l)
 	echo "DESKTOP_LAUNCH windows_before=$BEFORE windows_after=$AFTER"
-	xdotool search --onlyvisible --name '.' 2>/dev/null | while read -r w; do
-		printf '  win %s %s\n' "$w" "$(xdotool getwindowname "$w" 2>/dev/null)"
+	xdo search --onlyvisible --name '.' 2>/dev/null | while read -r w; do
+		printf '  win %s %s\n' "$w" "$(xdo getwindowname "$w" 2>/dev/null)"
 	done
 	echo "open-app log:"; cat /tmp/antar-ci-open-app.log 2>&1 | tail -n 12
 	echo "terminal output bytes: $(stat -c %s /tmp/antar-ci-terminal.out 2>/dev/null || echo missing)"
 	# The terminal that the double-click opened is on top of the frame the host
 	# takes at the end, and it is a default sized window: close it so the frame
 	# shows the sized one.
-	FIRSTQ=$(xdotool search --class qterminal 2>/dev/null | head -n 1)
-	for wid in $(xdotool search --class qterminal 2>/dev/null); do
+	FIRSTQ=$(xdo search --class qterminal 2>/dev/null | head -n 1)
+	for wid in $(xdo search --class qterminal 2>/dev/null); do
 		[ "$wid" = "$FIRSTQ" ] && continue
-		xdotool windowclose "$wid" 2>/dev/null
+		xdo windowclose "$wid" 2>/dev/null
 	done
+	echo '=== MSA_STRINGS ==='
+	# The four strings a person actually reads, photographed rather than asserted.
+	# Nothing here fixes what it finds: the frames are the evidence, and the count
+	# printed beside each one is the count that was really on screen.
+	msa_user() {
+		if [ "$(id -u)" = 0 ]; then su antar -c "$1"; else sh -c "$1"; fi
+	}
+	MSA=/tmp/antar-msa
+	rm -rf "$MSA"
+	mkdir -p "$MSA/three"
+	i=1
+	while [ "$i" -le 3 ]; do : >"$MSA/three/file$i.txt"; i=$((i+1)); done
+	TDIR=/home/antar/.local/share/Trash
+	rm -rf "$TDIR"
+	mkdir -p "$TDIR/files" "$TDIR/info"
+	printf 'x\n' >"$TDIR/files/one.txt"
+	printf '[Trash Info]\nPath=/tmp/one.txt\nDeletionDate=2026-12-14T10:00:00\n' >"$TDIR/info/one.txt.trashinfo"
+	chown -R antar:antar "$MSA" "$TDIR" 2>/dev/null || true
+	# 1. One item in the trash: the count line.
+	msa_user 'sakhr-trash >/tmp/msa-trash1.log 2>&1 &'
+	sleep 7
+	echo "TRASH_ONE_STATE=$(msa_user 'sakhr-trash --state' 2>&1 | head -n 1)"
+	echo 'ANTAR_CI_TRASH_ONE_READY'
+	sleep 10
+	pkill -f sakhr-trash >/dev/null 2>&1
+	sleep 2
+	# 2. The same window with the trash emptied.
+	rm -f "$TDIR/files/one.txt" "$TDIR/info/one.txt.trashinfo"
+	msa_user 'sakhr-trash >/tmp/msa-trash2.log 2>&1 &'
+	sleep 7
+	echo "TRASH_EMPTY_STATE=$(msa_user 'sakhr-trash --state' 2>&1 | head -n 1)"
+	echo 'ANTAR_CI_TRASH_EMPTY_READY'
+	sleep 10
+	pkill -f sakhr-trash >/dev/null 2>&1
+	sleep 2
+	# 3. Three items selected in the file manager, then Shift+Delete: the plural.
+	msa_user "sakhr-filemanager --path $MSA/three >/tmp/msa-fm.log 2>&1 &"
+	sleep 9
+	FMW=$(xdo search --onlyvisible --name '.' 2>/dev/null | while read -r w; do
+		n=$(xdo getwindowname "$w" 2>/dev/null)
+		case "$n" in *ملفات*|*مدير*) echo "$w"; break ;; esac
+	done | head -n 1)
+	echo "DELETE_THREE_WINDOW=${FMW:-none} FILES_IN_FOLDER=$(ls -1 "$MSA/three" | wc -l)"
+	if [ -n "${FMW:-}" ]; then
+		xdo windowactivate "$FMW" >/dev/null 2>&1
+		xdo windowraise "$FMW" >/dev/null 2>&1
+		sleep 2
+		xdo key --window "$FMW" ctrl+a >/dev/null 2>&1
+		sleep 2
+		xdo key --window "$FMW" shift+Delete >/dev/null 2>&1
+		sleep 5
+	fi
+	echo "DELETE_THREE_SELECTED=$(ls -1 "$MSA/three" | wc -l)"
+	echo 'ANTAR_CI_DELETE_THREE_READY'
+	sleep 10
+	xdo key Escape >/dev/null 2>&1
+	pkill -f sakhr-filemanager >/dev/null 2>&1
+	sleep 2
+	# 4. The shutdown question from the start menu. The button is found from the
+	# menu's own geometry and the layout constants in src/startmenu/startmenu.cpp:
+	# a fixed 392 wide menu, contents margins of 14 left and right and 10 at the
+	# bottom, and a row of three equal buttons 46 tall with 8 between them. In
+	# Arabic the first of the three, إيقاف التشغيل, sits at the right.
+	sakhr-shell --toggle-menu >/dev/null 2>&1
+	sleep 4
+	MW=
+	for w in $(xdo search --onlyvisible --name '.' 2>/dev/null); do
+		WI=$(xwininfo -id "$w" 2>/dev/null)
+		WW=$(printf '%s\n' "$WI" | sed -n 's/^  Width: *//p' | head -n 1)
+		case "${WW:-0}" in ''|*[!0-9]*) continue ;; esac
+		if [ "$WW" -ge 380 ] && [ "$WW" -le 410 ]; then MW=$w; break; fi
+	done
+	PW_OK=no
+	if [ -n "${MW:-}" ]; then
+		WI=$(xwininfo -id "$MW" 2>/dev/null)
+		MX=$(printf '%s\n' "$WI" | sed -n 's/^  Absolute upper-left X: *//p' | head -n 1)
+		MY=$(printf '%s\n' "$WI" | sed -n 's/^  Absolute upper-left Y: *//p' | head -n 1)
+		MHT=$(printf '%s\n' "$WI" | sed -n 's/^  Height: *//p' | head -n 1)
+		case "${MX}${MY}${MHT}" in *[!0-9]*|'') MX=0; MY=0; MHT=0 ;; esac
+		if [ "$MHT" -gt 100 ]; then
+			BW=$(( (392 - 28 - 16) / 3 ))
+			CX=$(( MX + 392 - 14 - BW / 2 ))
+			CY=$(( MY + MHT - 10 - 23 ))
+			echo "POWER_BUTTON menu=${MW} geometry=${MX}+${MY} h=${MHT} click=${CX},${CY}"
+			xdo mousemove "$CX" "$CY" click 1 >/dev/null 2>&1
+			sleep 4
+			PW_OK=clicked
+		fi
+	fi
+	echo "POWER_QUESTION_CLICK=${PW_OK}"
+	echo 'ANTAR_CI_POWER_QUESTION_READY'
+	sleep 10
+	xdo key Escape >/dev/null 2>&1
+	sleep 1
+	echo "MSA_STRINGS_FRAMES=4"
+
 	echo '=== WELCOME_TEST ==='
 	# The welcome must draw when someone is looking at a terminal and stay
 	# silent everywhere else: a piped or scripted shell gets nothing, and a
@@ -848,39 +1863,91 @@ if :; then
 	as_user 'ANTAR_WELCOME_NO_UTF8=1 /usr/local/bin/antar-welcome --always >/tmp/w-plain.out 2>&1'
 	echo "WELCOME_BLOCKCHARS_UTF8=$(python3 -c 'import sys;d=open("/tmp/w-draw.out","rb").read().decode("utf-8","replace");print(sum(1 for c in d if 0x2580<=ord(c)<=0x259f))' 2>/dev/null || echo unknown)"
 	echo "WELCOME_BLOCKCHARS_PLAIN=$(python3 -c 'import sys;d=open("/tmp/w-plain.out","rb").read().decode("utf-8","replace");print(sum(1 for c in d if 0x2580<=ord(c)<=0x259f))' 2>/dev/null || echo unknown)"
+	# The palm path, at a window size that holds it. The frame is the proof; this
+	# line says whether the art file reached the image and whether fastfetch drew
+	# it, so a fallback penguin cannot pass as the palm.
+	echo "WELCOME_ART_LINES=$(wc -l < /usr/share/antarlinux/logo-ascii.txt 2>/dev/null || echo missing)"
+	as_user 'ANTAR_WELCOME_COLS=120 ANTAR_WELCOME_ROWS=36 /usr/local/bin/antar-welcome --always >/tmp/w-palm.out 2>&1'
+	echo "WELCOME_PALM_BYTES=$(stat -c %s /tmp/w-palm.out 2>/dev/null || echo missing)"
+	echo "WELCOME_PALM_BLOCKS=$(grep -o '[█▀▄]' /tmp/w-palm.out 2>/dev/null | wc -l)"
+	echo "WELCOME_PALM_TOP=$(sed -n '1p' /tmp/w-palm.out 2>/dev/null | cut -c1-60)"
 	echo "WELCOME_TERMINAL_WRAPPER=$(ls -l /usr/local/bin/antar-terminal 2>&1 | awk '{print $1, $NF}')"
 	echo "WELCOME_LAUNCHER_EXEC=$(grep -h '^Exec=' /home/antar/Desktop/terminal.desktop 2>/dev/null)"
 fi
+echo '=== DISC_REPO ==='
+# The programs that are on the disc but not installed (LibreOffice, Wine) have
+# to resolve from the disc alone, because the point of a store entry is that it
+# installs with no network. This asks apk that question without downloading
+# anything, and prints the answer.
+for d in /media/cdrom/apks /media/*/apks; do
+	[ -d "$d" ] || continue
+	echo "DISC_REPO_PATH=$d files=$(ls "$d"/*/ 2>/dev/null | wc -l)"
+	echo "DISC_REPO_LIBREOFFICE=$(apk --no-network --repository "$d" add --simulate libreoffice-writer 2>&1 | tail -n 2 | tr '\n' ' ')"
+	echo "DISC_REPO_WINE=$(apk --no-network --repository "$d" add --simulate wine 2>&1 | tail -n 2 | tr '\n' ' ')"
+	break
+done
 echo '=== WINDOW_CLEANUP ==='
 clients=$(xprop -root _NET_CLIENT_LIST 2>/dev/null | sed 's/.*# //' | tr ',' '\n' | tr -d ' ')
 for wid in $clients; do
 	cls=$(xprop -id "$wid" WM_CLASS 2>/dev/null | sed 's/^WM_CLASS(STRING) = //')
-	name=$(xdotool getwindowname "$wid" 2>/dev/null)
-	geo=$(xdotool getwindowgeometry "$wid" 2>/dev/null | tr '\n' ' ')
+	name=$(xdo getwindowname "$wid" 2>/dev/null)
+	geo=$(xdo getwindowgeometry "$wid" 2>/dev/null | tr '\n' ' ')
 	echo "client $wid class=$cls name=$name $geo"
 	case "$cls" in
 	*pcmanfm-qt*)
 		case "$name" in
 		pcmanfm-desktop*) ;;
-		*) echo "closing disc window $wid"; xdotool windowclose "$wid" 2>&1 ;;
+		*) echo "closing disc window $wid"; xdo windowclose "$wid" 2>&1 ;;
 		esac
 		;;
-	*lxqt-panel*) ;;
-	*qterminal*) ;;
+	*lxqt-panel*|*xfce4-panel*) ;;
+	*qterminal*|*xfce4-terminal*) ;;
+	# The desktop itself is a window on this edition: closing it would take the
+	# wallpaper and the launchers out of the frame that follows.
+	*xfdesktop*) ;;
 	*)
-		echo "closing stray window $wid ($name)"; xdotool windowclose "$wid" 2>&1
+		echo "closing stray window $wid ($name)"; xdo windowclose "$wid" 2>&1
 		;;
 	esac
 done
 sleep 2
-WID=$(xdotool search --class qterminal 2>/dev/null | head -n 1)
+WID=$(xdo search --class qterminal 2>/dev/null | head -n 1)
 if [ -n "$WID" ]; then
-	xdotool windowsize "$WID" 700 420 2>&1
-	xdotool windowmove "$WID" 880 140 2>&1
-	xdotool windowraise "$WID" 2>&1
-	xdotool windowactivate "$WID" 2>&1
-	echo "terminal $WID placed: $(xdotool getwindowgeometry "$WID" 2>&1 | tr '\n' ' ')"
+	xdo windowsize "$WID" 700 420 2>&1
+	xdo windowmove "$WID" 880 140 2>&1
+	xdo windowraise "$WID" 2>&1
+	xdo windowactivate "$WID" 2>&1
+	echo "terminal $WID placed: $(xdo getwindowgeometry "$WID" 2>&1 | tr '\n' ' ')"
 fi
 sleep 5
+# The KMS node has to exist before a Wayland session can start, and the session
+# runs as an unprivileged user, where modprobe is refused. Build 57's log says it
+# plainly: "modprobe: ERROR: could not insert 'vkms': Operation not permitted".
+# This runs as root, before the session, and says what each driver did.
+echo '=== KMS_MODULES ==='
+for _m in virtio-gpu cirrus-qemu bochs vkms; do
+	printf 'modprobe %s: %s\n' "$_m" "$(modprobe "$_m" 2>&1 || true)"
+done
+printf 'dri_after_root_modprobe: '; ls /dev/dri 2>&1 | tr '\n' ' '; echo
+printf 'drm_cards: '; ls -d /sys/class/drm/card* 2>/dev/null | tr '\n' ' '; echo
+
+# A Plasma shell on a virtual compositor, so the desktop can be photographed
+# even when the machine offers no graphics device for kwin_wayland to take.
+echo '=== WAYLAND_SHELL ==='
+# Only for a Wayland session. On the Sakhr road this helper starts a Plasma shell on a virtual
+# compositor and waits; the probe stopped inside it, so the run never printed
+# ANTAR_CI_GUEST_PROBE_END and the gate read the installed boot as failed while a login screen was
+# on the machine. A section written for one session must not run in another.
+if [ "${session_kind:-}" != sakhr-x11 ] && [ -x /usr/local/bin/antar-ci-wayland-shell ]; then
+	/usr/local/bin/antar-ci-wayland-shell 2>&1 | tail -n 45
+	if [ -s /tmp/antar-shell-frame.png ]; then
+		echo 'WAYLAND_SHELL_PNG_BEGIN'
+		base64 -w 0 /tmp/antar-shell-frame.png
+		echo
+		echo 'WAYLAND_SHELL_PNG_END'
+	else
+		echo 'WAYLAND_SHELL_FRAME=none'
+	fi
+fi
 echo '=== ANTAR_CI_GUEST_PROBE_END ==='
 exit 0

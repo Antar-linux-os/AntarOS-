@@ -1,0 +1,5 @@
+# Offline LibreOffice applications retained in the signed media repository.
+# The app store uses official Alpine repositories for other applications.
+libreoffice-writer
+libreoffice-calc
+libreoffice-impress
