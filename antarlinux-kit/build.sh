@@ -247,6 +247,7 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 			[ "$_got" = "$_want" ] || die "terminal logo art $_f has $_got lines, expected $_want"
 		done
 		[ -s "$LIVE_OVL/usr/share/antarlinux/palm-emblem.png" ] || die "palm emblem picture missing"
+		[ -s "$LIVE_OVL/usr/share/antarlinux/palm-emblem-plain.png" ] || die "plain palm emblem picture missing"
 		[ -s "$LIVE_OVL/usr/share/antarlinux/palm-emblem-filled.png" ] || die "filled palm emblem picture missing"
 		[ -x "$LIVE_OVL/usr/local/bin/antar-set-wallpaper" ] || die "wallpaper helper missing or not executable"
 	fi

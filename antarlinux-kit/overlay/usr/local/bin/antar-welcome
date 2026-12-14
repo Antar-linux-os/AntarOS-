@@ -27,13 +27,19 @@ command -v fastfetch >/dev/null 2>&1 || exit 0
 # here. The second path is for a terminal that cannot show colour: a drawing of
 # the palm in which the solid barrier is the picture and the palm itself is the
 # hole in it, which reads at a terminal's size where thin line art does not.
-# Two drawings of the same mark: his fronds as he drew them, and the same fronds
-# with the gaps inside each blade closed, which reads better in a short window and
-# worse in a tall one. The plain one is what ships; the other is kept beside it so
-# the two can be drawn in one frame and compared instead of argued about.
+# Three drawings of the same mark, and the ringed one is what ships: the circle is
+# half of what makes the mark his, and a terminal at this size can hold it. The
+# other two are kept beside it behind ANTAR_PALM so the three can be drawn and
+# compared instead of argued about: plain is the palm without the circle, filled is
+# the fronds with the gaps inside each blade closed, which reads better in a short
+# window and worse in a tall one.
 PALM_PNG=/usr/share/antarlinux/palm-emblem.png
+PALM_PNG_PLAIN=/usr/share/antarlinux/palm-emblem-plain.png
 PALM_PNG_FILLED=/usr/share/antarlinux/palm-emblem-filled.png
-[ "${ANTAR_PALM:-plain}" = filled ] && [ -r "$PALM_PNG_FILLED" ] && PALM_PNG=$PALM_PNG_FILLED
+case "${ANTAR_PALM:-ring}" in
+plain) [ -r "$PALM_PNG_PLAIN" ] && PALM_PNG=$PALM_PNG_PLAIN ;;
+filled) [ -r "$PALM_PNG_FILLED" ] && PALM_PNG=$PALM_PNG_FILLED ;;
+esac
 PALM_TALL=/usr/share/antarlinux/logo-ascii-wide.txt
 PALM_TEXT=/usr/share/antarlinux/logo-ascii-mid.txt
 [ -r "$PALM_TALL" ] || [ -r "$PALM_TEXT" ] || [ -r "$PALM_PNG" ] || exit 0
