@@ -433,6 +433,24 @@ for _r in $(printf '%s' "${_pin:-}" | tr ';' ' '); do
 	_w=$(printf '%s' "$_r" | cut -d, -f3)
 	_cx=$((_x + _w / 2)); _cy=$((_y + 12))
 	echo "pinned_click=$_i rect=$_r cmd=$_cmd icon=${_icon:-none} at=$_cx,$_cy"
+	# Everything whose geometry covers the point, before the click: the panel says
+	# whether it received the click, and this says whether something else could have
+	# taken it. An invisible window over the panel - the shell's own notice widget
+	# sits in that corner - would explain a click that reaches nothing at all, and
+	# it would look exactly like a dead button from every other angle.
+	echo "pinned_stack_at_point=${_cx},${_cy}:"
+	for _w in $(xdo search --name '' 2>/dev/null); do
+		_g=$(xdo getwindowgeometry --shell "$_w" 2>/dev/null | tr '\n' ' ')
+		_wx=$(printf '%s' "$_g" | sed -n 's/.*X=\([-0-9]*\).*/\1/p')
+		_wy=$(printf '%s' "$_g" | sed -n 's/.*Y=\([-0-9]*\).*/\1/p')
+		_ww=$(printf '%s' "$_g" | sed -n 's/.*WIDTH=\([0-9]*\).*/\1/p')
+		_wh=$(printf '%s' "$_g" | sed -n 's/.*HEIGHT=\([0-9]*\).*/\1/p')
+		[ -n "$_wx" ] && [ -n "$_wy" ] && [ -n "$_ww" ] && [ -n "$_wh" ] || continue
+		if [ "$_cx" -ge "$_wx" ] && [ "$_cx" -lt $((_wx + _ww)) ] && \
+			[ "$_cy" -ge "$_wy" ] && [ "$_cy" -lt $((_wy + _wh)) ]; then
+			echo "  under $_w geom=[$_g] name=[$(xdo getwindowname "$_w" 2>/dev/null)] class=[$(xprop -id "$_w" WM_CLASS 2>/dev/null | cut -d= -f2)] map=[$(xwininfo -id "$_w" 2>/dev/null | sed -n 's/^  Map State: //p')]"
+		fi
+	done
 	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-pin-before.txt
 	xdo mousemove "$_cx" "$_cy"
 	sleep 0.6
