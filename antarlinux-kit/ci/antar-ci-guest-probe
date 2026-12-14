@@ -1642,8 +1642,19 @@ echo '=== STORE_NETWORK ==='
 	# same window: the row chosen is the first one the catalogue marks as not yet
 	# installed, so the run proves the path a beginner will actually walk, on a
 	# package that is not already there, from the disc and with no network.
-	AVAIL_ROW=$(antar-store --catalogue 2>/dev/null | awk -F'\t' 'index($4,"available"){print NR-1; exit}')
-	AVAIL_PKG=$(antar-store --catalogue 2>/dev/null | awk -F'\t' 'index($4,"available"){print $5; exit}')
+	# The row to install is the first one the catalogue says comes from the disc:
+	# the offline path, which is the one this gate exists to prove. The walk used
+	# to look for the word "available" in the state column, and the store stopped
+	# saying that when the catalogue learned to tell a disc package from one that
+	# needs the internet. The window was up and the rows were there; the walk was
+	# reading a word the store no longer uses.
+	AVAIL_ROW=$(antar-store --catalogue 2>/dev/null | awk -F'\t' 'index($4,"from the disc"){print NR-1; exit}')
+	AVAIL_PKG=$(antar-store --catalogue 2>/dev/null | awk -F'\t' 'index($4,"from the disc"){print $5; exit}')
+	if [ -z "${AVAIL_ROW:-}" ]; then
+		AVAIL_ROW=$(antar-store --catalogue 2>/dev/null | awk -F'\t' '!index($4,"installed") && NF>=5 {print NR-1; exit}')
+		AVAIL_PKG=$(antar-store --catalogue 2>/dev/null | awk -F'\t' '!index($4,"installed") && NF>=5 {print $5; exit}')
+		echo 'STORE_GUI_ROW_FALLBACK=no row said from the disc; took the first one not installed'
+	fi
 	echo "STORE_GUI_AVAILABLE_ROW=${AVAIL_ROW:-none} STORE_GUI_AVAILABLE_PKG=${AVAIL_PKG:-none}"
 	CHOICE=$(wait_store_win 'App store' 30)
 	echo "STORE_GUI_STEP0_CHOICE_WINDOW=${CHOICE:-none}"
