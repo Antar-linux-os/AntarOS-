@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Sakhr
+Name[ar]=صخر
+Comment=The Sakhr desktop shell on X11
+Comment[ar]=واجهة صخر على X11
+Exec=antar-sakhr-x11
+DesktopNames=Sakhr;

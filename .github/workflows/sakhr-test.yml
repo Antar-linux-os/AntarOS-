@@ -1,0 +1,69 @@
+# Boots a staged home image and drives the Sakhr session inside it: the panel,
+# the start menu, a program launched from it, a window closed, the quick
+# settings, the transparency slider and the effects switch. Nothing is published
+# here; the run either produces the frames, the recording and the memory numbers,
+# or it fails and says which step never reported itself.
+name: اختبار جلسة صخر داخل الصورة
+on:
+  workflow_dispatch:
+    inputs:
+      stage_tag:
+        description: "وسم مسودة التجهيز التي تحمل أجزاء الصورة (مثال stage-1.2.0-123456)"
+        required: true
+        type: string
+permissions:
+  contents: read
+
+jobs:
+  boot:
+    name: إقلاع الصورة وتشغيل جلسة صخر
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: تنزيل ملفات المستودع
+        uses: actions/checkout@v7
+
+      - name: تنزيل أجزاء الصورة المجهّزة وجمعها
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STAGE_TAG: ${{ inputs.stage_tag }}
+        run: |
+          set -eux
+          mkdir -p /tmp/stage
+          gh release download "$STAGE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'iso.part-*' --pattern 'REJOIN.txt' --dir /tmp/stage
+          cat /tmp/stage/iso.part-* > /tmp/home.iso
+          cat /tmp/stage/REJOIN.txt
+          EXPECT=$(sed -n 's/^ISO sha256: //p' /tmp/stage/REJOIN.txt)
+          SHA=$(sha256sum /tmp/home.iso | awk '{print $1}')
+          echo "joined bytes: $(stat -c %s /tmp/home.iso)"
+          echo "joined sha256: $SHA"
+          test "$SHA" = "$EXPECT"
+          echo "ISO=/tmp/home.iso" >> "$GITHUB_ENV"
+
+      - name: أدوات الإقلاع والتسجيل
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 socat xvfb ffmpeg imagemagick
+
+      - name: إقلاع الصورة وجولة صخر داخلها
+        run: |
+          set +e
+          xvfb-run -a -s "-screen 0 1280x800x24" sh antarlinux-kit/ci/sakhr-boot.sh
+          RC=$?
+          echo "boot_rc=$RC" | tee evidence/boot-rc.txt
+          exit "$RC"
+
+      - name: تحويل الإطارات إلى PNG
+        if: always()
+        run: |
+          cd evidence
+          for f in *.ppm; do [ -e "$f" ] && convert "$f" "${f%.ppm}.png"; done
+          ls -l | head -40
+
+      - name: رفع الأدلة
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sakhr-session-evidence
+          path: evidence/

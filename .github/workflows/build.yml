@@ -1,5 +1,13 @@
 # AntarLinuxOS x86 build for validation only. No release is published.
 name: بناء AntarLinuxOS
+# A green run is not one thing. This one builds; whether it also proved the session is
+# decided by `boots`, and the run list has to say which it was without anybody opening
+# it. On 12 December a build-only dispatch came back green in 22 minutes and looked
+# exactly like a verified walk: a green run that measured nothing.
+run-name: >-
+  بناء ${{ inputs.edition }} ${{ inputs.arch }} —
+  ${{ inputs.boots == 'sakhr' && 'مع جولة صخر' || (inputs.boots == 'none' && 'بناء فقط، بلا إقلاع' || 'إقلاع بلا جولة صخر') }}
+  (${{ inputs.boots == 'sakhr' && inputs.stage_tag || inputs.tag }})
 
 on:
   workflow_dispatch:
@@ -27,13 +35,17 @@ on:
           - x86
           - x86_64
       boots:
-        description: "capture = إقلاع BIOS واحد لصورة سطح المكتب، all = اختبار Ventoy و UEFI أيضاً"
+        description: "capture = إقلاع BIOS واحد لصورة سطح المكتب، all = اختبار Ventoy و UEFI أيضاً، none = بناء بلا إقلاع"
         required: true
         default: capture
         type: choice
         options:
           - capture
           - all
+          - none
+          - sakhr
+          - alpine
+          - homesession
       installmode:
         description: "setup-disk = المثبّت الحالي (الاحتياطي)، copy = نسخ الجذر الحيّ إلى القرص"
         required: true
@@ -66,6 +78,36 @@ on:
         required: false
         default: false
         type: boolean
+      alpine_probe:
+        description: "الفحص الذي يُشغَّل داخل ألباين: probe.sh (الجلسة وsddm) أو compare.sh (مقارنة الجلسات)"
+        required: false
+        default: "probe.sh"
+        type: string
+      stage_tag:
+        description: "وسم مسودة التجهيز التي تحمل الصورة، عند boots=sakhr"
+        required: false
+        default: ""
+        type: string
+      sakhr_session:
+        description: "جلسة صخر: بدء الجلسة من خدمة مستقلة بدل مدير العرض"
+        required: false
+        default: false
+        type: boolean
+      session_trace:
+        description: "تتبع الجلسة: تحويل الدخول التلقائي إلى النسخة التي تحفظ كل سطر (لبناء يشخّص جلسة تنتهي)"
+        required: false
+        default: false
+        type: boolean
+      sakhr_ref:
+        description: "التزام من مستودع صخر تُبنى منه الواجهة (مطلوب لبناء home: البناء يرفض قيمة فارغة ولا يختار التزامًا بدلًا عنك)"
+        required: false
+        default: ""
+        type: string
+      dmi_name:
+        description: "اسم DMI للمنتج في الجهاز الضيف لمسار home-session (فارغ = مسبار الجلسة؛ أي اسم آخر يعطي getty عاديًا يدخل عليه الجامع)"
+        required: false
+        default: ""
+        type: string
       ghcr:
         description: "دفع الصورة إلى سجل الحزم كملف واحد (يُنشئ حزمة خاصة أولاً)"
         required: false
@@ -125,8 +167,10 @@ jobs:
 
 
   build:
-    if: ${{ !inputs.preflight }}
-    name: بناء صورة النظام
+    if: ${{ !inputs.preflight && inputs.boots != 'sakhr' && inputs.boots != 'alpine' }}
+    name: >-
+      بناء صورة النظام —
+      ${{ inputs.boots == 'sakhr' && 'مع جولة صخر' || (inputs.boots == 'none' && 'بناء فقط، بلا إقلاع' || 'إقلاع بلا جولة صخر') }}
     runs-on: ubuntu-24.04
     env:
       QEMU_BIN: ${{ inputs.arch == 'x86_64' && 'qemu-system-x86_64' || 'qemu-system-i386' }}
@@ -172,6 +216,33 @@ jobs:
           git status --short
           find antarlinux-kit -maxdepth 2 -type f | sort | head -100
 
+      # The kit is the artefact the README tells a person to run: one file, unpacked with
+      # sh. Nothing compared it to the tree, and on 12 December it had drifted in eleven
+      # files, one of them a build.sh pinning a frozen Sakhr commit. The image here is
+      # built from the tree, so this step is what protects the file people download.
+      - name: التحقق من مطابقة المجموعة للشجرة
+        run: python3 antarlinux-kit/ci/check-kit-drift.py
+
+      # What this run is, at the top of its summary, in the same words as its name. A
+      # reader has to be able to tell a build from a proof without opening a log.
+      - name: ما يقيسه هذا التشغيل وما لا يقيسه
+        run: |
+          case "${{ inputs.boots }}" in
+            sakhr)
+              echo '### هذا التشغيل يبني الصورة ويجول جلسة صخر / builds and walks the Sakhr session' >> "$GITHUB_STEP_SUMMARY"
+              echo 'A walk runs against the image this job builds. Its evidence is the walk job, not this one.' >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            none)
+              echo '### بناء فقط، بلا إقلاع / build only, no boot' >> "$GITHUB_STEP_SUMMARY"
+              echo '**لا جولة: هذا التشغيل يثبت أن الصورة تُبنى، ولا يقول شيئاً عن الجلسة.**' >> "$GITHUB_STEP_SUMMARY"
+              echo '**No walk was requested (`boots=none`): this run proves the image builds and nothing about the session.**' >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            *)
+              echo "### إقلاع بلا جولة صخر / boots, no Sakhr walk (boots=${{ inputs.boots }})" >> "$GITHUB_STEP_SUMMARY"
+              echo '**This run boots the image, but it does not run the Sakhr session walk: what the session does is not measured here.**' >> "$GITHUB_STEP_SUMMARY"
+              ;;
+          esac
+
       - name: تنزيل صورة ألباين 3.25
         run: docker pull alpine:3.25
 
@@ -181,10 +252,16 @@ jobs:
           BUILD_ARCH: ${{ inputs.arch }}
           ANTAR_IMAGE_VERSION: ${{ inputs.version }}
           INSTALL_MODE: ${{ inputs.installmode }}
+          SAKHR_REF: ${{ inputs.sakhr_ref }}
+          ANTAR_CI_SESSION_TRACE: ${{ inputs.session_trace && '1' || '0' }}
+          ANTAR_CI_SAKHR_SESSION: ${{ inputs.sakhr_session && '1' || '0' }}
         run: |
           docker run --privileged --rm \
             -v "$PWD/antarlinux-kit:/kit" \
             -w /kit \
+            -e SAKHR_REF \
+            -e ANTAR_CI_SESSION_TRACE \
+            -e ANTAR_CI_SAKHR_SESSION \
             -e ANTAR_ARCH="$BUILD_ARCH" \
             -e ANTAR_MODE="$(case "$BUILD_MODE" in pro) echo antarpro ;; home) echo antarhome ;; *) echo antar ;; esac)" \
             -e ANTAR_CI_PROBE=1 \
@@ -310,7 +387,7 @@ jobs:
             "$NAME:application/x-iso9660-image" "/tmp/$NAME.sha256:text/plain"
 
       - name: التقاط صورة سطح المكتب (إقلاع BIOS واحد)
-        if: ${{ inputs.boots != 'walk' && !inputs.installonly && !inputs.buildonly }}
+        if: ${{ inputs.boots != 'walk' && inputs.boots != 'none' && !inputs.installonly && !inputs.buildonly }}
         # The probe opens the menu, the browser, the settings, the store and an
         # Arabic window in turn, and each state is held for a frame. Fifteen
         # minutes of guest time plus the download of QEMU and the boot: 25
@@ -338,17 +415,46 @@ jobs:
             exit 1
           fi
           . antarlinux-kit/ci/boot-vm.sh
+          # The guest's program comes from this checkout, not from the image: the ci
+          # directory is attached as a read-only disk and the getty is told its device.
+          CI_DELIVER=1
+          export CI_DELIVER
           VGA_DEVICE=std
           # The home edition's menu carries the three session controls, so its
           # BIOS pass also clicks them and records what the machine did.
           if [ "$EDITION_NAME" = home ]; then POWER_TEST=1; export POWER_TEST; fi
           boot_vm bios "$VGA_DEVICE"
+          # A step that could not start the machine must fail, not report a zero. On
+          # 13 December this step passed while QEMU had refused to start at all
+          # ("Block node is read-only"), both sockets refused the connection, and every
+          # frame it expects was missing: the run was green and nothing had been booted.
+          if grep -q 'Block node is read-only' evidence/qemu-bios.stderr.log 2>/dev/null; then
+            echo 'FAIL: QEMU refused to start the machine (Block node is read-only); nothing was booted' | tee evidence/boot-failure.txt
+            exit 1
+          fi
+          if grep -q 'serial socket unavailable' evidence/boot-bios.txt 2>/dev/null; then
+            echo 'FAIL: the serial socket never came up, so the machine did not boot' | tee evidence/boot-failure.txt
+            exit 1
+          fi
+          if [ ! -s evidence/serial-bios.log ]; then
+            echo 'FAIL: the serial log is empty; the guest never spoke' | tee evidence/boot-failure.txt
+            exit 1
+          fi
           python3 -c 'from pathlib import Path; import sys; p=Path("evidence/screen-bios.ppm"); b=p.read_bytes().split(bytes([10]),3) if p.exists() else []; pixels=b[3] if len(b)>3 else b""; n=sum(1 for i in range(0,len(pixels),3) if max(pixels[i:i+3])>16); print("BIOS screenshot nonblack pixels:",n); sys.exit(0 if n>100 else 1)'
           SCREEN_STATUS=$?
           if [ "$SCREEN_STATUS" -ne 0 ] && [ "$EDITION_NAME" != home ]; then
             echo 'std VGA screenshot is black; retrying BIOS with cirrus VGA' | tee evidence/vga-retry.txt
             boot_vm bios-cirrus cirrus
           fi
+          # The frames this step itself must have produced. The installed-* frames
+          # belong to the install gate and are listed for information, so they are not
+          # required here; these two are the boot and the desktop this step claims.
+          for frame in screen-bios-frame.ppm screen-bios-desktop_late.ppm; do
+            if [ ! -s "evidence/$frame" ]; then
+              echo "FAIL: $frame is missing; the boot produced no frame to look at" | tee -a evidence/boot-failure.txt
+              exit 1
+            fi
+          done
           python3 - >evidence/frame-check.txt <<'PY'
           from pathlib import Path
 
@@ -562,8 +668,46 @@ jobs:
             if grep -q 'STORE_NATIVE_ALIVE_AFTER_37S=yes' evidence/serial-installed.log 2>/dev/null; then
               if [ "$STORE_PX" -gt $((DESK_PX + 20000)) ]; then STORE=PASS; fi
             fi
+            # Which session the installed system started, as the guest reported it. lxdm autologins
+            # the desktop user, so there is no greeter to answer and no GREETER_LOGIN line: the
+            # proof of that road is the session itself, with the display manager, the window
+            # manager and the shell all running as the user.
+            # The two roads, compared variable by variable instead of checking one of them. The
+            # live session's values come from the live boot's own shell process, the installed
+            # ones from the installed session's; a pair that differs is the bug that cost a night,
+            # and a pair that was never printed is named as unmeasured rather than counted equal.
+            live_env=$(sed -n 's/^live_session_env=//p' evidence/serial-install.log 2>/dev/null | head -n 1)
+            inst_env=$(sed -n 's/^installed_lang=//p' evidence/serial-installed.log 2>/dev/null | head -n 1)
+            ROADS=unmeasured
+            ROAD_BAD=
+            if [ -n "$live_env" ] && [ -n "$inst_env" ]; then
+              ROADS=equal
+              for v in LANG LANGUAGE XDG_CURRENT_DESKTOP GSK_RENDERER; do
+                lv=$(printf '%s\n' "$live_env" | tr ' ' '\n' | sed -n "s/^$v=//p" | head -n 1)
+                iv=$(printf '%s\n' "$inst_env" | tr ' ' '\n' | sed -n "s/^$v=//p" | head -n 1)
+                if [ "${lv:-}" != "${iv:-}" ]; then
+                  ROADS=mismatch
+                  ROAD_BAD="$ROAD_BAD $v live=${lv:-(unset)} installed=${iv:-(unset)}"
+                fi
+              done
+            fi
+            if [ "$ROADS" = mismatch ]; then
+              echo "road_mismatch$ROAD_BAD"
+            elif [ "$ROADS" = equal ]; then
+              echo 'road_match=all four equal'
+            else
+              echo "road_unmeasured live='${live_env:-none}' installed='${inst_env:-none}'"
+            fi
+            SESSION_KIND=$(sed -n 's/^installed_session_kind=//p' evidence/serial-installed.log 2>/dev/null | head -n 1)
+            SHELL_UP=no
+            grep -q '^installed_wm=openbox' evidence/serial-installed.log 2>/dev/null && SHELL_UP=yes
+            grep -qE '^installed_session_pids=[0-9]' evidence/serial-installed.log 2>/dev/null && SHELL_UP=yes
             SIGNIN=FAIL
-            grep -q 'GREETER_LOGIN=PASS' evidence/serial-installed.log && SIGNIN=PASS
+            if grep -q 'GREETER_LOGIN=PASS' evidence/serial-installed.log 2>/dev/null; then
+              SIGNIN=PASS
+            elif [ "$SESSION_KIND" = sakhr-x11 ] && [ "$SHELL_UP" = yes ]; then
+              SIGNIN=PASS
+            fi
             # The installed boot entry is written by the installer, and the build
             # that wrote it wrong is the build whose desktop came up black with the
             # panel, the wallpaper and plasmashell all present. The guest prints
@@ -573,6 +717,9 @@ jobs:
             {
               echo "installed_frame=$FRAME"
               echo "installed_frame_source=$FRAME_SOURCE"
+              echo "installed_session_kind=${SESSION_KIND:-none}"
+              echo "installed_shell_up=$SHELL_UP"
+              echo "road_compare=$ROADS$ROAD_BAD"
               echo "installed_signin=$SIGNIN"
               echo "installed_tty0=$TTY0"
               echo "start_menu_opens=$MENU"
@@ -581,9 +728,18 @@ jobs:
             } | tee -a evidence/install-proof.txt
             [ "$FRAME" = PASS ] || bad="$bad installed_frame=$FRAME"
             [ "$SIGNIN" = PASS ] || bad="$bad installed_signin=$SIGNIN"
+            [ "$ROADS" = equal ] || bad="$bad roads=$ROADS$ROAD_BAD"
             [ "$TTY0" = PASS ] || bad="$bad installed_tty0=$TTY0"
-            [ "$MENU" = yes ] || bad="$bad start_menu_opens=$MENU"
-            [ "$STORE" = PASS ] || bad="$bad store_works=$STORE"
+            # The menu and store checks below click the old panel's coordinates, so on the Sakhr
+            # session they are not a claim about anything yet. They are named as pending rather
+            # than dropped, and the gate for that road is the session and the frame.
+            if [ "$SESSION_KIND" = sakhr-x11 ]; then
+              echo 'installed_start_menu=pending: the menu and store clicks still use the old panel geometry'
+              echo 'installed_store=pending: same reason'
+            else
+              [ "$MENU" = yes ] || bad="$bad start_menu_opens=$MENU"
+              [ "$STORE" = PASS ] || bad="$bad store_works=$STORE"
+            fi
           else
             [ "$XOK" = PASS ] || bad="$bad installed_x_healthy=$XOK"
             [ "$STORE" = PASS ] || bad="$bad store_works=$STORE"
@@ -655,6 +811,194 @@ jobs:
   # كأصل عمل، وهذه المهمة تنشئ الإصدار منها. هذا ما قاسته التجربة: إنشاء الإصدار
   # من داخل مهمة البناء الطويلة يُرفض بـ 403 «Resource not accessible by
   # integration» بنفس الرمز ونفس الصلاحيات المعلنة، ومن مهمة قصيرة ينجح.
+  # A boot of an image that is already built and staged, with no rebuild: the
+  # only way to test the exact bytes more than once, and the reason the staging
+  # release exists. `workflow_dispatch` reaches this file on any branch because
+  # it already lives on the default branch; a separate workflow file would not
+  # be dispatchable until it landed there too.
+  sakhr-boot:
+    name: إقلاع الصورة المجهّزة وجلسة صخر
+    if: ${{ inputs.boots == 'sakhr' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: تنزيل ملفات المستودع
+        uses: actions/checkout@v7
+
+      - name: تنزيل أجزاء الصورة المجهّزة وجمعها
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STAGE_TAG: ${{ inputs.stage_tag }}
+        run: |
+          set -eux
+          test -n "$STAGE_TAG"
+          mkdir -p /tmp/stage
+          gh release download "$STAGE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'iso.part-*' --pattern 'REJOIN.txt' --dir /tmp/stage
+          cat /tmp/stage/iso.part-* > /tmp/home.iso
+          cat /tmp/stage/REJOIN.txt
+          EXPECT=$(sed -n 's/^ISO sha256: //p' /tmp/stage/REJOIN.txt)
+          SHA=$(sha256sum /tmp/home.iso | awk '{print $1}')
+          echo "joined bytes: $(stat -c %s /tmp/home.iso)"
+          echo "joined sha256: $SHA"
+          test "$SHA" = "$EXPECT"
+          echo "ISO=/tmp/home.iso" >> "$GITHUB_ENV"
+
+      - name: أدوات الإقلاع والتسجيل
+        run: |
+          # packages.microsoft.com has answered 403 on some runners and taken the
+          # whole walk down before QEMU started: the image was joined and its
+          # sha256 verified, and the run then died on a repository that has
+          # nothing to do with it. Twice in five dispatches. The update is retried,
+          # and a third-party source that fails is dropped before the retry - a
+          # runner without the Microsoft feed can still install qemu.
+          for i in 1 2 3; do
+            if sudo apt-get update; then break; fi
+            echo "apt update failed (attempt $i); dropping third-party sources and retrying"
+            sudo rm -f /etc/apt/sources.list.d/microsoft* /etc/apt/sources.list.d/*microsoft* 2>/dev/null || true
+            sleep 5
+          done
+          sudo apt-get install -y qemu-system-x86 socat xvfb ffmpeg imagemagick xdotool genisoimage
+
+      - name: إقلاع الصورة وجولة صخر داخلها
+        run: |
+          set +e
+          xvfb-run -a -s "-screen 0 1280x800x24" sh antarlinux-kit/ci/sakhr-boot.sh
+          RC=$?
+          echo "boot_rc=$RC" | tee evidence/boot-rc.txt
+          exit "$RC"
+
+      - name: تحويل الإطارات إلى PNG
+        if: always()
+        run: |
+          cd evidence
+          for f in *.ppm; do [ -e "$f" ] && convert "$f" "${f%.ppm}.png"; done
+          ls -l | head -40
+
+      - name: رفع الأدلة
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sakhr-session-evidence
+          path: evidence/
+
+  # The session on a machine that is nothing but Alpine 3.25: no display
+  # manager, no Home edition, no Plasma. Minutes per run instead of an hour, and
+  # it isolates the session from everything the image adds.
+  # One boot of the staged Home image to read why its Sakhr session ends. The
+  # image's own serial getty runs the walk, then gives an ordinary login, and the
+  # script reads sddm's log and the session's errors from the live system.
+  home-session:
+    name: سبب انتهاء جلسة home داخل الصورة
+    if: ${{ inputs.boots == 'homesession' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: تنزيل ملفات المستودع
+        uses: actions/checkout@v7
+
+      - name: تنزيل أجزاء الصورة المجهّزة وجمعها
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STAGE_TAG: ${{ inputs.stage_tag }}
+        run: |
+          set -eux
+          test -n "$STAGE_TAG"
+          mkdir -p /tmp/stage
+          gh release download "$STAGE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'iso.part-*' --pattern 'REJOIN.txt' --dir /tmp/stage
+          cat /tmp/stage/iso.part-* > /tmp/home.iso
+          cat /tmp/stage/REJOIN.txt
+          EXPECT=$(sed -n 's/^ISO sha256: //p' /tmp/stage/REJOIN.txt)
+          SHA=$(sha256sum /tmp/home.iso | awk '{print $1}')
+          echo "joined bytes: $(stat -c %s /tmp/home.iso)"
+          test "$SHA" = "$EXPECT"
+          echo "ISO=/tmp/home.iso" >> "$GITHUB_ENV"
+
+      - name: أدوات الإقلاع
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 socat imagemagick
+
+      - name: إقلاع الصورة وقراءة سجل الجلسة
+        env:
+          DMI: ${{ inputs.dmi_name }}
+        run: |
+          set +e
+          sh antarlinux-kit/ci/home-session-boot.sh
+          echo "boot_rc=$?" | tee evidence/boot-rc.txt
+
+      - name: تحويل الإطارات إلى PNG
+        if: always()
+        run: |
+          cd evidence
+          for f in *.ppm; do [ -e "$f" ] && convert "$f" "${f%.ppm}.png"; done
+          ls -l | head -30
+
+      - name: رفع الأدلة
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: home-session-evidence
+          path: evidence/
+
+  alpine-session:
+    name: جلسة صخر على ألباين نظيفة
+    if: ${{ inputs.boots == 'alpine' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: تنزيل ملفات المستودع
+        uses: actions/checkout@v7
+
+      - name: حزمة صخر من مسودة التجهيز
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eux
+          mkdir -p /tmp/apk
+          gh release download stage-sakhr-apk --repo "$GITHUB_REPOSITORY" \
+            --pattern '*.apk' --dir /tmp/apk
+          ls -l /tmp/apk
+          echo "APK=$(find /tmp/apk -name '*.apk' -print -quit)" >> "$GITHUB_ENV"
+
+      - name: أدوات الإقلاع
+        run: |
+          set -x
+          date
+          sudo timeout 420 apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=25 update
+          sudo timeout 420 apt-get -y -o Acquire::Retries=2 -o Acquire::http::Timeout=25 install \
+            qemu-system-x86 socat imagemagick
+          date
+          command -v qemu-system-x86_64 socat convert
+
+      - name: صورة ألباين الحيّة
+        run: |
+          set -eux
+          curl -fsSL -o /tmp/alpine-virt.iso \
+            https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/x86_64/alpine-virt-3.25.0-x86_64.iso
+          echo "ISO=/tmp/alpine-virt.iso" >> "$GITHUB_ENV"
+
+      - name: إقلاع ألباين وتشغيل الجلسة داخلها
+        env:
+          PROBE: ${{ inputs.alpine_probe }}
+          RAM: "4096"
+        run: sh antarlinux-kit/ci/alpine-session-boot.sh
+
+      - name: تحويل الإطارات إلى PNG
+        if: always()
+        run: |
+          cd evidence
+          for f in *.ppm; do [ -e "$f" ] && convert "$f" "${f%.ppm}.png"; done
+          ls -l | head -30
+
+      - name: رفع الأدلة
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: alpine-session-evidence
+          path: evidence/
+
   publish:
     name: نشر الإصدار على GitHub
     needs: build

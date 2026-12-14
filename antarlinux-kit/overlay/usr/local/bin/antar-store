@@ -58,12 +58,30 @@ on_disc() {
 	esac
 	return 1
 }
+# What is installed, asked once. The rows used to ask apk about each program in
+# turn, and on a small machine that was twenty seconds of nothing between the
+# click and the window: the user clicks again, and then decides the machine has
+# hung. One call answers for all of them.
+INSTALLED=
+installed_index() {
+	if [ -z "$INSTALLED" ]; then
+		INSTALLED=$(apk info 2>/dev/null | sort -u | tr '\n' ' ')
+	fi
+	[ -n "$INSTALLED" ]
+}
+installed_here() {
+	installed_index || return 1
+	case " $INSTALLED " in
+	*" $1 "*) return 0 ;;
+	esac
+	return 1
+}
 catalogue_rows() {
 	[ -r "$CATALOGUE" ] || return 1
 	awk -F'\t' '!/^#/ && NF >= 6 { print $1 "\t" $4 "\t" $5 "\t" $3 }' "$CATALOGUE" |
 	while IFS="$(printf '\t')" read -r cat name desc pkg; do
 		[ -n "${pkg:-}" ] || continue
-		if apk info -e "$pkg" >/dev/null 2>&1; then state="مثبَّت في النظام / installed"
+		if installed_here "$pkg"; then state="مثبَّت في النظام / installed"
 		elif on_disc "$pkg"; then state="يُثبَّت من القرص / from the disc"
 		else state="يحتاج إنترنت / needs internet"; fi
 		printf '%s\t%s\t%s\t%s\t%s\n' "$cat" "$name" "$desc" "$state" "$pkg"
@@ -206,16 +224,21 @@ esac
 #  النافذة الأولى: برامج النظام أو البحث في المستودع
 # ============================================================
 
-MODE=$(zenity --list --title="متجر التطبيقات / App store" --width=760 --height=340 \
-	--text="اختر ما تريد. البرامج المرفقة تعمل بلا إنترنت، والباقي يُنزَّل عند الحاجة.\nChoose. The bundled programs work offline; the rest is fetched when needed." \
-	--column="الخيار / Choice" --column="الوصف / Description" \
-	--print-column=1 \
-	"برامج النظام / This system's programs" "كل برنامج مع وصفه بالعربية، والمثبَّت منها يُفتح بنقرة / Every program with a description in Arabic; installed ones open with a click" \
-	"بحث في كل الحزم / Search all packages" "البحث في مستودعات Alpine الرسمية باسم الحزمة / Search Alpine's official repositories by package name" \
-	) || exit 0
+# كل لغة في سطرها: سطر واحد يجمع العربية والإنجليزية يخرج مقلوباً في الاتجاهين.
+# One language per line, and short: a single run holding both comes out reversed,
+# and a row wider than the window is a row with its end cut off.
+# A list cell holds one language: zenity does not break a cell on \n, and a cell
+# holding both comes out as one reversed run. The English lives in the dialog's
+# own text, which does take its lines apart.
+# The store's own window opens on «برامج النظام» and holds both sections inside
+# itself, so this script no longer asks which one first: it goes straight to the
+# list. A system dialog standing in front of the store's first screen is exactly
+# what the store's own window replaced.
+SYSTEM_ROW="برامج النظام"
+MODE="$SYSTEM_ROW"
 [ -n "${MODE:-}" ] || exit 0
 
-if [ "$MODE" = "برامج النظام / This system's programs" ]; then
+if [ "$MODE" = "$SYSTEM_ROW" ]; then
 	ROWS=$(catalogue_rows)
 	if [ -z "${ROWS:-}" ]; then
 		zenity --info --title="متجر التطبيقات / App store" --width=560 \

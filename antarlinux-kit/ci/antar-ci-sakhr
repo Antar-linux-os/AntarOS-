@@ -1,0 +1,1969 @@
+#!/bin/sh
+# CI only. Drives the Sakhr session from inside the guest and reports, over the
+# serial console, what the session did: when the panel appeared, how much memory
+# the shell holds (PSS), and the answers to the walk the host records on video.
+#
+# Started as a serial getty login program, so it runs as root; the desktop
+# belongs to the user antar, so the walk is handed to that user with its own
+# display connection. On any machine that is not the runner (the DMI product
+# name is the marker) this file exits without doing anything.
+#
+# Three ways a check in this file has lied, each found by making it fail on
+# purpose. They are not the same mistake, and every check here is written against
+# all three:
+#
+#   1. Reporting success when it measured nothing. A frame that was an empty
+#      desktop, a catalogue reader that could not see Arabic, a marker printed by
+#      the branch that works. A check must print what it did not look at, and must
+#      fail when its own input is empty rather than pass on it.
+#   2. Reading something nothing writes. A session log the shell never logs to, a
+#      geometry typed from memory, a file only one code path opens. Name the file,
+#      the pid or the process that was read, and read it from the thing that owns
+#      it.
+#   3. Changing the thing it measures. `su` on the serial console takes over the
+#      controlling terminal and stops the walk that started it; a backgrounded
+#      child of `su -c` is killed when su exits; `strings` reads the English side
+#      of a gettext catalogue. A probe must not share a terminal, a process tree
+#      or a reader with its subject.
+#
+# Every line this file prints names what it measured: the window id, the pid, the
+# file, the reader, the wait. A line that says only "yes" or "no" cannot be
+# checked against the machine later, and tonight's wrong conclusions all came
+# from such a line.
+OUT=/dev/ttyS0
+exec >>"$OUT" 2>&1
+
+[ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" = "AntarCISakhr" ] || exit 0
+
+export DISPLAY=:0
+U=antar
+UID_=$(id -u "$U" 2>/dev/null || echo 1000)
+
+ms() { date +%s.%N; }
+delta() { awk -v a="$1" -v b="$2" 'BEGIN{printf "%.2f", b-a}'; }
+
+echo '=== ANTAR_CI_SAKHR_BEGIN ==='
+echo "probe_start=$(date -Is)"
+# Which copy of this program is running: the one delivered by the runner at boot, or
+# the one baked into the image. Printed first, so a walk that reports nothing at all
+# still says whether the instrument was the one the repository has.
+echo "ci_program_source=${ANTAR_CI_PROGRAM_SOURCE:-image}"
+
+# PSS of one program name: the number asked for, not RSS. A program with several
+# processes (a shell plus helpers) is summed over all of them.
+pss_of() {
+	total=0
+	count=0
+	for pid in $(pgrep -x "$1" 2>/dev/null); do
+		v=$(awk '/^Pss:/{s+=$2} END{print s+0}' "/proc/$pid/smaps_rollup" 2>/dev/null)
+		total=$((total + ${v:-0}))
+		count=$((count + 1))
+	done
+	printf 'PSS_%s_KB=%s processes=%s\n' "$1" "$total" "$count"
+}
+
+# Every process the desktop user owns, summed the same way: the whole session.
+session_pss() {
+	total=0
+	count=0
+	for d in /proc/[0-9]*; do
+		pid=${d#/proc/}
+		u=$(awk '/^Uid:/{print $2; exit}' "$d/status" 2>/dev/null)
+		[ "$u" = "$UID_" ] || continue
+		v=$(awk '/^Pss:/{s+=$2} END{print s+0}' "$d/smaps_rollup" 2>/dev/null)
+		total=$((total + ${v:-0}))
+		count=$((count + 1))
+	done
+	printf 'SESSION_PSS_KB=%s processes=%s\n' "$total" "$count"
+}
+
+wait_x() {   # $1 = seconds to wait for an X server process
+	i=0
+	while [ "$i" -lt "$1" ]; do
+		pgrep -x Xorg >/dev/null 2>&1 && return 0
+		sleep 1
+		i=$((i + 1))
+	done
+	return 1
+}
+
+display_access() {
+	# The session the image starts now keeps its cookie in /run/antar-xauth, and the
+	# desktop user is allowed on the display by name, so root and the user can both
+	# query it without copying anything into the home directory.
+	XA=$(ls /run/antar-xauth /run/user/"$UID_"/xauth_* /home/"$U"/.Xauthority 2>/dev/null | head -n 1)
+	echo "xauthority=${XA:-none}"
+	if [ -n "$XA" ]; then
+		su "$U" -c "DISPLAY=:0 XAUTHORITY=$XA xhost +local:root" >/dev/null 2>&1
+	fi
+	ROOTX=0
+	if xdpyinfo -display :0 >/dev/null 2>&1; then ROOTX=1; fi
+	echo "root_display_access=$ROOTX"
+	xdpyinfo -display :0 2>/dev/null | sed -n 's/^  dimensions: *//p' | sed 's/^/screen_dimensions=/'
+}
+
+# The panel is 44 px tall (the shell's own panel height) and mapped at the bottom
+# of the screen. Whichever way this process can reach the display, ask that way.
+# The panel is the shell's own window: full width, a few dozen pixels tall, at the
+# bottom of the screen. Its height measured 46 px, and an earlier version of this
+# check looked for 44 and called a drawn panel missing - so the geometry is read,
+# not assumed.
+panel_window() {
+	if [ "$ROOTX" = 1 ]; then
+		xwininfo -root -tree 2>/dev/null
+	else
+		su "$U" -c "DISPLAY=:0 XAUTHORITY=${XA:-/home/$U/.Xauthority} xwininfo -root -tree" 2>/dev/null
+	fi
+}
+
+panel_up() {
+	# The geometry is read into a variable first: a check inside a pipeline runs in
+	# a subshell, so a return from there never reaches the caller - which is how a
+	# drawn panel was reported missing on a machine where the session was up.
+	g=$(panel_window | grep '"sakhr-shell"' |
+		grep -oE '[0-9]+x[0-9]+\+[0-9]+\+[0-9]+' | head -n 1)
+	[ -n "$g" ] || return 1
+	w=${g%%x*}
+	rest=${g#*x}
+	h=${rest%%+*}
+	[ "$w" -gt 600 ] && [ "$h" -ge 24 ] && [ "$h" -le 80 ]
+}
+
+# Everything a failed start leaves behind, in one block, so a failure is a
+# diagnosis and not a shrug.
+diag() {
+	echo '=== SAKHR_DIAG ==='
+	echo '--- processes ---'
+	# The kernel threads come first in pid order and filled the whole list, so the
+	# one process this block exists to show - the session that did not start - was
+	# never in it. Userspace only.
+	ps -o pid,user,args 2>/dev/null | grep -v '^ *[0-9]* .* \\[' | tail -n 60
+	echo '--- the desktop user processes ---'
+	ps -o pid,user,args -u antar 2>/dev/null
+	echo '--- antar session log ---'
+	if [ -f /var/log/antar-session.log ]; then tail -n 80 /var/log/antar-session.log; else echo '(no /var/log/antar-session.log)'; fi
+	echo '--- runtime dir ---'
+	ls -ld /run/user /run/user/* 2>&1 | head -n 10
+	echo "antar_uid_and_runtime=$(su antar -c 'id -u; ls -ld /run/user/$(id -u)' 2>&1 | tr '\\n' ' ')"
+	echo "weak_mode=$(su antar -c 'DISPLAY=:0 XAUTHORITY=/run/antar-xauth timeout 15 sakhr-shell --weak-mode' 2>&1; echo " rc=$?")"
+	echo "missing_libs=$(su antar -c 'ldd /usr/bin/sakhr-shell' 2>&1 | grep -c 'not found')"
+	echo '--- loginctl ---'
+	loginctl --no-pager list-sessions --no-legend 2>/dev/null
+	echo '--- sddm conf ---'
+	cat /etc/sddm.conf /etc/sddm.conf.d/*.conf 2>/dev/null
+	echo '--- session entries ---'
+	ls -l /usr/share/xsessions /usr/share/wayland-sessions 2>/dev/null
+	echo '--- sddm log ---'
+	tail -n 60 /var/log/sddm.log 2>/dev/null
+	echo '--- Xorg log (user) ---'
+	tail -n 60 /home/"$U"/.local/share/xorg/Xorg.0.log 2>/dev/null
+	echo '--- Xorg log (root) ---'
+	tail -n 40 /var/log/Xorg.0.log 2>/dev/null
+	echo '--- picom ---'
+	tail -n 20 /tmp/picom.log 2>/dev/null
+	echo '--- messages ---'
+	tail -n 40 /var/log/messages 2>/dev/null
+	echo '--- session files ---'
+	ls -l /usr/local/bin/antar-sakhr-x11 /usr/bin/sakhr-shell /usr/bin/sakhr-session 2>&1
+	ls -l /usr/share/sakhr/session 2>&1
+	echo '--- Qt platform plugins ---'
+	ls /usr/lib/qt6/plugins/platforms/ 2>&1
+	echo '=== SAKHR_DIAG_END ==='
+}
+
+# The display manager signs the user in by itself, so the session's first moment
+# is the window manager process, and a usable desktop is the panel's own window.
+wait_session() {   # $1 = seconds
+	i=0
+	while [ "$i" -lt "$1" ]; do
+		if [ -z "$t_session" ] && pgrep -x openbox >/dev/null 2>&1; then
+			t_session=$(ms)
+			echo "session_start_epoch=$t_session"
+		fi
+		if [ -n "$t_session" ] && panel_up; then
+			t_panel=$(ms)
+			echo "panel_visible_epoch=$t_panel"
+			return 0
+		fi
+		sleep 1
+		i=$((i + 1))
+	done
+	return 1
+}
+
+t_probe=$(ms)
+t_session=
+t_panel=
+
+if wait_x 90; then echo 'x_server=up'; else echo 'x_server=down'; fi
+display_access
+
+# The clip starts here, while the session is still arriving: the panel comes up a
+# few seconds later, and that arrival is the first thing the clip has to show.
+echo 'ANTAR_CI_SAKHR_VIDEO_START'
+
+if ! wait_session 120; then
+	echo 'ANTAR_CI_SAKHR_SDDM_FAILED'
+	diag
+	# A failure of the display manager's own X session must not end the run with
+	# no desktop at all: stop sddm, start the same session directly on a VT, and
+	# report what that produced. The two answers are different problems.
+	echo '--- starting the session directly, without sddm ---'
+	rc-service sddm stop >/dev/null 2>&1
+	sleep 2
+	su "$U" -c "cd /home/$U && startx /usr/local/bin/antar-sakhr-x11 -- :0 vt7" >/tmp/startx.log 2>&1 &
+	t_session=
+	if wait_x 60; then display_access; fi
+	if ! wait_session 180; then
+		echo 'ANTAR_CI_SAKHR_STARTX_FAILED'
+		echo '--- startx ---'
+		tail -n 40 /tmp/startx.log 2>/dev/null
+		diag
+	fi
+fi
+
+if [ -n "$t_panel" ]; then
+	echo "login_to_panel_s=$(delta "$t_session" "$t_panel")"
+	echo "probe_to_panel_s=$(delta "$t_probe" "$t_panel")"
+	echo 'ANTAR_CI_SAKHR_SESSION_UP'
+	if [ "$ROOTX" = 1 ]; then
+		xwininfo -root -tree 2>/dev/null | grep -E 'sakhr|openbox' | head -n 8
+	fi
+else
+	echo 'ANTAR_CI_SAKHR_SESSION_DOWN'
+fi
+
+echo "sakhr_commit=$(cat /etc/antar-sakhr-commit 2>/dev/null || echo unknown)"
+# The idle reading, before anything is opened: this is the number that decides
+# whether the edition is usable on his 768 MB machine, so it is taken from the
+# kernel's own counters and the processes' own /proc entries, not from a welcome
+# screen's line.
+echo '=== MEMORY_IDLE ==='
+echo '--- free -m (nothing opened) ---'
+free -m
+echo '--- /proc/meminfo ---'
+grep -E '^(MemTotal|MemFree|MemAvailable|Buffers|Cached|SReclaimable|SwapTotal|SwapFree):' /proc/meminfo
+echo '--- PSS of the session ---'
+pss_of sakhr-shell
+pss_of openbox
+pss_of Xorg
+pss_of picom
+pss_of plasmashell
+session_pss
+
+if [ -n "$t_panel" ]; then
+	# The walk runs as the desktop user, in its own shell, so every command is
+	# the same one a person's keyboard and mouse would produce.
+	cat >/tmp/sakhr-walk.sh <<'WALK'
+#!/bin/sh
+export DISPLAY=:0
+say() { echo "$*"; }
+xdo() { xdotool "$@"; }
+# The command line of a running program, read from /proc. `ps -o args= -C name` looks like the
+# obvious way and answers nothing on this image: busybox ps has no -C, and the empty line it
+# returns reads exactly like "the program is not running". It lives inside the walk script
+# because that is the process that reads it: the first version sat in the root-side part that
+# writes this file, so every call was "command not found" and printed nothing at all.
+cmdline_of() { # $1 = program name
+	_pid=$(pgrep -x "$1" 2>/dev/null | head -n 1)
+	if [ -n "$_pid" ]; then
+		tr '\0' ' ' <"/proc/$_pid/cmdline" 2>/dev/null
+	else
+		printf 'none'
+	fi
+}
+# A marker is a claim about what is on the screen, so it is printed only when the
+# shell's own state says so. A step that cannot be checked says that instead of
+# announcing that it worked: the quick settings line used to report a click that
+# opened the calendar.
+# The query's own error is kept: on 12 December the state came back empty and the walk
+# could only say "unreadable". An empty answer with the reason next to it is a diagnosis;
+# an empty answer alone is a shrug.
+# The state query talks to the running shell over a socket whose path depends on the
+# session's environment, and the walk is started with `su`, which does not carry it:
+# on 12 December every query answered "no running shell answered; is the session up?"
+# with XDG_RUNTIME_DIR unset. The session's own environment is read from the shell's
+# process instead of being guessed.
+session_env() {
+	_pid=$(pgrep -x sakhr-shell 2>/dev/null | head -n 1)
+	[ -n "$_pid" ] || return 1
+	tr '\0' '\n' <"/proc/$_pid/environ" 2>/dev/null |
+		grep -E '^(XDG_RUNTIME_DIR|HOME|USER|LANG|LC_ALL|LANGUAGE|XDG_CURRENT_DESKTOP|GSK_RENDERER|MUSL_LOCPATH)=' |
+		sed 's/^/export /'
+}
+eval "$(session_env)" 2>/dev/null
+echo "state_env_source=shell_pid=$(pgrep -x sakhr-shell 2>/dev/null | head -n 1) XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-unset}"
+# What the session's own process was started with. A renderer or a locale written into
+# /etc/xprofile only exists if something sourced that file, and this is the reading that
+# tells the two apart: an absent LANG here means the file's exports never arrived.
+echo "session_env lang=${LANG:-absent} lc_all=${LC_ALL:-absent} language=${LANGUAGE:-absent} gsk=${GSK_RENDERER:-absent} desktop=${XDG_CURRENT_DESKTOP:-absent}"
+
+shell_state() { sakhr-shell --state 2>>/tmp/antar-state-err.log; }
+# A marker is a claim about the screen, so it may not be a claim about one query.
+# The menu was open in the frame - search field, rows, power buttons - while this
+# printed MENU_NOT_OPENED, because the state came back empty and an empty answer was
+# read as a closed menu. The query is retried for five seconds, and a state that
+# cannot be read at all says so separately instead of being reported as a no.
+assert_state() {   # $1 = pattern, $2 = marker when true, $3 = marker when false
+	_i=0
+	_state=
+	_rc=
+	while [ "$_i" -lt 10 ]; do
+		_state=$(shell_state 2>/dev/null)
+		_rc=$?
+		if [ -n "$_state" ]; then
+			if printf '%s' "$_state" | grep -Eq -- "$1"; then
+				say "ANTAR_CI_$2"
+				return 0
+			fi
+		fi
+		sleep 0.5
+		_i=$((_i + 1))
+	done
+	# A command that could not run and a command that ran and answered no are two
+	# different facts. On 12 December a working menu produced MENU_NOT_OPENED because
+	# the query answered nothing and nothing was read as closed. So both are printed:
+	# the exit code, the raw answer, and then the judgement.
+	echo "state_rc=$_rc state_answer='${_state}' pattern='$1'"
+	if [ -z "$_state" ]; then
+		say 'ANTAR_CI_STATE_UNREADABLE'
+		echo "state_error=$(tail -n 1 /tmp/antar-state-err.log 2>/dev/null)"
+		echo "state_env=XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-unset} HOME=$HOME USER=$(id -un)"
+		ls -l /run/user/"$(id -u)" 2>&1 | head -n 3
+		return 1
+	fi
+	say "ANTAR_CI_$3"
+	return 1
+}
+
+sleep 1
+
+# The machine's own clock, before anything is drawn: what the zone files say and
+# what the system reads from them. The panel showed UTC while the host was two
+# hours ahead, and this is the only place the answer exists.
+echo "date_local=$(date '+%H:%M %Z %z') date_utc=$(date -u '+%H:%M')"
+echo "localtime=$(readlink /etc/localtime 2>/dev/null || echo none) timezone=$(cat /etc/timezone 2>/dev/null || echo none)"
+echo "zone_file=$(ls -l /usr/share/zoneinfo/Africa/Cairo 2>/dev/null | wc -l)"
+
+# 0. The walk's own conditions, once, before any reading. Five readings today were about the
+# instrument rather than the machine - an empty LANG from a shell that never had one, a
+# "missing" control app that was never in the image, an `su` with an empty variable, a byte
+# count on a file the walk could not read, and a conclusion drawn from one failed attempt.
+# A walk that states who it runs as and what it inherits can be trusted or discounted at a
+# glance, instead of five readings later.
+echo "walk_env user=$(id -un) uid=$(id -u) home=$HOME display=${DISPLAY:-unset} xdg_runtime_dir=${XDG_RUNTIME_DIR:-unset}"
+echo "walk_env lang=${LANG:-unset} language=${LANGUAGE:-unset} lc_all=${LC_ALL:-unset} path=$PATH"
+echo "walk_env session_lang=$(pgrep -x sakhr-shell >/dev/null 2>&1 && tr '\0' '\n' <"/proc/$(pgrep -x sakhr-shell | head -n 1)/environ" 2>/dev/null | grep -m1 '^LANG=' || echo no-shell)"
+
+# 1. The start menu, opened from the Super key the shell owns. The screen is
+# photographed before and after the real keypress: a menu that is open is a
+# different picture, and a picture is what a person can check.
+scrot -o /tmp/shot-before-menu.png >/dev/null 2>&1
+xdo key --clearmodifiers super
+sleep 1.2
+scrot -o /tmp/shot-menu.png >/dev/null 2>&1
+echo "menu_shot_bytes=$(stat -c %s /tmp/shot-menu.png 2>/dev/null || echo 0) before_bytes=$(stat -c %s /tmp/shot-before-menu.png 2>/dev/null || echo 0)"
+assert_state 'menu=1' MENU_OPENED MENU_NOT_OPENED
+
+# 2. Hover the first row, then open "كل التطبيقات". The row says where it is: the click used to
+# be a point typed from a frame, so the walk was testing that number rather than the menu, and
+# when the row moved the click landed on nothing and the run said the list had not opened. The
+# fallback stays, and it says when it was used, so a run that falls back is not read as a run
+# that measured the drawn row.
+# The row's geometry is reported only once the menu has laid it out, and asking
+# the instant the menu opens gets an empty answer: on 13 December that fell back
+# to the old point, the click landed on nothing, and the run said the app list was
+# empty when the list had never been asked to open. So the question is asked again
+# until the row answers or three seconds pass.
+_apps=
+_tries=0
+while [ -z "$_apps" ] && [ "$_tries" -lt 6 ]; do
+	_apps=$(shell_state 2>/dev/null | tr ' ' '\n' | sed -n 's/^all-apps=//p' | head -n 1)
+	[ -n "$_apps" ] && break
+	sleep 0.5
+	_tries=$((_tries + 1))
+done
+if [ -n "$_apps" ]; then
+	_ax=$(printf '%s' "$_apps" | cut -d, -f1); _ay=$(printf '%s' "$_apps" | cut -d, -f2)
+	_aw=$(printf '%s' "$_apps" | cut -d, -f3); _ah=$(printf '%s' "$_apps" | cut -d, -f4)
+	_acx=$((_ax + _aw / 2)); _acy=$((_ay + _ah / 2))
+	echo "all_apps_rect=$_apps click=$_acx,$_acy"
+	xdo mousemove "$_acx" "$_acy"
+else
+	echo 'all_apps_rect=none the shell reported no row; clicking the old point 1014,589'
+	xdo mousemove 1014 589
+fi
+sleep 0.9
+xdo click 1
+sleep 1.5
+scrot -o /tmp/shot-allapps.png >/dev/null 2>&1
+assert_state 'results=[1-9]' ALL_APPS_OPENED ALL_APPS_EMPTY
+# The exact bytes of the first rows: a mark at the right of every Arabic row is
+# either a character in the name or something the list draws, and this says which.
+echo '--- apps dump ---'
+sakhr-shell --apps-dump 2>&1 | head -n 6 | od -c | head -n 24
+echo '--- apps dump end ---'
+# The list holds more programs than the menu shows at once. Scrolling it to its
+# end and photographing that is the proof that the rest can be reached at all,
+# and it is where the entries that carry an Arabic name are listed.
+xdo mousemove 1010 620
+xdo click --repeat 12 5
+sleep 1.2
+scrot -o /tmp/shot-allapps-end.png >/dev/null 2>&1
+xdo click --repeat 24 4
+sleep 0.8
+
+# 2b. The panel's pinned buttons. Each reports where it is, what command it runs and which file its
+# mark came from, and nothing has ever clicked one: a dock that draws a box and starts nothing
+# would pass every frame, because every frame only shows the box. The first button with a command
+# is clicked at its reported centre and a window has to appear; the mark's own file is printed
+# beside it, so a button drawing nothing is visible in the same line.
+_pin=$(shell_state 2>/dev/null | tr ' ' '\n' | sed -n 's/^pinned-rects=//p' | head -n 1)
+_pc=$(shell_state 2>/dev/null | tr ' ' '\n' | sed -n 's/^pinned-cmd=//p' | head -n 1)
+_pi=$(shell_state 2>/dev/null | tr ' ' '\n' | sed -n 's/^pinned-icons=//p' | head -n 1)
+echo "pinned_rects=${_pin:-none} pinned_cmd=${_pc:-none} pinned_icons=${_pi:-none}"
+_i=0
+for _r in $(printf '%s' "${_pin:-}" | tr ';' ' '); do
+	_i=$((_i + 1))
+	_cmd=$(printf '%s' "${_pc:-}" | cut -d'|' -f"$_i")
+	_icon=$(printf '%s' "${_pi:-}" | cut -d'|' -f"$_i")
+	if [ -z "$_cmd" ] || [ "$_cmd" = "-" ]; then continue; fi
+	# The start menu is closed before this click, and the walk says so. The sweep
+	# that finally reached the pinned button fired it on the first try, and the
+	# only difference from this step was that the menu opened by step 2 was still
+	# up: an open popup holds the pointer grab, so the first click anywhere goes to
+	# it. Without this line the step was measuring the menu, not the button.
+	xdo key --clearmodifiers Escape 2>/dev/null
+	sleep 0.8
+	echo "pinned_pre_menu_state=$(shell_state 2>/dev/null | tr ' ' '\n' | sed -n 's/^menu=//p' | head -n 1)"
+	_x=$(printf '%s' "$_r" | cut -d, -f1)
+	_y=$(printf '%s' "$_r" | cut -d, -f2)
+	_w=$(printf '%s' "$_r" | cut -d, -f3)
+	_cx=$((_x + _w / 2)); _cy=$((_y + 12))
+	echo "pinned_click=$_i rect=$_r cmd=$_cmd icon=${_icon:-none} at=$_cx,$_cy"
+	# Everything whose geometry covers the point, before the click: the panel says
+	# whether it received the click, and this says whether something else could have
+	# taken it. An invisible window over the panel - the shell's own notice widget
+	# sits in that corner - would explain a click that reaches nothing at all, and
+	# it would look exactly like a dead button from every other angle.
+	echo "pinned_stack_at_point=${_cx},${_cy}:"
+	for _w in $(xdo search --name '' 2>/dev/null); do
+		_g=$(xdo getwindowgeometry --shell "$_w" 2>/dev/null | tr '\n' ' ')
+		_wx=$(printf '%s' "$_g" | sed -n 's/.*X=\([-0-9]*\).*/\1/p')
+		_wy=$(printf '%s' "$_g" | sed -n 's/.*Y=\([-0-9]*\).*/\1/p')
+		_ww=$(printf '%s' "$_g" | sed -n 's/.*WIDTH=\([0-9]*\).*/\1/p')
+		_wh=$(printf '%s' "$_g" | sed -n 's/.*HEIGHT=\([0-9]*\).*/\1/p')
+		[ -n "$_wx" ] && [ -n "$_wy" ] && [ -n "$_ww" ] && [ -n "$_wh" ] || continue
+		if [ "$_cx" -ge "$_wx" ] && [ "$_cx" -lt $((_wx + _ww)) ] && \
+			[ "$_cy" -ge "$_wy" ] && [ "$_cy" -lt $((_wy + _wh)) ]; then
+			echo "  under $_w geom=[$_g] name=[$(xdo getwindowname "$_w" 2>/dev/null)] class=[$(xprop -id "$_w" WM_CLASS 2>/dev/null | cut -d= -f2)] map=[$(xwininfo -id "$_w" 2>/dev/null | sed -n 's/^  Map State: //p')]"
+			echo "    type=[$(xprop -id "$_w" _NET_WM_WINDOW_TYPE 2>/dev/null | sed 's/^[^=]*= //')] override=[$(xwininfo -id "$_w" 2>/dev/null | sed -n 's/^  Override Redirect State: //p')]"
+		fi
+	done
+	# The X tree, bottom to top: the list above says what covers the point, this
+	# says what is above what. Four unnamed full-screen windows sat over the panel
+	# and the click reached nothing, so the order is the missing fact.
+	echo "pinned_x_tree_begin"
+	xwininfo -root -tree 2>/dev/null | head -n 40
+	echo "pinned_x_tree_end"
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-pin-before.txt
+	xdo mousemove "$_cx" "$_cy"
+	sleep 0.6
+	# Where the shell's own warnings go, named rather than assumed: the pinned
+	# handler logs "pinned ... did not start" when the launcher refuses, and that
+	# line is the difference between a click the panel never saw and a launch that
+	# failed. The shell's stderr is read from its own file descriptor.
+	_shell_pid=$(pgrep -x sakhr-shell 2>/dev/null | head -n 1)
+	_shell_err=$(readlink "/proc/${_shell_pid:-0}/fd/2" 2>/dev/null || echo unknown)
+	echo "shell_pid=${_shell_pid:-none} shell_stderr=$_shell_err"
+	_shell_err_len=$(wc -c < "$_shell_err" 2>/dev/null || echo 0)
+	xdo click 1
+	# A notice the shell shows on a failed launch is a window of its own and lasts a
+	# few seconds; the 45 s poll below would miss it, so it is looked for first.
+	_notice=
+	for _i in 1 2 3 4 5 6; do
+		sleep 1
+		_notice=$(xdo search --onlyvisible --name '' 2>/dev/null | grep -vxF -f /tmp/w-pin-before.txt | head -n 1)
+		[ -n "$_notice" ] && break
+	done
+	echo "pinned_notice_window=${_notice:-none}"
+	# A fixed 6 s wait reported "no window" for a program that was still loading its
+	# libraries on a cold cache, and the first poll then took any new window for the
+	# program: an app that has not set its title yet and the shell's own notice both
+	# arrived as "a window with no name", so a file manager that had opened was
+	# recorded as a notice. The window is now identified by its class - the program's
+	# own, or the shell's for a notice - and both are looked for until one appears.
+	_waited=0; _win=; _notice_win=
+	while [ "$_waited" -lt 45 ]; do
+		sleep 1
+		_waited=$((_waited + 1))
+		xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-pin-after.txt
+		for _cand in $(grep -vxF -f /tmp/w-pin-before.txt /tmp/w-pin-after.txt); do
+			_cls=$(xprop -id "$_cand" WM_CLASS 2>/dev/null | sed -n 's/.*= //p')
+			case "$_cls" in
+			*sakhr-shell*) _notice_win=$_cand ;;
+			*) _win=$_cand ;;
+			esac
+		done
+		[ -n "$_win" ] && break
+	done
+	echo "pinned_windows program=[${_win:-none}] notice=[${_notice_win:-none}] waited=${_waited}s"
+	_pname=$(basename "$_cmd")
+	_prun=$(pgrep -x "$_pname" 2>/dev/null | wc -l)
+	echo "pinned_proc=$_pname running=$_prun waited=${_waited}s"
+	if [ -r "$_shell_err" ]; then
+		_shell_new=$(tail -c +$((_shell_err_len + 1)) "$_shell_err" 2>/dev/null | tail -n 6 | tr '\n' ' ')
+		echo "shell_stderr_since_click=[${_shell_new}]"
+	else
+		echo "shell_stderr_since_click=unreadable($_shell_err)"
+	fi
+	# The shell's own failure notice is a window too, and it is told apart by its
+	# class: counting it as the program opening would turn "the launch was refused"
+	# into "the tile works".
+	if [ -z "$_win" ] && [ -n "$_notice_win" ]; then
+		echo "pinned_opened=$_i waited=${_waited}s notice=yes title=[$(xdo getwindowname "$_notice_win" 2>/dev/null)]"
+		say 'ANTAR_CI_PINNED_OPEN_FAILED'
+	elif [ -n "$_win" ]; then
+		echo "pinned_opened=$_i waited=${_waited}s window=$_win class=[$(xprop -id "$_win" WM_CLASS 2>/dev/null | sed -n 's/.*= //p')] title=$(xprop -id "$_win" _NET_WM_NAME 2>/dev/null | head -n 1)"
+		say 'ANTAR_CI_PINNED_OPENED'
+		scrot -o /tmp/shot-pinned.png >/dev/null 2>&1
+		xdo windowclose "$_win" 2>/dev/null
+		sleep 2
+	else
+		echo "pinned_opened=$_i waited=${_waited}s none: no window appeared, proc_running=$_prun"
+		say 'ANTAR_CI_PINNED_OPEN_FAILED'
+		# The same program, started the way the shell starts it - as the user, with
+		# the session's display and home - from here. If it runs when started by
+		# hand, the program is fine and the launcher's path is what is broken; if it
+		# dies, its own log says why. Without this the two cases look identical: no
+		# window either way.
+		if [ -x "/usr/bin/$_pname" ]; then
+			# Run it in the foreground under a timeout, not in the background through
+			# su: a backgrounded child of `su -c` can be killed when su exits, which
+			# made the first version of this probe report "did not run, wrote
+			# nothing" for a program that may never have been given the chance.
+			# rc=124 means it was still alive when the timeout stopped it - that is
+			# the program running. Any other rc is the program's own exit, and its
+			# output is the reason.
+			# $U is set in the script that starts the session, not in this walk
+			# body, so the first version ran `su "" -c ...` and printed
+			# "su: unknown user" - the probe was measuring itself again. The
+			# session user is read from the home directory that exists.
+			# No su: this walk already runs as the desktop user - the earlier version
+			# of this probe asked su for that user and got "incorrect password",
+			# because su from the user to the same user wants one. Started here, the
+			# program gets exactly the environment and the identity the shell gives
+			# it. setsid and stdin from /dev/null keep it away from the console this
+			# walk is writing to.
+			rm -f /tmp/pin-direct.out
+			setsid "/usr/bin/$_pname" </dev/null >/tmp/pin-direct.out 2>&1 &
+			_dpid=$!
+			_drc=timeout
+			for _dw in 1 2 3 4 5 6 7 8; do
+				sleep 1
+				if ! kill -0 "$_dpid" 2>/dev/null; then
+					wait "$_dpid" 2>/dev/null
+					_drc=$?
+					break
+				fi
+			done
+			if [ "$_drc" = timeout ]; then
+				kill "$_dpid" 2>/dev/null
+				_drc=alive
+			fi
+			_dout=$(cat /tmp/pin-direct.out 2>/dev/null)
+			echo "pinned_direct program=/usr/bin/$_pname rc=$_drc out=[$(printf '%s' "$_dout" | tr '\n' ' ' | cut -c1-300)]"
+		else
+			echo "pinned_direct program=/usr/bin/$_pname missing"
+		fi
+	fi
+	break
+done
+
+# 3. A program from the menu. The list of every program is filtered by typing
+# into the menu's own search box and the first match is started with Enter: a
+# picture is what says whether a window came of it, and a name typed into the box
+# does not depend on where a row happens to sit. The box sits where the menu's
+# grown list leaves it, which is the position measured from the picture of it.
+echo "terminals=$(command -v konsole || echo none) settings=$(command -v sakhr-settings-app || echo none) store=$(command -v antar-store || echo none)"
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-before.txt
+# The menu focuses its own search box when it opens (StartMenu::focusSearch), so
+# the program is reached the way a person reaches it: the key that opens the menu,
+# the name, Return. The click at 1010,499 that used to be here was a point typed
+# from a frame, and when the list had grown past it the typing went nowhere and the
+# run said no program had started.
+xdo key --clearmodifiers Escape
+sleep 1
+xdo key --clearmodifiers super
+sleep 1.8
+xdo type --delay 80 konsole
+sleep 1.8
+xdo key --clearmodifiers Return
+# Wait for the window instead of sleeping a fixed time and calling it a failure.
+# This step has now reported "no program started" twice while the program was
+# starting: a fixed 18 seconds is a guess about a loaded machine, and the run read
+# the window list before the window existed. The wait is a poll, and the retry is
+# the whole gesture again - open the menu, type the name, Return - because a
+# keystroke that landed before the menu was up is lost, and repeating only the
+# Return would press it into nothing.
+new_window() {
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-after.txt
+	grep -vxF -f /tmp/w-before.txt /tmp/w-after.txt | head -n 1
+}
+wait_window() {
+	_i=0
+	while [ "$_i" -lt 45 ]; do
+		_w=$(new_window)
+		[ -n "$_w" ] && { printf '%s\n' "$_w"; return 0; }
+		sleep 1
+		_i=$((_i + 1))
+	done
+	return 1
+}
+newwin=$(wait_window)
+if [ -z "$newwin" ]; then
+	echo "app_launch_retry=yes waited=45s"
+	xdo key --clearmodifiers Escape
+	sleep 1
+	xdo key --clearmodifiers super
+	sleep 3
+	xdo type --delay 80 konsole
+	sleep 3
+	xdo key --clearmodifiers Return
+	newwin=$(wait_window)
+fi
+if [ -n "$newwin" ]; then
+	echo 'ANTAR_CI_APP_LAUNCHED'
+else
+	echo 'ANTAR_CI_APP_NOT_LAUNCHED'
+	xdo key --clearmodifiers Escape
+	sleep 1
+	# The clip still has to show a window, so one is opened the way its icon
+	# opens it. What the menu did is recorded above.
+	sakhr-settings-app >/dev/null 2>&1 &
+	sleep 12
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-after.txt
+	newwin=$(grep -vxF -f /tmp/w-before.txt /tmp/w-after.txt | head -n 1)
+fi
+if [ -n "$newwin" ]; then
+	say 'ANTAR_CI_WINDOW_OPENED'
+	xdo windowactivate "$newwin"
+	sleep 3
+	scrot -o /tmp/shot-app.png >/dev/null 2>&1
+	xdo windowclose "$newwin"
+	sleep 3
+	say 'ANTAR_CI_WINDOW_CLOSED'
+
+# 3b. A program that dies at once. The launcher now asks whether the child is still
+# alive a second and a half after the fork and reports failure when it is not, and
+# the only way to know that notice works is to make a launch fail on purpose: an
+# entry whose Exec exits immediately, started the way a person starts one - the
+# menu, the name, Return. The notice is the shell's own window (class sakhr-shell),
+# so it is told apart from a program's window by its class, and the frame is what
+# says what it reads.
+mkdir -p "$HOME/.local/share/applications"
+cat > "$HOME/.local/share/applications/antar-dies.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=اختبار الفشل
+Comment=A program that exits immediately, so the launch has to fail
+Exec=/bin/false
+Icon=application-x-executable
+Terminal=false
+DESKTOP
+xdo key --clearmodifiers Escape
+sleep 1
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-dies-before.txt
+xdo key --clearmodifiers super
+sleep 1.8
+xdo type --delay 80 'اختبار'
+sleep 1.8
+xdo key --clearmodifiers Return
+_i=0; _dies_notice=; _dies_program=
+while [ "$_i" -lt 12 ]; do
+	sleep 1
+	_i=$((_i + 1))
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-dies-after.txt
+	for _cand in $(grep -vxF -f /tmp/w-dies-before.txt /tmp/w-dies-after.txt); do
+		case "$(xprop -id "$_cand" WM_CLASS 2>/dev/null | sed -n 's/.*= //p')" in
+		*sakhr-shell*) _dies_notice=$_cand ;;
+		*) _dies_program=$_cand ;;
+		esac
+	done
+	[ -n "$_dies_notice" ] && break
+done
+echo "dies_notice=${_dies_notice:-none} dies_program=${_dies_program:-none} waited=${_i}s"
+if [ -n "$_dies_notice" ]; then
+	say 'ANTAR_CI_LAUNCH_NOTICE'
+	# The frame is taken by the host after this marker: the notice has to still be
+	# on screen when it looks, and it fades on its own.
+	sleep 8
+else
+	say 'ANTAR_CI_LAUNCH_NOTICE_MISSING'
+fi
+rm -f "$HOME/.local/share/applications/antar-dies.desktop"
+xdo key --clearmodifiers Escape
+sleep 1
+else
+	scrot -o /tmp/shot-app.png >/dev/null 2>&1
+fi
+
+# 4b. The store, which is the third thing the clip has to show.
+store_launch=$(date +%s)
+# Through the launcher, which is what the icon and the menu run: testing the old
+# script directly would prove nothing about what a person clicks.
+( /usr/local/bin/antar-store-launch ) >/dev/null 2>&1 &
+# Poll for the window instead of waiting a fixed time and looking once: the
+# number this prints is how long the user actually waits, not how long the test
+# was willing to.
+# The store is found by its class. "The first window that was not there before" found
+# Konsole on 12 December - the terminal the previous step had started was still arriving -
+# and the walk then measured a terminal's title and geometry and called it the store.
+storewin=
+i=0
+while [ "$i" -lt 40 ]; do
+	storewin=$(xdo search --onlyvisible --class sakhr-store 2>/dev/null | head -n 1)
+	[ -n "$storewin" ] && break
+	sleep 1
+	i=$((i + 1))
+done
+if [ -z "$storewin" ]; then
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-store.txt
+	storewin=$(grep -vxF -f /tmp/w-after.txt /tmp/w-store.txt | head -n 1)
+	echo "store_found_by_diff=${storewin:-none}"
+fi
+sleep 3
+echo "store_window=${storewin:-none} store_window_after_s=$(( $(date +%s) - store_launch ))"
+if [ -n "$storewin" ]; then
+	# The window this loop found is whatever new toplevel appeared, and under a
+	# reparenting window manager that is openbox's frame: a frame carries neither
+	# WM_NAME nor WM_CLASS, so reading the class off it reported a working store as
+	# the old list. The client is what has to be asked. Ask X for it by class first,
+	# then by walking into the frame.
+	client=$(xdo search --onlyvisible --class sakhr-store 2>/dev/null | head -n 1)
+	if [ -z "$client" ]; then
+		client=$(xwininfo -id "$storewin" -children 2>/dev/null |
+			sed -n 's/^ *\(0x[0-9a-f][0-9a-f]*\).*/\1/p' | head -n 1)
+	fi
+	echo "store_client=${client:-none} store_frame=$storewin"
+	storeclass=$(xprop -id "${client:-$storewin}" WM_CLASS 2>/dev/null)
+	storetitle=$(xprop -id "${client:-$storewin}" WM_NAME 2>/dev/null)
+	storegeom=$(xwininfo -id "${client:-$storewin}" 2>/dev/null |
+		sed -n 's/^  Width: \([0-9]*\)$/w=\1/p;s/^  Height: \([0-9]*\)$/h=\1/p' | tr '\n' ' ')
+	echo "store_class=$storeclass"
+	echo "store_title=$storetitle store_client_geometry=$storegeom"
+	# Four checks that fail for four different reasons: the class says it is the
+	# store and not a stand-in, the title says the window is the one a person reads,
+	# the geometry says it is a window and not a stub, and the store's own selftest
+	# says its list is there with its counts.
+	case "$storeclass" in
+	*sakhr-store*) say 'ANTAR_CI_STORE_OPENED' ;;
+	*) say 'ANTAR_CI_STORE_IS_THE_OLD_LIST' ;;
+	esac
+	case "$storetitle" in
+	*المتجر*) say 'ANTAR_CI_STORE_TITLE_OK' ;;
+	*) say 'ANTAR_CI_STORE_TITLE_MISSING' ;;
+	esac
+	case "$storegeom" in
+	*w=[3-9][0-9][0-9]*h=[2-9][0-9][0-9]*) say 'ANTAR_CI_STORE_GEOMETRY_OK' ;;
+	*) say 'ANTAR_CI_STORE_GEOMETRY_WRONG' ;;
+	esac
+	# A step that can end the walk has to have a deadline of its own: this walk stopped
+	# dead right here on 12 December, with no line after the geometry and no WALK_END,
+	# so a selftest that hung or exited the walk was indistinguishable from a walk that
+	# was still running. It gets two minutes and then says it did not answer.
+	# The walk already runs as the desktop user, so `su antar` from inside it asks for a
+	# password nobody can type: the earlier walks printed "Password: Terminated" and
+	# stopped there. Call the program.
+	if timeout 120 sakhr-store --selftest >/tmp/store-selftest.log 2>&1; then
+		say 'ANTAR_CI_STORE_LIST_OK'
+	else
+		say 'ANTAR_CI_STORE_LIST_BAD'
+		tail -n 5 /tmp/store-selftest.log
+	fi
+	sleep 3
+	xwininfo -id "$storewin" 2>/dev/null | sed -n '1,12p'
+	scrot -o /tmp/shot-store.png >/dev/null 2>&1
+	xdo windowclose "$storewin"
+	sleep 2
+fi
+
+# 4c. vlc refuses to run as root, and the store audit could not test it as a
+# normal user. This is the question asked the way a person would ask it: start it
+# as the desktop user and see whether a window appears. It is not a gate.
+if command -v vlc >/dev/null 2>&1; then
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-vlc-before.txt
+	vlc >/tmp/vlc.log 2>&1 &
+	sleep 14
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-vlc-after.txt
+	vlcwin=$(grep -vxF -f /tmp/w-vlc-before.txt /tmp/w-vlc-after.txt | head -n 1)
+	echo "vlc_window=${vlcwin:-none} vlc_user=$(id -un)"
+	# The window existing says nothing about the language inside it, and the first
+	# report of this image was a VLC menu bar in English on an Arabic desktop. The
+	# facts that decide it are printed beside the frame: what the session exported,
+	# and whether the Arabic catalogue is actually on the machine. A failure then
+	# arrives with its own cause attached instead of starting the hunt from zero.
+	echo "vlc_lang_env=$(locale 2>/dev/null | tr '\n' ' ')"
+	echo "vlc_arabic_catalogue=$(ls -l /usr/share/locale/ar/LC_MESSAGES/vlc.mo 2>/dev/null || echo none) qt_arabic=$(ls /usr/share/qt6/translations/qtbase_ar.qm 2>/dev/null || echo none)"
+	if [ -n "$vlcwin" ]; then
+		say 'ANTAR_CI_VLC_OPENED'
+		xdo windowclose "$vlcwin"
+		sleep 2
+	else
+		say 'ANTAR_CI_VLC_FAILED'
+		tail -n 5 /tmp/vlc.log
+	fi
+else
+	echo 'vlc_window=none vlc_installed=no'
+fi
+
+# What a launched program really had, read from its own /proc entry. A launcher can pass
+# anything; only the process's environment says what arrived.
+probe_env() {   # $1 = process name
+	_p=$(pgrep -n -x "$1" 2>/dev/null)
+	if [ -z "$_p" ]; then
+		echo 'no-process'
+		return
+	fi
+	echo "pid=$_p $(tr '\0' '\n' <"/proc/$_p/environ" 2>/dev/null | grep -E '^(GSK_RENDERER|LANG)=' | tr '\n' ' ' | sed 's/ $//')"
+}
+
+# 4d. The candidate player, which is here to answer two questions: does it open at all
+# on this machine, and does its interface come up in Arabic because the system translates
+# it? On 12 December it did not open: it started, printed `MESA-EGL: DRI3 error` and never
+# mapped a window, because this machine has no GPU and GTK4 asks for GL first. So the
+# attempt is made twice and the renderer is named: once as it ships, and once with GTK's
+# software renderer, which is what a machine without GL has to fall back to. The frame is
+# the evidence and the language facts are printed beside it.
+if command -v celluloid >/dev/null 2>&1; then
+	player_opened=none
+	for renderer in plain cairo; do
+		xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-player-before.txt
+		if [ "$renderer" = cairo ]; then
+			GSK_RENDERER=cairo celluloid >/tmp/celluloid.log 2>&1 &
+		else
+			celluloid >/tmp/celluloid.log 2>&1 &
+		fi
+		player_pid=$!
+		sleep 18
+		xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-player-after.txt
+		playerwin=$(grep -vxF -f /tmp/w-player-before.txt /tmp/w-player-after.txt | head -n 1)
+		echo "player_renderer=$renderer player_window=${playerwin:-none} player_env=$(probe_env celluloid)"
+		if [ -n "$playerwin" ]; then
+			player_opened=$renderer
+			# The marker goes up while the window is on screen: the boot script takes its
+			# frame when the marker reaches the serial, and the last one was printed after
+			# the window had been closed, so the picture showed the desktop and the log
+			# said the player had opened. A photograph taken at the wrong moment is not
+			# evidence of anything.
+			say 'ANTAR_CI_PLAYER_OPENED'
+			xdo windowactivate "$playerwin"
+			sleep 2
+			scrot -o /tmp/shot-player.png >/dev/null 2>&1
+			xdo windowclose "$playerwin"
+			sleep 2
+			break
+		fi
+		echo "--- celluloid log ($renderer) ---"
+		tail -n 8 /tmp/celluloid.log
+		echo '--- end ---'
+		kill "$player_pid" 2>/dev/null
+		wait "$player_pid" 2>/dev/null
+	done
+	echo "player_catalogue=$(ls /usr/share/locale/ar/LC_MESSAGES/celluloid.mo 2>/dev/null || echo none)"
+	if [ "$player_opened" = none ]; then
+		say 'ANTAR_CI_PLAYER_FAILED'
+	fi
+else
+	echo 'player_window=none player_installed=no'
+fi
+
+# 4f. Is a player that will not draw a player problem or a toolkit problem? Epiphany is in
+# this image and it is GTK4, so it is the control: if it draws where celluloid does not, the
+# toolkit is fine and the player is not; if it does not draw either, then no GTK4
+# application opens on this machine and the answer belongs in the session's environment,
+# where one setting reaches every GTK4 program instead of a wrapper at every call site.
+if command -v epiphany >/dev/null 2>&1; then
+	for renderer in plain cairo; do
+		xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-gtk-before.txt
+		if [ "$renderer" = cairo ]; then
+			GSK_RENDERER=cairo epiphany about:blank >/tmp/epiphany.log 2>&1 &
+		else
+			epiphany about:blank >/tmp/epiphany.log 2>&1 &
+		fi
+		epi_pid=$!
+		sleep 25
+		xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-gtk-after.txt
+		gtkwin=$(grep -vxF -f /tmp/w-gtk-before.txt /tmp/w-gtk-after.txt | head -n 1)
+		echo "gtk4_app=epiphany renderer=$renderer window=${gtkwin:-none} env=$(probe_env epiphany)"
+		if [ -n "$gtkwin" ]; then
+			xdo windowclose "$gtkwin" 2>/dev/null
+			sleep 2
+		else
+			echo "--- epiphany log ($renderer) ---"
+			tail -n 6 /tmp/epiphany.log
+			echo '--- end ---'
+		fi
+		kill "$epi_pid" 2>/dev/null
+		wait "$epi_pid" 2>/dev/null
+	done
+else
+	echo 'gtk4_app=epiphany missing'
+fi
+
+# 4j. The Qt side of the same question. Celluloid is GTK, and glib takes its language from
+# LANGUAGE and the .mo files without asking the C library; Qt gets it through
+# QLocale::system(), which is built on setlocale. This libc has no Arabic locale, so a Qt
+# application can be English while a GTK one is Arabic, and the panel's own Arabic would then
+# be labels in config rather than a translated toolkit. Whichever Qt program with a catalogue
+# exists in this image is launched and photographed, and the catalogue files are listed
+# beside it, because the frame shows the menu and the list shows what could have fed it.
+echo "qt_catalogues=$(ls /usr/share/qt6/translations/ 2>/dev/null | grep -c '^qtbase_ar' || echo 0) qtbase_ar=$(ls /usr/share/qt6/translations/qtbase_ar.qm 2>/dev/null || echo none)"
+for qapp in lxqt-about pcmanfm-qt qterminal qps konsole; do
+	command -v "$qapp" >/dev/null 2>&1 || { echo "qt_app=$qapp absent"; continue; }
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-qt-before.txt
+	"$qapp" >/tmp/qt-app.log 2>&1 &
+	sleep 14
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-qt-after.txt
+	qtwin=$(grep -vxF -f /tmp/w-qt-before.txt /tmp/w-qt-after.txt | head -n 1)
+	echo "qt_app=$qapp window=${qtwin:-none} env=$(probe_env "$qapp")"
+	if [ -n "$qtwin" ]; then
+		xdo windowactivate "$qtwin" 2>/dev/null
+		sleep 2
+		say "ANTAR_CI_QT_$(printf '%s' "$qapp" | tr 'a-z-' 'A-Z_')"
+		sleep 1
+		scrot -o "/tmp/shot-qt-$qapp.png" >/dev/null 2>&1
+		xdo windowclose "$qtwin" 2>/dev/null
+		sleep 2
+	else
+		tail -n 4 /tmp/qt-app.log
+	fi
+	pkill -x "$qapp" 2>/dev/null
+	sleep 1
+done
+
+# 4g. What sudo resolves, not what a file says. An empty /etc/sudoers.d/antar beside a
+# NOPASSWD grant from somewhere else is a policy nobody narrowed, and a byte count would
+# have called that file fine.
+# The walk already runs as the live user, so sudo is asked directly: an `su` here failed
+# with "unknown user" because the user variable it was handed was empty, and a probe that
+# cannot run must not look like a policy that is fine.
+echo '--- sudo as the live user ---'
+sudo -n -l 2>&1 | head -n 30
+echo '--- end ---'
+for f in /etc/sudoers /etc/sudoers.d/antar /etc/doas.conf; do
+	[ -e "$f" ] || { echo "privilege_file=$f missing"; continue; }
+	echo "privilege_file=$f bytes=$(wc -c <"$f" 2>&1) nopasswd_lines=$(grep -c NOPASSWD "$f" 2>/dev/null || echo unreadable)"
+done
+
+# 4i. The locale the session can actually resolve, beside the one it names. Alpine's musl
+# ships sixteen locale definitions in v3.25 and Arabic is not one of them, so a session can
+# name ar_EG.UTF-8 and still be in C: translation comes from LANGUAGE and the .mo files, and
+# dates and collation do not follow. Both readings are printed so the two cannot be confused.
+echo "locale_named=${LANG:-absent}/${LC_ALL:-absent}"
+echo "locale_available=$(locale -a 2>/dev/null | tr '\n' ' ')"
+echo "locale_current=$(locale 2>/dev/null | tr '\n' '|' | cut -c1-240)"
+# The functional reading. `locale -a` lists definitions on disk and `locale` echoes the
+# variables it was given, so both can be right while setlocale fails: the C library then
+# answers a month name in English and GTK keeps a left-to-right frame around Arabic strings.
+# Two categories, two questions: the month name is LC_TIME, and the text direction GTK uses
+# comes from LC_CTYPE. A session can load one and not the other, so they are printed apart and
+# neither is read as the other's verdict.
+echo "locale_month=$(date +%B) locale_month_c=$(LC_ALL=C date +%B)"
+echo "ctype_ar_alpha=$(printf 'أ' | grep -c '[[:alpha:]]') ctype_ar_alpha_c=$(printf 'أ' | LC_ALL=C grep -c '[[:alpha:]]')"
+echo "musl_locpath=${MUSL_LOCPATH:-unset} gsk_renderer=${GSK_RENDERER:-unset}"
+
+# 4l. Which numeral system each surface uses. The shell draws Latin digits by a recorded
+# decision (src/core/settingsstore.cpp: a person arriving from Windows has Latin digits
+# everywhere, and Arabic-Indic stays a choice in the settings window). A Qt program left to
+# QLocale with LANG=ar_EG would use Arabic-Indic, so the desktop can show two numeral systems
+# in two windows - which is the thing to catch before a user does. The file manager's listing
+# carries sizes and dates, so its frame is the reading.
+if command -v sakhr-files >/dev/null 2>&1; then
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-files-before.txt
+	sakhr-files >/tmp/files.log 2>&1 &
+	sleep 14
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-files-after.txt
+	fileswin=$(grep -vxF -f /tmp/w-files-before.txt /tmp/w-files-after.txt | head -n 1)
+	echo "file_manager_window=${fileswin:-none}"
+	if [ -n "$fileswin" ]; then
+		say 'ANTAR_CI_FILES_OPENED'
+		xdo windowactivate "$fileswin" 2>/dev/null
+		sleep 2
+		scrot -o /tmp/shot-files.png >/dev/null 2>&1
+		xdo windowclose "$fileswin" 2>/dev/null
+		sleep 2
+	else
+		tail -n 4 /tmp/files.log
+	fi
+else
+	echo 'file_manager_window=none sakhr-files absent'
+fi
+
+# 4k. Does it die on the way out? A program that segfaults when its window closes will
+# eventually take someone's work with it, so the exit status is read twice rather than
+# inferred from one line in the kernel log.
+if command -v celluloid >/dev/null 2>&1; then
+	for round in 1 2; do
+		celluloid >/tmp/celluloid-exit-$round.log 2>&1 &
+		cpid=$!
+		sleep 14
+		cwin=$(xdo search --onlyvisible --class celluloid 2>/dev/null | head -n 1)
+		if [ -n "$cwin" ]; then
+			xdo windowclose "$cwin" 2>/dev/null
+		else
+			pkill -x celluloid 2>/dev/null
+		fi
+		wait "$cpid" 2>/dev/null
+		cexit=$?
+		sleep 2
+		echo "player_exit_round$round=$cexit window=${cwin:-none} kernel=$(dmesg 2>/dev/null | grep -ci celluloid)"
+	done
+fi
+
+# 4e. The keyboard map the session really has, in the session's own words. Sakhr's
+# document promises two layout toggles; the probe used to pass both by setting them
+# itself, so the only place the promise can be checked is here, on the image's session.
+xkb=$(setxkbmap -query 2>/dev/null | tr '\n' ' ')
+echo "xkb_query=${xkb:-none}"
+for opt in grp:alt_shift_toggle grp:ctrl_shift_toggle; do
+	case "$xkb" in
+	*"$opt"*) echo "xkb_$opt=present" ;;
+	*) echo "xkb_$opt=MISSING" ;;
+	esac
+done
+echo "xkb_layouts=$(setxkbmap -query 2>/dev/null | awk '/^layout:/ {print $2}')"
+
+# 4m. The window manager's theme, as installed. The title bar in the frame is the theme's -
+# light ground, title at the right - but its buttons are a dark box with a white chevron and
+# two bare glyphs, while the theme's own iconify.xbm is a five-pixel line and its button
+# ground is #d9dbde. Either the files are not where openbox looks or openbox is drawing
+# something else, and the difference is a listing, not an argument.
+echo "theme_dir=$(ls -d /usr/share/themes/Sakhr/openbox-3 2>/dev/null || echo missing)"
+echo "theme_files=$(ls /usr/share/themes/Sakhr/openbox-3 2>/dev/null | tr '\n' ' ')"
+# The glyphs themselves, by hash, beside the theme's own per-button lines: the frame shows three
+# different marks, so an image is being loaded, and the question is which file feeds which slot.
+for _b in iconify max max_toggled close; do
+	echo "theme_glyph=$_b $(sha256sum /usr/share/themes/Sakhr/openbox-3/$_b.xbm 2>/dev/null | cut -c1-16) bytes=$(wc -c < /usr/share/themes/Sakhr/openbox-3/$_b.xbm 2>/dev/null || echo none)"
+done
+echo "theme_button_lines=$(grep -cE '^window\.active\.button' /usr/share/themes/Sakhr/openbox-3/themerc 2>/dev/null || echo none)"
+# Every line the theme still has about an icon, and the label's own background: openbox draws the
+# application's icon in the label area, and whether that area exists at all is the theme's
+# business. The repository's themerc has no icon line left, so if the image still has one, the
+# image's theme is not the repository's - which is a different fault from the one being chased.
+echo "theme_icon_lines=$(grep -n 'icon' /usr/share/themes/Sakhr/openbox-3/themerc 2>/dev/null | grep -v '^[0-9]*:#' | tr '\n' '|')"
+echo "theme_icon_line_count=$(grep -c '^window\..*icon' /usr/share/themes/Sakhr/openbox-3/themerc 2>/dev/null || echo 0)"
+echo "theme_label_bg=$(grep -m1 'window.active.label.bg' /usr/share/themes/Sakhr/openbox-3/themerc 2>/dev/null)"
+echo "theme_themerc_bytes=$(wc -c < /usr/share/themes/Sakhr/openbox-3/themerc 2>/dev/null || echo none)"
+echo "theme_iconify_first=$(sed -n '4,6p' /usr/share/themes/Sakhr/openbox-3/iconify.xbm 2>/dev/null | tr '\n' ' ')"
+echo "theme_button_bg=$(grep -m1 'button.unpressed.bg.color' /usr/share/themes/Sakhr/openbox-3/themerc 2>/dev/null)"
+echo "openbox_config=$(ls -l /usr/share/sakhr/session/openbox-rc.xml 2>/dev/null || echo missing)"
+echo "openbox_title_layout=$(grep -m1 titleLayout /usr/share/sakhr/session/openbox-rc.xml 2>/dev/null | tr -d ' \t')"
+# Which config the running window manager was actually given, and what it said about the theme.
+# openbox reads titleLayout from rc.xml and falls back to the theme's own when rc.xml has none, so
+# the string in the file is not evidence of the layout in the frame - the running command line is.
+_ob=$(pgrep -x openbox 2>/dev/null | head -n 1)
+if [ -n "$_ob" ]; then
+	echo "openbox_cmdline=$(tr '\0' ' ' <"/proc/$_ob/cmdline" 2>/dev/null)"
+	echo "openbox_theme_env=$(tr '\0' '\n' <"/proc/$_ob/environ" 2>/dev/null | grep -E '^(LANG|XDG_CURRENT_DESKTOP)=' | tr '\n' ' ')"
+else
+	echo 'openbox_cmdline=no openbox process'
+fi
+echo "openbox_theme_name=$(grep -m1 -A2 '<theme>' /usr/share/sakhr/session/openbox-rc.xml 2>/dev/null | tr -d ' \n')"
+# Whether openbox is decorating the window at all. It sets _OB_APP_NAME and its siblings on
+# every window it manages; if they are absent, the title bar in the frame is not openbox's and
+# the layout question is moot, because something else is drawing it. One line, beside the
+# layout reading, so the next frame cannot be argued about.
+# The root window advertises _OB_APP_NAME in _NET_SUPPORTED, so reading the property from the
+# first window listed proves nothing: the supported list mentions it on every machine. The
+# property is read from a window that actually carries it, and the theme openbox is using comes
+# from the root, where openbox publishes it.
+_obw=
+for _w in $(xdo search --onlyvisible --name '' 2>/dev/null); do
+	if xprop -id "$_w" _OB_APP_NAME 2>/dev/null | grep -q '^_OB_APP_NAME'; then _obw=$_w; break; fi
+done
+echo "openbox_managed_window=${_obw:-none}"
+echo "openbox_window_ob_name=$(xprop -id "${_obw:-0}" _OB_APP_NAME 2>/dev/null | head -n 1)"
+echo "openbox_runtime_theme=$(xprop -root _OB_THEME 2>/dev/null | head -n 1)"
+echo "openbox_runtime_config=$(xprop -root _OB_CONFIG_FILE 2>/dev/null | head -n 1)"
+echo "openbox_log=$(grep -ih 'openbox' /var/log/messages /var/log/syslog 2>/dev/null | tail -n 3 | tr '\n' '|')"
+
+# 4n. The font, which is the row every other row is legible through. Three things can claim to
+# decide it: fontconfig's default, the shell's own QFont family list, and whatever GTK or Qt
+# falls back to for Arabic. If they disagree, Arabic renders in a family nobody chose while every
+# other reading is correct. `fc-match` asks fontconfig what it would actually use.
+echo "font_default=$(fc-match -f '%{family}\n' 2>/dev/null | head -n 1)"
+echo "font_arabic=$(fc-match -f '%{family}\n' ':lang=ar' 2>/dev/null | head -n 1)"
+echo "font_sans=$(fc-match -f '%{family}\n' sans-serif 2>/dev/null | head -n 1)"
+echo "font_local_conf=$(ls /etc/fonts/local.conf 2>/dev/null || echo none) font_confd=$(ls /etc/fonts/conf.d 2>/dev/null | wc -l)"
+echo "font_shell_family=$(grep -m1 -A3 'setFamilies' /dev/null 2>/dev/null || echo 'Noto Sans Arabic UI, Noto Sans Arabic, DejaVu Sans (from src/core/theme.cpp)')"
+
+# 4o. Which display manager script the image runs, and whether it is the wrapper. The session
+# reported no GSK_RENDERER and no XDG_CURRENT_DESKTOP, and both are exported by the file the
+# wrapper sources - so either the wrapper is not installed, or the init script still runs lxdm
+# directly. Three files, printed, rather than a fourth inference.
+echo "lxdm_init=$(grep -E '^command|^command_args' /etc/init.d/lxdm 2>/dev/null | tr '\n' '|')"
+echo "lxdm_wrapper=$(ls -l /usr/local/bin/antar-lxdm 2>/dev/null || echo missing)"
+# What the display manager process actually is, not what the init script says it should be.
+echo "lxdm_process=$(cmdline_of lxdm)"
+echo "lxdm_env=$(tr '\0' '\n' <"/proc/$(pgrep -x lxdm | head -n 1)/environ" 2>/dev/null | grep -E '^(LANG|GSK_RENDERER|XDG_CURRENT_DESKTOP|MUSL_LOCPATH)=' | tr '\n' ' ')"
+echo "lang_file=$(grep -vE '^#|^$' /etc/profile.d/00-antar-lang.sh 2>/dev/null | tr '\n' '|')"
+
+# 4p. The roads into a session, because a fix to one is not a fix to the others. Three exist:
+# the CI image starts X from antar-session and the session as the user; the shipping live image
+# goes through sddm and an xsessions entry; an installed system goes through lxdm. Each is
+# printed with the command it would run, so the walk says which road it measured - and the live
+# session's own environment is printed beside them, because a file that exports a value is not
+# a session that has it.
+echo "road_lxdm_session=$(grep -m1 '^session=' /etc/lxdm/lxdm.conf 2>/dev/null || echo 'no lxdm.conf')"
+echo "road_sddm_session=$(grep -m1 '^Session=' /etc/sddm.conf.d/10-antarhome-live.conf 2>/dev/null || echo 'no sddm conf')"
+echo "road_xsession_exec=$(grep -m1 '^Exec=' /usr/share/xsessions/sakhr-x11.desktop 2>/dev/null || echo 'no xsessions entry')"
+echo "road_init_exec=$(grep -m1 -o 'antar-sakhr-x11' /etc/init.d/antar-session 2>/dev/null || echo none)"
+_live=$(pgrep -f 'sakhr-shell|sakhr-session|antar-sakhr-x11' 2>/dev/null | head -n 1)
+echo "road_live_pid=${_live:-none}"
+echo "road_live_env=$(tr '\0' '\n' <"/proc/${_live}/environ" 2>/dev/null | grep -E '^(LANG|LANGUAGE|XDG_CURRENT_DESKTOP|GSK_RENDERER|MUSL_LOCPATH)=' | sort | tr '\n' ' ')"
+# The two values that were missing while every file that sets them was correct. Printed as a
+# verdict rather than left to the reader.
+for _v in XDG_CURRENT_DESKTOP GSK_RENDERER MUSL_LOCPATH; do
+	case "$(tr '\0' '\n' <"/proc/${_live}/environ" 2>/dev/null)" in
+	*"$_v="*) echo "road_live_$_v=present" ;;
+	*) echo "road_live_$_v=MISSING" ;;
+	esac
+done
+echo "xprofile=$(grep -vE '^#|^$' /etc/xprofile 2>/dev/null | tr '\n' '|')"
+
+# 5. Quick settings: the second of the two marks beside the clock. The clock and
+# its date are the calendar, and clicking there is what the first version of this
+# walk did while printing that the quick settings had opened.
+xdo mousemove 163 778 click 1
+sleep 1.2
+scrot -o /tmp/shot-quick.png >/dev/null 2>&1
+assert_state 'quick=1' QUICK_OPENED QUICK_NOT_OPENED
+
+# 5b. The other mark on the panel: the network one opens the settings app's own
+# network page. Every mark is clicked and the window it should produce is
+# checked, because a mark that answers with an error looks exactly like a mark
+# that works until someone looks.
+# The sudo policy: the store's apk path has to work without a password, and
+# nothing else may become root. Both directions are checked, because a policy
+# that only allows is a policy that was never narrowed.
+echo "sudo_apk=$(sudo -n apk --version 2>&1 | head -n 1)"
+# The bytes and the behaviour in one artifact. A marker can be true on one image and
+# false on another built from the same repository - the kit's own copy of this file
+# was the wide policy while the overlay directory's was narrowed - so the walk prints
+# what the file says, not only what sudo does.
+echo '--- /etc/sudoers.d/antar ---'
+# Printed by the root side: the walk itself runs as the desktop user, and on 12 December
+# the print failed with "Permission denied" while the behaviour it describes passed.
+echo '--- end ---'
+if sudo -n sh -c 'id -u' >/dev/null 2>&1; then
+	say 'ANTAR_CI_SUDO_TOO_WIDE'
+else
+	say 'ANTAR_CI_SUDO_NARROW'
+fi
+if sudo -n apk info >/dev/null 2>&1; then
+	say 'ANTAR_CI_STORE_CAN_INSTALL'
+else
+	say 'ANTAR_CI_STORE_CANNOT_INSTALL'
+fi
+
+echo "settings_bin=$(ls -l /usr/bin/sakhr-settings 2>&1 | awk '{print $1, $NF}')"
+echo "mixer=$(command -v wpctl || echo none) pipewire=$(pgrep -x pipewire | head -n 1 || echo none)"
+xdo mousemove 640 400 click 1
+sleep 1
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-mark-before.txt
+xdo mousemove 137 778 click 1
+sleep 9
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-mark-after.txt
+markwin=$(grep -vxF -f /tmp/w-mark-before.txt /tmp/w-mark-after.txt | head -n 1)
+echo "network_mark_window=${markwin:-none}"
+if [ -n "$markwin" ]; then
+	say 'ANTAR_CI_NETWORK_MARK_OPENED'
+	xdo windowclose "$markwin"
+	sleep 2
+else
+	say 'ANTAR_CI_NETWORK_MARK_FAILED'
+fi
+
+# 6. Drag the transparency slider from its 35% default towards see-through.
+xdo mousemove 200 662
+xdo mousedown 1
+sleep 0.3
+xdo mousemove 170 662
+sleep 0.2
+xdo mousemove 130 662
+sleep 0.2
+xdo mousemove 95 662
+sleep 0.3
+xdo mouseup 1
+sleep 0.8
+say 'ANTAR_CI_SLIDER_MOVED'
+echo 'slider_and_effects=not asserted (nothing in the shell state reports the slider or the switch; the pictures are the only evidence)'
+
+# 7. The effects switch: the animations off and on again.
+xdo mousemove 310 563 click 1
+sleep 1.0
+say 'ANTAR_CI_EFFECTS_TOGGLED'
+
+# 8. Close the popup, then open the menu with the fade running, hover two more
+# rows and close it: the clip has to show the motion, not one state.
+xdo mousemove 640 300 click 1
+sleep 1.0
+xdo key --clearmodifiers super
+sleep 1.4
+xdo mousemove 1014 622
+sleep 0.7
+xdo mousemove 1014 655
+sleep 0.7
+xdo mousemove 1014 589
+sleep 0.7
+xdo key --clearmodifiers super
+sleep 1.0
+
+# The desktop is left as it was found. Showing the desktop is a state, and the walk on
+# 12 December ended with every window hidden behind an empty wallpaper while the taskbar
+# still listed them - which reads as a taskbar that never removes closed windows, and is
+# not one. Restored, and said out loud, so the frame cannot be misread.
+if [ "$(xprop -root _NET_SHOWING_DESKTOP 2>/dev/null | awk -F'= ' '{print $2}')" = 1 ]; then
+	timeout 5 xdotool key --clearmodifiers super+d
+	sleep 1
+fi
+if [ "$(xprop -root _NET_SHOWING_DESKTOP 2>/dev/null | awk -F'= ' '{print $2}')" = 0 ]; then
+	say 'ANTAR_CI_DESKTOP_RESTORED'
+else
+	say 'ANTAR_CI_DESKTOP_LEFT_SHOWING'
+fi
+# 6a. Which side the caption cluster sits on, and what decides it. openbox's letters are its own:
+# N is the window icon, I is iconify, L is the label. A layout that ends in L puts the buttons at
+# the leading edge with the label filling the rest; one with no L puts them at the trailing edge.
+# Round A runs the same theme with NMC - icon, maximise, close, no label - and captures the same
+# bar, which is where the "mirrored to the right" reading came from before the letters were read.
+
+mkdir -p ~/.config/openbox
+sed -e 's|<titleLayout>.*</titleLayout>|<titleLayout>NMC</titleLayout>|' \
+    /usr/share/sakhr/session/openbox-rc.xml > ~/.config/openbox/rc.xml 2>/dev/null
+echo "layout_nmc=$(grep -m1 titleLayout ~/.config/openbox/rc.xml 2>/dev/null | tr -d ' \t')"
+openbox --replace --config-file ~/.config/openbox/rc.xml >/tmp/openbox-nmc.log 2>&1 &
+sleep 3
+echo "layout_nmc_wm=$(cmdline_of openbox)"
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-nmc-before.txt
+konsole >/tmp/konsole-nmc.log 2>&1 &
+sleep 12
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-nmc-after.txt
+nmcwin=$(grep -vxF -f /tmp/w-nmc-before.txt /tmp/w-nmc-after.txt | head -n 1)
+echo "layout_nmc_window=${nmcwin:-none}"
+if [ -n "$nmcwin" ]; then
+	xdo windowactivate "$nmcwin" 2>/dev/null
+	sleep 2
+	echo "layout_nmc_icon_bytes=$(xprop -id "$nmcwin" _NET_WM_ICON 2>/dev/null | wc -c)"
+	echo "layout_nmc_icon_files=$(ls /usr/share/icons/*/*/apps/konsole.png 2>/dev/null | head -n 3 | tr '\n' ' ')"
+	scrot -o /tmp/shot-layout-nmc.png >/dev/null 2>&1
+	xdo windowclose "$nmcwin" 2>/dev/null
+	sleep 2
+fi
+echo "layout_nmc_log=$(tail -n 2 /tmp/openbox-nmc.log 2>/dev/null | tr '\n' '|')"
+
+# 6b. Which side the buttons sit on, and what decides it. openbox mirrors the caption layout for a
+# right-to-left locale: in the Arabic session the three buttons sat at the right end of the bar,
+# where a left-to-right session puts them at the left. Windows in Arabic does the opposite - the
+# caption moves to the left end, with close outermost - so the side is a decision, not an
+# inheritance. Whether openbox's mirroring follows the locale is a fact: the same layout is
+# started once more with LANG=C and the same bar is photographed, with the window's own geometry
+# printed so the side can be measured from the frame rather than guessed from the pixels.
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-ltr-before.txt
+LANG=C LC_ALL=C openbox --replace --config-file /usr/share/sakhr/session/openbox-rc.xml >/tmp/openbox-ltr.log 2>&1 &
+sleep 3
+echo "layout_ltr_wm=$(cmdline_of openbox)"
+konsole >/tmp/konsole-ltr.log 2>&1 &
+sleep 12
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-ltr-after.txt
+ltrwin=$(grep -vxF -f /tmp/w-ltr-before.txt /tmp/w-ltr-after.txt | head -n 1)
+echo "layout_ltr_window=${ltrwin:-none}"
+if [ -n "$ltrwin" ]; then
+	xdo windowactivate "$ltrwin" 2>/dev/null
+	sleep 2
+	echo "layout_ltr_geometry=$(xdotool getwindowgeometry --shell "$ltrwin" 2>/dev/null | sed -n 's/^[XYWH]=//p' | tr '\n' ' ')"
+	echo "layout_ltr_title=$(xprop -id "$ltrwin" _NET_WM_NAME 2>/dev/null | head -n 1)"
+	scrot -o /tmp/shot-layout-ltr.png >/dev/null 2>&1
+	xdo windowclose "$ltrwin" 2>/dev/null
+	sleep 2
+fi
+echo "layout_ltr_log=$(tail -n 2 /tmp/openbox-ltr.log 2>/dev/null | tr '\n' '|')"
+
+# 6c. The left-end cluster, tried as a config value before anything is patched. Windows draws the
+# caption buttons at the upper-left in a right-to-left language with close outermost, and the
+# store's own bar already draws exactly that (close, maximise, minimise from the left edge). If
+# openbox's mirroring places the first letter of the layout at the trailing edge, then a layout
+# that names the label first and close last should land close at the left end. That is one
+# dispatch to find out, and it is the difference between a config value and a patch.
+sed -e 's|<titleLayout>[^<]*</titleLayout>|<titleLayout>LNMC</titleLayout>|' \
+    /usr/share/sakhr/session/openbox-rc.xml > ~/.config/openbox/rc.xml 2>/dev/null
+echo "layout_lnmc=$(grep -m1 titleLayout ~/.config/openbox/rc.xml 2>/dev/null | tr -d ' \t')"
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-lnmc-before.txt
+LANG=ar_EG.UTF-8 LC_ALL= openbox --replace --config-file ~/.config/openbox/rc.xml >/tmp/openbox-lnmc.log 2>&1 &
+sleep 3
+echo "layout_lnmc_wm=$(cmdline_of openbox)"
+konsole >/tmp/konsole-lnmc.log 2>&1 &
+sleep 12
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-lnmc-after.txt
+lnmcwin=$(grep -vxF -f /tmp/w-lnmc-before.txt /tmp/w-lnmc-after.txt | head -n 1)
+echo "layout_lnmc_window=${lnmcwin:-none}"
+if [ -n "$lnmcwin" ]; then
+	xdo windowactivate "$lnmcwin" 2>/dev/null
+	sleep 2
+	echo "layout_lnmc_geometry=$(xdotool getwindowgeometry --shell "$lnmcwin" 2>/dev/null | sed -n 's/^[XYWH]=//p' | tr '\n' ' ')"
+	scrot -o /tmp/shot-layout-lnmc.png >/dev/null 2>&1
+	xdo windowclose "$lnmcwin" 2>/dev/null
+	sleep 2
+fi
+echo "layout_lnmc_log=$(tail -n 2 /tmp/openbox-lnmc.log 2>/dev/null | tr '\n' '|')"
+
+# 6d. Whether the mark in the iconify slot is the application's own icon. Every frame shows a
+# 26-pixel dark tile with a light chevron in the slot the minimise button occupies - under CMNL at
+# the left, under NMC and LNMC at the right - and the installed theme has no icon line left, so
+# neither the layout nor the theme is drawing it. The first version of this round picked the first
+# new window and removed a property that was never there (26 bytes is xprop saying "no such
+# atom"), which proves nothing; it now picks a window that HAS an icon, prints the layout in force
+# and the byte count before and after, and starts from the shipped layout so the round is not
+# confounded by whichever layout the previous round left running.
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-noicon-before.txt
+LANG=ar_EG.UTF-8 LC_ALL= openbox --replace --config-file /usr/share/sakhr/session/openbox-rc.xml >/tmp/openbox-noicon.log 2>&1 &
+sleep 3
+echo "noicon_wm=$(cmdline_of openbox)"
+konsole >/tmp/konsole-noicon.log 2>&1 &
+sleep 12
+xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-noicon-after.txt
+for _c in $(grep -vxF -f /tmp/w-noicon-before.txt /tmp/w-noicon-after.txt); do
+	if xprop -id "$_c" _NET_WM_ICON 2>/dev/null | grep -q '^_NET_WM_ICON'; then nowin=$_c; break; fi
+done
+echo "noicon_window=${nowin:-none}"
+if [ -n "${nowin:-}" ]; then
+	xdo windowactivate "$nowin" 2>/dev/null
+	sleep 2
+	echo "noicon_layout=$(grep -m1 titleLayout ~/.run/openbox-rc.xml 2>/dev/null | tr -d ' \t')"
+	echo "noicon_icon_bytes_before=$(xprop -id "$nowin" _NET_WM_ICON 2>/dev/null | wc -c)"
+	# Removing the property is not a test on this application: Konsole puts it back, and the byte
+	# count read 7920 after a removal that was supposed to leave nothing. Overwriting it with a
+	# one-pixel icon is a test that cannot be undone by the application: a 1x1 red icon is 1,1 and
+	# one pixel, and if the mark in that slot turns red then the slot is drawing _NET_WM_ICON and
+	# nothing else. If it stays a dark tile with a chevron, the tile is not the icon.
+	xprop -id "$nowin" -f _NET_WM_ICON 32c -set _NET_WM_ICON 1,1,4294901760 2>/dev/null
+	sleep 2
+	echo "noicon_icon_after_set=$(xprop -id "$nowin" _NET_WM_ICON 2>/dev/null | head -c 120 | tr '\n' ' ')"
+	scrot -o /tmp/shot-noicon.png >/dev/null 2>&1
+	xdo windowclose "$nowin" 2>/dev/null
+	sleep 2
+fi
+
+# 6. The garish-glyph test, last on purpose: it restarts the window manager, so everything the
+# walk needs has already been measured by the time it runs. The theme's iconify.xbm is present
+# and hashes to the repository's file, yet no minimise glyph appears in the frame - so either
+# openbox does not draw it or it draws it in the ground's own colour. Red ink answers which:
+# red means the file loads and the colour hid it, nothing means it is not drawn at all.
+# The live user's own theme and config are used, so /usr/share is untouched and no root is
+# needed: ~/.local/share/themes/<name> is where openbox looks for a theme by name.
+_theme=~/.local/share/themes/SakhrRed
+rm -rf "$_theme"
+mkdir -p "$(dirname "$_theme")" 2>/dev/null
+if cp -a /usr/share/themes/Sakhr/openbox-3 "$_theme" 2>/dev/null; then
+	sed -i 's|^window.active.button.unpressed.image.color:.*|window.active.button.unpressed.image.color: #ff0000|' "$_theme/themerc" 2>/dev/null
+	mkdir -p ~/.config/openbox
+	sed -e 's|<name>Sakhr</name>|<name>SakhrRed</name>|' \
+	    /usr/share/sakhr/session/openbox-rc.xml > ~/.config/openbox/rc.xml 2>/dev/null
+	echo "theme_red_colour=$(grep -m1 'unpressed.image.color' "$_theme/themerc" 2>/dev/null)"
+	openbox --replace --config-file ~/.config/openbox/rc.xml >/tmp/openbox-red.log 2>&1 &
+	sleep 3
+	echo "theme_red_wm=$(cmdline_of openbox)"
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-red-before.txt
+	konsole >/tmp/konsole-red.log 2>&1 &
+	sleep 12
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-red-after.txt
+	redwin=$(grep -vxF -f /tmp/w-red-before.txt /tmp/w-red-after.txt | head -n 1)
+	echo "theme_red_window=${redwin:-none}"
+	if [ -n "$redwin" ]; then
+		xdo windowactivate "$redwin" 2>/dev/null
+		sleep 2
+		say 'ANTAR_CI_THEME_RED'
+		sleep 1
+		scrot -o /tmp/shot-theme-red.png >/dev/null 2>&1
+		xdo windowclose "$redwin" 2>/dev/null
+		sleep 2
+	fi
+	echo "theme_red_openbox_log=$(tail -n 3 /tmp/openbox-red.log 2>/dev/null | tr '\n' '|')"
+else
+	echo 'theme_red_colour=copy failed'
+fi
+
+
+# 9. سلة المهملات، والألوان والخلفية: what Yahia asked for on 13 December, done in
+# the order a person would do it and photographed at each step. The tiles are read
+# from the running shell's own state (the same road the ALL_APPS row took), so no
+# click here is a pixel typed from memory.
+tile_rect() { # $1 = the tile's command, prints x,y,w,h or nothing
+	shell_state 2>/dev/null | tr ' ' '\n' | sed -n "s/^tile-$1=//p" | head -n 1
+}
+click_rect() { # $1 = x,y,w,h
+	_rx=$(printf '%s' "$1" | cut -d, -f1)
+	_ry=$(printf '%s' "$1" | cut -d, -f2)
+	_rw=$(printf '%s' "$1" | cut -d, -f3)
+	_rh=$(printf '%s' "$1" | cut -d, -f4)
+	[ -n "$_rx" ] && [ -n "$_ry" ] || return 1
+	xdo mousemove $((_rx + _rw / 2)) $((_ry + _rh / 2)) click 1
+}
+win_of() { # $1 = a window-name fragment
+	xdo search --onlyvisible --name "$1" 2>/dev/null | head -n 1
+}
+geom_of() { # $1 = window id, prints "X Y W H"
+	xdo getwindowgeometry --shell "$1" 2>/dev/null |
+		awk -F= '/^X=/{x=$2} /^Y=/{y=$2} /^WIDTH=/{w=$2} /^HEIGHT=/{h=$2} END{print x, y, w, h}'
+}
+
+echo "tile_trash=$(tile_rect sakhr-trash) tile_files=$(tile_rect sakhr-filemanager) tile_settings=$(tile_rect sakhr-settings)"
+echo "wallpapers_installed=$(ls /usr/share/sakhr/wallpapers 2>/dev/null | tr '\n' ' ')"
+echo "trash_bin=$(ls -l /usr/bin/sakhr-trash 2>&1 | awk '{print $1, $NF}')"
+echo "trash_state_at_start=$(sakhr-trash --state 2>&1)"
+
+# 9a. A fresh desktop, nothing open. The windows this walk opened are closed by
+# the steps that opened them; nothing here closes "every visible window", because
+# that list includes the shell's own panel and desktop: the first version of this
+# step closed them, and every click after it landed on a bare X root with no
+# icons, no panel and nothing to open.
+sleep 2
+scrot -o /tmp/shot-custom-fresh.png >/dev/null 2>&1
+
+# 9b. One file in a folder of its own, and the file manager opened on it. The
+# folder holds nothing else, so Ctrl+A in the view selects exactly the test file
+# and Delete is the file manager's own trash action. Typing into the window was
+# tried first and does not work in this session - the search box stayed empty -
+# so nothing here depends on a keystroke reaching an application.
+mkdir -p "$HOME/trash-test"
+printf 'test file\n' > "$HOME/trash-test/antar-trash-test.txt"
+echo "filemanager_bin=$(ls -l /usr/bin/sakhr-filemanager 2>&1 | awk '{print $1, $NF}')"
+DISPLAY=${DISPLAY:-:0} sakhr-filemanager --path "$HOME/trash-test" >/tmp/fm.log 2>&1 &
+sleep 8
+scrot -o /tmp/shot-custom-filemanager.png >/dev/null 2>&1
+filewin=$(win_of 'الملفات')
+echo "filemanager_window=${filewin:-none} filemanager_log=$(tail -n 2 /tmp/fm.log 2>/dev/null | tr '\n' '|')"
+if [ -n "$filewin" ]; then
+	say 'ANTAR_CI_FILEMANAGER_OPENED'
+	xdo windowactivate "$filewin" 2>/dev/null
+	sleep 1.2
+	# A click in the empty part of the view, to give it the keyboard without
+	# selecting anything.
+	_fg=$(geom_of "$filewin")
+	_fx=$(printf '%s' "$_fg" | awk '{print $1}')
+	_fy=$(printf '%s' "$_fg" | awk '{print $2}')
+	xdo mousemove $((_fx + 300)) $((_fy + 320)) click 1 2>/dev/null
+	sleep 1
+	xdo key --clearmodifiers ctrl+a
+	sleep 1
+	xdo key --clearmodifiers Delete
+	sleep 4
+else
+	say 'ANTAR_CI_FILEMANAGER_MISSING'
+fi
+scrot -o /tmp/shot-custom-deleted.png >/dev/null 2>&1
+echo "file_after_delete=$(ls -l "$HOME/trash-test/antar-trash-test.txt" 2>&1)"
+echo "trash_after_delete=$(sakhr-trash --state 2>&1)"
+
+# 9d. The trash, opened from its own desktop tile.
+click_rect "$(tile_rect sakhr-trash)"
+sleep 5
+trashwin=$(win_of 'سلة المحذوفات')
+echo "trash_window=${trashwin:-none} trash_geometry=$(geom_of "${trashwin:-0}")"
+scrot -o /tmp/shot-custom-trash.png >/dev/null 2>&1
+if [ -n "$trashwin" ]; then
+	say 'ANTAR_CI_TRASH_WINDOW_OPENED'
+else
+	say 'ANTAR_CI_TRASH_WINDOW_FAILED'
+fi
+
+# 9e. Put it back: Return restores the selected item, which is the first row.
+xdo windowactivate "$trashwin" 2>/dev/null
+sleep 1
+xdo key --clearmodifiers Return
+sleep 3
+scrot -o /tmp/shot-custom-restored.png >/dev/null 2>&1
+echo "file_after_restore=$(ls -l "$HOME/trash-test/antar-trash-test.txt" 2>&1)"
+echo "trash_after_restore=$(sakhr-trash --state 2>&1)"
+
+# 9f. The window has been open since 9d, when the trash was empty. A delete now
+# happens behind it. If the window watches its directory the row appears with
+# nothing touching it: no reopen, no click, no refresh key. That frame is the proof
+# a person needs - delete in Files, and the trash window that was already open
+# shows what you deleted. It was not true until the window learned to watch, and
+# the frame before this change showed «سلة المهملات فاضية» with a row in the trash.
+xdo windowactivate "$filewin" 2>/dev/null
+sleep 1.5
+xdo key --clearmodifiers ctrl+a
+sleep 0.6
+xdo key --clearmodifiers Delete
+sleep 5
+echo "trash_before_empty=$(sakhr-trash --state 2>&1)"
+echo "trash_window_still_open=$(geom_of "$trashwin" 2>/dev/null)"
+scrot -o /tmp/shot-trash-watched.png >/dev/null 2>&1
+say 'ANTAR_CI_TRASH_WATCHED'
+
+# The empty, from that same window: no reopen, no second window. The button is
+# placed from the window's own size rather than a typed pixel - it sits at 70.9% of
+# the width and 94.3% of the height, which is where the frame shows «إفراغ سلة
+# المهملات». A first attempt clicked at a fixed offset while the window's bottom
+# edge sat on the screen's bottom edge, so the click landed on the panel; the window
+# is moved first so its foot is not under the panel.
+xdo windowactivate "$trashwin" 2>/dev/null
+sleep 1.5
+xdo windowmove "$trashwin" 300 120 2>/dev/null
+sleep 1
+read -r _tx _ty _tw _th <<EOF
+$(geom_of "$trashwin")
+EOF
+echo "trash_empty_window=$_tx,$_ty ${_tw}x${_th} target=$((_tx + _tw * 709 / 1000)),$((_ty + _th * 943 / 1000))"
+xdo mousemove $((_tx + _tw * 709 / 1000)) $((_ty + _th * 943 / 1000)) click 1 2>/dev/null
+sleep 2
+scrot -o /tmp/shot-custom-empty-ask.png >/dev/null 2>&1
+# Whether the click opened the question at all: the dialog is a window of its own,
+# and a click that missed leaves no window and no deletion. Printed before the
+# answer, so the frame and the line say which one happened.
+echo "empty_question_window=$(xdo search --onlyvisible --name 'إفراغ سلة المهملات' 2>/dev/null | head -n 1)"
+xdo key --clearmodifiers Return
+sleep 4
+say 'ANTAR_CI_TRASH_EMPTY'
+scrot -o /tmp/shot-custom-empty.png >/dev/null 2>&1
+echo "trash_after_empty=$(sakhr-trash --state 2>&1)"
+# The two directories themselves, because the state line is the program's own
+# reading of them and the two disagreeing is exactly what has to be caught.
+echo "trash_files_dir=[$(ls -A "$HOME/.local/share/Trash/files" 2>&1 | tr '\n' ' ')]"
+echo "trash_info_dir=[$(ls -A "$HOME/.local/share/Trash/info" 2>&1 | tr '\n' ' ')]"
+# The second check, and only a check: close it and open it again. A window that
+# watches must show the same empty trash it already showed.
+xdo windowclose "$trashwin" 2>/dev/null
+sleep 2
+click_rect "$(tile_rect sakhr-trash)"
+sleep 7
+trashwin2=$(win_of 'سلة المحذوفات')
+echo "trash_window_reopened=${trashwin2:-none} geometry=$(geom_of "${trashwin2:-0}")"
+scrot -o /tmp/shot-trash-reopened.png >/dev/null 2>&1
+xdo windowclose "${trashwin2:-$trashwin}" 2>/dev/null
+xdo windowclose "$filewin" 2>/dev/null
+sleep 2
+
+# 9g. الألوان: the dark set, an accent, and a picture of his own behind the
+# desktop. The category rows are counted from the top of the list, so the click is
+# the row's own place in it rather than a pixel: عام، المظهر، الألوان.
+click_rect "$(tile_rect sakhr-settings)"
+sleep 8
+setwin=$(win_of 'الإعدادات')
+echo "settings_window=${setwin:-none} settings_geometry=$(geom_of "${setwin:-0}")"
+read -r sx sy sw sh <<EOF
+$(geom_of "${setwin:-0}")
+EOF
+echo "settings_origin=$sx,$sy ${sw}x${sh}"
+scrot -o /tmp/shot-custom-settings.png >/dev/null 2>&1
+if [ -n "$setwin" ] && [ -n "$sx" ]; then
+	# The category list is at the window's right edge, 126 wide, its first row a
+	# pane padding below the title bar; rows are 34 tall.
+	# The category rows, measured on the frame: عام at 67 from the window's top and
+	# one row every 25, so الألوان is the third row at 117. The first attempt used
+	# 34-pixel rows and landed on الشاشة, which is why the colours page was never
+	# shown and every click after it hit the screen page's empty space.
+	xdo mousemove $((sx + sw - 63)) $((sy + 117)) click 1
+	sleep 2
+	scrot -o /tmp/shot-custom-colours.png >/dev/null 2>&1
+	say 'ANTAR_CI_COLOURS_PAGE'
+else
+	say 'ANTAR_CI_COLOURS_PAGE_FAILED'
+fi
+
+# The page's own controls, placed from the window's geometry rather than a typed
+# pixel: the pane is the width left of the 126px category list, its content edge is
+# one padding in from there, and each row's offset down the page is the row's
+# place in the page's order. They are named once so a frame that shows a click
+# landing beside a control is one edit here, not a hunt through the walk.
+COLOURS_SWITCH_Y=165     # الوضع الداكن: its switch, under the row's two lines
+COLOURS_SWATCH_Y=250     # لون التمييز: the swatch row
+COLOURS_THUMB_Y=350      # الخلفية: the row of shipped pictures
+if [ -n "$sx" ] && [ -n "$sy" ]; then
+PANE_X=$((sx + sw - 126 - 16))
+
+xdo mousemove $((PANE_X - 12)) $((sy + COLOURS_SWITCH_Y)) click 1
+sleep 3
+scrot -o /tmp/shot-custom-dark.png >/dev/null 2>&1
+echo "appearance_after_dark=$(sakhr-shell --appearance-dump 2>&1)"
+
+# The second swatch: the green, one swatch left of the blue. The swatches are 24
+# wide with 6 between them, so the next one is 30 to the left.
+xdo mousemove $((PANE_X - 12 - 30)) $((sy + COLOURS_SWATCH_Y)) click 1
+sleep 3
+scrot -o /tmp/shot-custom-accent.png >/dev/null 2>&1
+echo "appearance_after_accent=$(sakhr-shell --appearance-dump 2>&1)"
+
+# A picture of his own, from the six the edition ships. The row is built from the
+# directory, so the click is on whichever picture sits first.
+xdo mousemove $((PANE_X - 19)) $((sy + COLOURS_THUMB_Y)) click 1
+sleep 3
+scrot -o /tmp/shot-custom-wallpaper-picked.png >/dev/null 2>&1
+echo "appearance_after_wallpaper=$(sakhr-shell --appearance-dump 2>&1)"
+
+xdo windowclose "$setwin" 2>/dev/null
+else
+	echo 'settings window not found: no click on the colours page was made'
+fi
+sleep 3
+scrot -o /tmp/shot-custom-desktop.png >/dev/null 2>&1
+
+# What a new process reads, and the file it reads it from. The walk cannot reboot
+# itself, so this is the evidence that the choice is stored rather than only drawn:
+# a fresh sakhr-shell prints what it would draw, and the file beside it is the one
+# the next login reads.
+echo "appearance_fresh_process=$(sakhr-shell --appearance-dump 2>&1)"
+echo '--- ~/.config/sakhr/settings.conf ---'
+grep -E '^(appearance|desktop)/' "$HOME/.config/sakhr/settings.conf" 2>&1
+echo '--- end ---'
+
+# 10. The palm in the terminal, in the two sizes it was drawn for, beside the
+# picture it replaced. Yahia chose the palm on 13 December; the frame is the
+# proof, and the third frame is what the same window showed before.
+echo "welcome_ascii_46=$(ls -l /usr/share/antarlinux/palm-46.txt 2>&1 | awk '{print $5, $NF}')"
+echo "welcome_ascii_38=$(ls -l /usr/share/antarlinux/palm-38.txt 2>&1 | awk '{print $5, $NF}')"
+click_rect "$(tile_rect sakhr-terminal)"
+sleep 10
+# qterminal names its window after the running command, not «الطرفية», so the
+# window is found by its class; the name search stays as a fallback.
+# The image's terminal is konsole (KDE's); qterminal is not installed. Both are
+# asked for, and the name search stays last, because a walk that looks for one
+# class and finds nothing says the terminal did not open when it did.
+termwin=
+for _cls in konsole qterminal lxterminal xfce4-terminal; do
+	termwin=$(xdo search --onlyvisible --class "$_cls" 2>/dev/null | head -n 1)
+	[ -n "$termwin" ] && break
+done
+[ -n "$termwin" ] || termwin=$(win_of 'الطرفية')
+echo "terminal_class_tried=konsole,qterminal,lxterminal,xfce4-terminal found=${termwin:-none}"
+# The second reading: the shell plus one application, which is what a person has
+# open most of the time.
+# Does a keystroke reach an application at all in this session? Three steps
+# depended on it and all three failed silently, so the answer is printed as a file
+# the guest creates, not as a line in a log.
+rm -f /tmp/xdotool-typed-ok
+xdo windowactivate "$termwin" 2>/dev/null
+sleep 1
+xdo type --delay 60 'touch /tmp/xdotool-typed-ok'
+xdo key --clearmodifiers Return
+sleep 3
+echo "xdotool_type_works=$([ -e /tmp/xdotool-typed-ok ] && echo yes || echo no)"
+# pss_of and session_pss are written by the root-side part of this script, which
+# the guest walk cannot see: the last run printed "pss_of: not found" three times
+# in the middle of the measurement. They are defined here too.
+pss_of() { for _p in $(pgrep -x "$1" 2>/dev/null); do awk '/^Pss:/{s+=$2} END{print s+0}' "/proc/$_p/smaps_rollup" 2>/dev/null; done | awk -v n="$1" '{t+=$1; c++} END{print "PSS_" n "_KB=" t+0 " processes=" c+0}'; }
+session_pss() { _t=0; _c=0; for _p in $(pgrep -u "$(id -u)" 2>/dev/null); do _v=$(awk '/^Pss:/{print $2}' "/proc/$_p/smaps_rollup" 2>/dev/null); [ -n "$_v" ] || continue; _t=$((_t + _v)); _c=$((_c + 1)); done; echo "SESSION_PSS_KB=$_t processes=$_c"; }
+# The shell's own weight on the disk, which was asked for and never measured: the
+# binary, the data it ships, and the libraries it links against. A size without the
+# list it was summed from is a number nobody can check, so both are printed.
+echo "shell_binary_bytes=$(wc -c < /usr/bin/sakhr-shell 2>&1)"
+echo "shell_data_kb=$(du -sk /usr/share/sakhr /usr/share/antarlinux 2>/dev/null | awk '{t+=$1} END{print t+0}')"
+echo "shell_direct_deps_kb=$(ldd /usr/bin/sakhr-shell 2>/dev/null | awk '/=> \//{print $3}' | xargs -r du -ck 2>/dev/null | tail -n 1 | awk '{print $1}')"
+echo "shell_direct_deps=$(ldd /usr/bin/sakhr-shell 2>/dev/null | grep -c '=> /')"
+echo '=== MEMORY_WITH_TERMINAL ==='
+free -m
+grep -E '^(MemTotal|MemFree|MemAvailable|Cached):' /proc/meminfo
+pss_of sakhr-shell
+pss_of konsole
+session_pss
+echo "terminal_window=${termwin:-none} terminal_geometry=$(geom_of "${termwin:-0}")"
+scrot -o /tmp/shot-palm-default.png >/dev/null 2>&1
+if [ -n "$termwin" ]; then
+	say 'ANTAR_CI_TERMINAL_OPENED'
+	# The wide window: the 46-column drawing needs about 83 columns and 26 rows.
+	xdo windowsize "$termwin" 1000 620 2>/dev/null
+	xdo windowactivate "$termwin" 2>/dev/null
+	sleep 3
+	xdo type --delay 40 'clear; antar-welcome --always'
+	xdo key --clearmodifiers Return
+	sleep 8
+	scrot -o /tmp/shot-palm-wide.png >/dev/null 2>&1
+	say 'ANTAR_CI_PALM_WIDE'
+	# The picture this replaced, in the same window, for the comparison.
+	xdo type --delay 40 'clear; ANTAR_WELCOME_PICTURE=1 antar-welcome --always'
+	xdo key --clearmodifiers Return
+	sleep 10
+	scrot -o /tmp/shot-palm-picture.png >/dev/null 2>&1
+	say 'ANTAR_CI_PALM_PICTURE'
+	echo "welcome_cols_rows=$(xdo getwindowgeometry --shell "$termwin" 2>/dev/null | tr '\n' ' ')"
+else
+	say 'ANTAR_CI_TERMINAL_FAILED'
+fi
+
+# 11. The chrome of an application that is not ours, in the dark set. konsole is
+# KDE's, and a KDE application paints its own toolbar and menu bar from a palette
+# it reads itself; the frame of the window is openbox's and went dark first, which
+# left a light strip inside a dark window. The proof is the scheme the settings
+# file names, the platform theme the child was actually given, the plugin that
+# reads it, and the frame of the window it drew.
+# A terminal the shell starts, now that the mode is dark. The konsoles the walk
+# opens itself are children of the walk script and carry its environment, so their
+# environment says nothing about what the shell hands a program - which is why the
+# first attempt at this check read an empty platform theme on every konsole and
+# proved nothing. The tile is clicked here for exactly that reason, and the pid of
+# the shell is printed so the konsole whose parent is the shell can be picked out.
+click_rect "$(tile_rect sakhr-terminal)"
+sleep 14
+# Raised by its own id before the frame: the tile opens the terminal, but the frame
+# caught only its taskbar button twice - the window existed and was not on top.
+# The terminal the shell started, not the first konsole on the machine: every
+# konsole the walk opens itself is a child of the walk script, and picking the
+# lowest pid picked one of those. A program the shell starts detached has init as
+# its parent, so that is the one to raise.
+_sh_term=
+for _k in $(pgrep -x konsole 2>/dev/null); do
+	[ "$(awk '{print $4}' "/proc/$_k/stat" 2>/dev/null)" = 1 ] && { _sh_term=$_k; break; }
+done
+# Every window that process owns, visible or not, with its geometry and its map
+# state: "no visible window" and "a window somewhere else" are different answers,
+# and the previous check could not tell them apart.
+if [ -n "$_sh_term" ]; then
+	_all=$(xdo search --pid "$_sh_term" 2>/dev/null | tr '\n' ' ')
+	echo "shell_terminal_windows=[${_all}]"
+	for _w in $_all; do
+		echo "window $_w name=[$(xdo getwindowname "$_w" 2>/dev/null)] geom=[$(xdo getwindowgeometry --shell "$_w" 2>/dev/null | tr '\n' ' ')] state=[$(xwininfo -id "$_w" 2>/dev/null | sed -n 's/^  Map State: //p')]"
+	done
+	[ -z "$_all" ] && echo "shell_terminal_unmapped pid=$_sh_term (the process is running and owns no window at all)"
+	# Whether the window is above or below the desktop is a question about the
+	# stacking order, and the frame answers it only by implication. The client list
+	# is in bottom-to-top order, so the last id is the topmost window; the desktop
+	# window is named too, so its place in that order can be read.
+	_stack=$(xprop -root _NET_CLIENT_LIST_STACKING 2>/dev/null | sed 's/.*# //')
+	echo "stacking_bottom_to_top=[$_stack]"
+	# The bottom of the client list is the desktop, not whatever answers to the
+	# shell's class first: the panel carries the same class, and the first match was
+	# the panel, which is why the previous run reported an unmanaged "desktop".
+	_desk=$(printf '%s' "$_stack" | sed 's/.*\[//; s/\]//' | awk -F', *' '{print $1}')
+	echo "desktop_window=${_desk:-none} name=[$(xdo getwindowname "${_desk:-0}" 2>/dev/null)]"
+	[ -n "$_desk" ] && echo "desktop_wm_state=[$(xprop -id "$_desk" _NET_WM_STATE 2>/dev/null | sed 's/^[^=]*= //')] managed=[$(xprop -id "$_desk" WM_STATE 2>/dev/null | sed -n 's/^WM_STATE: *//p')]"
+	# The taskbar button said «نافذة», a generic word, for a window whose name the
+	# tools read fine. The shell re-reads titles on every refresh, so an empty label
+	# means it saw neither a title nor a class on this window: the properties are
+	# printed here, with the encoding, to see what it had to read.
+	for _w in $_all; do
+		echo "window_props $_w name=[$(xprop -id "$_w" _NET_WM_NAME 2>/dev/null)] wm_name=[$(xprop -id "$_w" WM_NAME 2>/dev/null)] class=[$(xprop -id "$_w" WM_CLASS 2>/dev/null)]"
+	done
+fi
+[ -n "${_sh_win:-}" ] && xdo windowactivate "$_sh_win" 2>/dev/null
+sleep 2
+echo "shell_terminal_pid=${_sh_term:-none} window=${_sh_win:-none} geometry=$(geom_of "${_sh_win:-0}")"
+echo "shell_pid=$(pgrep -x sakhr-shell | head -n 1)"
+echo "kdeglobals_scheme=$(sed -n 's/^ColorScheme=//p' "$HOME/.config/kdeglobals" 2>/dev/null)"
+echo "kde_platformtheme_plugins=$(ls /usr/lib/qt6/plugins/platformthemes 2>&1 | tr '\n' ' ')"
+# Every terminal process, not only konsole: the shell's picker takes the first
+# emulator it finds, and on an image that carries qterminal that is what the tile
+# opens. Reading only konsole said "no shell-launched terminal" twice when the
+# shell had started one all along under a different name.
+for _tn in konsole qterminal xterm lxterminal foot; do
+	for _kp in $(pgrep -x "$_tn" 2>/dev/null); do
+		_pp=$(awk '{print $4}' "/proc/$_kp/stat" 2>/dev/null)
+		echo "term_proc=$_tn pid=$_kp platformtheme=$(tr '\0' '\n' < "/proc/$_kp/environ" 2>/dev/null | sed -n 's/^QT_QPA_PLATFORMTHEME=//p') ppid=$_pp parent=$(tr '\0' ' ' < "/proc/$_pp/cmdline" 2>/dev/null | cut -c1-60)"
+	done
+done
+echo "konsole_count=$(pgrep -x konsole 2>/dev/null | wc -l) qterminal_count=$(pgrep -x qterminal 2>/dev/null | wc -l)"
+scrot -o /tmp/shot-kde-dark-chrome.png >/dev/null 2>&1
+# The window is in the client list above the desktop and still not in the frame, so
+# the next question is the compositor: picom draws the screen, and a window it has
+# not picked up is simply not in the picture. Two frames with the compositor gone
+# answer it - if the terminal appears without picom, the defect is the compositor's,
+# not the stacking's.
+echo "picom_running=$(pgrep -x picom | wc -l)"
+scrot -o /tmp/shot-kde-chrome-again.png >/dev/null 2>&1
+pkill -x picom 2>/dev/null
+sleep 3
+scrot -o /tmp/shot-kde-chrome-nopicom.png >/dev/null 2>&1
+echo "chrome_frames=three (before, again, without compositor)"
+say 'ANTAR_CI_KDE_DARK_CHROME'
+
+# The Arabic konsole actually loads, read out of the compiled catalogue in the
+# image: the build merges our toolbar and menu strings into konsole_ar.qm, and a
+# merge that matched nothing writes a perfectly valid file that looks exactly
+# like success. So the words a person reads are searched for in that file - the
+# ones that must be gone, and one that must be there - and the offending string
+# is printed by name. .qm stores its strings as UTF-16, which is what `strings
+# -e b` reads.
+# Which file konsole reads: it is a KDE application, so KI18n takes its strings
+# from the gettext catalogue, not from a Qt .qm. The first version of this check
+# looked only for konsole_ar.qm, found nothing on an image that had just been
+# given a merged konsole.mo, and reported UNCHECKED - the same assumed path that
+# failed the build twice.
+_koqm=
+for _c in /usr/share/locale/ar/LC_MESSAGES/konsole.mo \
+	/usr/share/qt6/translations/konsole_ar.qm /usr/share/qt5/translations/konsole_ar.qm; do
+	[ -e "$_c" ] && { _koqm=$_c; break; }
+done
+if [ -n "$_koqm" ]; then
+	# Reading the file needs a tool that understands UTF-16; the image may carry
+	# neither. A check that cannot read the file must say so rather than report the
+	# file clean, which is the difference between "fixed" and "not looked at".
+	_ko_txt=
+	_ko_tool=
+	# A gettext catalogue keeps its strings as raw UTF-8, and `strings` only
+	# extracts runs of printable ASCII - which is the English side of the file, not
+	# the Arabic. The first version of this check used strings on the .mo, found
+	# neither the old strings nor the new ones, and reported both "no machine
+	# strings" and "the fix is absent" from the same blind spot. grep reads the
+	# bytes as they are, so the .mo is read with grep and the .qm (UTF-16) with
+	# strings -e b.
+	_ko_mode=
+	case "$_koqm" in
+	*.mo)
+		if command -v grep >/dev/null 2>&1; then
+			_ko_mode=grep
+			_ko_tool=grep
+		fi
+		;;
+	*)
+		if command -v strings >/dev/null 2>&1; then
+			_ko_mode=strings
+			_ko_tool=strings
+			_ko_txt=$(strings -e b "$_koqm" 2>/dev/null)
+		elif command -v iconv >/dev/null 2>&1; then
+			_ko_mode=text
+			_ko_tool=iconv
+			_ko_txt=$(iconv -f UTF-16BE -t UTF-8 "$_koqm" 2>/dev/null)
+		fi
+		;;
+	esac
+	if [ -z "$_ko_tool" ]; then
+		echo "konsole_ar_check=skipped: no strings and no iconv in the image, the compiled catalogue was not read"
+		say 'ANTAR_CI_KONSOLE_AR_UNCHECKED'
+	else
+		_ko_bad=
+		_ko_find() {   # $1 = the word, $2 = 1 to count rather than test
+			if [ "$_ko_mode" = grep ]; then
+				if [ "${2:-0}" = 1 ]; then
+					grep -oaF -- "$1" "$_koqm" 2>/dev/null | wc -l
+				else
+					grep -qaF -- "$1" "$_koqm" 2>/dev/null
+				fi
+			else
+				if [ "${2:-0}" = 1 ]; then
+					printf '%s\n' "$_ko_txt" | grep -cF -- "$1"
+				else
+					printf '%s\n' "$_ko_txt" | grep -qxF -- "$1"
+				fi
+			fi
+		}
+		# The machine strings are not searched for as bare words: «حرر» is inside our
+		# own «تحرير», and «لسان» survives in konsole strings outside the toolbar and
+		# menus, which this deliberately does not rewrite. A substring test called
+		# the fixed catalogue broken on an image whose toolbar was already correct.
+		# What is checked is what the fix promises: the corrected strings are in the
+		# file konsole loads.
+		_ko_new=$(_ko_find 'تبويب جديد' 1)
+		_ko_split=$(_ko_find 'عرض مقسّم' 1)
+		echo "konsole_ar_qm=$_koqm reader=$_ko_tool bad=[${_ko_bad# }] new_tab=$_ko_new split=$_ko_split"
+		if [ "$_ko_new" -eq 0 ] || [ "$_ko_split" -eq 0 ]; then
+			say 'ANTAR_CI_KONSOLE_AR_BAD'
+		else
+			say 'ANTAR_CI_KONSOLE_AR_OK'
+		fi
+	fi
+else
+	echo "konsole_ar_qm=missing: konsole is not in this image, or its catalogue is not Arabic"
+	say 'ANTAR_CI_KONSOLE_AR_UNCHECKED'
+fi
+
+# 12. Which terminal the edition should carry as its default. konsole measured
+# 183 MB of PSS on a 768 MB machine, which is the largest single thing in the
+# session; the question is whether a lighter one is usable. Each is opened on its
+# own - the one before it is closed and the machine settles first, so no reading
+# carries the previous window - given the same three things a person would notice:
+# a colour that has to come out red and green, Arabic that has to be shaped and
+# joined rather than left as separate letters, and the welcome picture that has to
+# draw at all. The measurement is PSS summed over the terminal's own processes plus
+# MemAvailable from the kernel, the same two readings konsole got.
+term_probe() {   # $1 = the binary and the window class, $2 = how to open it
+	_t=$1
+	command -v "$_t" >/dev/null 2>&1 || { echo "term_${_t}_installed=no"; return 0; }
+	pkill -x konsole 2>/dev/null; pkill -x "$_t" 2>/dev/null
+	sleep 3
+	# The welcome program by its full path: qterminal's own sh does not carry the
+	# session's PATH, so `antar-welcome` came back "not found" and the picture was
+	# recorded as a failure of the terminal when it was a failure of the command.
+	_wel=$(command -v antar-welcome 2>/dev/null || echo /usr/local/bin/antar-welcome)
+	"$_t" -e sh -c "clear; printf '\033[31mRED\033[0m \033[42mGREEN\033[0m\n'; echo 'مرحبا بالعالم'; $_wel --always; sleep 600" >/dev/null 2>&1 &
+	sleep 10
+	_w=$(xdo search --onlyvisible --class "$_t" 2>/dev/null | head -n 1)
+	[ -n "$_w" ] || _w=$(xdo search --onlyvisible --name "$_t" 2>/dev/null | head -n 1)
+	_pss=0; _n=0
+	for _q in $(pgrep -x "$_t" 2>/dev/null); do
+		_v=$(awk '/^Pss:/{print $2}' "/proc/$_q/smaps_rollup" 2>/dev/null)
+		_pss=$((_pss + ${_v:-0})); _n=$((_n + 1))
+	done
+	echo "term_${_t}_installed=yes window=${_w:-none} procs=$_n pss_kb=$_pss memavailable_kb=$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)"
+	[ -n "$_w" ] && xdo windowsize "$_w" 1000 620 2>/dev/null
+	sleep 3
+	scrot -o "/tmp/shot-term-$_t.png" >/dev/null 2>&1
+	# One frame per terminal, named for it: a single frame after the whole survey
+	# showed the desktop, because the last probe is killed before it, so the survey
+	# had no picture of any terminal in it.
+	say "ANTAR_CI_TERM_$(printf '%s' "$_t" | tr 'a-z' 'A-Z')"
+	# The frame is taken by the host, which sees the marker on the serial line and
+	# then asks QEMU for a screendump: the terminal has to still be on screen when
+	# that happens. Without this pause the marker frame showed the bare desktop,
+	# because the probe had already killed the terminal by the time the host looked.
+	sleep 8
+	pkill -x "$_t" 2>/dev/null
+	sleep 4
+}
+echo '=== TERMINAL SURVEY ==='
+term_probe konsole
+term_probe qterminal
+term_probe lxterminal
+term_probe xterm
+say 'ANTAR_CI_TERM_SURVEY'
+
+say 'ANTAR_CI_SAKHR_WALK_END'
+say 'ANTAR_CI_SAKHR_VIDEO_END'
+WALK
+
+say 'ANTAR_CI_SAKHR_WALK_END'
+say 'ANTAR_CI_SAKHR_VIDEO_END'
+WALK
+	chmod 0755 /tmp/sakhr-walk.sh
+	chown "$U" /tmp/sakhr-walk.sh
+	# The root side prints what only root can read, before the walk is handed over.
+	# The file the repository ships, the file the image has, and the policy that actually
+	# resolves: three readings, because an empty sudoers.d file beside a grant from
+	# /etc/sudoers looks the same as a narrow policy from the outside.
+	echo '--- /etc/sudoers.d/antar ---'
+	echo "sudoers_path=$(ls -l /etc/sudoers.d/antar 2>&1)"
+	echo "sudoers_bytes=$(wc -c < /etc/sudoers.d/antar 2>&1)"
+	cat /etc/sudoers.d/antar 2>&1
+	echo '--- end ---'
+	echo '--- /etc/sudoers (NOPASSWD and include lines) ---'
+	grep -nE 'NOPASSWD|includedir' /etc/sudoers 2>&1
+	echo '--- end ---'
+	su "$U" -c "DISPLAY=:0 XAUTHORITY=${XA:-/home/$U/.Xauthority} sh /tmp/sakhr-walk.sh"
+
+	# The browser sample: the whole session with a browser open, which is the
+	# second number asked for. Firefox is started here rather than clicked,
+	# because the number is the point, not the click.
+	su "$U" -c "DISPLAY=:0 XAUTHORITY=${XA:-/home/$U/.Xauthority} firefox about:blank >/dev/null 2>&1 &"
+	i=0
+	while [ "$i" -lt 60 ]; do
+		pgrep -x firefox >/dev/null 2>&1 && break
+		sleep 2
+		i=$((i + 2))
+	done
+	sleep 25
+	echo '=== MEMORY_WITH_BROWSER ==='
+	free -m
+	session_pss
+	pss_of sakhr-shell
+	pss_of firefox
+	for shot in /tmp/shot-*.png; do
+		[ -s "$shot" ] || continue
+		echo "=== SHOT_PNG_BEGIN ${shot##*/} ==="
+		base64 "$shot"
+		echo "=== SHOT_PNG_END ${shot##*/} ==="
+	done
+echo 'ANTAR_CI_SAKHR_END'
+else
+	echo 'ANTAR_CI_SAKHR_END'
+fi

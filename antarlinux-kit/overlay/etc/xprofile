@@ -2,4 +2,14 @@
 export LANG=ar_EG.UTF-8
 export LANGUAGE=ar
 export XDG_CURRENT_DESKTOP=LXQt
-setxkbmap -layout us,ara -option grp:alt_shift_toggle 2>/dev/null || true
+# The keyboard options live with the session, not here: Sakhr ships them in
+# /usr/share/sakhr/xkb-options, its session applies that file, and its
+# docs/shortcuts.md is generated from the same file. Before this, the image set
+# one toggle and the document promised two - Ctrl+Shift did nothing in a real
+# session while the probe passed, because the probe set both itself.
+if [ -r /usr/share/sakhr/xkb-options ]; then
+	# Unquoted on purpose: the file is a list of setxkbmap arguments.
+	setxkbmap $(cat /usr/share/sakhr/xkb-options) 2>/dev/null || true
+else
+	setxkbmap -layout us,ara -option grp:alt_shift_toggle,grp:ctrl_shift_toggle 2>/dev/null || true
+fi

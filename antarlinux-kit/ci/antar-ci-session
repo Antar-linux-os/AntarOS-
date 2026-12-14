@@ -1,0 +1,100 @@
+#!/bin/sh
+# CI only. Runs as root on the serial console of the staged Home image and answers
+# one question: does the session the image starts stay up, with a panel on screen,
+# for two minutes?
+#
+# It does not restart anything. A restarted display manager wedges on this image,
+# which cost two boots before it was understood, and the session it has to judge is
+# the one the machine starts by itself.
+OUT=/dev/ttyS0
+exec >>"$OUT" 2>&1
+
+[ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" = "AntarCISession" ] || exit 0
+
+# Which copy of this program is running: the one the runner delivered at boot, or the
+# one baked into the image. A walk that tested the old script must not look like a walk
+# that tested the repository.
+echo "ci_program_source=${ANTAR_CI_PROGRAM_SOURCE:-image}"
+
+U=antar
+UID_=$(id -u "$U" 2>/dev/null || echo 1000)
+now() { date +%s; }
+say() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*"; }
+
+echo '=== ANTAR_CI_SESSION_BEGIN ==='
+say "start=$(date -Is) product=$(cat /sys/class/dmi/id/product_name)"
+say "alpine=$(cat /etc/alpine-release 2>/dev/null) kernel=$(uname -r)"
+
+x_auth() {
+	for pid in $(pgrep -x X 2>/dev/null) $(pgrep -x Xorg 2>/dev/null); do
+		tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null |
+			sed -n 's/.*-auth[[:space:]]\{1,\}\([^[:space:]]*\).*/\1/p'
+	done | head -n 1
+}
+
+panel_geom() {
+	auth=$(x_auth)
+	[ -n "$auth" ] || auth=/run/antar-xauth
+	for n in 0 1; do
+		XAUTHORITY="$auth" DISPLAY=":$n" xwininfo -root -tree 2>/dev/null |
+			grep '"sakhr-shell"' |
+			grep -oE '[0-9]+x[0-9]+\+[0-9]+\+[0-9]+' | head -n 1
+	done
+}
+
+count() { pgrep -x "$1" 2>/dev/null | wc -l; }
+
+say '--- the service that starts the session ---'
+say "runlevel=$(readlink /etc/runlevels/default/antar-session 2>/dev/null || echo 'not in the runlevel')"
+say "sddm_link=$(readlink /etc/runlevels/default/sddm 2>/dev/null || echo 'not in the runlevel')"
+rc-service antar-session status 2>&1 | head -n 3
+
+# The session is already running by now; this waits for the panel and then holds for
+# the full two minutes, because a session that dies at fourteen seconds looks exactly
+# like a healthy one for the first thirteen.
+t0=$(now)
+t_panel=
+i=0
+while [ "$i" -lt 90 ]; do
+	if [ -z "$t_panel" ]; then
+		g=$(panel_geom)
+		if [ -n "$g" ]; then
+			t_panel=$(now)
+			say "panel_at_s=$((t_panel - t0)) geometry=$g"
+			echo 'ANTAR_CI_SESSION_PANEL'
+		fi
+	fi
+	sleep 2
+	i=$((i + 2))
+done
+
+say "held_for_s=$(( $(now) - t0 ))"
+say "openbox=$(count openbox) sakhr_shell=$(count sakhr-shell) picom=$(count picom) x=$(count Xorg)"
+say "session_pss=$(for d in /proc/[0-9]*; do u=$(awk '/^Uid:/{print $2;exit}' "$d/status" 2>/dev/null); [ "$u" = "$UID_" ] && awk '/^Pss:/{s+=$2} END{print s+0}' "$d/smaps_rollup" 2>/dev/null; done | awk '{s+=$1} END{print s+0}') KB"
+say "panel_now=$(panel_geom)"
+
+# The screenshot is taken inside the session: this X server may never become the
+# visible console, so a frame from the host would be the boot log.
+auth=$(x_auth); [ -n "$auth" ] || auth=/run/antar-xauth
+XAUTHORITY="$auth" DISPLAY=:0 scrot -o /tmp/proof.png >/dev/null 2>&1 ||
+	XAUTHORITY="$auth" DISPLAY=:0 scrot /tmp/proof.png >/dev/null 2>&1
+say "proof_png_bytes=$(stat -c %s /tmp/proof.png 2>/dev/null || echo 0)"
+
+say '--- what the machine says ---'
+tail -n 20 /var/log/antar-session.log 2>/dev/null
+say "--- kernel ---"
+dmesg | tail -n 12
+
+if [ -n "$(panel_geom)" ] && [ "$(count openbox)" -gt 0 ]; then
+	say 'RESULT=SURVIVED'
+else
+	say 'RESULT=DIED'
+fi
+
+say "end=$(date -Is)"
+if [ -s /tmp/proof.png ]; then
+	say '=== PROOF_PNG_BEGIN ==='
+	base64 /tmp/proof.png
+	say '=== PROOF_PNG_END ==='
+fi
+say '=== ANTAR_CI_SESSION_END ==='

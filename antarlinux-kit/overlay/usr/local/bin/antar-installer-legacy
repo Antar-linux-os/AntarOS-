@@ -168,7 +168,7 @@ run_install() {
 	for s in antar-setup dhcpcd dnsmasq dbus lxdm; do mkdir -p "$TARGET/etc/runlevels/default"; ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/default/$s"; done
 
 	# اللغة
-	printf 'export LANG=%s.UTF-8\nexport LANGUAGE=%s\n' "$LANG_CODE" "$LANG_CODE" > "$TARGET/etc/profile.d/00-antar-lang.sh"
+	printf 'export LANG=%s.UTF-8\nexport LANGUAGE=%s\nexport XDG_CURRENT_DESKTOP=LXQt\n' "$LANG_CODE" "$LANG_CODE" > "$TARGET/etc/profile.d/00-antar-lang.sh"
 
 	# الحساب
 	mount --bind /dev "$TARGET/dev" 2>/dev/null || true

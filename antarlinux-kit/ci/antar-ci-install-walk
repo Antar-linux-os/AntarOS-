@@ -1,4 +1,18 @@
 #!/bin/sh
+
+# The command line of a running program, read from /proc. `ps -o args= -C name` looks like the
+# obvious way and answers nothing on this image: busybox ps has no -C, and the empty line it
+# returns reads exactly like "the program is not running". Two readings tonight were made with
+# it - the display manager and the window manager - and both would have been empty on a machine
+# that was running them. pgrep finds the pid; /proc/<pid>/cmdline is the command line.
+cmdline_of() { # $1 = program name
+	_pid=$(pgrep -x "$1" 2>/dev/null | head -n 1)
+	if [ -n "$_pid" ]; then
+		tr '\0' ' ' <"/proc/$_pid/cmdline" 2>/dev/null
+	else
+		printf 'none'
+	fi
+}
 # CI only: walks the graphical installer one screen at a time so the run can
 # photograph each screen for INSTALL.md. Runs only when the runner marks itself
 # with the DMI product name AntarCIWalk, and only in a live (squashfs) session.
@@ -9,6 +23,10 @@ exec >>"$OUT" 2>&1
 if [ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" != "AntarCIWalk" ]; then
 	exit 0
 fi
+# Which copy of this program is running: the one the runner delivered at boot, or the
+# one baked into the image. A walk that tested the old script must not look like a walk
+# that tested the repository.
+echo "ci_program_source=${ANTAR_CI_PROGRAM_SOURCE:-image}"
 if ! grep -q squashfs /proc/mounts 2>/dev/null; then
 	echo 'not a live session; nothing to walk through'
 	exec /sbin/getty 115200 ttyS0 vt100
@@ -164,6 +182,16 @@ xdotool mousemove 512 384 click 1 2>/dev/null
 sleep 1
 
 echo '=== ANTAR_CI_WALK_BEGIN ==='
+# The live session's own values, printed here so the run can compare them with the installed
+# system's. The comparison is the check: a guard on one file catches the value we already know
+# about, while two roads read from the two running sessions catch the next one. The live session
+# is the shell's own process, not a file that claims to set it.
+_ls=$(pgrep -f 'sakhr-shell' 2>/dev/null | head -n 1)
+echo "live_session_pid=${_ls:-none}"
+echo "live_session_cmd=$(tr '\0' ' ' <"/proc/${_ls}/cmdline" 2>/dev/null | tr -d '\n')"
+echo "live_session_env=$(tr '\0' '\n' <"/proc/${_ls}/environ" 2>/dev/null | grep -E '^(LANG|LANGUAGE|XDG_CURRENT_DESKTOP|GSK_RENDERER|MUSL_LOCPATH)=' | sort | tr '\n' ' ')"
+echo "live_session_dm=$(cmdline_of lxdm)"
+echo "live_session_road=$(grep -m1 '^session=' /etc/lxdm/lxdm.conf 2>/dev/null)"
 xdiag
 echo "root shadow field: $(awk -F: '$1=="root"{print substr($2,1,4)}' /etc/shadow 2>/dev/null)"
 echo "passwd -S root: $(passwd -S root 2>&1 | head -n 1)"

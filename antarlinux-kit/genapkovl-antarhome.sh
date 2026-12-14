@@ -20,7 +20,7 @@ cp -a "$KIT/overlay-home/." "$tmp"/
 # كل ملفات النظام تُعاد إلى ملكية الجذر (fakeroot يسجّلها كذلك)،
 # إلا مجلد المستخدم فيُعطى للمستخدم الحيّ في الخطوة 6.
 chown -R 0:0 "$tmp"
-chmod 0755 "$tmp/etc/init.d/antar-setup" "$tmp/usr/local/bin/antar-store" "$tmp/usr/local/bin/antar-installer" "$tmp/usr/local/bin/antar-installer-legacy" "$tmp/usr/local/bin/antar-preflight" "$tmp/usr/local/bin/antar-welcome" "$tmp/usr/local/bin/antar-terminal" "$tmp/usr/local/bin/antar-trust-launchers"
+chmod 0755 "$tmp/etc/init.d/antar-setup" "$tmp/usr/local/bin/antar-store" "$tmp/usr/local/bin/antar-installer" "$tmp/usr/local/bin/antar-installer-legacy" "$tmp/usr/local/bin/antar-preflight" "$tmp/usr/local/bin/antar-welcome" "$tmp/usr/local/bin/antar-terminal" "$tmp/usr/local/bin/antar-trust-launchers" "$tmp/usr/local/bin/antar-store-launch"
 chmod 0440 "$tmp/etc/sudoers.d/antar" 2>/dev/null || true
 chmod 0640 "$tmp/etc/doas.conf" 2>/dev/null || true
 
@@ -32,6 +32,13 @@ done | sort -u > "$tmp/etc/apk/world"
 # Firmware and display drivers are kept available in the installation repository,
 # but full firmware blobs are installed on disk rather than loaded into the live RAM.
 
+
+# 2a) المنطقة الزمنية: نسخة حيّة بمنطقة حقيقية بدل UTC.
+#     الملف هو ما تقرأه المكتبة القياسية، والرابط هو ما تقرأه بقية الأدوات.
+#     تغييرها لاحقاً هو كتابة الملفين نفسيهما، بلا إعادة إقلاع.
+mkdir -p "$tmp/etc"
+printf '%s\n' 'Africa/Cairo' > "$tmp/etc/timezone"
+ln -sf /usr/share/zoneinfo/Africa/Cairo "$tmp/etc/localtime"
 
 # 2b) مفتاح توقيع مستودع القرص: ننسخ المفتاح العام إلى النظام
 #     حتى يثق بـ apk في المستودع الموجود على القرص نفسه (بلا إنترنت).

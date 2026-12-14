@@ -196,7 +196,7 @@ run_install() {
 	[ -e "$TARGET/usr/bin/doas" ] && chmod u+s "$TARGET/usr/bin/doas" 2>/dev/null || true
 
 	ensure_tty0
-	configure_target
+	configure_target || { say "ERROR: the target could not be configured"; return 1; }
 }
 
 # Copy install: the installed system is the live root itself, written to the disk.
@@ -308,7 +308,7 @@ EOF
 	[ -f "$TARGET/usr/share/syslinux/mbr.bin" ] || { say "ERROR: mbr.bin is missing from the image"; return 1; }
 	dd if="$TARGET/usr/share/syslinux/mbr.bin" of="$DISK" bs=440 count=1 conv=notrunc >>"$LOG" 2>&1
 	ensure_tty0
-	configure_target
+	configure_target || { say "ERROR: the target could not be configured"; return 1; }
 }
 
 # The live medium boots with "console=tty0 console=ttyS0,115200"; the installed
@@ -366,6 +366,12 @@ ensure_tty0() {
 # initramfs. Kept in one place so a change cannot land in only one path.
 configure_target() {
 	say "== Copying Antar configuration and package lists"
+	# One display manager, and it is lxdm: the home edition enables it, its session line points at
+	# the Sakhr session, and it draws a plain login screen. sddm comes in with a package and
+	# carries its own runlevel link, so both were enabled and sddm won - the installed system
+	# showed sddm's greeter with no default session, which starts LXQt or Plasma for anyone who
+	# signs in. A system with two display managers has whichever one is faster, not whichever one
+	# was chosen.
 	# The installed system must carry the same customisation the live session
 	# runs with. The list comes from the image itself: build.sh writes it from
 	# the overlay, so a file added to the live system cannot be forgotten here.
@@ -423,7 +429,29 @@ EOF
 	mkdir -p "$TARGET/home/$USER_NAME"
 	# Transfer the live desktop defaults to the chosen account, not a hard-coded
 	# /home/antar path. Keep the preconfigured Antar files and ownership.
-	if [ -d /home/antar ]; then cp -a /home/antar/. "$TARGET/home/$USER_NAME/"; fi
+	# The live session keeps its runtime directory inside the home when /run/user/<uid> is not
+	# there: antar-sakhr-x11 falls back to $HOME/.run, and that directory holds sockets and lock
+	# files that cannot be copied. `cp -a /home/antar/.` died on it - "can't stat
+	# '/home/antar/./.run/doc': Permission denied" - and the machine powered down before the target
+	# was configured, so an installed system came up with no shell at all while the boot itself
+	# reported PASS. A home is copied without its runtime and cache directories; the session
+	# recreates them on the installed system.
+	if [ -d /home/antar ]; then
+		# Both ends of the pipe report separately: a pipeline's status is the last command's, and
+		# the copy that failed here was the first one. /tmp holds only the two status files, not
+		# the home, because the live /tmp is a tmpfs and the home can be larger than it.
+		rm -f /tmp/antar-home-tar-src /tmp/antar-home-tar-dst
+		( cd /home/antar && tar -cf - --exclude=./.run --exclude=./.cache \
+			--exclude=./.local/share/trash . 2>>"$LOG"; echo $? >/tmp/antar-home-tar-src ) \
+			| ( cd "$TARGET/home/$USER_NAME" && tar -xf - 2>>"$LOG"; echo $? >/tmp/antar-home-tar-dst )
+		_src=$(cat /tmp/antar-home-tar-src 2>/dev/null || echo missing)
+		_dst=$(cat /tmp/antar-home-tar-dst 2>/dev/null || echo missing)
+		say "== the live home was copied without .run and .cache (tar src=$_src dst=$_dst)"
+		if [ "$_src" != 0 ] || [ "$_dst" != 0 ]; then
+			say "ERROR: copying the live home to the target failed; the installed system will not have its desktop"
+			return 1
+		fi
+	fi
 	if ! chroot "$TARGET" id "$USER_NAME" >/dev/null 2>&1; then
 		chroot "$TARGET" adduser -D -h "/home/$USER_NAME" -s /bin/sh \
 			-G wheel,audio,video,input,netdev "$USER_NAME" >>"$LOG" 2>&1 || \
@@ -439,7 +467,9 @@ EOF
 	done
 	printf '%%wheel ALL=(ALL:ALL) ALL\n%s ALL=(ALL:ALL) ALL\n' "$USER_NAME" > "$TARGET/etc/sudoers.d/antar"
 	chmod 0440 "$TARGET/etc/sudoers.d/antar"
-	printf 'export LANG=%s.UTF-8\nexport LANGUAGE=%s\n' "$LANG_CODE" "$LANG_CODE" >"$TARGET/etc/profile.d/00-antar-lang.sh"
+	# The same file the kit ships, with the language the person chose: it is what the
+	# display manager sources, so it carries the desktop name as well as the language.
+	printf 'export LANG=%s.UTF-8\nexport LANGUAGE=%s\nexport XDG_CURRENT_DESKTOP=LXQt\n' "$LANG_CODE" "$LANG_CODE" >"$TARGET/etc/profile.d/00-antar-lang.sh"
 	if [ -f "$TARGET/etc/lxdm/lxdm.conf" ]; then
 		sed -i '/^autologin=/d;/^skip_password=/d' "$TARGET/etc/lxdm/lxdm.conf"
 		grep -q '^white=' "$TARGET/etc/lxdm/lxdm.conf" && sed -i "s/^white=.*/white=$USER_NAME/" "$TARGET/etc/lxdm/lxdm.conf" || true
@@ -453,23 +483,44 @@ Section "InputClass"
 EndSection
 EOF
 	mkdir -p "$TARGET/etc/runlevels/boot" "$TARGET/etc/runlevels/default"
+	# A runlevel link to a service the installed system does not carry is a dangling
+	# link OpenRC reports at every boot, and it is how the light edition's installed
+	# system asked for a polkit its image never had: the image's package list has no
+	# polkit daemon at all. Link what exists, and say what did not.
+	link_svc() {   # $1 = runlevel, then the service names
+		_rl=$1
+		shift
+		for s in "$@"; do
+			if [ -e "$TARGET/etc/init.d/$s" ]; then
+				ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/$_rl/$s"
+			else
+				say "== خدمة $s غير موجودة في النظام المثبَّت، فلا تُربط"
+			fi
+		done
+	}
 	if [ -x "$TARGET/etc/init.d/antar-home-display" ]; then
 		# Autologin is for the disposable live account only.
 		rm -f "$TARGET/etc/sddm.conf.d/10-antarhome-live.conf"
 		mkdir -p "$TARGET/etc/runlevels/sysinit"
+		# The installed system gets a real display manager, not the live medium's display service.
+		# antar-home-display exists because sddm cannot hand a session over on the live image; it
+		# starts sddm with no default session, so an installed system that ran it showed a greeter
+		# offering LXQt, openbox and Plasma and whoever signed in got one of those rather than the
+		# Sakhr desktop. This branch used to remove lxdm's link and add antar-home-display, which
+		# is how that happened. lxdm is linked instead, and its session line is the Sakhr session.
 		rm -f "$TARGET/etc/runlevels/boot/mdev" "$TARGET/etc/runlevels/boot/hwdrivers" \
 			"$TARGET/etc/runlevels/sysinit/mdev" "$TARGET/etc/runlevels/sysinit/hwdrivers" \
-			"$TARGET/etc/runlevels/boot/elogind" "$TARGET/etc/runlevels/default/lxdm" \
-			"$TARGET/etc/runlevels/default/antar-x-fallback" "$TARGET/etc/runlevels/default/dhcpcd"
+			"$TARGET/etc/runlevels/boot/elogind" \
+			"$TARGET/etc/runlevels/default/antar-x-fallback" "$TARGET/etc/runlevels/default/dhcpcd" \
+			"$TARGET/etc/runlevels/default/antar-home-display" "$TARGET/etc/runlevels/default/antar-session" \
+			"$TARGET/etc/runlevels/default/sddm"
 		for s in hostname loopback devfs cgroups udev udev-trigger udev-settle modules; do
 			ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/boot/$s"
 		done
-		for s in antar-setup networkmanager dnsmasq dbus polkit antar-home-display; do
-			ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/default/$s"
-		done
+		link_svc default antar-setup networkmanager dnsmasq dbus polkit lxdm
 	else
 		for s in hostname loopback cgroups elogind; do ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/boot/$s"; done
-		for s in antar-setup antar-x-fallback dhcpcd dnsmasq dbus polkit lxdm; do ln -sf "/etc/init.d/$s" "$TARGET/etc/runlevels/default/$s"; done
+		link_svc default antar-setup antar-x-fallback dhcpcd dnsmasq dbus polkit lxdm
 	fi
 
 	# The live session gets its kernel modules from the modloop and its device

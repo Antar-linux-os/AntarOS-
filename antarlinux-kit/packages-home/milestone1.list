@@ -9,6 +9,14 @@
 #  فايرفوكس متصفح النسخة الحية. LibreOffice غير مثبت في النظام الحي.
 # ============================================================
 
+# --- محرك مدير الملفات ---
+# sakhr-filemanager is Sakhr's own window over libfm-qt; without the engine the
+# target is not built at all and the desktop's Files tile opens nothing, which is
+# the defect this edition spent 13 December killing. libfm-qt-lang is what makes
+# its own menus Arabic.
+libfm-qt
+libfm-qt-lang
+
 # --- الأساس ---
 alpine-base
 doas
@@ -64,7 +72,18 @@ xwayland
 # جي بارتد أداة أساسية لا تُترك للمتجر: صاحب التوزيعة طلبها مثبّتة (2026-12-11)،
 # وتظهر في «كل التطبيقات» في النسخة الحيّة وفي المثبَّتة معاً.
 gparted
+# vlc's interface is English and stays English: Alpine packages no translations for it
+# at all (`vlc-qt` carries no .mo or .qm file), and building it with its own catalogue is
+# a rebuild every upstream release for a project run this way. celluloid is the candidate
+# to replace it: its Arabic ships as a distro translation package (celluloid-lang carries
+# usr/share/locale/ar/LC_MESSAGES/celluloid.mo), it needs only the GTK4 and mpv libraries
+# this image already has, and its whole cost is 5.9 MB against vlc's 59.8 MB.
+# haruna was the first candidate and is not installable in v3.25: the package asks for
+# so:libMpvQt.so.3 and the only provider, mpvqt 1.2.1, provides so:libMpvQt.so.4.
+# Both players are here while the evaluation runs; one of them is removed when it is decided.
 vlc
+celluloid
+celluloid-lang
 vlc-qt
 # xarchiver هو مدير الملفات المضغوطة بالنقر المزدوج، و7zip يفتح rar و7z
 # (اسم الحزمة في ألباين 3.25 هو 7zip، وp7zip لم يبق منه شيء)
@@ -218,3 +237,28 @@ polkit-kde-agent-1
 pipewire
 pipewire-pulse
 wireplumber
+
+# --- صخر: واجهة النسخة home ---
+# The shell itself is built in build.sh and installed into the root; these are
+# the packages it needs to run. Qt6 lives in community, and the two platform
+# plugin packages are what make one binary work on X11 (the session that ships
+# as the default) and on Wayland (the labwc session, kept as the second one).
+qt6-qtbase
+qt6-qtbase-x11
+qt6-qtbase-wayland
+qt6-qtwayland
+# labwc is the compositor the shell's plan names for Wayland. It is installed
+# and its session entry ships, but it is not the default: see docs/HOME-DESKTOP.md.
+labwc
+# The X11 session's compositing manager, without which the menu and the quick
+# settings have no fade at all.
+picom
+# sddm hands an X11 session its display through an xauth cookie; without this
+# the session cannot open the display it was given.
+xauth
+# The zone files: without them the machine has no zone of its own and the panel
+# reads UTC whatever the user set.
+tzdata
+# The lock: X11, PAM, no compositor, and small enough for the machine this
+# edition is for.
+slock

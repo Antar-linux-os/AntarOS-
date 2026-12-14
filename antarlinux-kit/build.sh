@@ -16,6 +16,19 @@ TAG=3.25
 # ملاحظة مهمة: فرع git اسمه 3.25-stable، لكن مسار المستودع على خادم
 # ألباين اسمه v3.25. لو استعملنا اسم الفرع في المسار يرجّع 404.
 REPO="https://dl-cdn.alpinelinux.org/alpine/v${TAG}"
+# The interface, built from its own repository at a recorded commit. The
+# image carries the commit it was built from in /etc/antar-sakhr-commit.
+SAKHR_REPO=${SAKHR_REPO:-https://github.com/Antar-linux-os/Sakhr.git}
+# Pinned to a commit whose own CI is green, not to the branch: the shell is
+# being written while the image is built, so an image has to name the shell it
+# holds. Override with SAKHR_REF=<commit> for a build of another one.
+# There is deliberately no default that predates today. A default is a commit
+# nobody chose, and on 12 December one quietly built an image from a tree that
+# predated the store: the build passed, the image shipped, and the only sign was a
+# walk that reported a window which never opened. The pin below is the merge of
+# main (d4b3eb7) into the session branch, so it holds the session work and the
+# applications together, and the guards further down refuse a tree that lost them.
+SAKHR_REF=${SAKHR_REF:-90001ccf33c5a84b38853c91866326a2a52a7f4f}
 OUT=$KIT/out
 WORK=$KIT/work
 
@@ -160,6 +173,71 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	chroot "$ROOTDIR" /sbin/apk add --no-progress alpine-base
 	LIVE_PKGS=$(for f in milestone1 installer drivers target; do sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$PKGDIR/$f.list"; done | sort -u | tr '\n' ' ')
 	chroot "$ROOTDIR" /sbin/apk add --no-progress $LIVE_PKGS
+
+	# --- صخر: واجهة نسخة home ---
+	# The shell is compiled here, inside the same Alpine 3.25 the image is made
+	# of, because a binary built against glibc does not run on musl. Its source is
+	# the Sakhr repository at a recorded commit, and the commit is written into the
+	# image, so the ISO says which shell it carries.
+	if [ "$MODE" = antarhome ]; then
+		[ -n "$SAKHR_REF" ] || die "sakhr_ref فارغ: مرّر input sakhr_ref=<commit> في التشغيل، فالصورة لا تختار التزام صخر عنك"
+		say "بناء واجهة صخر من $SAKHR_REPO ($SAKHR_REF)"
+		# libx11-dev is what turns on the shell's own Super-key grab on X11, the
+		# same optional dependency its own CI build has on Ubuntu.
+		# libfm-qt-dev is the file manager's engine. Without it the target is
+		# silently skipped and the image ships a Files tile that opens nothing,
+		# which is what happened until 13 December.
+		apk add --no-progress cmake make g++ qt6-qtbase-dev qt6-qtbase-x11 qt6-qtwayland \
+			libx11-dev git libfm-qt-dev \
+			|| die "فشل تثبيت أدوات بناء صخر"
+		rm -rf "$WORK/sakhr-src" "$WORK/sakhr-build"
+		git clone --quiet "$SAKHR_REPO" "$WORK/sakhr-src" || die "فشل تنزيل مصدر صخر"
+		git -C "$WORK/sakhr-src" checkout --quiet "$SAKHR_REF" || die "فشل اختيار $SAKHR_REF من صخر"
+		SAKHR_COMMIT=$(git -C "$WORK/sakhr-src" rev-parse HEAD)
+		say "صخر: $SAKHR_REF عند $SAKHR_COMMIT"
+		# SAKHR_FILEMANAGER=ON, not AUTO: with the engine on the build machine the
+		# file manager must be built, and cmake fails loudly if it is not there
+		# instead of quietly shipping an edition whose Files tile opens nothing.
+		cmake -S "$WORK/sakhr-src" -B "$WORK/sakhr-build" \
+			-DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+			-DSAKHR_FILEMANAGER=ON \
+			|| die "فشل إعداد بناء صخر"
+		cmake --build "$WORK/sakhr-build" --parallel "$(nproc)" || die "فشل بناء صخر"
+		DESTDIR="$ROOTDIR" cmake --install "$WORK/sakhr-build" || die "فشل تثبيت صخر في الجذر"
+		printf '%s\n' "$SAKHR_COMMIT" > "$ROOTDIR/etc/antar-sakhr-commit"
+		[ -x "$ROOTDIR/usr/bin/sakhr-shell" ] || die "sakhr-shell لم يُثبَّت"
+		[ -x "$ROOTDIR/usr/bin/sakhr-session" ] || die "sakhr-session لم يُثبَّت"
+		# The launcher in the image execs sakhr-store and fails loudly when it is
+		# missing. That is a walk that reports a window which did not open; this is a
+		# build that says the tree has no store at all. The second is the one we want.
+		[ -x "$ROOTDIR/usr/bin/sakhr-store" ] || die "sakhr-store لم يُثبَّت: الصورة ستفتح متجرًا لا وجود له"
+		[ -x "$ROOTDIR/usr/bin/sakhr-settings" ] || die "sakhr-settings لم يُثبَّت"
+		# Every tile on the desktop opens a program, and a tile that highlights and
+		# opens nothing is the defect this edition spent a day killing. The list is
+		# read from the tile table itself rather than kept here, so a tile added to
+		# the desktop cannot ship without its program and nothing has to be remembered
+		# in two places. One grep lists them: sed -n 's/.*Glyph::[A-Za-z]*, "\([a-z0-9-]*\)"},/\1/p'
+		# src/desktop/iconcolumn.cpp
+		TILES=$(sed -n 's/.*Glyph::[A-Za-z]*, "\([a-z0-9-]*\)"},/\1/p' \
+			"$WORK/sakhr-src/src/desktop/iconcolumn.cpp")
+		[ -n "$TILES" ] || die "لم أقرأ جدول أيقونات سطح المكتب: الحارس لا يقيس شيئًا"
+		for tile in $TILES; do
+			if [ "$tile" = sakhr-terminal ]; then
+				# The shell resolves this one to whatever terminal the session ships.
+				if [ ! -x "$ROOTDIR/usr/bin/qterminal" ] && [ ! -x "$ROOTDIR/usr/bin/konsole" ] \
+					&& [ ! -x "$ROOTDIR/usr/bin/foot" ] && [ ! -x "$ROOTDIR/usr/bin/xterm" ]; then
+					die "أيقونة الطرفية على سطح المكتب ولا طرفية في الصورة"
+				fi
+				continue
+			fi
+			if [ ! -x "$ROOTDIR/usr/bin/$tile" ] && [ ! -x "$ROOTDIR/usr/local/bin/$tile" ]; then
+				die "أيقونة $tile على سطح المكتب والبرنامج غير مثبّت في الصورة"
+			fi
+		done
+		say "أيقونات سطح المكتب: لكل واحدة برنامج في الصورة ($TILES)"
+		[ -s "$ROOTDIR/usr/share/wayland-sessions/sakhr.desktop" ] || die "مدخل جلسة صخر على Wayland غير موجود"
+		[ -s "$ROOTDIR/usr/share/themes/Sakhr/openbox-3/themerc" ] || die "ثيم صخر غير مثبّت"
+	fi
 	# fastfetch draws image logos by dlopening libchafa.so, while Alpine's
 	# chafa-libs package installs only the versioned SONAME. Without this link
 	# the logo silently falls back to ASCII art.
@@ -211,8 +289,22 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		# chose, and SDDM selecting the native Wayland session. Any of them missing and the
 		# edition boots into a desktop that is not the one he approved.
 		[ -x "$LIVE_OVL/etc/init.d/antar-home-display" ] || die "home display service missing"
+		# A build that has to explain a session that ends can point the autologin at
+		# the traced copy of the same wrapper. The entry exists in every image; only
+		# this switch chooses it.
+		if [ "${ANTAR_CI_SESSION_TRACE:-0}" = "1" ]; then
+			sed -i 's/^Session=.*/Session=sakhr-debug.desktop/' \
+				"$LIVE_OVL/etc/sddm.conf.d/10-antarhome-live.conf"
+			say "الجلسة المقلَّدة: sakhr-debug.desktop"
+		fi
 		[ -s "$LIVE_OVL/usr/share/plasma/look-and-feel/org.antarlinux.home/contents/layouts/org.kde.plasma.desktop-layout.js" ] || die "وصف شريط home لم يصل إلى الجذر الحيّ"
 		[ -s "$LIVE_OVL/usr/share/backgrounds/antar/00-arabic-green.jpg" ] || die "خلفية home المختارة غير موجودة في الجذر الحيّ"
+		# الثلاث طرق إلى الجلسة يجب أن تنتهي إلى الملف نفسه: الصورة الحيّة عبر sddm، وصورة CI عبر
+		# antar-session، والنظام المثبَّت عبر lxdm. كان lxdm.conf في home يشير إلى
+		# openbox-session، أي مدير نوافذ بلا واجهة: نظام مثبَّت يقلع إلى سطح مكتب فارغ، وكل قراءة
+		# أخذناها الليلة من صورة حيّة تصف سطحاً لا يثبّته أحد. البناء يفشل قبل أن يشحن ذلك.
+		grep -q '^session=/usr/local/bin/antar-sakhr-x11' "$EDITION_OVL/etc/lxdm/lxdm.conf" \
+			|| die "lxdm.conf في home لا يشير إلى جلسة صخر: النظام المثبَّت لن يبدأ الواجهة"
 		[ -s "$ROOTDIR/usr/share/wayland-sessions/plasma.desktop" ] || die "Plasma Wayland session missing"
 		# بلازما ألباين بلا جلسة X11: الحزمة تحمل startplasma-wayland فقط، فالجلسة
 		# Wayland وتحتاج جهاز KMS. الاثنان يُفحصان هنا، لأن غيابهما لا يظهر إلا
@@ -287,7 +379,7 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		fi
 	fi
 	chown -R 0:0 "$LIVE_OVL"
-	chmod 0755 "$LIVE_OVL/etc/init.d/antar-setup" "$LIVE_OVL/etc/init.d/antar-x-fallback" "$LIVE_OVL/usr/local/bin/antar-x-fallback-monitor" "$LIVE_OVL/usr/local/bin/antar-store" "$LIVE_OVL/usr/local/bin/antar-installer" "$LIVE_OVL/usr/local/bin/antar-installer-legacy" "$LIVE_OVL/usr/local/bin/antar-preflight" "$LIVE_OVL/usr/local/bin/antar-sound"
+	chmod 0755 "$LIVE_OVL/etc/init.d/antar-setup" "$LIVE_OVL/etc/init.d/antar-x-fallback" "$LIVE_OVL/usr/local/bin/antar-x-fallback-monitor" "$LIVE_OVL/usr/local/bin/antar-store" "$LIVE_OVL/usr/local/bin/antar-installer" "$LIVE_OVL/usr/local/bin/antar-installer-legacy" "$LIVE_OVL/usr/local/bin/antar-preflight" "$LIVE_OVL/usr/local/bin/antar-sound" "$LIVE_OVL/usr/local/bin/antar-lxdm"
 	chmod 0755 "$KIT/overlay/etc/init.d/antar-x-fallback" "$KIT/overlay/usr/local/bin/antar-x-fallback-monitor"
 	chmod 0440 "$LIVE_OVL/etc/sudoers.d/antar" 2>/dev/null || true
 	chmod 0640 "$LIVE_OVL/etc/doas.conf" 2>/dev/null || true
@@ -301,7 +393,40 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	svc_exists() { [ -e "$ROOTDIR/etc/init.d/$1" ] || [ -e "$LIVE_OVL/etc/init.d/$1" ]; }
 	if [ "$MODE" = antarhome ]; then
 		BOOT_SVCS="hostname loopback devfs cgroups udev udev-trigger udev-settle modules"
-		DISPLAY_SVCS=antar-home-display
+		# A build that runs the Sakhr session starts it from a service of its own
+		# instead of from the display manager: sddm on this image cannot hand a
+		# session over (its helper exits before running the session command), and the
+		# shape that works is X started by root and the session started as the user.
+		# The shipping image keeps the display manager.
+		# Which program starts X on the LIVE image. This is a product decision, not a
+		# CI switch: the live medium boots straight into the desktop, because a person
+		# with a USB stick plugs it in and expects to see the desktop, and the live
+		# account has no password to type at a greeter. sddm's autologin is configured
+		# and does not work on this image - its helper takes the session and exits, so
+		# elogind logs a session for antar, removes it fourteen seconds later, and the
+		# greeter appears in its place - so the session service is what starts X.
+		# The INSTALLED system is different on purpose: it shows a display manager's
+		# greeter, and which one is the installer's business, not this build's - the
+		# installer drops this service from the target. One path per image: this one is
+		# the live medium's, and it has no greeter at all.
+		# ANTAR_CI_DISPLAY_MANAGER=1 builds the display-manager path instead, for the
+		# day someone wants to test that road without installing.
+		DISPLAY_PATH=session
+		[ "${ANTAR_CI_DISPLAY_MANAGER:-0}" = "1" ] && DISPLAY_PATH=manager
+		if [ "$DISPLAY_PATH" = "session" ]; then
+			DISPLAY_SVCS=antar-session
+			# The path the image takes is answered here, in minutes, before anything is
+			# published: a wrong flag once produced an image that looked plausible and had
+			# no session at all, and the walk spent forty minutes finding out which path
+			# had been built.
+			[ -x "$LIVE_OVL/etc/init.d/antar-session" ] || die "مسار الجلسة: خدمة antar-session غير موجودة في الطبقة"
+			[ -x "$LIVE_OVL/usr/local/bin/antar-sakhr-x11" ] || die "مسار الجلسة: antar-sakhr-x11 غير موجود في الطبقة"
+			[ -s "$LIVE_OVL/usr/share/xsessions/sakhr-x11.desktop" ] || die "مسار الجلسة: مدخل جلسة sakhr-x11 غير موجود"
+		else
+			DISPLAY_SVCS=antar-home-display
+			[ -x "$LIVE_OVL/etc/init.d/antar-home-display" ] || die "مسار مدير العرض: خدمة antar-home-display غير موجودة"
+			[ -s "$LIVE_OVL/etc/sddm.conf.d/10-antarhome-live.conf" ] || die "مسار مدير العرض: إعداد sddm غير موجود"
+		fi
 	else
 		BOOT_SVCS="hostname loopback devfs cgroups elogind mdev hwdrivers"
 		DISPLAY_SVCS="lxdm antar-x-fallback"
@@ -318,7 +443,18 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	NETSVC=dhcpcd
 	svc_exists networkmanager && NETSVC=networkmanager
 	say "خدمة الشبكة في هذه النسخة: $NETSVC"
-	for svc in antar-setup dnsmasq dbus polkit "$NETSVC" $DISPLAY_SVCS; do
+	# polkit is what answers whether the session may reboot or shut down, and the home
+	# edition carries it. The light edition does not, and nothing in its set asks it for
+	# anything: the store installs through the narrowed sudo rule, power goes through
+	# elogind, and no udisks daemon is installed to mount through. Requiring it there
+	# stopped every light build on 12 December - a rule about one edition enforced on all
+	# of them, and the light edition is the one built for a single-core machine where a
+	# daemon added to satisfy a check is a cost paid at every boot.
+	REQ_SVCS="antar-setup dnsmasq dbus $NETSVC $DISPLAY_SVCS"
+	if [ "$MODE" = antarhome ]; then
+		REQ_SVCS="$REQ_SVCS polkit"
+	fi
+	for svc in $REQ_SVCS; do
 		if ! svc_exists "$svc"; then
 			die "خدمة التشغيل $svc غير موجودة في الجذر ولا في الطبقة"
 		fi
@@ -328,6 +464,14 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	# CI-only serial getty is injected into ROOTDIR below before SquashFS; it
 	# must not be appended after the root image has already been packed.
 	cp -a "$LIVE_OVL/." "$ROOTDIR/"
+	if [ "$DISPLAY_PATH" = "session" ]; then
+		# sddm carries its own runlevel link from the package; the session service
+		# replaces it, so the link has to go or both would start an X server. The
+		# live image showed exactly that failure on 13 December: sddm held vt7, the
+		# session's own X could not open it, and the machine came up to a black screen.
+		rm -f "$ROOTDIR/etc/runlevels/default/sddm"
+		say "جلسة صخر: خدمة antar-session بدل مدير العرض (الصورة الحيّة)"
+	fi
 	# GTK reads an icon theme's cache file when one exists and does not rescan the
 	# directories, so an icon this edition adds after the cache was built stays
 	# invisible: the start button came up as the generic missing-image sheet while
@@ -404,6 +548,8 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		install -D -m 0755 "$KIT/ci/antar-ci-open-app" "$ROOTDIR/usr/local/bin/antar-ci-open-app"
 		install -D -m 0755 "$KIT/ci/antar-ci-terminal" "$ROOTDIR/usr/local/bin/antar-ci-terminal"
 		install -D -m 0755 "$KIT/ci/antar-ci-getty" "$ROOTDIR/usr/local/bin/antar-ci-getty"
+		install -D -m 0755 "$KIT/ci/antar-ci-sakhr" "$ROOTDIR/usr/local/bin/antar-ci-sakhr"
+		install -D -m 0755 "$KIT/ci/antar-ci-session" "$ROOTDIR/usr/local/bin/antar-ci-session"
 		install -D -m 0755 "$KIT/ci/antar-ci-install-walk" "$ROOTDIR/usr/local/bin/antar-ci-install-walk"
 		install -D -m 0755 "$KIT/ci/antar-ci-wayland-shell" "$ROOTDIR/usr/local/bin/antar-ci-wayland-shell"
 		# Which install path the guest should exercise. The probe reads this from
@@ -420,6 +566,7 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		# overlay, so the manifest the installer reads has to name them too.
 		for p in usr/local/bin/antar-ci-guest-probe usr/local/bin/antar-ci-open-app \
 			usr/local/bin/antar-ci-terminal usr/local/bin/antar-ci-getty \
+			usr/local/bin/antar-ci-sakhr usr/local/bin/antar-ci-session \
 			usr/local/bin/antar-ci-install-walk \
 			usr/local/bin/antar-ci-wayland-shell \
 			etc/xdg/autostart/antar-ci-open-app.desktop; do
@@ -475,6 +622,249 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 		*) rm -f "$_q" ;;
 		esac
 	done
+	# konsole's Arabic catalogue is machine-translated where a person looks first:
+	# its toolbar calls a tab «لسان» (a tongue), and every menu item is an
+	# imperative - «حرر» for Edit, «اعرض» for View, «احفظ» for Save - so the menus
+	# read as commands rather than as names. A terminal is the first application a
+	# person opens, and an Arabic distribution that shows that is not promising
+	# Arabic quality.
+	#
+	# konsole is a KDE application: its strings come from KI18n, which reads a
+	# gettext catalogue, so the file that has to change is
+	# /usr/share/locale/ar/LC_MESSAGES/konsole.mo and not a Qt .qm. Which of the two
+	# this image actually carries is read here rather than assumed - the first
+	# attempt looked only for konsole_ar.qm, found nothing, and failed the build.
+	# Either way there is exactly one catalogue per domain and language, so a second
+	# file laid beside it is never read: the entries are merged into konsole's own
+	# catalogue and it is compiled back over the original.
+	#
+	# The tools that read and write those formats are not in the image, so they are
+	# installed into the build chroot under a virtual package name and removed with
+	# it. Every step that can fail quietly - a merge that matched nothing, a
+	# compile that wrote nothing - is checked against the compiled file afterwards,
+	# because an unmerged catalogue looks exactly like a merged one.
+	_ko_po=$KIT/konsole-ar-overrides.po
+	if [ -f "$_ko_po" ]; then
+		_ko_mo=$ROOTDIR/usr/share/locale/ar/LC_MESSAGES/konsole.mo
+		_ko_qm=
+		for _q in "$ROOTDIR"/usr/share/qt6/translations/konsole_ar.qm \
+			"$ROOTDIR"/usr/share/qt5/translations/konsole_ar.qm; do
+			if [ -e "$_q" ]; then _ko_qm=$_q; break; fi
+		done
+		if [ -e "$_ko_mo" ]; then
+			_ko_kind=mo
+			_ko_file=$_ko_mo
+		elif [ -n "$_ko_qm" ]; then
+			_ko_kind=qm
+			_ko_file=$_ko_qm
+		else
+			# Neither of the two places guessed above had it, so the tree is asked
+			# where the catalogue is rather than the build assuming a layout: this
+			# step failed twice on a path that was assumed and never read.
+			_ko_file=$(find "$ROOTDIR/usr/share" -maxdepth 6 \
+				\( -name 'konsole_ar.mo' -o -name 'konsole.mo' -o -name 'konsole_ar.qm' \) \
+				2>/dev/null | head -n 1)
+			if [ -n "$_ko_file" ]; then
+				case "$_ko_file" in
+				*.mo) _ko_kind=mo ;;
+				*) _ko_kind=qm ;;
+				esac
+			else
+				say "konsole catalogues found: $(find "$ROOTDIR/usr/share" -maxdepth 6 -name 'konsole*' 2>/dev/null | head -n 10 | tr '\n' ' ')"
+				die "لا كتالوج عربي لـ konsole في الصورة: بحث في usr/share عن konsole.mo وkonsole_ar.qm بلا نتيجة"
+			fi
+		fi
+		_ko_tools=no
+		if [ "$_ko_kind" = mo ]; then
+			_ko_pkgs="gettext"
+		else
+			_ko_pkgs="qt6-linguist qt6-l10n-tools"
+		fi
+		for _p in $_ko_pkgs; do
+			if chroot "$ROOTDIR" apk add --no-cache --virtual .antar-linguist "$_p" >/dev/null 2>&1; then
+				_ko_tools=$_p
+				break
+			fi
+		done
+		if [ "$_ko_tools" = no ]; then
+			die "أدوات الترجمة غير متوفرة: المطلوب لدمج عربية konsole ($_ko_kind): $_ko_pkgs"
+		fi
+		cp "$_ko_po" "$ROOTDIR/tmp/antar-ko-overrides.po"
+		if [ "$_ko_kind" = mo ]; then
+			chroot "$ROOTDIR" msgunfmt "${_ko_file#$ROOTDIR}" -o /tmp/antar-ko-base.po \
+				|| die "msgunfmt فشل في قراءة ${_ko_file#$ROOTDIR}"
+		else
+			chroot "$ROOTDIR" lconvert -i "${_ko_file#$ROOTDIR}" -o /tmp/antar-ko-base.po \
+				|| die "lconvert فشل في قراءة ${_ko_file#$ROOTDIR}"
+		fi
+		python3 - "$ROOTDIR/tmp/antar-ko-base.po" "$ROOTDIR/tmp/antar-ko-overrides.po" \
+			"$ROOTDIR/tmp/antar-ko-merged.po" <<'PYMERGE' || die "دمج عربية konsole فشل"
+import sys
+
+def read(path):
+    entries, cur = [], None
+    for raw in open(path, encoding='utf-8'):
+        line = raw.rstrip('\n')
+        if not line.strip():
+            if cur is not None:
+                entries.append(cur)
+                cur = None
+            continue
+        if cur is None:
+            cur = {'head': [], 'fields': []}
+        if line.startswith('#'):
+            cur['head'].append(line)
+            continue
+        if line.startswith('"'):
+            cur['fields'][-1][1].append(line)
+            continue
+        key, _, val = line.partition(' ')
+        cur['fields'].append([key, [val] if val else []])
+    if cur is not None:
+        entries.append(cur)
+    return entries
+
+def text(segs):
+    out = ''
+    for seg in segs:
+        seg = seg.strip()
+        if seg.startswith('"') and seg.endswith('"'):
+            seg = seg[1:-1]
+        out += seg.replace('\\"', '"').replace('\\n', '\n').replace('\\\\', '\\')
+    return out
+
+def key(entry):
+    ctx = mid = None
+    for k, v in entry['fields']:
+        if k == 'msgctxt':
+            ctx = text(v)
+        elif k == 'msgid':
+            mid = text(v)
+    return (ctx, mid)
+
+base = read(sys.argv[1])
+over = read(sys.argv[2])
+index = {}
+for i, e in enumerate(base):
+    k = key(e)
+    if k[1] is not None:
+        index[k] = i
+replaced = added = 0
+for e in over:
+    k = key(e)
+    # The header carries the catalogue's own metadata, which lconvert wrote from
+    # the compiled file: leave it alone and only replace real strings.
+    if not k[1]:
+        continue
+    src = None
+    for kk, vv in e['fields']:
+        if kk == 'msgstr':
+            src = vv
+    if not src:
+        continue
+    if k in index:
+        tgt = base[index[k]]
+        for f in tgt['fields']:
+            if f[0] == 'msgstr':
+                f[1] = src
+        replaced += 1
+    else:
+        base.append(e)
+        added += 1
+with open(sys.argv[3], 'w', encoding='utf-8') as out:
+    for e in base:
+        if e['head']:
+            out.write('\n'.join(e['head']) + '\n')
+        for k, v in e['fields']:
+            out.write(k + (' ' + '\n'.join(v) if v else '') + '\n')
+        out.write('\n')
+print('replaced=%d added=%d' % (replaced, added))
+PYMERGE
+		if [ "$_ko_kind" = mo ]; then
+			chroot "$ROOTDIR" msgfmt /tmp/antar-ko-merged.po -o "${_ko_file#$ROOTDIR}" \
+				|| die "msgfmt فشل في كتابة ${_ko_file#$ROOTDIR}"
+			chroot "$ROOTDIR" msgunfmt "${_ko_file#$ROOTDIR}" -o /tmp/antar-ko-check.po \
+				|| die "msgunfmt فشل في قراءة ${_ko_file#$ROOTDIR} بعد الدمج"
+		else
+			_ko_counts=$(chroot "$ROOTDIR" lrelease /tmp/antar-ko-merged.po -qm "${_ko_file#$ROOTDIR}" 2>&1 | tr '\n' ' ')
+			case "$_ko_counts" in
+			*"Generated"*) ;;
+			*) die "lrelease لم يكتب ${_ko_file#$ROOTDIR}: $_ko_counts" ;;
+			esac
+			chroot "$ROOTDIR" lconvert -i "${_ko_file#$ROOTDIR}" -o /tmp/antar-ko-check.po \
+				|| die "lconvert فشل في قراءة ${_ko_file#$ROOTDIR} بعد الدمج"
+		fi
+		# The compiled file, read back. A merge that matched nothing writes a valid
+		# catalogue and the compile prints its usual summary, so every string of ours
+		# is looked for in the file konsole will actually load.
+		python3 - "$ROOTDIR/tmp/antar-ko-check.po" "$_ko_po" <<'PYVERIFY' || die "عربية konsole: الإدخالات لم تصل إلى الملف المُصرَّف"
+import sys
+
+def read(path):
+    entries, cur = [], None
+    for raw in open(path, encoding='utf-8'):
+        line = raw.rstrip('\n')
+        if not line.strip():
+            if cur is not None:
+                entries.append(cur)
+                cur = None
+            continue
+        if cur is None:
+            cur = {'head': [], 'fields': []}
+        if line.startswith('#'):
+            cur['head'].append(line)
+            continue
+        if line.startswith('"'):
+            cur['fields'][-1][1].append(line)
+            continue
+        key, _, val = line.partition(' ')
+        cur['fields'].append([key, [val] if val else []])
+    if cur is not None:
+        entries.append(cur)
+    return entries
+
+def text(segs):
+    out = ''
+    for seg in segs:
+        seg = seg.strip()
+        if seg.startswith('"') and seg.endswith('"'):
+            seg = seg[1:-1]
+        out += seg.replace('\\"', '"').replace('\\n', '\n').replace('\\\\', '\\')
+    return out
+
+def table(path):
+    out = {}
+    for e in read(path):
+        ctx = mid = msgstr = None
+        for k, v in e['fields']:
+            if k == 'msgctxt':
+                ctx = text(v)
+            elif k == 'msgid':
+                mid = text(v)
+            elif k == 'msgstr':
+                msgstr = text(v)
+        if mid:
+            out[(ctx, mid)] = msgstr
+    return out
+
+compiled = table(sys.argv[1])
+wanted = table(sys.argv[2])
+bad = []
+for key, val in wanted.items():
+    if not key[1]:
+        continue
+    if compiled.get(key) != val:
+        bad.append((key[1], val, compiled.get(key)))
+for mid, want, got in bad:
+    print('NOT IN THE COMPILED FILE: %r wanted %r got %r' % (mid, want, got))
+print('checked=%d wrong=%d' % (len(wanted) - 1, len(bad)))
+sys.exit(1 if bad else 0)
+PYVERIFY
+		chroot "$ROOTDIR" apk del .antar-linguist >/dev/null 2>&1 || true
+		rm -f "$ROOTDIR/tmp/antar-ko-base.po" "$ROOTDIR/tmp/antar-ko-overrides.po" \
+			"$ROOTDIR/tmp/antar-ko-merged.po" "$ROOTDIR/tmp/antar-ko-check.po"
+		say "konsole Arabic merged into ${_ko_file#$ROOTDIR} (${_ko_kind}, ${_ko_tools})"
+	fi
 	say "locales kept: $_loc_kept, removed: $_loc_dropped"
 	say "Live root source tree size: $(du -sh "$ROOTDIR" | awk '{print $1}')"
 	mksquashfs "$ROOTDIR" "$ROOTFS" -noappend -comp xz -b 1M
