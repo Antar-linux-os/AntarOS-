@@ -172,7 +172,15 @@ os.execvpe(sys.argv[2], sys.argv[2:], env)
 			return 1
 		fi
 		sp=$_new_pid
-		_state=$(as_desktop_user timeout 8 sakhr-shell --state 2>/dev/null) || _state=
+		# A shell that has just started answers once it is ready, so ask again
+		# instead of calling a single empty answer a dead session.
+		_deadline=$(( $(date +%s) + 45 ))
+		_state=
+		while [ "$(date +%s)" -lt "$_deadline" ]; do
+			_state=$(as_desktop_user timeout 8 sakhr-shell --state 2>/dev/null) || _state=
+			[ -n "$_state" ] && break
+			sleep 3
+		done
 		[ -n "$_state" ] || { echo 'HOME_LAUNCH_CYCLE shell started but did not answer its state query'; return 1; }
 		sleep 12
 		hx xdotool key --clearmodifiers super || return 1
