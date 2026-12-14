@@ -30,5 +30,9 @@ fi
 # gets, so this runs exactly what a person runs.
 /usr/local/bin/antar-welcome --always | tee /tmp/antar-ci-terminal.out
 _de=$(pgrep -x xfce4-session >/dev/null 2>&1 && echo XFCE || echo LXQt)
-echo "AntarLinuxOS $VER - Alpine Linux 3.25 - $_de" | tee -a /tmp/antar-ci-terminal.out
+# The Alpine version is read, not typed in. It used to be a literal 3.25 in this
+# line, which would keep claiming 3.25 after the base moved and could be mistaken
+# for the OS field saying Alpine, the bug that was fixed in /etc/os-release.
+_ar=$(cat /etc/alpine-release 2>/dev/null)
+echo "AntarLinuxOS $VER - Alpine ${_ar:-unknown} - $_de" | tee -a /tmp/antar-ci-terminal.out
 sleep 900
