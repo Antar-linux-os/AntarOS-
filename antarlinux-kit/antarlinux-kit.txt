@@ -7454,6 +7454,16 @@ run_vm() {
 		# result. Then the menu is reopened and its "all applications" entry is
 		# clicked, because the pins are not the whole computer. Each step keeps its
 		# own frame so none can be read as another's proof.
+		# A settled frame in every edition, not only where the pointer walk runs.
+		# The walk needs an input device; a second photograph does not. This frame
+		# used to be written only inside the walk's block, and the gate asked for it
+		# in every edition, so the light image failed a step for a frame that its own
+		# path never took: three runs died there on a tree that was fine.
+		if [ ! -e "/tmp/late-$MODE" ] && grep -q 'ANTAR_CI_FRAME_READY' "$SER" 2>/dev/null; then
+			sleep 20
+			printf 'screendump evidence/screen-%s-desktop_late.ppm\n' "$MODE" | socat - UNIX-CONNECT:"$MON" >>"evidence/monitor-$MODE.log" 2>&1
+			: >"/tmp/late-$MODE"
+		fi
 		if [ ! -e "/tmp/ui-$MODE" ] && [ -n "$INPUT_ARGS" ] && grep -q 'ANTAR_CI_FRAME_READY' "$SER" 2>/dev/null; then
 			: >"/tmp/ui-$MODE"
 			sleep 20
