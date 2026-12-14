@@ -501,25 +501,42 @@ if ! pgrep -x lxqt-session >/dev/null 2>&1 && [ -n "$GREETER" ]; then
 	sleep 1
 	xdo mousemove "$PASS_X" "$PASS_Y" click 1 2>&1 | head -n 2
 	sleep 2
+	# Which method put the characters in, and where the focus was when they were
+	# sent. The frame taken at GREETER_TYPED showed an empty password box while the
+	# click had plainly landed, so the next run has to say whether the keystrokes
+	# went somewhere else or arrived and were ignored.
+	printf 'GREETER_TYPE_FOCUS=%s\n' "$(xdo getwindowfocus getwindowname 2>&1)"
+	printf 'GREETER_TYPE_ACTIVE=%s\n' "$(xdo getactivewindow getwindowname 2>&1)"
 	xdo type --delay 150 'antar' 2>&1 | head -n 2
+	echo 'GREETER_TYPE_METHOD=type (xdotool type, one keysym sequence)'
 	sleep 2
 	echo '=== GREETER_TYPED ==='
 	xdo key Return 2>&1 | head -n 2
 	if greeter_wait; then
 		echo 'GREETER_LOGIN=PASS via password box'
 	else
-		echo '--- attempt 2: click the user row, then the password box'
+		echo '--- attempt 2: click the user row, then the password box, then one key at a time'
 		xdo mousemove "$ROW_X" "$ROW_Y" click 1 2>&1 | head -n 2
 		sleep 2
 		xdo mousemove "$PASS_X" "$PASS_Y" click 1 2>&1 | head -n 2
 		sleep 2
-		xdo type --delay 150 'antar' 2>&1 | head -n 2
+		printf 'GREETER_TYPE_FOCUS=%s\n' "$(xdo getwindowfocus getwindowname 2>&1)"
+		# One keysym per call: `xdotool type` maps characters to keycodes in one
+		# pass, and a greeter that logs in with these and not with the string says
+		# the mapping is what failed, not the field.
+		for _k in a n t a r; do
+			xdo key --clearmodifiers "$_k" 2>&1 | head -n 1
+			sleep 0.3
+		done
+		echo 'GREETER_TYPE_METHOD=key (one keysym per call)'
 		sleep 1
 		xdo key Return 2>&1 | head -n 2
 		if greeter_wait; then
-			echo 'GREETER_LOGIN=PASS via user row'
+			echo 'GREETER_LOGIN=PASS via user row and one key at a time'
+			echo 'GREETER_TYPE_VERDICT=type lost the characters, single keys did not: the fault is in the string mapping'
 		else
 			echo 'GREETER_LOGIN=FAIL both attempts'
+			echo 'GREETER_TYPE_VERDICT=neither typing nor single keys reached the field: the fault is in the input path, not the mapping'
 		fi
 	fi
 	echo '=== GREETER_AFTER ==='
