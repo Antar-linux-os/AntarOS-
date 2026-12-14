@@ -1661,15 +1661,17 @@ echo '=== STORE_NETWORK ==='
 		echo 'STORE_GUI_ROW_FALLBACK=no row said from the disc; took the first one not installed'
 	fi
 	echo "STORE_GUI_AVAILABLE_ROW=${AVAIL_ROW:-none} STORE_GUI_AVAILABLE_PKG=${AVAIL_PKG:-none}"
-	CHOICE=$(wait_store_win 'App store' 30)
-	echo "STORE_GUI_STEP0_CHOICE_WINDOW=${CHOICE:-none}"
-	CAT=none
-	if [ -n "$CHOICE" ]; then
-		xdo windowactivate --sync "$CHOICE"
-		sleep 1
-		xdo key Return
-		CAT=$(wait_store_win 'System programs' 60)
+	if [ -z "${AVAIL_ROW:-}" ]; then
+		echo 'STORE_GUI_AVAILABLE_NONE=every program this image lists is already installed, so there is no row to install'
 	fi
+	# The store opens straight on its catalogue window, «برامج النظام / System
+	# programs» (antar-store's MODE branch): it no longer asks which section first.
+	# The only window titled "App store" in that program is the error dialog for a
+	# missing apk. Waiting for that name first made STEP0 unfindable and made STEP1
+	# print none by construction, whatever was on screen - a window the store
+	# stopped using, reported as a product that never opened.
+	echo 'STORE_GUI_STEP0_CHOICE_WINDOW=none: the store opens on its catalogue window, there is no chooser screen'
+	CAT=$(wait_store_win 'System programs' 60)
 	echo "STORE_GUI_STEP1_CATALOGUE_WINDOW=${CAT:-none}"
 	if [ -n "$CAT" ] && [ "$CAT" != none ]; then
 		xdo windowactivate --sync "$CAT"
@@ -1684,8 +1686,11 @@ echo '=== STORE_NETWORK ==='
 			echo 'STORE_GUI_STEP2=chose the first program that is not installed'
 		fi
 	fi
+	if [ "$CAT" = none ]; then
+		echo 'STORE_GUI_NO_WINDOW=the catalogue window never appeared, so no install dialog can follow; not waiting for one'
+	fi
 	CONFIRMED=0; i=0
-	while [ "$i" -lt 150 ]; do
+	while [ "$CAT" != none ] && [ "$i" -lt 150 ]; do
 		store_fill_password
 		if [ -n "$(store_win 'Confirm installation')" ] && [ "$CONFIRMED" = 0 ]; then
 			# The confirm dialog is the picture of the store about to install, so it
@@ -1716,6 +1721,11 @@ echo '=== STORE_NETWORK ==='
 	echo "STORE_GUI_APK_RECORD=$(apk info -e "${AVAIL_PKG:-none}" 2>&1 | head -n 1)"
 	if [ -n "${AVAIL_PKG:-}" ] && apk info -e "$AVAIL_PKG" >/dev/null 2>&1; then
 		echo 'STORE_GUI_RESULT=PASS'
+	elif [ -z "${AVAIL_ROW:-}" ]; then
+		# Nothing to install is not the same as installing and failing: this says
+		# which one it was instead of letting an empty catalogue read as a broken
+		# store.
+		echo 'STORE_GUI_RESULT=UNMEASURED no row to install: every program the catalogue lists is already in this image'
 	else
 		echo 'STORE_GUI_RESULT=FAIL'
 	fi

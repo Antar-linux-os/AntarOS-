@@ -147,6 +147,27 @@ def main():
             else:
                 differ.append((path, 'differs from the repository'))
     differ.extend(_mode_differences(KIT, TXT))
+    # The root copy is the file a person downloads and runs; the copy inside the kit
+    # directory is the one this script used to compare, and it is not the one that
+    # ships. On 14 December the root copy was 54 entries behind - no antar-lxdm, no
+    # antar-store-launch, no overlay-home at all - and every green tick said the kit
+    # was clean, because nobody opened the file a person actually runs.
+    root = os.path.join(os.path.dirname(KIT), 'antarlinux-kit.txt')
+    if not os.path.exists(root):
+        missing.append('antarlinux-kit.txt (repository root)')
+        print('root copy is missing: %s' % root)
+    else:
+        with open(root, 'rb') as fh:
+            root_bytes = fh.read()
+        with open(TXT, 'rb') as fh:
+            kit_bytes = fh.read()
+        if root_bytes == kit_bytes:
+            print('root copy: identical to the kit copy')
+        else:
+            differ.append(('antarlinux-kit.txt (repository root)',
+                           'differs from the kit copy; copy it back with '
+                           'cp antarlinux-kit/antarlinux-kit.txt antarlinux-kit.txt'))
+            print('root copy: DIFFERS from the kit copy')
     print('kit entries=%d identical=%d differ=%d missing=%d' % (total, same, len(differ), len(missing)))
     # What this compared, and what it did not. A checker that only says "no drift" is a
     # clean result that cannot be told apart from a blind spot: this one compared the
