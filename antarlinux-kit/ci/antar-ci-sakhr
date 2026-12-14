@@ -640,10 +640,20 @@ else
 	sleep 1
 	# The clip still has to show a window, so one is opened the way its icon
 	# opens it. What the menu did is recorded above.
+	# A fixed 12 seconds was a guess about a loaded machine, and on 14 December the
+	# window arrived at 13: the walk then took the branch that skips the notice step
+	# entirely and reported the notice missing without ever looking for it. The wait
+	# is a poll now.
 	sakhr-settings-app >/dev/null 2>&1 &
-	sleep 12
-	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-after.txt
-	newwin=$(grep -vxF -f /tmp/w-before.txt /tmp/w-after.txt | head -n 1)
+	_i=0
+	while [ "$_i" -lt 30 ]; do
+		sleep 1
+		_i=$((_i + 1))
+		xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-after.txt
+		newwin=$(grep -vxF -f /tmp/w-before.txt /tmp/w-after.txt | head -n 1)
+		[ -n "$newwin" ] && break
+	done
+	echo "app_launch_fallback_window=${newwin:-none} waited=${_i}s"
 fi
 if [ -n "$newwin" ]; then
 	say 'ANTAR_CI_WINDOW_OPENED'
@@ -653,60 +663,84 @@ if [ -n "$newwin" ]; then
 	xdo windowclose "$newwin"
 	sleep 3
 	say 'ANTAR_CI_WINDOW_CLOSED'
-
-# 3b. A program that dies at once. The launcher now asks whether the child is still
-# alive a second and a half after the fork and reports failure when it is not, and
-# the only way to know that notice works is to make a launch fail on purpose: an
-# entry whose Exec exits immediately, started the way a person starts one - the
-# menu, the name, Return. The notice is the shell's own window (class sakhr-shell),
-# so it is told apart from a program's window by its class, and the frame is what
-# says what it reads.
-mkdir -p "$HOME/.local/share/applications"
-cat > "$HOME/.local/share/applications/antar-dies.desktop" <<'DESKTOP'
-[Desktop Entry]
-Type=Application
-Name=اختبار الفشل
-Comment=A program that exits immediately, so the launch has to fail
-Exec=/bin/false
-Icon=application-x-executable
-Terminal=false
-DESKTOP
-xdo key --clearmodifiers Escape
-sleep 1
-xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-dies-before.txt
-xdo key --clearmodifiers super
-sleep 1.8
-xdo type --delay 80 'اختبار'
-sleep 1.8
-xdo key --clearmodifiers Return
-_i=0; _dies_notice=; _dies_program=
-while [ "$_i" -lt 12 ]; do
-	sleep 1
-	_i=$((_i + 1))
-	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-dies-after.txt
-	for _cand in $(grep -vxF -f /tmp/w-dies-before.txt /tmp/w-dies-after.txt); do
-		case "$(xprop -id "$_cand" WM_CLASS 2>/dev/null | sed -n 's/.*= //p')" in
-		*sakhr-shell*) _dies_notice=$_cand ;;
-		*) _dies_program=$_cand ;;
-		esac
-	done
-	[ -n "$_dies_notice" ] && break
-done
-echo "dies_notice=${_dies_notice:-none} dies_program=${_dies_program:-none} waited=${_i}s"
-if [ -n "$_dies_notice" ]; then
-	say 'ANTAR_CI_LAUNCH_NOTICE'
-	# The frame is taken by the host after this marker: the notice has to still be
-	# on screen when it looks, and it fades on its own.
-	sleep 8
-else
-	say 'ANTAR_CI_LAUNCH_NOTICE_MISSING'
-fi
-rm -f "$HOME/.local/share/applications/antar-dies.desktop"
-xdo key --clearmodifiers Escape
-sleep 1
 else
 	scrot -o /tmp/shot-app.png >/dev/null 2>&1
 fi
+
+# 3b. A program that dies at once, started from a pinned button. This step does not
+# depend on the menu opening: on 14 December it sat inside the branch that only runs
+# when a menu launch opened a window, so a failed launch skipped the notice test and
+# the verdict reported the notice missing while nothing had looked for it. It runs
+# unconditionally now.
+#
+# The launcher asks whether the child is alive a second and a half after the fork and reports failure
+# when it is not, and a notice nobody has seen is a claim. The first attempt wrote a
+# .desktop and searched the menu for it: the shell's catalog is loaded before the
+# walk writes the file, so the search found nothing, Return pressed on nothing, and
+# the "new shell window" the check found was the open menu itself - the marker fired
+# on the menu. This uses a path a person has: the pinned command is a settings key,
+# the panel re-reads it on its own timer, and the button is clicked where the panel
+# says it is.
+_cfg="${XDG_CONFIG_HOME:-$HOME/.config}/sakhr/settings.conf"
+mkdir -p "$(dirname "$_cfg")"
+touch "$_cfg"
+_cfg_backup=$(cat "$_cfg" 2>/dev/null)
+if grep -q '^\[panel\]' "$_cfg"; then
+	sed -i 's|^pinned1=.*|pinned1=/bin/false|' "$_cfg"
+	grep -q '^pinned1=' "$_cfg" || sed -i '/^\[panel\]/a pinned1=/bin/false' "$_cfg"
+else
+	printf '\n[panel]\npinned1=/bin/false\n' >>"$_cfg"
+fi
+# The panel asks for the current value on its own timer; wait for it to say so
+# rather than assuming a delay.
+_i=0; _pr=
+while [ "$_i" -lt 15 ]; do
+	sleep 1
+	_i=$((_i + 1))
+	_pr=$(shell_state 2>/dev/null | tr ' ' '\n' | sed -n 's/^pinned-rects=//p' | head -n 1)
+	[ -n "$_pr" ] && break
+done
+echo "dies_pinned_rects=$_pr waited=${_i}s"
+_pr1=$(printf '%s' "$_pr" | tr ';' '\n' | sed -n '2p')
+if [ -n "$_pr1" ]; then
+	_dx=$(printf '%s' "$_pr1" | cut -d, -f1)
+	_dy=$(printf '%s' "$_pr1" | cut -d, -f2)
+	_dw=$(printf '%s' "$_pr1" | cut -d, -f3)
+	_cx=$((_dx + _dw / 2)); _cy=$((_dy + 12))
+	echo "dies_pinned_click at=$_cx,$_cy rect=$_pr1"
+	xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-dies-before.txt
+	xdo mousemove "$_cx" "$_cy"
+	sleep 0.4
+	xdo click 1
+	_i=0; _dies_notice=; _dies_program=
+	while [ "$_i" -lt 12 ]; do
+		sleep 1
+		_i=$((_i + 1))
+		xdo search --onlyvisible --name '' 2>/dev/null | sort >/tmp/w-dies-after.txt
+		for _cand in $(grep -vxF -f /tmp/w-dies-before.txt /tmp/w-dies-after.txt); do
+			case "$(xprop -id "$_cand" WM_CLASS 2>/dev/null | sed -n 's/.*= //p')" in
+			*sakhr-shell*) _dies_notice=$_cand ;;
+			*) _dies_program=$_cand ;;
+			esac
+		done
+		[ -n "$_dies_notice" ] && break
+	done
+	echo "dies_notice=${_dies_notice:-none} dies_program=${_dies_program:-none} waited=${_i}s"
+	if [ -n "$_dies_notice" ]; then
+		say 'ANTAR_CI_LAUNCH_NOTICE'
+		# The host takes the frame after this marker, so the notice has to still be
+		# on screen when it looks.
+		sleep 8
+	else
+		say 'ANTAR_CI_LAUNCH_NOTICE_MISSING'
+	fi
+else
+	echo "dies_pinned=none: the panel reported no second pinned button"
+	say 'ANTAR_CI_LAUNCH_NOTICE_MISSING'
+fi
+# The settings file goes back exactly as it was, so nothing later reads a pinned
+# command the walk left behind.
+printf '%s' "$_cfg_backup" >"$_cfg"
 
 # 4b. The store, which is the third thing the clip has to show.
 store_launch=$(date +%s)
