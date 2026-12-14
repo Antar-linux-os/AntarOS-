@@ -428,6 +428,14 @@ for _r in $(printf '%s' "${_pin:-}" | tr ';' ' '); do
 	_cmd=$(printf '%s' "${_pc:-}" | cut -d'|' -f"$_i")
 	_icon=$(printf '%s' "${_pi:-}" | cut -d'|' -f"$_i")
 	if [ -z "$_cmd" ] || [ "$_cmd" = "-" ]; then continue; fi
+	# The start menu is closed before this click, and the walk says so. The sweep
+	# that finally reached the pinned button fired it on the first try, and the
+	# only difference from this step was that the menu opened by step 2 was still
+	# up: an open popup holds the pointer grab, so the first click anywhere goes to
+	# it. Without this line the step was measuring the menu, not the button.
+	xdo key --clearmodifiers Escape 2>/dev/null
+	sleep 0.8
+	echo "pinned_pre_menu_state=$(shell_state 2>/dev/null | tr ' ' '\n' | sed -n 's/^menu=//p' | head -n 1)"
 	_x=$(printf '%s' "$_r" | cut -d, -f1)
 	_y=$(printf '%s' "$_r" | cut -d, -f2)
 	_w=$(printf '%s' "$_r" | cut -d, -f3)
