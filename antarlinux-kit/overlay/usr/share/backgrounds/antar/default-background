@@ -1,0 +1,5 @@
+# The background this edition ships. The shell reads this file for its default
+# desktop picture, and lxdm and the light desktop name the same picture in their
+# own configuration. Replace the background by changing the line here and the
+# files it names; nothing in the shell carries a filename of its own.
+/usr/share/backgrounds/antar/00-arabic-green.jpg

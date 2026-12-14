@@ -28,7 +28,7 @@ SAKHR_REPO=${SAKHR_REPO:-https://github.com/Antar-linux-os/Sakhr.git}
 # walk that reported a window which never opened. The pin below is the merge of
 # main (d4b3eb7) into the session branch, so it holds the session work and the
 # applications together, and the guards further down refuse a tree that lost them.
-SAKHR_REF=${SAKHR_REF:-bbe8d670ec197863e827381715ecdbfbe6c9eccd}
+SAKHR_REF=${SAKHR_REF:-b0495785a8a1af5ebcd5ba36960929bb0540ab10}
 OUT=$KIT/out
 WORK=$KIT/work
 
@@ -346,6 +346,10 @@ if [ "$MODE" = antar ] || [ "$MODE" = antarhome ]; then
 	[ -s "$LIVE_OVL/usr/share/antarlinux/palm-emblem.png" ] || die "palm emblem picture missing"
 	[ -s "$LIVE_OVL/usr/share/antarlinux/palm-emblem-plain.png" ] || die "plain palm emblem picture missing"
 	[ -s "$LIVE_OVL/usr/share/antarlinux/palm-emblem-filled.png" ] || die "filled palm emblem picture missing"
+	# The shell reads this file for the background it shows when nobody has chosen
+	# one. Without it Home falls back to the emblem on black, which is the state
+	# this was added to end, so the build stops rather than ship that again.
+	[ -s "$LIVE_OVL/usr/share/backgrounds/antar/default-background" ] || die "default-background pointer missing"
 	[ -s "$LIVE_OVL/usr/local/bin/antar-welcome" ] || die "welcome missing"
 	[ -s "$LIVE_OVL/etc/profile.d/antar-welcome.sh" ] || die "welcome hook missing"
 		# Yaru-dark is a second complete icon theme inside the Yaru package, 3 MB,
