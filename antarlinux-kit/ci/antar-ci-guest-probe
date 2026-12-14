@@ -519,7 +519,51 @@ if ! pgrep -x lxqt-session >/dev/null 2>&1 && [ -n "$GREETER" ]; then
 		if greeter_wait; then
 			echo 'GREETER_LOGIN=PASS via user row'
 		else
-			echo 'GREETER_LOGIN=FAIL both attempts'
+			# The home greeter draws no user row at 57% of the height. A click
+			# there opens a small popup listing the account and a close entry, and
+			# that popup lands on top of the password box: the click that follows
+			# hits the popup, the typed password goes into it, and Return answers
+			# the popup instead of signing in. Measured on the 1280x800 frame of
+			# build 40: popup at 552+432 245x105, password box at 596+472 163x29.
+			# So: open the popup, choose the account in it, then click the box again.
+			echo '--- attempt 3: choose the account from the popup the row click opens'
+			xdo mousemove "$ROW_X" "$ROW_Y" click 1 2>&1 | head -n 2
+			sleep 2
+			POP=
+			for w in $(xdo search --onlyvisible --name '.' 2>/dev/null); do
+				GEOM=$(xdo getwindowgeometry --shell "$w" 2>/dev/null)
+				WX=$(printf '%s\n' "$GEOM" | sed -n 's/^X=//p' | head -n 1)
+				WY=$(printf '%s\n' "$GEOM" | sed -n 's/^Y=//p' | head -n 1)
+				WW=$(printf '%s\n' "$GEOM" | sed -n 's/^WIDTH=//p' | head -n 1)
+				WH=$(printf '%s\n' "$GEOM" | sed -n 's/^HEIGHT=//p' | head -n 1)
+				case "${WX}${WY}${WW}${WH}" in *[!0-9]*|'') continue ;; esac
+				{ [ "$WH" -ge 40 ] && [ "$WH" -le 200 ]; } || continue
+				{ [ "$WW" -ge 80 ] && [ "$WW" -le 600 ]; } || continue
+				DX=$((WX - ROW_X)); [ "$DX" -lt 0 ] && DX=$((-DX))
+				[ "$DX" -le 320 ] || continue
+				DY=$((WY - ROW_Y)); [ "$DY" -lt 0 ] && DY=$((-DY))
+				[ "$DY" -le 160 ] || continue
+				POP=$w
+				POP_X=$((WX + WW / 2)); POP_Y=$((WY + WH / 4))
+				break
+			done
+			if [ -n "${POP:-}" ]; then
+				echo "greeter_popup=${POP} geometry=${WX}+${WY} ${WW}x${WH} click=${POP_X},${POP_Y}"
+				xdo mousemove "$POP_X" "$POP_Y" click 1 2>&1 | head -n 2
+				sleep 2
+			else
+				echo 'greeter_popup=none'
+			fi
+			xdo mousemove "$PASS_X" "$PASS_Y" click 1 2>&1 | head -n 2
+			sleep 2
+			xdo type --delay 150 'antar' 2>&1 | head -n 2
+			sleep 1
+			xdo key Return 2>&1 | head -n 2
+			if greeter_wait; then
+				echo 'GREETER_LOGIN=PASS via account popup'
+			else
+				echo 'GREETER_LOGIN=FAIL all three attempts'
+			fi
 		fi
 	fi
 	echo '=== GREETER_AFTER ==='
