@@ -168,7 +168,9 @@ run_vm() {
 		# The store runs only on the installed boot, and each of its moments is
 		# on screen for a few seconds: the package list, the confirm dialog, the
 		# moment after the click and the result dialog each get their own frame.
-		for tag in STORE_READY STORE_CONFIRM STORE_INSTALLING STORE_DONE STORE_FAILED STORE_NATIVE DPMS_WAKE KSCREEN_DPMS; do
+		# The four MSA photographs are taken in the installed session, so their tags
+		# belong in this loop and not only in the live boot's.
+		for tag in STORE_READY STORE_CONFIRM STORE_INSTALLING STORE_DONE STORE_FAILED STORE_NATIVE DPMS_WAKE KSCREEN_DPMS TRASH_ONE TRASH_EMPTY DELETE_THREE POWER_QUESTION; do
 			[ -e "/tmp/shot-$tag-$MODE" ] && continue
 			grep -q "ANTAR_CI_${tag}" "$SER" 2>/dev/null || continue
 			LOWER=$(printf '%s' "$tag" | tr 'A-Z_' 'a-z-')
